@@ -117,6 +117,8 @@ struct upng_t
 	int fnbr;
 	const unsigned char *mem; /* CMM2: or the PNG in memory (upng_new_from_bytes), memlen bytes, read to mempos */
 	unsigned long memlen, mempos;
+	void *(*alloc)(unsigned long size); /* CMM2: where its memory comes from (upng_alloc when it was made), or NULL:
+	                                       MMBasic's heap */
 	void (*release)(void *p); /* CMM2: how its memory goes back (upng_release when it was made), or NULL: MMBasic's */
 	unsigned long chunk_left; /* bytes of the current IDAT chunk not yet read */
 	unsigned in_pos, in_len;  /* the bytes of inbuf not yet used */
@@ -249,15 +251,18 @@ static int png_read(upng_t *upng, void *buf, unsigned n)
 	return got == n;
 }
 
-/* CMM2: the decoder's memory, zeroed (as GetMemory's is): MMBasic's heap, or upng_alloc's when it is set */
+/* CMM2: the decoder's memory, zeroed (as GetMemory's is): MMBasic's heap, or the alloc the upng was made with (upng_alloc
+   then). Its own, not upng_alloc's now: the loader's picture service clears the hooks once the upng is made, and the
+   window, asked for later, came from MMBasic's heap and was never given back (35 KB a PNG, 28 Nov 2026) */
 void *(*upng_alloc)(unsigned long size);
 void (*upng_release)(void *p);
 static void *upng_mem(upng_t *upng, unsigned long size)
 {
+	void *(*a)(unsigned long) = upng ? upng->alloc : upng_alloc;
 	void *p;
-	if (!upng_alloc)
+	if (!a)
 		return GetMemory(size);
-	if ((p = upng_alloc(size)) != NULL)
+	if ((p = a(size)) != NULL)
 		memset(p, 0, size);
 	return p;
 }
@@ -934,6 +939,7 @@ static upng_t *upng_new(void)
 
 	if (upng == NULL)
 		return NULL;
+	upng->alloc = upng_alloc;
 	upng->release = upng_alloc ? upng_release : NULL;
 	upng->color_type = UPNG_RGBA;
 	upng->color_depth = 8;

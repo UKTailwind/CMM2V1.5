@@ -2297,7 +2297,10 @@ void cmd_LoadJPGImage(char *p)
         error("% is invalid (valid is 0 to %)", yOffset, image_info.m_height - 1);
     }
 
-    int mcu_row_width = image_info.m_width * image_info.m_comps;
+    int mcu_row_width = image_info.m_width * 3;                     // (R, G, B a pixel, grey too: picojpeg's copyY fills all
+                                                                    // three. m_comps, 1 for grey, made each row a third of
+                                                                    // its size: the rows overlapped and the copy ran past the
+                                                                    // buffer, 28 Nov 2026, found by the PicoMite's port)
     int mcu_row_height = image_info.m_MCUHeight;
     unsigned char *mcu_row_buffer = GetTempMemory(mcu_row_height * mcu_row_width);
 
