@@ -18,13 +18,14 @@ A:/browser/fonts (out/fonts: eight DejaVu faces and their licence), A:/browser/c
     CHDIR "A:/browser"
     RUN "browser.app", --shot shot.png https://example.com/
 """
-import concurrent.futures, hashlib, importlib.util, json, os, shutil, subprocess, sys
+import concurrent.futures, glob, hashlib, importlib.util, json, os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 SRC = os.path.join(HERE, 'src')
 OUT = os.path.join(HERE, 'out')
 PORT = os.path.join(HERE, 'port')
+NANOSVG = os.path.join(SRC, 'nanosvg-239e102ec2c691f2902e20ace2ed36ee4a35cfe6', 'src')
 SDK = os.path.join(REPO, 'tools', 'sdk')
 
 sys.path.insert(0, SDK)
@@ -51,26 +52,25 @@ LEAVE_OUT = {                                   # sources the native build had t
 ADD = {                                         # sources added: (file, extra flags)
     'libnsfb': [(os.path.join(PORT, 'cmm2_surface.c'), [])],
     'netsurf': [('frontends/framebuffer/font_freetype.c', []),
-                ('content/fetchers/curl.c', []), ('content/handlers/image/png.c', []),
-                ('content/handlers/image/jpeg.c', []), (os.path.join(PORT, 'cmm2_main.c'), []),
+                ('content/fetchers/curl.c', []), (os.path.join(PORT, 'cmm2_picture.c'), []),
+                (os.path.join(PORT, 'cmm2_main.c'), []),
                 (os.path.join(PORT, 'iconv.c'), []), (os.path.join(PORT, 'posix.c'), []),
-                (os.path.join(PORT, 'cmm2_download.c'), [])],
+                (os.path.join(PORT, 'cmm2_download.c'), []),
+                (os.path.join(PORT, 'cmm2_svg.c'), ['-I' + NANOSVG])],
 }
 ZLIB_GZ = ['gzlib.c', 'gzread.c', 'gzclose.c']   # (zlib's gzip file reading, for utils/hashtable.c; apps/curl's zlib)
 
 ARCHIVES = {                                    # what NetSurf's native build went without: folder: (url, SHA-256)
-    'libpng-1.6.59': ('https://download.sourceforge.net/libpng/libpng-1.6.59.tar.xz',
-                      'd80dd2a38a37f803cb9b6ac7b14bd6e74ddc3b654780a8380bdf93523fdb4389'),
-    'jpeg-9f': ('https://www.ijg.org/files/jpegsrc.v9f.tar.gz',                   # (the IJG's own: jconfig.txt is its
-                '04705c110cb2469caa79fb71fba3d7bf834914706e9641a4589485c1f832565b'),   # jconfig.h, no CMake)
+    # (no libpng or libjpeg since 28 Nov 2026: JPEG and PNG are the firmware's decoders, port/cmm2_picture.c)
+    'nanosvg-239e102ec2c691f2902e20ace2ed36ee4a35cfe6': (   # SVG (port/cmm2_svg.c): Mikko Mononen's, zlib licence
+        'https://github.com/memononen/nanosvg/archive/239e102ec2c691f2902e20ace2ed36ee4a35cfe6.tar.gz',
+        '2bc68bdb518d7800252042e5cad50a0ab321596f0cbf49ef2a752926329063d2'),
     'freetype-2.15.0': ('https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.xz',
                         '93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5'),
     'dejavu-fonts-ttf-2.37': ('https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/'
                               'dejavu-fonts-ttf-2.37.tar.bz2',
                               'fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7'),
 }
-PNG = os.path.join(SRC, 'libpng-1.6.59')
-JPEG = os.path.join(SRC, 'jpeg-9f')
 FT = os.path.join(SRC, 'freetype-2.15.0')
 DEJAVU = os.path.join(SRC, 'dejavu-fonts-ttf-2.37')
 # FreeType (step 4 of the study): TrueType, hinted and anti-aliased, its options and modules port/freetype's
@@ -83,12 +83,6 @@ FT_FLAGS = ['-DFT_CONFIG_OPTIONS_H=<ftoption_cmm2.h>', '-DFT_CONFIG_MODULES_H=<f
 # (NETSURF_FB_FONT_*), DejaVu's licence with them
 FONTS = ['DejaVuSans.ttf', 'DejaVuSans-Bold.ttf', 'DejaVuSans-Oblique.ttf', 'DejaVuSans-BoldOblique.ttf',
          'DejaVuSerif.ttf', 'DejaVuSerif-Bold.ttf', 'DejaVuSansMono.ttf', 'DejaVuSansMono-Bold.ttf']
-PNG_SOURCES = ['png.c', 'pngerror.c', 'pngget.c', 'pngmem.c', 'pngpread.c', 'pngread.c', 'pngrio.c', 'pngrtran.c',
-               'pngrutil.c', 'pngset.c', 'pngtrans.c']
-JPEG_SOURCES = ['jaricom.c', 'jcomapi.c', 'jdapimin.c', 'jdapistd.c', 'jdarith.c', 'jdatasrc.c', 'jdcoefct.c',
-                'jdcolor.c', 'jddctmgr.c', 'jdhuff.c', 'jdinput.c', 'jdmainct.c', 'jdmarker.c', 'jdmaster.c', 'jdmerge.c',
-                'jdpostct.c', 'jdsample.c', 'jerror.c', 'jidctflt.c', 'jidctfst.c', 'jidctint.c', 'jmemmgr.c',
-                'jmemnobs.c', 'jquant1.c', 'jquant2.c', 'jutils.c']   # (decoding only)
 
 
 def fetch_archives():
@@ -105,10 +99,20 @@ def fetch_archives():
                 sys.exit('%s: SHA-256 %s, not %s' % (arc, got, sha))
             with tarfile.open(arc) as t:
                 t.extractall(SRC, filter='data')
-    for src, dst in ((os.path.join(PNG, 'scripts', 'pnglibconf.h.prebuilt'), os.path.join(PNG, 'pnglibconf.h')),
-                     (os.path.join(JPEG, 'jconfig.txt'), os.path.join(JPEG, 'jconfig.h'))):
-        if not os.path.exists(dst):
-            shutil.copyfile(src, dst)
+    # patches/nanosvg-*.patch, applied to nanosvg (fetched here; the NetSurf trees' patches are host/gen.sh's): each
+    # applied if it is not in already. git apply as a patch tool: GIT_CEILING_DIRECTORIES keeps it from finding this
+    # repository around src/ (in it, it read the patch's paths from the repository's root, and skipped them as outside
+    # its folder, saying nothing: 28 Nov 2026)
+    folder = os.path.dirname(NANOSVG)
+    env = dict(os.environ, GIT_CEILING_DIRECTORIES=os.path.dirname(folder))
+    for p in sorted(glob.glob(os.path.join(HERE, 'patches', 'nanosvg-*.patch'))):
+        run = lambda *a: subprocess.run(['git', 'apply'] + list(a) + [p], cwd=folder, env=env, capture_output=True)
+        if run('--check').returncode == 0:
+            if run().returncode != 0:
+                sys.exit('%s: could not be applied to %s' % (p, folder))
+            print('applied', os.path.basename(p), flush=True)
+        elif run('-R', '--check').returncode != 0:
+            sys.exit('%s: does not apply to %s' % (p, folder))
 PER_FILE = {('netsurf', 'frontends/framebuffer/gui.c'): ['-Dmain=netsurf_main']}
 NETSURF_DEFINES = {                             # the native build's, changed for the CMM2
     '-DNETSURF_FB_RESPATH': '-DNETSURF_FB_RESPATH="/browser/res"',
@@ -156,7 +160,8 @@ def flags_for(comp, m):
     if comp == 'netsurf':
         out += ['-DWITH_CURL', '-I' + os.path.join(curl.CURL, 'include'), '-I' + curl.ZLIB,
                 '-I' + os.path.join(curl.PORT, 'include'),               # (sys/socket.h, netinet/in.h...: apps/curl's)
-                '-DWITH_PNG', '-DWITH_JPEG', '-I' + PNG, '-I' + JPEG,
+                '-DWITH_PNG', '-DWITH_JPEG',             # (port/cmm2_picture.c's: the firmware's decoders)
+                '-DWITH_NS_SVG',                         # (port/cmm2_svg.c's: nanosvg)
                 '-DFB_USE_FREETYPE'] + FT_FLAGS
     if comp == 'libnsfb':
         out += ['-I' + os.path.join(SRC, 'libnsfb', 'src')]
@@ -179,9 +184,7 @@ def compile_all():
                      [(os.path.join(curl.ZLIB, f), ['-DZ_HAVE_UNISTD_H', '-DNO_GZCOMPRESS']) for f in ZLIB_GZ] +
                      [(os.path.join(PORT, 'cmm2_ca.c'), [])],           # (the CA bundle parsed once: libcurl's flags)
                      curl.FLAGS + sum([['-I', i] for i in curl.includes()], []))
-    units['libpng'] = ([(os.path.join(PNG, f), []) for f in PNG_SOURCES],
-                       ['-I' + PNG, '-I' + curl.ZLIB, '-DPNG_ARM_NEON_OPT=0'])   # (no NEON on a Cortex-M7)
-    units['libjpeg'] = ([(os.path.join(JPEG, f), []) for f in JPEG_SOURCES], ['-I' + JPEG])
+    # (no libpng or libjpeg: JPEG and PNG are the firmware's, port/cmm2_picture.c; 28 Nov 2026)
     units['freetype'] = ([(os.path.join(FT, f), []) for f in FT_SOURCES], ['-DFT2_BUILD_LIBRARY'] + FT_FLAGS)
     units['malloc'] = ([(os.path.join(PORT, 'browser_malloc.c'), [])], [])   # (dlmalloc, into MMBasic's heap)
     for comp, (srcs, flags) in units.items():
@@ -237,7 +240,7 @@ def main():
     lst = os.path.join(OUT, 'browser.objects')
     open(lst, 'w').write('\n'.join(objs) + '\n')
     cmd = [sys.executable, '-I', os.path.join(SDK, 'build.py'), os.path.join(OUT, 'browser.app'), '--sources', lst,
-           '--api', '21', '--g2', '--pages', '--stack', str(1024 * 1024)] + \
+           '--api', '23', '--g2', '--pages', '--stack', str(1024 * 1024)] + \
           ['--ldflag=' + f for f in curl.LDFLAGS + ['-Wl,--wrap=free', '-Wl,--wrap=realloc', '-Wl,--wrap=malloc',
                                                     '-Wl,--wrap=calloc', '-Wl,--wrap=socket',
                                                     '-Wl,--wrap=connect', '-Wl,--wrap=closesocket',

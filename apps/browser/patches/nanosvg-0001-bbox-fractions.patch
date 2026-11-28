@@ -1,0 +1,62 @@
+From: CMM2 port <noreply@example.invalid>
+Subject: gradients: a unitless coordinate in objectBoundingBox units is a fraction of the box
+
+SVG 1.1 (13.2.2): with gradientUnits="objectBoundingBox" (the default) x1="0" x2="1" run across the shape's
+box, as x1="0%" x2="100%" do. nanosvg converted only the percentages to the box and took a plain number as
+a length in user space, so such a gradient ran over a pixel or two and the shape was filled with its last
+stop's colour. A unitless coordinate in object space is now made the percentage it means first.
+---
+diff --git a/src/nanosvg.h b/src/nanosvg.h
+--- a/src/nanosvg.h
++++ b/src/nanosvg.h
+@@ -838,6 +838,18 @@
+ 	return c.value;
+ }
+ 
++// CMM2 (apps/browser): in objectBoundingBox units a number without a unit is a fraction of the box (SVG 1.1,
++// 13.2.2: x2="1" is the box's right edge), as a percentage is; it was taken as a length in user space, and a
++// gradient so written was drawn in its last stop's colour alone
++static NSVGcoordinate nsvg__boxCoord(NSVGcoordinate c, char units)
++{
++	if (units == NSVG_OBJECT_SPACE && c.units == NSVG_UNITS_USER) {
++		c.value *= 100.0f;
++		c.units = NSVG_UNITS_PERCENT;
++	}
++	return c;
++}
++
+ static NSVGgradientData* nsvg__findGradientData(NSVGparser* p, const char* id)
+ {
+ 	NSVGgradientData* grad = p->gradients;
+@@ -901,10 +913,10 @@
+ 
+ 	if (data->type == NSVG_PAINT_LINEAR_GRADIENT) {
+ 		float x1, y1, x2, y2, dx, dy;
+-		x1 = nsvg__convertToPixels(p, data->linear.x1, ox, sw);
+-		y1 = nsvg__convertToPixels(p, data->linear.y1, oy, sh);
+-		x2 = nsvg__convertToPixels(p, data->linear.x2, ox, sw);
+-		y2 = nsvg__convertToPixels(p, data->linear.y2, oy, sh);
++		x1 = nsvg__convertToPixels(p, nsvg__boxCoord(data->linear.x1, data->units), ox, sw);
++		y1 = nsvg__convertToPixels(p, nsvg__boxCoord(data->linear.y1, data->units), oy, sh);
++		x2 = nsvg__convertToPixels(p, nsvg__boxCoord(data->linear.x2, data->units), ox, sw);
++		y2 = nsvg__convertToPixels(p, nsvg__boxCoord(data->linear.y2, data->units), oy, sh);
+ 		// Calculate transform aligned to the line
+ 		dx = x2 - x1;
+ 		dy = y2 - y1;
+@@ -913,11 +925,11 @@
+ 		grad->xform[4] = x1; grad->xform[5] = y1;
+ 	} else {
+ 		float cx, cy, fx, fy, r;
+-		cx = nsvg__convertToPixels(p, data->radial.cx, ox, sw);
+-		cy = nsvg__convertToPixels(p, data->radial.cy, oy, sh);
+-		fx = nsvg__convertToPixels(p, data->radial.fx, ox, sw);
+-		fy = nsvg__convertToPixels(p, data->radial.fy, oy, sh);
+-		r = nsvg__convertToPixels(p, data->radial.r, 0, sl);
++		cx = nsvg__convertToPixels(p, nsvg__boxCoord(data->radial.cx, data->units), ox, sw);
++		cy = nsvg__convertToPixels(p, nsvg__boxCoord(data->radial.cy, data->units), oy, sh);
++		fx = nsvg__convertToPixels(p, nsvg__boxCoord(data->radial.fx, data->units), ox, sw);
++		fy = nsvg__convertToPixels(p, nsvg__boxCoord(data->radial.fy, data->units), oy, sh);
++		r = nsvg__convertToPixels(p, nsvg__boxCoord(data->radial.r, data->units), 0, sl);
+ 		// Calculate transform aligned to the circle
+ 		grad->xform[0] = r; grad->xform[1] = 0;
+ 		grad->xform[2] = 0; grad->xform[3] = r;
