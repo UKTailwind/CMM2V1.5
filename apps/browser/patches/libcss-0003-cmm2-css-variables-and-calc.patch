@@ -1,0 +1,1076 @@
+diff --git a/src/bytecode/bytecode.h b/src/bytecode/bytecode.h
+index d799194..e3a763a 100644
+--- a/src/bytecode/bytecode.h
++++ b/src/bytecode/bytecode.h
+@@ -44,6 +44,12 @@ enum calc_opcodes {
+ 	CALC_MULTIPLY    = '*',
+ 	CALC_DIVIDE      = '/',
+ 	CALC_FINISH      = '=',
++	/* min(), max() and clamp() (patches/libcss-0003): CALC_MIN and
++	 * CALC_MAX are followed by the number of values to pop; CALC_CLAMP
++	 * pops max, value and min */
++	CALC_MIN         = 'm',
++	CALC_MAX         = 'M',
++	CALC_CLAMP       = 'C',
+ };
+ 
+ typedef enum unit {
+diff --git a/src/lex/lex.c b/src/lex/lex.c
+index 216b17c..f9e0ee6 100644
+--- a/src/lex/lex.c
++++ b/src/lex/lex.c
+@@ -636,6 +636,12 @@ css_error CDCOrIdentOrFunctionOrNPD(css_lexer *lexer, css_token **token)
+ 			APPEND(lexer, cptr, clen);
+ 
+ 			t->type = CSS_TOKEN_CDC;
++		} else if (startNMChar(c)) {
++			/* "--" and a name character: a custom property's
++			 * name, an IDENT (CSS Syntax 3), as "--accent" */
++			lexer->state = sIDENT;
++			lexer->substate = 0;
++			return IdentOrFunction(lexer, token);
+ 		} else {
+ 			/* Remove the '-' we read above */
+ 			lexer->bytesReadForToken -= 1;
+diff --git a/src/parse/language.c b/src/parse/language.c
+index 58bd15e..c58df83 100644
+--- a/src/parse/language.c
++++ b/src/parse/language.c
+@@ -103,6 +103,470 @@ static css_error parseProperty(css_language *c,
+ 		const css_token *property, const parserutils_vector *vector,
+ 		int32_t *ctx, css_rule *rule);
+ 
++/******************************************************************************
++ * Custom properties and var() (patches/libcss-0003, the Colour Maximite 2)   *
++ ******************************************************************************/
++
++/* Not CSS Variables' cascade: var(--name) or var(--name, fallback) in a
++ * declaration is replaced as the declaration is parsed: by the value given to
++ * --name earlier in the same rule, or else by the latest value given to it by
++ * a rule for the whole document (:root, html, body or *, not in an @media with
++ * conditions, so not prefers-color-scheme: dark's), or else by the fallback;
++ * with none of these the declaration is dropped, as before. Sites keep their
++ * colours, fonts and sizes in :root's custom properties; a value given for one
++ * element or component is not seen by the others. The document's values are
++ * kept across style sheets (a site's tokens are often in one sheet and used in
++ * the others) and pages (NetSurf keeps sheets it has parsed), until there are
++ * VARS_MAX of them. */
++
++typedef struct css_var {
++	struct css_var *next;
++	lwc_string *name;
++	css_token *tokens;		/* the value, its whitespace trimmed */
++	uint32_t n;
++} css_var;
++
++#define VARS_BUCKETS 256
++#define VARS_MAX 4096			/* the table emptied beyond this */
++#define VARS_DEPTH 16			/* var() within a value's var() */
++
++static css_var *vars_global[VARS_BUCKETS];
++static uint32_t vars_count;
++
++static void vars_free_tokens(css_token *t, uint32_t n)
++{
++	uint32_t i;
++
++	for (i = 0; i < n; i++) {
++		if (t[i].idata != NULL)
++			lwc_string_unref(t[i].idata);
++	}
++	free(t);
++}
++
++static void vars_free_list(css_var *v)
++{
++	while (v != NULL) {
++		css_var *next = v->next;
++
++		vars_free_tokens(v->tokens, v->n);
++		lwc_string_unref(v->name);
++		free(v);
++		v = next;
++	}
++}
++
++static uint32_t vars_hash(lwc_string *name)
++{
++	return (uint32_t) (((uintptr_t) name >> 3) % VARS_BUCKETS);
++}
++
++/* name's value in the list *head made t[0..n) */
++static css_error vars_set(css_var **head, lwc_string *name,
++		const css_token *t, uint32_t n, bool *added)
++{
++	css_var *v;
++	css_token *copy = NULL;
++	uint32_t i;
++
++	*added = false;
++	if (n > 0) {
++		copy = malloc(n * sizeof(css_token));
++		if (copy == NULL)
++			return CSS_NOMEM;
++	}
++	for (i = 0; i < n; i++) {
++		copy[i] = t[i];
++		copy[i].data.data = NULL;	/* (the lexer's buffer) */
++		copy[i].data.len = 0;
++		if (copy[i].idata != NULL)
++			copy[i].idata = lwc_string_ref(copy[i].idata);
++	}
++
++	for (v = *head; v != NULL; v = v->next) {
++		if (v->name == name) {
++			vars_free_tokens(v->tokens, v->n);
++			v->tokens = copy;
++			v->n = n;
++			return CSS_OK;
++		}
++	}
++
++	v = malloc(sizeof(css_var));
++	if (v == NULL) {
++		vars_free_tokens(copy, n);
++		return CSS_NOMEM;
++	}
++	v->name = lwc_string_ref(name);
++	v->tokens = copy;
++	v->n = n;
++	v->next = *head;
++	*head = v;
++	*added = true;
++	return CSS_OK;
++}
++
++static const css_var *vars_find(const css_language *c, lwc_string *name)
++{
++	const css_var *v;
++
++	for (v = c->vars; v != NULL; v = v->next) {
++		if (v->name == name)
++			return v;
++	}
++	for (v = vars_global[vars_hash(name)]; v != NULL; v = v->next) {
++		if (v->name == name)
++			return v;
++	}
++	return NULL;
++}
++
++static bool vars_name_is(lwc_string *s, const char *name)
++{
++	const char *d = lwc_string_data(s);
++	size_t i, len = lwc_string_length(s);
++
++	for (i = 0; i < len; i++) {
++		char ch = d[i];
++
++		if ('A' <= ch && ch <= 'Z')
++			ch += 'a' - 'A';
++		if (name[i] == '\0' || ch != name[i])
++			return false;
++	}
++	return name[len] == '\0';
++}
++
++/* a rule for the whole document: :root, html, body or * (one of its
++ * selectors), not in an @media with conditions */
++static bool vars_rule_is_document(const css_language *c, const css_rule *rule)
++{
++	const css_rule_selector *s = (const css_rule_selector *) rule;
++	const css_rule *r;
++	bool whole = false;
++	uint32_t i;
++
++	if (rule->type != CSS_RULE_SELECTOR || s->selectors == NULL)
++		return false;
++
++	for (i = 0; i < rule->items && !whole; i++) {
++		const css_selector *sel = s->selectors[i];
++		const css_selector_detail *d = &sel->data;
++		lwc_string *el = d->qname.name;
++		bool any;
++
++		if (sel->combinator != NULL || d->type != CSS_SELECTOR_ELEMENT ||
++				el == NULL)
++			continue;
++		any = (el == c->strings[UNIVERSAL]);
++		if (d->next == 0) {
++			whole = any || vars_name_is(el, "html") ||
++					vars_name_is(el, "body");
++		} else if ((any || vars_name_is(el, "html")) &&
++				d[1].next == 0 && d[1].negate == 0 &&
++				d[1].type == CSS_SELECTOR_PSEUDO_CLASS &&
++				d[1].qname.name != NULL &&
++				vars_name_is(d[1].qname.name, "root")) {
++			whole = true;
++		}
++	}
++	if (!whole)
++		return false;
++
++	for (r = rule; r->ptype == CSS_RULE_PARENT_RULE; r = r->parent) {
++		const css_rule *p = r->parent;
++
++		if (p->type == CSS_RULE_MEDIA) {
++			const css_mq_query *q;
++			bool plain = false;
++
++			for (q = ((const css_rule_media *) p)->media;
++					q != NULL; q = q->next) {
++				if (!q->negate_type && q->cond == NULL &&
++						(q->type & CSS_MEDIA_SCREEN))
++					plain = true;
++			}
++			if (!plain)
++				return false;
++		}
++	}
++	return true;
++}
++
++/* the tokens from *ctx on, as an array */
++static css_error vars_tokens(const parserutils_vector *vector, int32_t ctx,
++		css_token **out, uint32_t *n)
++{
++	const css_token *t;
++	int32_t i = ctx;
++	uint32_t count = 0;
++
++	while (parserutils_vector_iterate(vector, &i) != NULL)
++		count++;
++	*out = NULL;
++	*n = 0;
++	if (count == 0)
++		return CSS_OK;
++	*out = malloc(count * sizeof(css_token));
++	if (*out == NULL)
++		return CSS_NOMEM;
++	i = ctx;
++	while ((t = parserutils_vector_iterate(vector, &i)) != NULL)
++		(*out)[(*n)++] = *t;
++	return CSS_OK;
++}
++
++/* t[0..n) with leading and trailing whitespace dropped */
++static void vars_trim(const css_token **t, uint32_t *n)
++{
++	while (*n > 0 && (*t)[0].type == CSS_TOKEN_S) {
++		(*t)++;
++		(*n)--;
++	}
++	while (*n > 0 && (*t)[*n - 1].type == CSS_TOKEN_S)
++		(*n)--;
++}
++
++/* "--name: value": the value kept for this rule, and for the document */
++static css_error vars_define(css_language *c, const css_token *property,
++		const parserutils_vector *vector, int32_t *ctx, css_rule *rule)
++{
++	css_token *all;
++	const css_token *t;
++	uint32_t n;
++	bool added;
++	css_error error;
++
++	error = vars_tokens(vector, *ctx, &all, &n);
++	if (error != CSS_OK)
++		return error;
++	t = all;
++	vars_trim(&t, &n);
++	/* without a trailing "! important" */
++	if (n >= 2 && t[n - 1].type == CSS_TOKEN_IDENT &&
++			vars_name_is(t[n - 1].idata, "important")) {
++		uint32_t k = n - 1;
++
++		while (k > 0 && t[k - 1].type == CSS_TOKEN_S)
++			k--;
++		if (k > 0 && tokenIsChar(&t[k - 1], '!')) {
++			n = k - 1;
++			vars_trim(&t, &n);
++		}
++	}
++
++	error = vars_set(&c->vars, property->idata, t, n, &added);
++	if (error == CSS_OK && vars_rule_is_document(c, rule)) {
++		if (vars_count >= VARS_MAX) {
++			uint32_t i;
++
++			for (i = 0; i < VARS_BUCKETS; i++) {
++				vars_free_list(vars_global[i]);
++				vars_global[i] = NULL;
++			}
++			vars_count = 0;
++		}
++		error = vars_set(&vars_global[vars_hash(property->idata)],
++				property->idata, t, n, &added);
++		if (error == CSS_OK && added)
++			vars_count++;
++	}
++	free(all);
++	return error;
++}
++
++static bool vars_is_var(const css_token *t)
++{
++	return t->type == CSS_TOKEN_FUNCTION && t->idata != NULL &&
++			vars_name_is(t->idata, "var");
++}
++
++/* min(), max() and clamp(), which libcss parses inside calc() */
++static bool vars_is_minmax(const css_token *t)
++{
++	return t->type == CSS_TOKEN_FUNCTION && t->idata != NULL &&
++			(vars_name_is(t->idata, "min") ||
++			 vars_name_is(t->idata, "max") ||
++			 vars_name_is(t->idata, "clamp"));
++}
++
++static bool vars_is_calc(const css_token *t)
++{
++	return t->type == CSS_TOKEN_FUNCTION && t->idata != NULL &&
++			vars_name_is(t->idata, "calc");
++}
++
++/* the index of the ')' closing the function at t[i], or n */
++static uint32_t vars_close(const css_token *t, uint32_t n, uint32_t i)
++{
++	uint32_t j, level = 1;
++
++	for (j = i + 1; j < n; j++) {
++		if (t[j].type == CSS_TOKEN_FUNCTION || tokenIsChar(&t[j], '(')) {
++			level++;
++		} else if (tokenIsChar(&t[j], ')')) {
++			if (--level == 0)
++				break;
++		}
++	}
++	return j;
++}
++
++static css_error vars_append(parserutils_vector *out, const css_token *t)
++{
++	return parserutils_vector_append(out, (void *) t) == PARSERUTILS_OK ?
++			CSS_OK : CSS_NOMEM;
++}
++
++/* t[0..n) to out, each var() replaced, and min(), max() or clamp() outside
++ * calc() put in one, as calc(clamp(...)); calc() inside calc() made a
++ * bracket */
++static css_error vars_expand(const css_language *c, const css_token *t,
++		uint32_t n, parserutils_vector *out, int depth, bool in_calc)
++{
++	static lwc_string *paren;	/* "(" */
++	uint32_t i = 0;
++
++	if (depth > VARS_DEPTH)
++		return CSS_INVALID;
++
++	while (i < n) {
++		const css_token *name = NULL, *sub;
++		const css_var *v;
++		uint32_t j, k, comma = 0, level = 1, nsub;
++		css_error error;
++
++		if (in_calc && vars_is_calc(&t[i])) {
++			css_token open = t[i];
++
++			if (paren == NULL && lwc_intern_string("(", 1, &paren) !=
++					lwc_error_ok)
++				return CSS_NOMEM;
++			open.type = CSS_TOKEN_CHAR;
++			open.idata = paren;
++			error = vars_append(out, &open);
++			if (error != CSS_OK)
++				return error;
++			i++;
++			continue;
++		}
++
++		if (!in_calc && (vars_is_minmax(&t[i]) || vars_is_calc(&t[i])) &&
++				(j = vars_close(t, n, i)) < n) {
++			bool wrap = !vars_is_calc(&t[i]);
++
++			if (wrap) {
++				css_token calc = t[i];
++
++				calc.idata = c->strings[CALC];
++				error = vars_append(out, &calc);
++				if (error != CSS_OK)
++					return error;
++			}
++			error = vars_append(out, &t[i]);
++			if (error == CSS_OK)
++				error = vars_expand(c, &t[i + 1], j - i - 1, out,
++						depth, true);
++			if (error == CSS_OK)
++				error = vars_append(out, &t[j]);
++			if (error == CSS_OK && wrap)
++				error = vars_append(out, &t[j]);
++			if (error != CSS_OK)
++				return error;
++			i = j + 1;
++			continue;
++		}
++
++		if (!vars_is_var(&t[i])) {
++			error = vars_append(out, &t[i]);
++			if (error != CSS_OK)
++				return error;
++			i++;
++			continue;
++		}
++
++		/* var( ws --name ws [ ',' fallback ] ')' */
++		for (j = i + 1; j < n; j++) {
++			if (t[j].type == CSS_TOKEN_FUNCTION ||
++					tokenIsChar(&t[j], '(')) {
++				level++;
++			} else if (tokenIsChar(&t[j], ')')) {
++				if (--level == 0)
++					break;
++			} else if (level == 1 && comma == 0 &&
++					tokenIsChar(&t[j], ',')) {
++				comma = j;
++			}
++		}
++		if (j == n)
++			return CSS_INVALID;
++		for (k = i + 1; k < (comma != 0 ? comma : j); k++) {
++			if (t[k].type == CSS_TOKEN_S)
++				continue;
++			if (name != NULL || t[k].type != CSS_TOKEN_IDENT)
++				return CSS_INVALID;
++			name = &t[k];
++		}
++		if (name == NULL)
++			return CSS_INVALID;
++
++		v = vars_find(c, name->idata);
++		if (v != NULL) {
++			sub = v->tokens;
++			nsub = v->n;
++		} else if (comma != 0) {
++			sub = &t[comma + 1];
++			nsub = j - comma - 1;
++			vars_trim(&sub, &nsub);
++		} else {
++			return CSS_INVALID;
++		}
++		error = vars_expand(c, sub, nsub, out, depth + 1, in_calc);
++		if (error != CSS_OK)
++			return error;
++		i = j + 1;
++	}
++	return CSS_OK;
++}
++
++/* the declaration's value from *ctx on with its var()s replaced, in a new
++ * vector, or *out NULL if it has none */
++static css_error vars_substitute(const css_language *c,
++		const parserutils_vector *vector, int32_t ctx,
++		parserutils_vector **out)
++{
++	const css_token *t;
++	css_token *all;
++	int32_t i = ctx;
++	uint32_t n;
++	css_error error;
++
++	*out = NULL;
++	while ((t = parserutils_vector_iterate(vector, &i)) != NULL &&
++			!vars_is_var(t) && !vars_is_minmax(t) &&
++			!vars_is_calc(t))
++		;
++	if (t == NULL)
++		return CSS_OK;
++
++	error = vars_tokens(vector, ctx, &all, &n);
++	if (error != CSS_OK)
++		return error;
++	if (parserutils_vector_create(sizeof(css_token), 32, out) !=
++			PARSERUTILS_OK) {
++		free(all);
++		*out = NULL;
++		return CSS_NOMEM;
++	}
++	error = vars_expand(c, all, n, *out, 0, false);
++	free(all);
++	if (error != CSS_OK) {
++		parserutils_vector_destroy(*out);
++		*out = NULL;
++	}
++	return error;
++}
++
+ /**
+  * Create a CSS language parser
+  *
+@@ -150,6 +614,9 @@ css_error css__language_create(css_stylesheet *sheet, css_parser *parser,
+ 	c->namespaces = NULL;
+ 	c->num_namespaces = 0;
+ 	c->strings = sheet->propstrings;
++	c->vars = NULL;
++	c->vars_rule = NULL;
++	c->masked = false;
+ 
+ 	*language = c;
+ 
+@@ -180,6 +647,8 @@ css_error css__language_destroy(css_language *language)
+ 		free(language->namespaces);
+ 	}
+ 
++	vars_free_list(language->vars);
++
+ 	parserutils_stack_destroy(language->context);
+ 
+ 	free(language);
+@@ -288,6 +757,12 @@ css_error handleStartRuleset(css_language *c, const parserutils_vector *vector)
+ 	if (cur != NULL && cur->type != CSS_PARSER_START_STYLESHEET)
+ 		parent_rule = cur->data;
+ 
++	/* a new rule's custom properties (patches/libcss-0003) */
++	vars_free_list(c->vars);
++	c->vars = NULL;
++	c->vars_rule = NULL;
++	c->masked = false;
++
+ 	error = css__stylesheet_rule_create(c->sheet, CSS_RULE_SELECTOR, &rule);
+ 	if (error != CSS_OK)
+ 		return error;
+@@ -338,6 +813,21 @@ css_error handleEndRuleset(css_language *c, const parserutils_vector *vector)
+ 	if (entry == NULL || entry->type != CSS_PARSER_START_RULESET)
+ 		return CSS_INVALID;
+ 
++	/* a masked icon's rule: no background (patches/libcss-0003) */
++	if (c->masked && c->vars_rule == entry->data) {
++		css_style *style = NULL;
++
++		c->masked = false;
++		if (css__stylesheet_style_create(c->sheet, &style) == CSS_OK) {
++			if (css__stylesheet_style_appendOPV(style,
++					CSS_PROP_BACKGROUND_COLOR, 0,
++					BACKGROUND_COLOR_TRANSPARENT) != CSS_OK ||
++					css__stylesheet_rule_append_style(
++					c->sheet, entry->data, style) != CSS_OK)
++				css__stylesheet_style_destroy(style);
++		}
++	}
++
+ 	perror = parserutils_stack_pop(c->context, NULL);
+ 	if (perror != PARSERUTILS_OK) {
+ 		return css_error_from_parserutils_error(perror);
+@@ -1840,8 +2330,61 @@ css_error parseSelectorList(css_language *c, const parserutils_vector *vector,
+  * Property parsing functions						      *
+  ******************************************************************************/
+ 
++static css_error parsePropertyValue(css_language *c, const css_token *property,
++		const parserutils_vector *vector, int32_t *ctx, css_rule *rule);
++
+ css_error parseProperty(css_language *c, const css_token *property,
+ 		const parserutils_vector *vector, int32_t *ctx, css_rule *rule)
++{
++	parserutils_vector *expanded;
++	int32_t ectx = 0;
++	css_error error;
++
++	/* the custom properties kept are this rule's (patches/libcss-0003) */
++	if (c->vars_rule != rule) {
++		vars_free_list(c->vars);
++		c->vars = NULL;
++		c->vars_rule = rule;
++		c->masked = false;
++	}
++
++	/* An icon drawn by a mask (mask-image: an icon's shape, filled with
++	 * the background colour): libcss has no masks, so its background
++	 * would be a solid block where the icon should be. The rule is
++	 * given background-color: transparent at its end (handleEndRuleset);
++	 * the icon is not seen, as it was before var() gave it its colour. */
++	if (vars_name_is(property->idata, "mask-image") ||
++			vars_name_is(property->idata, "-webkit-mask-image") ||
++			vars_name_is(property->idata, "mask") ||
++			vars_name_is(property->idata, "-webkit-mask")) {
++		const css_token *t = parserutils_vector_peek(vector, *ctx);
++
++		if (t != NULL && !(t->type == CSS_TOKEN_IDENT &&
++				vars_name_is(t->idata, "none")))
++			c->masked = true;
++		return CSS_INVALID;	/* (unknown to libcss, as before) */
++	}
++
++	if (lwc_string_length(property->idata) > 2 &&
++			lwc_string_data(property->idata)[0] == '-' &&
++			lwc_string_data(property->idata)[1] == '-')
++		return vars_define(c, property, vector, ctx, rule);
++
++	error = vars_substitute(c, vector, *ctx, &expanded);
++	if (error != CSS_OK)
++		return error;
++	if (expanded == NULL)
++		return parsePropertyValue(c, property, vector, ctx, rule);
++
++	/* (a value that began with var() can begin with whitespace now) */
++	consumeWhitespace(expanded, &ectx);
++	error = parsePropertyValue(c, property, expanded, &ectx, rule);
++	parserutils_vector_destroy(expanded);
++	return error;
++}
++
++css_error parsePropertyValue(css_language *c, const css_token *property,
++		const parserutils_vector *vector, int32_t *ctx, css_rule *rule)
+ {
+ 	css_error error;
+ 	css_prop_handler handler = NULL;
+diff --git a/src/parse/language.h b/src/parse/language.h
+index 81a096a..db716a2 100644
+--- a/src/parse/language.h
++++ b/src/parse/language.h
+@@ -48,6 +48,11 @@ typedef struct css_language {
+ 	lwc_string *default_namespace;	/**< Default namespace URI */
+ 	css_namespace *namespaces;	/**< Array of namespace mappings */
+ 	uint32_t num_namespaces;	/**< Number of namespace mappings */
++
++	struct css_var *vars;		/**< Custom properties of the rule being
++					 * parsed (vars_rule) */
++	const void *vars_rule;
++	bool masked;			/**< vars_rule has a mask-image */
+ } css_language;
+ 
+ css_error css__language_create(css_stylesheet *sheet, css_parser *parser,
+diff --git a/src/parse/properties/utils.c b/src/parse/properties/utils.c
+index d377a40..189f71b 100644
+--- a/src/parse/properties/utils.c
++++ b/src/parse/properties/utils.c
+@@ -1824,6 +1824,35 @@ css__parse_calc_sum(css_language *c,
+ 		const parserutils_vector *vector, int *ctx,
+ 		parserutils_buffer *result);
+ 
++/* CALC_MIN, CALC_MAX or CALC_CLAMP for a function min, max or clamp, else 0
++ * (patches/libcss-0003) */
++static css_code_t calc_function(lwc_string *name)
++{
++	static const struct { const char *s; css_code_t op; } fn[] = {
++		{ "min", CALC_MIN }, { "max", CALC_MAX }, { "clamp", CALC_CLAMP }
++	};
++	const char *d;
++	size_t len, i, k;
++
++	if (name == NULL)
++		return 0;
++	d = lwc_string_data(name);
++	len = lwc_string_length(name);
++	for (i = 0; i < sizeof(fn) / sizeof(fn[0]); i++) {
++		for (k = 0; k < len; k++) {
++			char ch = d[k];
++
++			if ('A' <= ch && ch <= 'Z')
++				ch += 'a' - 'A';
++			if (fn[i].s[k] == '\0' || ch != fn[i].s[k])
++				break;
++		}
++		if (k == len && fn[i].s[k] == '\0')
++			return fn[i].op;
++	}
++	return 0;
++}
++
+ static css_error
+ css__parse_calc_number(
+ 		const parserutils_vector *vector, int *ctx,
+@@ -1885,6 +1914,39 @@ css__parse_calc_value(css_language *c,
+ 		}
+ 		/* Consume the close-paren to complete this value */
+ 		parserutils_vector_iterate(vector, ctx);
++	} else if (token->type == CSS_TOKEN_FUNCTION &&
++			calc_function(token->idata) != 0) {
++		/* min( sum [ ',' sum ]* ), max( ... ) or
++		 * clamp( sum ',' sum ',' sum ) (patches/libcss-0003) */
++		css_code_t op = calc_function(token->idata);
++		css_code_t count = 0;
++
++		parserutils_vector_iterate(vector, ctx);
++		do {
++			consumeWhitespace(vector, ctx);
++			error = css__parse_calc_sum(c, property, vector, ctx,
++					result);
++			if (error != CSS_OK)
++				return error;
++			count++;
++			token = parserutils_vector_iterate(vector, ctx);
++		} while (tokenIsChar(token, ','));
++		if (!tokenIsChar(token, ')'))
++			return CSS_INVALID;
++		if (op == CALC_CLAMP) {
++			if (count != 3)
++				return CSS_INVALID;
++			error = css_error_from_parserutils_error(
++				parserutils_buffer_append(result,
++					(const uint8_t *)&op, sizeof(op)));
++		} else {
++			error = css_error_from_parserutils_error(
++				parserutils_buffer_appendv(result, 2,
++					&op, sizeof(op),
++					&count, sizeof(count)));
++		}
++		if (error != CSS_OK)
++			return error;
+ 	} else switch (token->type) {
+ 	case CSS_TOKEN_NUMBER:
+ 		error = css__parse_calc_number(vector, ctx, result);
+@@ -1960,6 +2022,7 @@ css__parse_calc_product(css_language *c,
+ 			break;
+ 		} else if (
+ 				tokenIsChar(token, ')') ||
++				tokenIsChar(token, ',') ||
+ 				tokenIsChar(token, '+') ||
+ 				tokenIsChar(token, '-'))
+ 			break;
+@@ -2019,7 +2082,7 @@ css__parse_calc_sum(css_language *c,
+ 		if (token == NULL) {
+ 			error = CSS_INVALID;
+ 			break;
+-		} else if (tokenIsChar(token, ')'))
++		} else if (tokenIsChar(token, ')') || tokenIsChar(token, ','))
+ 			break;
+ 		else if (tokenIsChar(token, '+'))
+ 			operator = CALC_ADD;
+diff --git a/src/select/calc.c b/src/select/calc.c
+index ca829d5..a3e22df 100644
+--- a/src/select/calc.c
++++ b/src/select/calc.c
+@@ -191,6 +191,52 @@ static css_error css__normalise_unit(const css_unit_ctx *unit_ctx,
+ 
+ /****************************** Compute ************************************/
+ 
++/* Exported function, documented in calc.h (patches/libcss-0003) */
++css_error css__calculator_calculate_absolute(css_calculator *calc,
++				   const css_unit_ctx *unit_ctx,
++				   lwc_string *expr,
++				   bool *number_out, css_fixed *value_out)
++{
++	const css_code_t *p = (const css_code_t *)(const void *)
++			lwc_string_data(expr);
++	css_unit unit_out;
++	css_error ret;
++
++	while (*p != CALC_FINISH) {
++		css_code_t op = *p++;
++
++		switch (op) {
++		case CALC_PUSH_VALUE: {
++			unit u;
++
++			p++; /* the value */
++			u = (unit)(*p++);
++			if (!(u & UNIT_LENGTH) || u == UNIT_EM ||
++					u == UNIT_EX || u == UNIT_CH ||
++					u == UNIT_LH) {
++				return CSS_INVALID;
++			}
++			break;
++		}
++		case CALC_PUSH_NUMBER: /* fallthrough */
++		case CALC_MIN: /* fallthrough */
++		case CALC_MAX:
++			p++;
++			break;
++		default:
++			break;
++		}
++	}
++
++	ret = css_calculator_calculate(calc, unit_ctx, -1, expr, NULL,
++			&unit_out, value_out);
++	if (ret != CSS_OK) {
++		return ret;
++	}
++	*number_out = (calc->stack[0].unit == UNIT_CALC_NUMBER);
++	return CSS_OK;
++}
++
+ /* Exported function, documented in calc.h */
+ css_error css_calculator_calculate(css_calculator *calc,
+ 				   const css_unit_ctx *unit_ctx,
+@@ -277,6 +323,50 @@ css_error css_calculator_calculate(css_calculator *calc,
+ 			CALC_PUSH(u_left, v_left);
+ 			break;
+ 		}
++		case CALC_MIN: /* fallthrough */
++		case CALC_MAX: {
++			/* (patches/libcss-0003) */
++			uint32_t count = (uint32_t)(*codeptr++);
++			unit u_best, u_next;
++			css_fixed v_best, v_next;
++
++			if (count == 0) {
++				return CSS_INVALID;
++			}
++			CALC_POP(u_best, v_best);
++			while (--count > 0) {
++				CALC_POP(u_next, v_next);
++				if (u_next != u_best) {
++					return CSS_INVALID;
++				}
++				if (op == CALC_MIN ? v_next < v_best :
++						v_next > v_best) {
++					v_best = v_next;
++				}
++			}
++			CALC_PUSH(u_best, v_best);
++			break;
++		}
++		case CALC_CLAMP: {
++			/* clamp(min, value, max) = max(min, min(value, max)) */
++			unit u_min, u_val, u_max;
++			css_fixed v_min, v_val, v_max;
++
++			CALC_POP(u_max, v_max);
++			CALC_POP(u_val, v_val);
++			CALC_POP(u_min, v_min);
++			if (u_min != u_val || u_max != u_val) {
++				return CSS_INVALID;
++			}
++			if (v_val > v_max) {
++				v_val = v_max;
++			}
++			if (v_val < v_min) {
++				v_val = v_min;
++			}
++			CALC_PUSH(u_val, v_val);
++			break;
++		}
+ 		case CALC_FINISH: /* Should not happen */
+ 		default:
+ 			return CSS_INVALID;
+diff --git a/src/select/calc.h b/src/select/calc.h
+index 4f5fd4d..757c95c 100644
+--- a/src/select/calc.h
++++ b/src/select/calc.h
+@@ -8,6 +8,7 @@
+ #ifndef css_select_calc_h_
+ #define css_select_calc_h_
+ 
++#include <stdbool.h>
+ #include <stdint.h>
+ 
+ #include "bytecode/bytecode.h"
+@@ -89,4 +90,17 @@ css_error css_calculator_calculate(css_calculator *calc,
+ 				   const css_computed_style *style,
+ 				   css_unit *unit_out, css_fixed *value_out);
+ 
++/**
++ * Compute a calc() whose values are all absolute lengths, rem, viewport
++ * units or plain numbers, needing no element (patches/libcss-0003): for the
++ * cascade, which stores the result as a plain length. An em, ex, ch, lh or
++ * percentage needs the element or its container: CSS_INVALID.
++ *
++ * \param number_out  Set if the result is a number, not a length (in px)
++ */
++css_error css__calculator_calculate_absolute(css_calculator *calc,
++				   const css_unit_ctx *unit_ctx,
++				   lwc_string *expr,
++				   bool *number_out, css_fixed *value_out);
++
+ #endif /* css_select_calc_h_ */
+diff --git a/src/select/properties/font_size.c b/src/select/properties/font_size.c
+index e4141d6..5409e0d 100644
+--- a/src/select/properties/font_size.c
++++ b/src/select/properties/font_size.c
+@@ -60,9 +60,12 @@ css_error css__cascade_font_size(uint32_t opv, css_style *style,
+ 			value = CSS_FONT_SIZE_SMALLER;
+ 			break;
+ 		case FONT_SIZE_CALC:
+-			advance_bytecode(style, sizeof(unit));
+-			advance_bytecode(style, sizeof(unit)); // TODO
+-			return CSS_OK;
++			/* (patches/libcss-0003) */
++			if (!css__cascade_calc(style, state, &size, NULL))
++				return CSS_OK;
++			value = CSS_FONT_SIZE_DIMENSION;
++			unit = UNIT_PX;
++			break;
+ 		default:
+ 			assert(0 && "Invalid value");
+ 			break;
+diff --git a/src/select/properties/helpers.c b/src/select/properties/helpers.c
+index 2347dc9..d38c5b1 100644
+--- a/src/select/properties/helpers.c
++++ b/src/select/properties/helpers.c
+@@ -15,6 +15,40 @@
+ #include "utils/utils.h"
+ 
+ #include "select/properties/helpers.h"
++#include "select/calc.h"
++#include "stylesheet.h"
++
++/* A calc() in the cascade (its bytecode: the expected unit, then its
++ * expression's string) worked out now when it needs no element: its values
++ * absolute lengths, rem, viewport units or numbers, as clamp(2rem, 5vw, 3rem)
++ * (patches/libcss-0003). libcss keeps calc() only for width; the other
++ * properties dropped it. *length in CSS pixels, or the number if number is
++ * not NULL (*number set then); false if it cannot be worked out here. */
++bool css__cascade_calc(css_style *style, css_select_state *state,
++		css_fixed *length, bool *number)
++{
++	uint32_t index;
++	lwc_string *expr;
++	bool is_number = false;
++
++	advance_bytecode(style, sizeof(uint32_t));	/* (the expected unit) */
++	index = *((uint32_t *) style->bytecode);
++	advance_bytecode(style, sizeof(index));
++
++	if (state->computed == NULL || state->computed->calc == NULL ||
++			state->unit_ctx == NULL ||
++			css__stylesheet_string_get(style->sheet, index, &expr) !=
++					CSS_OK ||
++			css__calculator_calculate_absolute(state->computed->calc,
++					state->unit_ctx, expr, &is_number,
++					length) != CSS_OK)
++		return false;
++	if (number != NULL)
++		*number = is_number;
++	else if (is_number && *length != 0)
++		return false;
++	return true;
++}
+ 
+ /******************************************************************************
+  * Utilities below here							      *
+@@ -166,9 +200,12 @@ css_error css__cascade_border_width(uint32_t opv, css_style *style,
+ 			value = CSS_BORDER_WIDTH_THICK;
+ 			break;
+ 		case BORDER_WIDTH_CALC:
+-			advance_bytecode(style, sizeof(unit));
+-			advance_bytecode(style, sizeof(unit)); // TODO
+-			return CSS_OK;
++			/* (patches/libcss-0003) */
++			if (!css__cascade_calc(style, state, &length, NULL))
++				return CSS_OK;
++			value = CSS_BORDER_WIDTH_WIDTH;
++			unit = UNIT_PX;
++			break;
+ 		default:
+ 			assert(0 && "Invalid value");
+ 			break;
+@@ -207,9 +244,12 @@ css_error css__cascade_length_auto(uint32_t opv, css_style *style,
+ 			value = CSS_BOTTOM_AUTO;
+ 			break;
+ 		case BOTTOM_CALC:
+-			advance_bytecode(style, sizeof(unit));
+-			advance_bytecode(style, sizeof(unit)); // TODO
+-			return CSS_OK;
++			/* (patches/libcss-0003) */
++			if (!css__cascade_calc(style, state, &length, NULL))
++				return CSS_OK;
++			value = CSS_BOTTOM_SET;
++			unit = UNIT_PX;
++			break;
+ 		default:
+ 			assert(0 && "Invalid value");
+ 			break;
+@@ -292,9 +332,12 @@ css_error css__cascade_length_normal(uint32_t opv, css_style *style,
+ 			value = CSS_LETTER_SPACING_NORMAL;
+ 			break;
+ 		case LETTER_SPACING_CALC:
+-			advance_bytecode(style, sizeof(unit));
+-			advance_bytecode(style, sizeof(unit)); // TODO
+-			return CSS_OK;
++			/* (patches/libcss-0003) */
++			if (!css__cascade_calc(style, state, &length, NULL))
++				return CSS_OK;
++			value = CSS_LETTER_SPACING_SET;
++			unit = UNIT_PX;
++			break;
+ 		default:
+ 			assert(0 && "Invalid value");
+ 			break;
+@@ -342,9 +385,12 @@ css_error css__cascade_gap(uint32_t opv, css_style *style,
+ 			value = CSS_COLUMN_GAP_THICK;
+ 			break;
+ 		case COLUMN_GAP_CALC:
+-			advance_bytecode(style, sizeof(unit));
+-			advance_bytecode(style, sizeof(unit)); // TODO
+-			return CSS_OK;
++			/* (patches/libcss-0003) */
++			if (!css__cascade_calc(style, state, &length, NULL))
++				return CSS_OK;
++			value = CSS_COLUMN_GAP_SET;
++			unit = UNIT_PX;
++			break;
+ 		default:
+ 			assert(0 && "Invalid value");
+ 			break;
+@@ -383,9 +429,12 @@ css_error css__cascade_length_none(uint32_t opv, css_style *style,
+ 			value = CSS_MAX_HEIGHT_NONE;
+ 			break;
+ 		case MAX_HEIGHT_CALC:
+-			advance_bytecode(style, sizeof(unit));
+-			advance_bytecode(style, sizeof(unit)); // TODO
+-			return CSS_OK;
++			/* (patches/libcss-0003) */
++			if (!css__cascade_calc(style, state, &length, NULL))
++				return CSS_OK;
++			value = CSS_MAX_HEIGHT_SET;
++			unit = UNIT_PX;
++			break;
+ 		default:
+ 			assert(0 && "Invalid value");
+ 			break;
+@@ -421,9 +470,12 @@ css_error css__cascade_length(uint32_t opv, css_style *style,
+ 			advance_bytecode(style, sizeof(unit));
+ 			break;
+ 		case MIN_HEIGHT_CALC:
+-			advance_bytecode(style, sizeof(unit));
+-			advance_bytecode(style, sizeof(unit)); // TODO
+-			return CSS_OK;
++			/* (patches/libcss-0003) */
++			if (!css__cascade_calc(style, state, &length, NULL))
++				return CSS_OK;
++			value = CSS_MIN_HEIGHT_SET;
++			unit = UNIT_PX;
++			break;
+ 		default:
+ 			assert(0 && "Invalid value");
+ 			break;
+diff --git a/src/select/properties/helpers.h b/src/select/properties/helpers.h
+index 01b226a..38a4452 100644
+--- a/src/select/properties/helpers.h
++++ b/src/select/properties/helpers.h
+@@ -34,6 +34,8 @@ css_error css__cascade_length_auto(uint32_t opv, css_style *style,
+ 		css_select_state *state,
+ 		css_error (*fun)(css_computed_style *, uint8_t, css_fixed,
+ 				css_unit));
++bool css__cascade_calc(css_style *style, css_select_state *state,
++		css_fixed *length, bool *number);
+ css_error css__cascade_length_auto_calc(uint32_t opv, css_style *style,
+ 		css_select_state *state,
+ 		css_error (*fun)(css_computed_style *, uint8_t, css_fixed_or_calc,
+diff --git a/src/select/properties/line_height.c b/src/select/properties/line_height.c
+index 2cf2402..f98ea7a 100644
+--- a/src/select/properties/line_height.c
++++ b/src/select/properties/line_height.c
+@@ -38,10 +38,17 @@ css_error css__cascade_line_height(uint32_t opv, css_style *style,
+ 		case LINE_HEIGHT_NORMAL:
+ 			value = CSS_LINE_HEIGHT_NORMAL;
+ 			break;
+-		case LINE_HEIGHT_CALC:
+-			advance_bytecode(style, sizeof(unit));
+-			advance_bytecode(style, sizeof(unit)); // TODO
+-			return CSS_OK;
++		case LINE_HEIGHT_CALC: {
++			/* (patches/libcss-0003) */
++			bool number;
++
++			if (!css__cascade_calc(style, state, &val, &number))
++				return CSS_OK;
++			value = number ? CSS_LINE_HEIGHT_NUMBER :
++					CSS_LINE_HEIGHT_DIMENSION;
++			unit = UNIT_PX;
++			break;
++		}
+ 		default:
+ 			assert(0 && "Invalid value");
+ 			break;

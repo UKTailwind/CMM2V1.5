@@ -1,0 +1,484 @@
+diff --git a/content/handlers/html/html.c b/content/handlers/html/html.c
+index f92985b..244f7c6 100644
+--- a/content/handlers/html/html.c
++++ b/content/handlers/html/html.c
+@@ -57,8 +57,10 @@
+ #include "javascript/js.h"
+ #include "desktop/gui_internal.h"
+ 
++#include "netsurf/plot_style.h"
+ #include "html/html.h"
+ #include "html/private.h"
++#include "html/font.h"
+ #include "html/dom_event.h"
+ #include "html/css.h"
+ #include "html/object.h"
+@@ -303,6 +305,42 @@ html_proceed_to_done(html_content *html)
+ }
+ 
+ 
++/**
++ * The ch and ex units measured in the element's own font (patches/netsurf-0008,
++ * the Colour Maximite 2). Without a measure callback libcss takes 1ch as 0.4em,
++ * where a '0' is 0.55 to 0.64em: a heading of max-width 18ch was a third
++ * narrower than meant. ex stays libcss's 0.6em.
++ *
++ * \return the length of one unit in CSS pixels
++ */
++static css_fixed html_measure_unit(void *pw, const css_computed_style *style,
++		const css_unit unit)
++{
++	html_content *htmlc = pw;
++	const css_unit_ctx *ctx = &htmlc->unit_len_ctx;
++	plot_font_style_t fstyle;
++	css_fixed size, len;
++	css_unit size_unit;
++	int width = 0;
++
++	if (style == NULL) {
++		/* (media queries) */
++		size = ctx->font_size_default;
++	} else {
++		css_computed_font_size(style, &len, &size_unit);
++		size = css_unit_len2css_px(style, ctx, len, size_unit);
++	}
++	if (unit != CSS_UNIT_CH || style == NULL)
++		return FMUL(size, FLTTOFIX(0.6));
++
++	font_plot_style_from_css(ctx, style, &fstyle);
++	if (guit->layout->width(&fstyle, "0000000000", 10, &width) != NSERROR_OK ||
++			width <= 0)
++		return FMUL(size, FLTTOFIX(0.6));
++	return css_unit_device2css_px(FDIV(INTTOFIX(width), INTTOFIX(10)),
++			ctx->device_dpi);
++}
++
+ static void html_get_dimensions(html_content *htmlc)
+ {
+ 	css_fixed device_dpi = nscss_screen_dpi;
+@@ -335,6 +373,11 @@ static void html_get_dimensions(html_content *htmlc)
+ 
+ 	htmlc->unit_len_ctx.font_size_default = f_size;
+ 	htmlc->unit_len_ctx.font_size_minimum = f_min;
++
++	/* (the callback is a const member of the context) */
++	htmlc->unit_len_ctx.pw = htmlc;
++	*(css_unit_len_measure *) &htmlc->unit_len_ctx.measure =
++			html_measure_unit;
+ }
+ 
+ /* exported function documented in html/html_internal.h */
+diff --git a/content/handlers/html/layout.c b/content/handlers/html/layout.c
+index d3b6d8f..ff8933e 100644
+--- a/content/handlers/html/layout.c
++++ b/content/handlers/html/layout.c
+@@ -447,6 +447,25 @@ static inline bool box_has_percentage_max_width(struct box *b)
+ 	return ((type == CSS_MAX_WIDTH_SET) && (unit == CSS_UNIT_PCT));
+ }
+ 
++/**
++ * Whether a replaced box (a picture) shrinks with its container: its width or
++ * max-width is a percentage, so its natural width is not its minimum (CSS
++ * Sizing 3, compressible replaced elements). Without this a photo given
++ * width: 100% made the page as wide as the picture (patches/netsurf-0008).
++ */
++static inline bool box_is_compressible(struct box *b)
++{
++	css_unit unit = CSS_UNIT_PX;
++	css_fixed value = 0;
++
++	if (b->style == NULL)
++		return false;
++	if (css_computed_width(b->style, &value, &unit) == CSS_WIDTH_SET &&
++			unit == CSS_UNIT_PCT)
++		return true;
++	return box_has_percentage_max_width(b);
++}
++
+ /**
+  * Calculate minimum and maximum width of a line.
+  *
+@@ -575,8 +594,20 @@ layout_minmax_line(struct box *first,
+ 		if (lh__box_is_replace(b) == false) {
+ 			/* inline non-replaced, 10.3.1 and 10.6.1 */
+ 			bool no_wrap_box;
+-			if (!b->text)
++			if (!b->text) {
++				/* an empty inline element (a <link>, an empty
++				 * <span>) carries the space after it, when the
++				 * text after it began with one (patches/netsurf-
++				 * 0008: the space was lost, "Aupsin the") */
++				if (b->space != 0 && b->next) {
++					if (b->space == UNKNOWN_WIDTH) {
++						font_func->width(&fstyle, " ",
++								1, &b->space);
++					}
++					max += b->space;
++				}
+ 				continue;
++			}
+ 
+ 			no_wrap_box = (css_computed_white_space(b->style) ==
+ 					CSS_WHITE_SPACE_NOWRAP ||
+@@ -769,7 +800,9 @@ layout_minmax_line(struct box *first,
+ 						INTTOFIX(1), CSS_UNIT_EM));
+ 		}
+ 
+-		if (min < width && !box_has_percentage_max_width(b))
++		if (min < width && !(b->object != NULL ?
++				box_is_compressible(b) :
++				box_has_percentage_max_width(b)))
+ 			min = width;
+ 		if (width > 0)
+ 			max += width;
+@@ -875,6 +908,7 @@ static void layout_minmax_block(
+ 	bool using_min_border_box = false;
+ 	bool using_max_border_box = false;
+ 	bool child_has_height = false;
++	int flex_items = 0;
+ 
+ 	assert(block->type == BOX_BLOCK ||
+ 			block->type == BOX_FLEX ||
+@@ -1002,15 +1036,21 @@ static void layout_minmax_block(
+ 
+ 			if (lh__box_is_flex_container(block) &&
+ 			    lh__flex_main_is_horizontal(block)) {
++				/* column-gap between the items
++				 * (patches/netsurf-0008) */
++				int gap = flex_items++ == 0 ? 0 : lh__flex_gap(
++						&content->unit_len_ctx, block,
++						true, AUTO);
++
+ 				if (block->style != NULL &&
+ 				    css_computed_flex_wrap(block->style) ==
+ 						CSS_FLEX_WRAP_NOWRAP) {
+-					min += child->min_width;
++					min += gap + child->min_width;
+ 				} else {
+ 					if (min < child->min_width)
+ 						min = child->min_width;
+ 				}
+-				max += child->max_width;
++				max += gap + child->max_width;
+ 
+ 			} else {
+ 				if (min < child->min_width)
+@@ -1068,6 +1108,10 @@ static void layout_minmax_block(
+ 		}
+ 	}
+ 
++	/* a picture sized by percentage has no minimum width */
++	if (block->object != NULL && box_is_compressible(block))
++		min = 0;
++
+ 	if (htype == CSS_HEIGHT_SET && hunit != CSS_UNIT_PCT &&
+ 			height > INTTOFIX(0)) {
+ 		block->flags |= MAKE_HEIGHT;
+@@ -2863,7 +2907,13 @@ layout_line(struct box *first,
+ 
+ 			if (!b->text) {
+ 				b->width = 0;
+-				space_after = 0;
++				/* (an empty inline element's space: see
++				 * layout_minmax_line) */
++				if (b->space == UNKNOWN_WIDTH) {
++					font_func->width(&fstyle, " ", 1,
++							&b->space);
++				}
++				space_after = b->space;
+ 				continue;
+ 			}
+ 
+@@ -3044,7 +3094,10 @@ layout_line(struct box *first,
+ 			if (b->object || b->flags & REPLACE_DIM ||
+ 					b->flags & IFRAME)
+ 				space_after = 0;
+-			else if (b->text || b->type == BOX_INLINE_END) {
++			else if (b->text || b->type == BOX_INLINE_END ||
++					b->type == BOX_INLINE) {
++				/* (BOX_INLINE: an empty inline element's
++				 * space, patches/netsurf-0008) */
+ 				if (b->space == UNKNOWN_WIDTH) {
+ 					font_plot_style_from_css(
+ 							&content->unit_len_ctx,
+@@ -3217,6 +3270,12 @@ layout_line(struct box *first,
+ 		if (split == 0)
+ 			w = split_box->width;
+ 
++		/* Text that ends exactly at the line's end fits (x1 - x0 < x
++		 * is the overflow test above): with <= here, words that fitted
++		 * to the pixel were left for the next line, with the rest of
++		 * their box, after an inline element (an <em> or a link) on the
++		 * line (patches/netsurf-0008). */
++
+ 
+ 		NSLOG(layout, DEBUG,
+ 		      "splitting: split_box %p \"%.*s\", spilt %"PRIsizet
+@@ -3230,7 +3289,7 @@ layout_line(struct box *first,
+ 		      right,
+ 		      inline_count);
+ 
+-		if ((split == 0 || x1 - x0 <= x + space_before + w) &&
++		if ((split == 0 || x1 - x0 < x + space_before + w) &&
+ 				!left && !right && inline_count == 1) {
+ 			/* first word of box doesn't fit, but no floats and
+ 			 * first box on line so force in */
+@@ -3249,7 +3308,7 @@ layout_line(struct box *first,
+ 
+ 			NSLOG(layout, DEBUG,  "forcing");
+ 
+-		} else if ((split == 0 || x1 - x0 <= x + space_before + w) &&
++		} else if ((split == 0 || x1 - x0 < x + space_before + w) &&
+ 				inline_count == 1) {
+ 			/* first word of first box doesn't fit, but a float is
+ 			 * taking some of the width so move below it */
+@@ -3280,7 +3339,7 @@ layout_line(struct box *first,
+ 
+ 			NSLOG(layout, DEBUG,  "moving below float");
+ 
+-		} else if (split == 0 || x1 - x0 <= x + space_before + w) {
++		} else if (split == 0 || x1 - x0 < x + space_before + w) {
+ 			/* first word of box doesn't fit so leave box for next
+ 			 * line */
+ 			b = split_box;
+diff --git a/content/handlers/html/layout_flex.c b/content/handlers/html/layout_flex.c
+index bde3c5b..bed5c2a 100644
+--- a/content/handlers/html/layout_flex.c
++++ b/content/handlers/html/layout_flex.c
+@@ -84,6 +84,9 @@ struct flex_line_data {
+ 	size_t first;
+ 	size_t count;
+ 	size_t frozen;
++
++	int gaps;	/* the main_gap total between its items (in main_size) */
++	size_t inflow;	/* its items that are not absolutely positioned */
+ };
+ 
+ /**
+@@ -104,6 +107,11 @@ struct flex_ctx {
+ 	bool main_reversed;
+ 	enum css_flex_wrap_e wrap;
+ 
++	/* gap (patches/netsurf-0008): between the items on a line, and
++	 * between lines */
++	int main_gap;
++	int cross_gap;
++
+ 	struct flex_items {
+ 		size_t count;
+ 		struct flex_item_data *data;
+@@ -433,19 +441,23 @@ static struct flex_line_data *layout_flex__build_line(struct flex_ctx *ctx,
+ 		struct box *b = item->box;
+ 		int pos_main;
+ 
++		int gap = line->inflow > 0 ? ctx->main_gap : 0;
++
+ 		pos_main = ctx->horizontal ?
+ 				item->main_size :
+ 				b->height + lh__delta_outer_main(ctx->flex, b);
+ 
+ 		if (ctx->wrap == CSS_FLEX_WRAP_NOWRAP ||
+-		    pos_main + used_main <= ctx->available_main ||
++		    gap + pos_main + used_main <= ctx->available_main ||
+ 		    lh__box_is_absolute(item->box) ||
+ 		    ctx->available_main == AUTO ||
+ 		    line->count == 0 ||
+ 		    pos_main == 0) {
+ 			if (lh__box_is_absolute(item->box) == false) {
+-				line->main_size += item->main_size;
+-				used_main += pos_main;
++				line->main_size += gap + item->main_size;
++				line->gaps += gap;
++				line->inflow++;
++				used_main += gap + pos_main;
+ 
+ 				if (b->margin[start_side] == AUTO) {
+ 					line->main_auto_margin_count++;
+@@ -714,9 +726,12 @@ static bool layout_flex__resolve_line(
+ 
+ 	if (available_main == AUTO) {
+ 		available_main = INT_MAX;
++	} else {
++		/* the items share what the gaps leave */
++		available_main -= line->gaps;
+ 	}
+ 
+-	grow = (line->main_size < available_main);
++	grow = (line->main_size - line->gaps < available_main);
+ 	initial_free_main = available_main;
+ 
+ 	NSLOG(flex, DEEPDEBUG, "box %p: line %zu: first: %zu, count: %zu",
+@@ -812,6 +827,9 @@ static bool layout_flex__place_line_items_main(
+ 	size_t item_count = line->first + line->count;
+ 	int extra_remainder = 0;
+ 	int extra = 0;
++	int direction = ctx->main_reversed ? -1 : 1;
++	int free_main = 0, between = 0, between_remainder = 0;
++	size_t placed = 0;
+ 
+ 	if (ctx->main_reversed) {
+ 		main_pos = lh__box_size_main(ctx->horizontal, ctx->flex) -
+@@ -820,13 +838,46 @@ static bool layout_flex__place_line_items_main(
+ 
+ 	if (ctx->available_main != AUTO &&
+ 	    ctx->available_main != UNKNOWN_WIDTH &&
+-	    ctx->available_main > line->used_main_size) {
+-		if (line->main_auto_margin_count > 0) {
+-			extra = ctx->available_main - line->used_main_size;
++	    ctx->available_main > line->used_main_size + line->gaps) {
++		free_main = ctx->available_main - line->used_main_size -
++				line->gaps;
++	}
+ 
+-			extra_remainder = extra % line->main_auto_margin_count;
+-			extra /= line->main_auto_margin_count;
++	if (line->main_auto_margin_count > 0) {
++		extra = free_main;
++		extra_remainder = extra % line->main_auto_margin_count;
++		extra /= line->main_auto_margin_count;
++	} else if (free_main > 0 && line->inflow > 0) {
++		/* justify-content (patches/netsurf-0008): the free space
++		 * before the items and between them */
++		int lead = 0;
++
++		switch (css_computed_justify_content(ctx->flex->style)) {
++		case CSS_JUSTIFY_CONTENT_FLEX_END:
++			lead = free_main;
++			break;
++		case CSS_JUSTIFY_CONTENT_CENTER:
++			lead = free_main / 2;
++			break;
++		case CSS_JUSTIFY_CONTENT_SPACE_BETWEEN:
++			if (line->inflow > 1) {
++				between = free_main / (int)(line->inflow - 1);
++				between_remainder = free_main %
++						(int)(line->inflow - 1);
++			}
++			break;
++		case CSS_JUSTIFY_CONTENT_SPACE_AROUND:
++			between = free_main / (int)line->inflow;
++			lead = between / 2;
++			break;
++		case CSS_JUSTIFY_CONTENT_SPACE_EVENLY:
++			between = free_main / (int)(line->inflow + 1);
++			lead = between;
++			break;
++		default:
++			break;
+ 		}
++		main_pos += direction * lead;
+ 	}
+ 
+ 	for (size_t i = line->first; i < item_count; i++) {
+@@ -852,6 +903,17 @@ static bool layout_flex__place_line_items_main(
+ 		box_size_main = lh__box_size_main(ctx->horizontal, b);
+ 		box_pos_main = ctx->horizontal ? &b->x : &b->y;
+ 
++		if (!lh__box_is_absolute(b) && placed++ > 0) {
++			/* the gap, and justify-content's share, before it */
++			int space = ctx->main_gap + between;
++
++			if (between_remainder > 0) {
++				space++;
++				between_remainder--;
++			}
++			main_pos += direction * space;
++		}
++
+ 		if (!lh__box_is_absolute(b)) {
+ 			if (b->margin[main_start] == AUTO) {
+ 				extra_pre = extra + extra_remainder;
+@@ -923,6 +985,9 @@ static bool layout_flex__collect_items_into_lines(
+ 			return false;
+ 		}
+ 
++		if (ctx->line.count > 1) {
++			ctx->cross_size += ctx->cross_gap;
++		}
+ 		ctx->cross_size += line->cross_size;
+ 		if (ctx->main_size < line->main_size) {
+ 			ctx->main_size = line->main_size;
+@@ -1021,6 +1086,9 @@ static void layout_flex__place_lines(struct flex_ctx *ctx)
+ 	for (size_t i = 0; i < ctx->line.count; i++) {
+ 		struct flex_line_data *line = &ctx->line.data[i];
+ 
++		if (i > 0) {
++			line_pos += (reversed ? -1 : 1) * ctx->cross_gap;
++		}
+ 		line_pos += pre_multiplier * line->cross_size;
+ 		line->pos = line_pos;
+ 		line_pos += post_multiplier * line->cross_size +
+@@ -1075,6 +1143,11 @@ bool layout_flex(struct box *flex, int available_width,
+ 		ctx->available_cross = available_width;
+ 	}
+ 
++	ctx->main_gap = lh__flex_gap(ctx->unit_len_ctx, flex, ctx->horizontal,
++			ctx->horizontal ? available_width : ctx->flex->height);
++	ctx->cross_gap = lh__flex_gap(ctx->unit_len_ctx, flex, !ctx->horizontal,
++			ctx->horizontal ? ctx->flex->height : available_width);
++
+ 	NSLOG(flex, DEEPDEBUG, "box %p: available_main: %i",
+ 			flex, ctx->available_main);
+ 	NSLOG(flex, DEEPDEBUG, "box %p: available_cross: %i",
+diff --git a/content/handlers/html/layout_internal.h b/content/handlers/html/layout_internal.h
+index 568c621..4065762 100644
+--- a/content/handlers/html/layout_internal.h
++++ b/content/handlers/html/layout_internal.h
+@@ -181,6 +181,41 @@ static inline bool lh__flex_main_is_horizontal(const struct box *flex)
+ 	}
+ }
+ 
++/**
++ * A flex container's gap in pixels (patches/netsurf-0008): column-gap, between
++ * the items of a row or the lines of a column, or row-gap; "normal" is 0.
++ *
++ * \param unit_len_ctx  Length conversion context
++ * \param flex          The flex container
++ * \param column        column-gap, else row-gap
++ * \param available     Size a percentage is of, or AUTO when unknown
++ */
++static inline int lh__flex_gap(const css_unit_ctx *unit_len_ctx,
++		const struct box *flex, bool column, int available)
++{
++	css_fixed len = 0;
++	css_unit unit = CSS_UNIT_PX;
++	uint8_t type;
++	int gap;
++
++	if (flex->style == NULL)
++		return 0;
++	type = column ? css_computed_column_gap(flex->style, &len, &unit) :
++			css_computed_row_gap(flex->style, &len, &unit);
++	if (type != CSS_COLUMN_GAP_SET)
++		return 0;
++	if (unit == CSS_UNIT_PCT) {
++		if (available == AUTO || available == UNKNOWN_WIDTH ||
++				available < 0)
++			return 0;
++		gap = FPCT_OF_INT_TOINT(len, available);
++	} else {
++		gap = FIXTOINT(css_unit_len2device_px(flex->style,
++				unit_len_ctx, len, unit));
++	}
++	return gap > 0 ? gap : 0;
++}
++
+ static inline bool lh__flex_direction_reversed(const struct box *flex)
+ {
+ 	switch (css_computed_flex_direction(flex->style)) {
+diff --git a/frontends/framebuffer/font_freetype.c b/frontends/framebuffer/font_freetype.c
+index 2a1d527..cd3d629 100644
+--- a/frontends/framebuffer/font_freetype.c
++++ b/frontends/framebuffer/font_freetype.c
+@@ -39,7 +39,10 @@
+ /* glyph cache minimum size */
+ #define CACHE_MIN_SIZE (100 * 1024)
+ 
+-#define BOLD_WEIGHT 700
++/* the weights drawn in the bold face: CSS's font matching takes the next
++ * heavier face for a weight over 500, and there are only normal (400) and
++ * bold (700), so semi-bold (600) is bold (patches/netsurf-0008) */
++#define BOLD_WEIGHT 600
+ 
+ static FT_Library library; 
+ static FTC_Manager ft_cmanager;

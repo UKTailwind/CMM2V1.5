@@ -21,7 +21,7 @@
 .mw-header #searchform .cdx-search-input__end-button {
     display: inline-block !important; vertical-align: middle; margin: 0 0 0 4px !important; }
 
-/* Wikipedia's buttons (Codex) give their colours only as CSS variables, var(--name, fallback), which NetSurf does not
-   take: the declaration is dropped, and a quiet button's border, meant to be transparent, took the text's colour (an
-   empty box was drawn at the main menu's and the tools' buttons, whose icons are mask-images). */
-.cdx-button--weight-quiet { border-color: transparent !important; background-color: transparent !important; }
+/* Wikipedia's icons are CSS masks (mask-image: the icon's shape, filled with the background colour), which NetSurf does
+   not draw; libcss gives a rule with a mask-image a transparent background (patches/libcss-0003), but the blue icons'
+   colour is in a rule of its own: a blue block was drawn before "38 languages". */
+.vector-icon[class*='-progressive'] { background-color: transparent !important; }
