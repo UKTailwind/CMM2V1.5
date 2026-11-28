@@ -203,9 +203,11 @@ unsigned long cmm2_failed_requests(void) {
 }
 
 
+static int taking_reserve;                     /* (cmm2_reserve_poll: a reserve not had is no page's failure) */
+
 static void out_of_memory(void) {
     static uint64_t last;
-    if(in_big) {
+    if(in_big || taking_reserve) {
         errno = ENOMEM;
         return;
     }
@@ -345,11 +347,41 @@ void cmm2_big_use(unsigned long *in_use, unsigned long *size) {
     *size = big != NULL ? (unsigned long)(big_hi - big_lo) : 0;
 }
 
+/* An emergency reserve (28 Nov 2026: Peter's search for "quadro" ran the heap out, and an 88-byte request not met left
+   NetSurf a half-made string, on which an assert in utf8_next stopped the browser, before cmm2_memory_poll could stop
+   the page): RESERVE bytes of the main heap held back. When a request under BIG_MIN fails there, the reserve is given
+   back and the request tried again, so the page's code goes on as if there had been room; the failure is counted all
+   the same (out_of_memory), and the poll stops the page and shows the error page as before. The reserve is taken
+   again from the poll once there is room. A big request not met (an image's bitmap) is left to fail: NetSurf goes
+   without the image. */
+#define RESERVE (256u * 1024u)
+static void *reserve;
+
+static int use_reserve(size_t n) {
+    if(reserve == NULL || n >= BIG_MIN) return 0;
+    dlfree(reserve);
+    reserve = NULL;
+    return 1;
+}
+
+/* (cmm2_main.c's cmm2_memory_poll, each 20 ms): the reserve taken, or again, when it is not held, at most once a
+   second */
+void cmm2_reserve_poll(void) {
+    static uint64_t last;
+    if(reserve != NULL || cmm2->micros() - last < 1000000u) return;
+    last = cmm2->micros();
+    taking_reserve = 1;
+    reserve = dlmalloc(RESERVE);
+    taking_reserve = 0;
+}
+
 void *_malloc_r(struct _reent *r, size_t n) {
     void *p;
     (void)r;
     want = n;
-    return (p = big_alloc(n)) != NULL ? p : dlmalloc(n);
+    if((p = big_alloc(n)) != NULL) return p;
+    if((p = dlmalloc(n)) == NULL && use_reserve(n)) p = dlmalloc(n);
+    return p;
 }
 
 void _free_r(struct _reent *r, void *p) {
@@ -363,7 +395,8 @@ void *_calloc_r(struct _reent *r, size_t n, size_t size) {
     (void)r;
     want = n * size;
     if(size != 0 && want / size == n && (p = big_alloc(want)) != NULL) return memset(p, 0, want);
-    return dlcalloc(n, size);
+    if((p = dlcalloc(n, size)) == NULL && use_reserve(want)) p = dlcalloc(n, size);
+    return p;
 }
 
 /* a block grown past BIG_MIN moves to the pool; one in the pool that cannot grow there moves to the main heap */
@@ -383,7 +416,8 @@ void *_realloc_r(struct _reent *r, void *p, size_t n) {
         q = mspace_realloc(big, p, n);
         in_big = 0;
         if(q != NULL) return q;
-        if((q = dlmalloc(n)) == NULL) return NULL;
+        if((q = dlmalloc(n)) == NULL && use_reserve(n)) q = dlmalloc(n);
+        if(q == NULL) return NULL;
         memcpy(q, p, had < n ? had : n);
         mspace_free(big, p);
         return q;
@@ -393,7 +427,8 @@ void *_realloc_r(struct _reent *r, void *p, size_t n) {
         dlfree(p);
         return q;
     }
-    return dlrealloc(p, n);
+    if((q = dlrealloc(p, n)) == NULL && use_reserve(n)) q = dlrealloc(p, n);
+    return q;
 }
 
 void *_memalign_r(struct _reent *r, size_t align, size_t n) {
@@ -406,7 +441,8 @@ void *_memalign_r(struct _reent *r, size_t align, size_t n) {
         p = mspace_memalign(big, align, n);
         in_big = 0;
     }
-    return p != NULL ? p : dlmemalign(align, n);
+    if(p == NULL && (p = dlmemalign(align, n)) == NULL && use_reserve(n)) p = dlmemalign(align, n);
+    return p;
 }
 void *_valloc_r(struct _reent *r, size_t n) { (void)r; return dlvalloc(n); }
 void *_pvalloc_r(struct _reent *r, size_t n) { (void)r; return dlpvalloc(n); }

@@ -225,6 +225,7 @@ def card_files():
         shutil.rmtree(res)
     shutil.copytree(os.path.join(SRC, 'res'), res)
     shutil.copyfile(os.path.join(PORT, 'Choices'), os.path.join(res, 'Choices'))
+    shutil.copyfile(os.path.join(PORT, 'user.css'), os.path.join(res, 'user.css'))   # (NetSurf's user style sheet)
     fonts = os.path.join(OUT, 'fonts')
     os.makedirs(fonts, exist_ok=True)
     for f in FONTS:

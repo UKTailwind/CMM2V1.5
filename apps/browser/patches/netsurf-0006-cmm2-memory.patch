@@ -76,3 +76,47 @@ index c9b5854..01a7fee 100644
  static struct gui_bitmap_table bitmap_table = {
  	.create = bitmap_create,
  	.destroy = bitmap_destroy,
+diff --git a/utils/utf8.c b/utils/utf8.c
+index 3eedd08..5d34ff8 100644
+--- a/utils/utf8.c
++++ b/utils/utf8.c
+@@ -108,7 +108,14 @@ size_t utf8_char_byte_length(const char *s)
+ 
+ 	perror = parserutils_charset_utf8_char_byte_length((const uint8_t *) s,
+ 							   &len);
+-	assert(perror == PARSERUTILS_OK);
++	if (perror != PARSERUTILS_OK) {
++		/* Colour Maximite 2 (patches/netsurf-0006): text that is not
++		 * UTF-8 is taken a byte at a time, as utf8_to_ucs4 takes it,
++		 * not stopped at by an assert. A page whose building ran out
++		 * of memory left such text, and the browser ended (28 Nov
++		 * 2026); the page is then stopped, and the error page shown */
++		len = 1;
++	}
+ 
+ 	return len;
+ }
+@@ -120,7 +127,10 @@ size_t utf8_prev(const char *s, size_t o)
+ 	parserutils_error perror;
+ 
+ 	perror = parserutils_charset_utf8_prev((const uint8_t *) s, o, &prev);
+-	assert(perror == PARSERUTILS_OK);
++	if (perror != PARSERUTILS_OK) {
++		/* (a byte at a time: utf8_char_byte_length above) */
++		prev = (o > 0) ? o - 1 : 0;
++	}
+ 
+ 	return prev;
+ }
+@@ -133,7 +143,10 @@ size_t utf8_next(const char *s, size_t l, size_t o)
+ 
+ 	perror = parserutils_charset_utf8_next((const uint8_t *) s, l, o,
+ 					       &next);
+-	assert(perror == PARSERUTILS_OK);
++	if (perror != PARSERUTILS_OK) {
++		/* (a byte at a time: utf8_char_byte_length above) */
++		next = (o < l) ? o + 1 : l;
++	}
+ 
+ 	return next;
+ }

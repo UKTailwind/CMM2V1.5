@@ -1,0 +1,27 @@
+/* user.css: the browser's own style sheet, applied after every page's (NetSurf's user style sheet, resource:user.css,
+   in /browser/res on the card), for sites that need a change on the Colour Maximite 2. A rule here marked !important
+   wins over the page's own CSS.
+
+   Wikipedia (its Vector 2022 skin): on a window narrower than 1120 pixels it hides its search form and shows a
+   search button instead, whose icon is a CSS mask-image, which NetSurf does not draw, and whose label is hidden:
+   the button could not be seen (28 Nov 2026). The form shown again, which works without JavaScript, and the button
+   not. The form's own layout (a flex row, the input 100% of a growing box, its colours CSS variables) left no text box
+   to be seen (and the box around the input clipped it: overflow hidden): the input laid out plainly instead, a fixed width with a border, the Search button beside it. */
+.mw-header .vector-typeahead-search-container { display: block !important; }
+.mw-header .search-toggle { display: none !important; }
+.mw-header #searchform { display: block !important; border: none !important; background: transparent !important; }
+.mw-header #simpleSearch, .mw-header #simpleSearch .cdx-text-input {
+    display: inline-block !important; min-width: 0 !important; margin: 0 !important; vertical-align: middle;
+    overflow: visible !important; width: auto !important; position: static !important; }
+.mw-header #searchInput {
+    display: inline-block !important; width: 16em !important; min-height: 0 !important; max-height: none !important;
+    border: 1px solid #72777d !important; background: #fff !important; color: #202122 !important;
+    padding: 4px 6px !important; }
+.mw-header #simpleSearch .cdx-text-input__start-icon { display: none !important; }
+.mw-header #searchform .cdx-search-input__end-button {
+    display: inline-block !important; vertical-align: middle; margin: 0 0 0 4px !important; }
+
+/* Wikipedia's buttons (Codex) give their colours only as CSS variables, var(--name, fallback), which NetSurf does not
+   take: the declaration is dropped, and a quiet button's border, meant to be transparent, took the text's colour (an
+   empty box was drawn at the main menu's and the tools' buttons, whose icons are mask-images). */
+.cdx-button--weight-quiet { border-color: transparent !important; background-color: transparent !important; }

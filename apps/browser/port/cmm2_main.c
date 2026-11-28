@@ -24,7 +24,9 @@
 #include "cmm2.h"
 #include "utils/errors.h"
 #include "utils/nsurl.h"
+#include "netsurf/browser.h"
 #include "netsurf/browser_window.h"
+#include "netsurf/content_type.h"
 #include "desktop/browser_history.h"
 #include "content/fetch.h"
 #include "content/hlcache.h"
@@ -36,6 +38,8 @@ bool browser_window_stop_available(struct browser_window *bw);   /* (include/net
 #define FONT_CHECK "/browser/fonts/DejaVuSans.ttf"   /* (the default face: NetSurf cannot start without it) */
 
 static const char *shot;                        /* --shot's file, or NULL */
+static const char *boxdump;                     /* --cmm2-boxdump's: NetSurf's box tree (positions, sizes, borders)
+                                                   written there when --shot's page is done, or NULL */
 static struct browser_window *shot_bw;          /* the window the throbber stopped in */
 static uint64_t t_start, t_done;
 static int done_passes = -1;                    /* the surface's input calls since the page was done, or -1 */
@@ -139,8 +143,11 @@ static void too_large(struct browser_window *bw) {
     fputs("browser: out of memory: the page stopped, and the error page shown\n", stderr);
 }
 
+void cmm2_reserve_poll(void);                   /* (browser_malloc.c: the emergency reserve taken again) */
+
 void cmm2_memory_poll(void) {
     unsigned long n = cmm2_failed_requests();
+    cmm2_reserve_poll();
     if(n == failed_seen) return;
     failed_seen = n;
     if(shot_bw != NULL) too_large(shot_bw);
@@ -175,6 +182,14 @@ int cmm2_shot_poll(void) {
     }
     while(cmm2->dma2d_busy()) {}
     stats();
+    if(boxdump != NULL) {                       /* (a layout's numbers, for a page drawn wrong: 28 Nov 2026) */
+        FILE *f = fopen(boxdump, "w");
+        if(f != NULL) {
+            browser_window_debug_dump(shot_bw, f, CONTENT_DEBUG_RENDER);
+            fclose(f);
+        }
+        fprintf(stderr, "browser: the box tree %s %s\n", f != NULL ? "written to" : "not written to", boxdump);
+    }
     r = cmm2->gfx_save(shot);
     fprintf(stderr, "browser: %s %s\n", shot, r == 0 ? "saved" : cmm2->io_error());
     shot = NULL;
@@ -289,6 +304,7 @@ int main(int argc, char **argv) {
             cmm2_no_big = 1;
         }
         else if(!strcmp(argv[i], "--cmm2-netlog")) net_log = 1;
+        else if(!strcmp(argv[i], "--cmm2-boxdump") && i + 1 < argc) boxdump = argv[++i];
         else if(!strcmp(argv[i], "--then") && i + 1 < argc) {
             if(nthen < THEN_MAX) then[nthen++] = argv[i + 1];
             i++;
@@ -296,6 +312,11 @@ int main(int argc, char **argv) {
         else if(strcmp(argv[i], "-v")) nargv[n++] = argv[i];
     }
     nargv[n] = NULL;
+    /* 96 dots an inch: a CSS pixel one pixel of the screen (28 Nov 2026). NetSurf's own is 90, which the framebuffer
+       front end leaves: every CSS length was 0.9375 of itself and cut down to whole pixels, so a 1px border was 0 and
+       not drawn (text boxes, tables and boxes all had none), a 2px one 1, and pictures sized in CSS pixels were
+       scaled down. The text is the size it was by Choices' font_size (12pt here is 12.8pt at 90: 16 pixels). */
+    browser_set_dpi(96);
     if(argc > 1 && !strcmp(argv[1], "--cmm2-alloc")) {     /* (a check: what malloc and the alloc service give) */
         void *b[64];
         int k, nb = 0;
