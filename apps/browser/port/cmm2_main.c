@@ -8,7 +8,8 @@
      are put in front, from gfx_target (MMBasic's HRes and VRes).
    - --shot FILE: a test run. When the first page has finished loading (cmm2_page_done, from patches/netsurf-0001) and
      been drawn, the screen is saved as FILE (SAVE PNG's), the times and the memory are printed, and NetSurf quits.
-     --then URL (or back, or wait for 10 s), up to eight times: steps taken first, each when the page before is done (cmm2_shot_poll).
+     --then URL (or back, or wait for 10 s, or down for Page Down), up to eight times: steps taken first, each when the
+     page before is done (cmm2_shot_poll).
    MIT License, as Inc/cmm2img.h. */
 #include <stdbool.h>
 #include <errno.h>
@@ -99,11 +100,16 @@ static int nthen, then_next;
 
 static uint64_t wait_until;                     /* --then wait: 10 s before the next step (a download's time) */
 
+void cmm2_page_down(void);                      /* (cmm2_surface.c) */
+
 static void then_step(void) {
     const char *s = then[then_next++];
     nserror r;
     if(!strcmp(s, "wait")) {
         wait_until = cmm2->micros() + 10000000u;
+        r = NSERROR_OK;
+    } else if(!strcmp(s, "down")) {             /* (a page's next screen: 28 Nov 2026, mather.host's pages) */
+        cmm2_page_down();
         r = NSERROR_OK;
     } else if(!strcmp(s, "back")) {
         r = browser_window_history_back(shot_bw, false);

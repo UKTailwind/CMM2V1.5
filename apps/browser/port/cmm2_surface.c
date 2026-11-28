@@ -139,6 +139,11 @@ static void push_key(int code, int shift) {
     if(shift) push(NSFB_EVENT_KEY_UP, NSFB_KEY_LSHIFT);
 }
 
+/* --then down (cmm2_main.c): Page Down, as from the keyboard, to see a test page's next screen */
+void cmm2_page_down(void) {
+    push_key(NSFB_KEY_PAGEDOWN, 0);
+}
+
 /* The console's keys in MMBasic's codes. The USB keyboard's arrive so already (its driver queues them); a terminal on
    the serial console sends escape sequences for its arrows, Home, End, Insert, Delete, Page Up and Down and function
    keys, which con_getc gives as they came. They are made into the same codes here, as MMInkey makes them (main.c):

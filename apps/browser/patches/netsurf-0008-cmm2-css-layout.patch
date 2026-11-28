@@ -1,3 +1,18 @@
+diff --git a/content/handlers/html/box.h b/content/handlers/html/box.h
+index df2b99d..b6af64c 100644
+--- a/content/handlers/html/box.h
++++ b/content/handlers/html/box.h
+@@ -88,7 +88,9 @@ typedef enum {
+ 	REPLACE_DIM = 1 << 9,	/* replaced element has given dimensions */
+ 	IFRAME      = 1 << 10,	/* box contains an iframe */
+ 	CONVERT_CHILDREN = 1 << 11,  /* wanted children converting */
+-	IS_REPLACED = 1 << 12	/* box is a replaced element */
++	IS_REPLACED = 1 << 12,	/* box is a replaced element */
++	FLEX_STRETCHED = 1 << 13 /* flex container given its height by its
++				  * line's stretch (patches/netsurf-0008) */
+ } box_flags;
+ 
+ 
 diff --git a/content/handlers/html/html.c b/content/handlers/html/html.c
 index f92985b..244f7c6 100644
 --- a/content/handlers/html/html.c
@@ -69,7 +84,7 @@ index f92985b..244f7c6 100644
  
  /* exported function documented in html/html_internal.h */
 diff --git a/content/handlers/html/layout.c b/content/handlers/html/layout.c
-index d3b6d8f..ff8933e 100644
+index d3b6d8f..42f13d7 100644
 --- a/content/handlers/html/layout.c
 +++ b/content/handlers/html/layout.c
 @@ -447,6 +447,25 @@ static inline bool box_has_percentage_max_width(struct box *b)
@@ -174,7 +189,20 @@ index d3b6d8f..ff8933e 100644
  	if (htype == CSS_HEIGHT_SET && hunit != CSS_UNIT_PCT &&
  			height > INTTOFIX(0)) {
  		block->flags |= MAKE_HEIGHT;
-@@ -2863,7 +2907,13 @@ layout_line(struct box *first,
+@@ -1172,8 +1216,10 @@ layout_next_margin_block(const css_unit_ctx *unit_len_ctx,
+ 			}
+ 
+ 			/* Check whether box is the box current margin collapses
+-			 * to */
+-			if (box->flags & MAKE_HEIGHT ||
++			 * to. A flex container too: margins were collapsed
++			 * through it as through an empty block, so two flex
++			 * rows' top margins became one (patches/netsurf-0008) */
++			if (box->flags & MAKE_HEIGHT || box->type == BOX_FLEX ||
+ 					box->border[TOP].width ||
+ 					box->padding[TOP] ||
+ 					(box->style &&
+@@ -2863,7 +2909,13 @@ layout_line(struct box *first,
  
  			if (!b->text) {
  				b->width = 0;
@@ -189,7 +217,7 @@ index d3b6d8f..ff8933e 100644
  				continue;
  			}
  
-@@ -3044,7 +3094,10 @@ layout_line(struct box *first,
+@@ -3044,7 +3096,10 @@ layout_line(struct box *first,
  			if (b->object || b->flags & REPLACE_DIM ||
  					b->flags & IFRAME)
  				space_after = 0;
@@ -201,7 +229,7 @@ index d3b6d8f..ff8933e 100644
  				if (b->space == UNKNOWN_WIDTH) {
  					font_plot_style_from_css(
  							&content->unit_len_ctx,
-@@ -3217,6 +3270,12 @@ layout_line(struct box *first,
+@@ -3217,6 +3272,12 @@ layout_line(struct box *first,
  		if (split == 0)
  			w = split_box->width;
  
@@ -214,7 +242,7 @@ index d3b6d8f..ff8933e 100644
  
  		NSLOG(layout, DEBUG,
  		      "splitting: split_box %p \"%.*s\", spilt %"PRIsizet
-@@ -3230,7 +3289,7 @@ layout_line(struct box *first,
+@@ -3230,7 +3291,7 @@ layout_line(struct box *first,
  		      right,
  		      inline_count);
  
@@ -223,7 +251,7 @@ index d3b6d8f..ff8933e 100644
  				!left && !right && inline_count == 1) {
  			/* first word of box doesn't fit, but no floats and
  			 * first box on line so force in */
-@@ -3249,7 +3308,7 @@ layout_line(struct box *first,
+@@ -3249,7 +3310,7 @@ layout_line(struct box *first,
  
  			NSLOG(layout, DEBUG,  "forcing");
  
@@ -232,7 +260,7 @@ index d3b6d8f..ff8933e 100644
  				inline_count == 1) {
  			/* first word of first box doesn't fit, but a float is
  			 * taking some of the width so move below it */
-@@ -3280,7 +3339,7 @@ layout_line(struct box *first,
+@@ -3280,7 +3341,7 @@ layout_line(struct box *first,
  
  			NSLOG(layout, DEBUG,  "moving below float");
  
@@ -242,7 +270,7 @@ index d3b6d8f..ff8933e 100644
  			 * line */
  			b = split_box;
 diff --git a/content/handlers/html/layout_flex.c b/content/handlers/html/layout_flex.c
-index bde3c5b..bed5c2a 100644
+index bde3c5b..555d460 100644
 --- a/content/handlers/html/layout_flex.c
 +++ b/content/handlers/html/layout_flex.c
 @@ -84,6 +84,9 @@ struct flex_line_data {
@@ -267,7 +295,48 @@ index bde3c5b..bed5c2a 100644
  	struct flex_items {
  		size_t count;
  		struct flex_item_data *data;
-@@ -433,19 +441,23 @@ static struct flex_line_data *layout_flex__build_line(struct flex_ctx *ctx,
+@@ -271,10 +279,21 @@ static inline bool layout_flex__base_and_main_sizes(
+ 			b, delta_outer_main);
+ 
+ 	if (item->basis == CSS_FLEX_BASIS_SET) {
+-		if (item->basis_unit == CSS_UNIT_PCT) {
++		/* A percentage is of the container's main size; when that
++		 * is indefinite (a column's height: auto) the basis is the
++		 * content's size (CSS Flexbox 7.2.3). It was taken as 0%
++		 * of the width: flex: 1 (a basis of 0%) in a card's column
++		 * made its text 0 high, the card too short for its text
++		 * (patches/netsurf-0008). */
++		int of = ctx->horizontal ? available_width :
++				ctx->available_main;
++
++		if (item->basis_unit == CSS_UNIT_PCT &&
++				(of == AUTO || of < 0)) {
++			item->base_size = AUTO;
++		} else if (item->basis_unit == CSS_UNIT_PCT) {
+ 			item->base_size = FPCT_OF_INT_TOINT(
+-					item->basis_length,
+-					available_width);
++					item->basis_length, of);
+ 		} else {
+ 			item->base_size = FIXTOINT(css_unit_len2device_px(
+ 					b->style, ctx->unit_len_ctx,
+@@ -310,6 +329,15 @@ static inline bool layout_flex__base_and_main_sizes(
+ 
+ 	item->base_size += delta_outer_main;
+ 
++	/* A column whose height is auto is as high as its items' content
++	 * (CSS Flexbox 9.9.1): no item less than its content's height. A
++	 * basis of 0 (flex: 1) made a card's text 0 high, and the card too
++	 * short for it (patches/netsurf-0008). */
++	if (ctx->horizontal == false && ctx->available_main == AUTO &&
++			item->base_size < b->height + delta_outer_main) {
++		item->base_size = b->height + delta_outer_main;
++	}
++
+ 	if (ctx->horizontal) {
+ 		item->base_size = min(item->base_size, available_width);
+ 		item->base_size = max(item->base_size, content_min_width);
+@@ -433,19 +461,23 @@ static struct flex_line_data *layout_flex__build_line(struct flex_ctx *ctx,
  		struct box *b = item->box;
  		int pos_main;
  
@@ -294,7 +363,19 @@ index bde3c5b..bed5c2a 100644
  
  				if (b->margin[start_side] == AUTO) {
  					line->main_auto_margin_count++;
-@@ -714,9 +726,12 @@ static bool layout_flex__resolve_line(
+@@ -586,7 +618,10 @@ static inline int layout_flex__get_min_max_violations(
+ 					item->min_main);
+ 		}
+ 
+-		if (target_main_size < item->box->min_width) {
++		/* (a width: a row's only; in a column it made each item's
++		 * height its minimum width, patches/netsurf-0008) */
++		if (ctx->horizontal &&
++				target_main_size < item->box->min_width) {
+ 			target_main_size = item->box->min_width;
+ 			item->min_violation = true;
+ 			NSLOG(flex, DEEPDEBUG, "Violation: box min_width: %i",
+@@ -714,9 +749,12 @@ static bool layout_flex__resolve_line(
  
  	if (available_main == AUTO) {
  		available_main = INT_MAX;
@@ -308,7 +389,7 @@ index bde3c5b..bed5c2a 100644
  	initial_free_main = available_main;
  
  	NSLOG(flex, DEEPDEBUG, "box %p: line %zu: first: %zu, count: %zu",
-@@ -812,6 +827,9 @@ static bool layout_flex__place_line_items_main(
+@@ -812,6 +850,9 @@ static bool layout_flex__place_line_items_main(
  	size_t item_count = line->first + line->count;
  	int extra_remainder = 0;
  	int extra = 0;
@@ -318,7 +399,7 @@ index bde3c5b..bed5c2a 100644
  
  	if (ctx->main_reversed) {
  		main_pos = lh__box_size_main(ctx->horizontal, ctx->flex) -
-@@ -820,13 +838,46 @@ static bool layout_flex__place_line_items_main(
+@@ -820,13 +861,46 @@ static bool layout_flex__place_line_items_main(
  
  	if (ctx->available_main != AUTO &&
  	    ctx->available_main != UNKNOWN_WIDTH &&
@@ -370,7 +451,22 @@ index bde3c5b..bed5c2a 100644
  	}
  
  	for (size_t i = line->first; i < item_count; i++) {
-@@ -852,6 +903,17 @@ static bool layout_flex__place_line_items_main(
+@@ -849,9 +923,32 @@ static bool layout_flex__place_line_items_main(
+ 			}
+ 		}
+ 
++		/* A column's item grown by flex-grow: its height (only a
++		 * row's width was given its target size), so that flex: 1
++		 * fills a card or a page (patches/netsurf-0008) */
++		if (!ctx->horizontal && !lh__box_is_absolute(b)) {
++			int h = item->target_main_size -
++					lh__delta_outer_main(ctx->flex, b);
++
++			if (h > b->height) {
++				b->height = h;
++			}
++		}
++
  		box_size_main = lh__box_size_main(ctx->horizontal, b);
  		box_pos_main = ctx->horizontal ? &b->x : &b->y;
  
@@ -388,7 +484,7 @@ index bde3c5b..bed5c2a 100644
  		if (!lh__box_is_absolute(b)) {
  			if (b->margin[main_start] == AUTO) {
  				extra_pre = extra + extra_remainder;
-@@ -923,6 +985,9 @@ static bool layout_flex__collect_items_into_lines(
+@@ -923,6 +1020,9 @@ static bool layout_flex__collect_items_into_lines(
  			return false;
  		}
  
@@ -398,7 +494,28 @@ index bde3c5b..bed5c2a 100644
  		ctx->cross_size += line->cross_size;
  		if (ctx->main_size < line->main_size) {
  			ctx->main_size = line->main_size;
-@@ -1021,6 +1086,9 @@ static void layout_flex__place_lines(struct flex_ctx *ctx)
+@@ -964,10 +1064,19 @@ static void layout_flex__place_line_items_cross(struct flex_ctx *ctx,
+ 			if (lh__box_size_cross_is_auto(ctx->horizontal, b)) {
+ 				*box_size_cross += cross_free_space;
+ 
+-				/* Relayout children for stretch. */
++				/* Relayout children for stretch. A flex
++				 * container keeps the height it is stretched
++				 * to (layout_flex took its CSS height, auto,
++				 * again): cards in a row as high as each
++				 * other (patches/netsurf-0008). */
++				if (ctx->horizontal) {
++					b->flags |= FLEX_STRETCHED;
++				}
+ 				if (!layout_flex_item(ctx, item, b->width)) {
++					b->flags &= ~FLEX_STRETCHED;
+ 					return;
+ 				}
++				b->flags &= ~FLEX_STRETCHED;
+ 			}
+ 			fallthrough;
+ 		case CSS_ALIGN_SELF_FLEX_START:
+@@ -1021,6 +1130,9 @@ static void layout_flex__place_lines(struct flex_ctx *ctx)
  	for (size_t i = 0; i < ctx->line.count; i++) {
  		struct flex_line_data *line = &ctx->line.data[i];
  
@@ -408,7 +525,33 @@ index bde3c5b..bed5c2a 100644
  		line_pos += pre_multiplier * line->cross_size;
  		line->pos = line_pos;
  		line_pos += post_multiplier * line->cross_size +
-@@ -1075,6 +1143,11 @@ bool layout_flex(struct box *flex, int available_width,
+@@ -1046,7 +1158,7 @@ static void layout_flex__place_lines(struct flex_ctx *ctx)
+ bool layout_flex(struct box *flex, int available_width,
+ 		html_content *content)
+ {
+-	int max_height, min_height;
++	int max_height, min_height, stretched_height;
+ 	struct flex_ctx *ctx;
+ 	bool success = false;
+ 
+@@ -1059,11 +1171,16 @@ bool layout_flex(struct box *flex, int available_width,
+ 			flex, ctx->horizontal ? "horizontal" : "vertical",
+ 			available_width, flex->width);
+ 
++	stretched_height = flex->height;
+ 	layout_find_dimensions(
+ 			ctx->unit_len_ctx, available_width, -1,
+ 			flex, flex->style, NULL, &flex->height,
+ 			NULL, NULL, &max_height, &min_height,
+ 			flex->margin, flex->padding, flex->border);
++	if ((flex->flags & FLEX_STRETCHED) && flex->height == AUTO) {
++		/* (its line's stretch: patches/netsurf-0008) */
++		flex->height = stretched_height;
++	}
+ 
+ 	available_width = min(available_width, flex->width);
+ 
+@@ -1075,6 +1192,11 @@ bool layout_flex(struct box *flex, int available_width,
  		ctx->available_cross = available_width;
  	}
  
