@@ -98,6 +98,8 @@ Where 'filename$' is the image to load and 'StartX'/'StartY' are the coordinates
 
 LOAD JPG accepts four additional optional parameters. 'dither' selects a dithering mode (0 to 7) which can improve the appearance of the image in modes with a limited colour depth. 'xOffset' and 'yOffset' specify a pixel offset into the source image so that only the lower right portion of a large image is displayed. 'scale' reduces the displayed size of the image by pixel averaging: use 2 to display at 50% size, 4 at 25% and 8 at 12.5%. The default is 1 which displays the image at full size.
 
+LOAD JPG reads both baseline and progressive JPG images. A progressive image is read into memory whole before it is drawn, which takes about 3 bytes for each pixel of the image for most photographs (6 for one with full colour resolution); if there is not enough memory the error is "Not enough memory for this progressive JPEG".
+
 LOAD PNG accepts 'xOffset' and 'yOffset' in the same way, after its 'transparent' and 'alphacut' parameters (see LOAD PNG in the commands listing). With these formats an image larger than the display is cropped to fit.
 
 The image must be in the appropriate format and MMBasic will add the extension to the file name if it is not specified.

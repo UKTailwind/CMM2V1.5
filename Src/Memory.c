@@ -958,6 +958,20 @@ void *GetTempMemory(int NbrBytes) {
 }
 
 
+// GetTempMemory's, but NULL when the heap has no room (or the list of temporary blocks is full) instead of the error:
+// a block whose failure the caller reports once it has tidied up (LOAD JPG's coefficient store for a progressive
+// file, with the file open). From the SDRAM heap whatever its size; freed with the others at the command's end.
+void *GetTempMemoryNull(size_t NbrBytes) {
+    void *p;
+    if(StrTmpIndex >= TempLimit) return NULL;
+    if((p = GetMemoryNull(NbrBytes)) == NULL) return NULL;
+    StrTmpLocalIndex[StrTmpIndex] = LocalIndex;
+    StrTmp[StrTmpIndex++] = p;
+    TempMemoryIsChanged = true;
+    return p;
+}
+
+
 // get a temporary string buffer
 // this is used by many BASIC string functions.  The space only lasts for the length of the command.
 void *GetTempStrMemory(void) {

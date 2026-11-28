@@ -1471,7 +1471,7 @@ GIFs can be a single image or animated.  If it is animated it will start playing
 
 === LOAD JPG file$ [,x] [,y] [,mode] [,ximage] [,yimage] [,scale]
 ---
-Loads a JPG image from ‘file$’ and draws it on the current write page with its top left corner at ‘x’, ‘y’ (0, 0 if they are not specified), which must be on the screen; the image is cropped at the right and bottom edges of the screen.  If an extension is not specified “.JPG” will be added to the file name.  Progressive JPG images are not supported.
+Loads a JPG image from ‘file$’ and draws it on the current write page with its top left corner at ‘x’, ‘y’ (0, 0 if they are not specified), which must be on the screen; the image is cropped at the right and bottom edges of the screen.  If an extension is not specified “.JPG” will be added to the file name.  Progressive JPG images are supported too: they are read into memory whole before they are drawn, which takes about 3 bytes for each pixel of the image for most photographs (6 for one with full colour resolution).
 ‘ximage’ and ‘yimage’ specify the pixel of the image that is drawn at ‘x’, ‘y’ (0, 0 if they are not specified), so that a part of a large image can be shown.  They must be within the image.
 ‘scale’ reduces the displayed size of the image by pixel averaging: use 2 for 50% (each output pixel is the average of a 2x2 block of source pixels), 4 for 25% (a 4x4 block) or 8 for 12.5%.  The default is 1 which displays the image at full size.
 The optional ‘mode’ parameter dithers the image to fewer colours, which can give a better picture in the 4 and 8-bit colour depths.  Bits 0 and 1 specify the colours and bit 2 the type of dithering:

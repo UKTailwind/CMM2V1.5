@@ -2183,6 +2183,8 @@ unsigned char pjpeg_need_bytes_callback(unsigned char *pBuf, unsigned char buf_s
     uint n, n_read;
 //    pCallback_data;
 
+    routinechecks(1);                                               // (the sound kept going while a progressive file's scans
+                                                                    // are all read, before the first MCU comes out)
     n = min(g_nInFileSize - g_nInFileOfs, buf_size);
     f_read(FileTable[jpgfnbr].fptr, pBuf, n, &n_read);
     if (n != n_read)
@@ -2191,9 +2193,19 @@ unsigned char pjpeg_need_bytes_callback(unsigned char *pBuf, unsigned char buf_s
     g_nInFileOfs += n;
     return 0;
 }
+// a progressive JPEG's coefficient store (Inc/picojpeg.h): temporary, and NULL if the heap has no room for it, which
+// is then reported with the file closed
+static void *jpgstore(unsigned long size, void *data)
+{
+    (void)data;
+    return GetTempMemoryNull(size);
+}
+
 // LOAD JPG file$ [, x [, y [, dither [, xoffset [, yoffset [, scale]]]]]]: the PicoMite's (decoded a row of MCUs at a time;
 // xoffset and yoffset crop the source, scale 2, 4 or 8 averages blocks of pixels, dither 0-2 and 4-6 diffuse the error
-// to RGB121, RGB222 or RGB332, Floyd-Steinberg or Atkinson; RGB332 suits the 8-bit modes)
+// to RGB121, RGB222 or RGB332, Floyd-Steinberg or Atkinson; RGB332 suits the 8-bit modes). A progressive file (28 Nov
+// 2026) is read whole first, into a store of its coefficients (3 bytes a pixel for 4:2:0, 6 for 4:4:4), then shown as
+// a baseline file is.
 void cmd_LoadJPGImage(char *p)
 {
     pjpeg_image_info_t image_info;
@@ -2255,6 +2267,7 @@ void cmd_LoadJPGImage(char *p)
     if (!BasicFileOpen((char *)p, jpgfnbr, FA_READ))
         return;
     g_nInFileSize = f_size(FileTable[jpgfnbr].fptr);
+    pjpeg_alloc = jpgstore;
     status = pjpeg_decode_init(&image_info, pjpeg_need_bytes_callback, NULL, 0);
 
     if (status)
@@ -2263,6 +2276,11 @@ void cmd_LoadJPGImage(char *p)
         {
             FileClose(jpgfnbr);
             error("Progressive JPEG files are not supported");
+        }
+        if (status == PJPG_NOTENOUGHMEM)
+        {
+            FileClose(jpgfnbr);
+            error("Not enough memory for this progressive JPEG");
         }
         FileClose(jpgfnbr);
         error("pjpeg_decode_init() failed with status %", status);
