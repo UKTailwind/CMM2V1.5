@@ -115,6 +115,9 @@ struct upng_t
 
 	/* the file, and the zlib stream through its IDAT chunks */
 	int fnbr;
+	const unsigned char *mem; /* CMM2: or the PNG in memory (upng_new_from_bytes), memlen bytes, read to mempos */
+	unsigned long memlen, mempos;
+	void (*release)(void *p); /* CMM2: how its memory goes back (upng_release when it was made), or NULL: MMBasic's */
 	unsigned long chunk_left; /* bytes of the current IDAT chunk not yet read */
 	unsigned in_pos, in_len;  /* the bytes of inbuf not yet used */
 	unsigned bitbuf, bitcnt;  /* bits read from the stream, least significant first */
@@ -230,12 +233,43 @@ static const unsigned FIXED_DISTANCE_TREE[NUM_DISTANCE_SYMBOLS * 2] = {
 	29, 30, 31, 0, 0};
 
 
-/* read exactly n bytes of the file */
+/* read exactly n bytes of the file (CMM2: or of the PNG in memory) */
 static int png_read(upng_t *upng, void *buf, unsigned n)
 {
 	unsigned int got = 0;
+	if (upng->mem)
+	{
+		if (upng->memlen - upng->mempos < n)
+			return 0;
+		memcpy(buf, upng->mem + upng->mempos, n);
+		upng->mempos += n;
+		return 1;
+	}
 	FileGetData(upng->fnbr, buf, n, &got);
 	return got == n;
+}
+
+/* CMM2: the decoder's memory, zeroed (as GetMemory's is): MMBasic's heap, or upng_alloc's when it is set */
+void *(*upng_alloc)(unsigned long size);
+void (*upng_release)(void *p);
+static void *upng_mem(upng_t *upng, unsigned long size)
+{
+	void *p;
+	if (!upng_alloc)
+		return GetMemory(size);
+	if ((p = upng_alloc(size)) != NULL)
+		memset(p, 0, size);
+	return p;
+}
+static void upng_unmem(upng_t *upng, void **p)
+{
+	if (*p == NULL)
+		return;
+	if (upng->release)
+		upng->release(*p);
+	else
+		FreeMemorySafe(p);
+	*p = NULL;
 }
 
 /* skip n bytes of the file (inbuf is free until the image data starts) */
@@ -896,8 +930,11 @@ static upng_format determine_format(upng_t *upng)
 
 static upng_t *upng_new(void)
 {
-	upng_t *upng = (upng_t *)GetMemory(sizeof(upng_t)); /* zeroed: no error, no file, no palette */
+	upng_t *upng = (upng_t *)upng_mem(NULL, sizeof(upng_t)); /* zeroed: no error, no file, no palette */
 
+	if (upng == NULL)
+		return NULL;
+	upng->release = upng_alloc ? upng_release : NULL;
 	upng->color_type = UPNG_RGBA;
 	upng->color_depth = 8;
 	upng->format = UPNG_RGBA8;
@@ -910,14 +947,29 @@ upng_t *upng_new_from_file(char *filename)
 {
 	upng_t *upng = upng_new();
 
+	if (upng == NULL)
+		return NULL;
 	if (strchr(filename, '.') == NULL)
 		strcat(filename, ".png"); /* CMM2: no AppendDefaultExtension */
 	upng->fnbr = FindFreeFileNbr();
 	if (!BasicFileOpen(filename, upng->fnbr, FA_READ))
 	{
-		FreeMemorySafe((void **)&upng);
+		upng->fnbr = 0;
+		upng_free(upng);
 		return NULL;
 	}
+	return upng;
+}
+
+/* CMM2: a PNG in memory (the loader's picture service) */
+upng_t *upng_new_from_bytes(const unsigned char *data, unsigned long size)
+{
+	upng_t *upng = upng_new();
+
+	if (upng == NULL)
+		return NULL;
+	upng->mem = data;
+	upng->memlen = size;
 	return upng;
 }
 
@@ -1077,7 +1129,12 @@ upng_error upng_decode_rows(upng_t *upng, upng_row_fn row, void *ctx)
 		winsize <<= 1;
 	}
 	out.mask = winsize - 1;
-	upng->buffer = (unsigned char *)GetMemory(winsize + 2 * out.linebytes + (upng->color_type != UPNG_RGBA ? upng->width * 4 : 0)); /* CMM2: any expanded row */
+	upng->buffer = (unsigned char *)upng_mem(upng, winsize + 2 * out.linebytes + (upng->color_type != UPNG_RGBA ? upng->width * 4 : 0)); /* CMM2: any expanded row */
+	if (upng->buffer == NULL)
+	{
+		SET_ERROR(upng, UPNG_ENOMEM);
+		return upng->error;
+	}
 	out.win = upng->buffer;
 	out.cur = out.win + winsize;
 	out.prev = out.cur + out.linebytes;
@@ -1118,7 +1175,7 @@ upng_error upng_decode_rows(upng_t *upng, upng_row_fn row, void *ctx)
 	{
 		SET_ERROR(upng, UPNG_EMALFORMED);
 	}
-	FreeMemorySafe((void **)&upng->buffer);
+	upng_unmem(upng, (void **)&upng->buffer);
 	upng->state = UPNG_DECODED;
 	return upng->error;
 }
@@ -1146,9 +1203,9 @@ void upng_free(upng_t *upng)
 	{
 		FileClose(upng->fnbr);
 	}
-	FreeMemorySafe((void **)&upng->buffer);
-	FreeMemorySafe((void **)&upng->image);
-	FreeMemorySafe((void **)&upng);
+	upng_unmem(upng, (void **)&upng->buffer);
+	upng_unmem(upng, (void **)&upng->image);
+	upng_unmem(upng, (void **)&upng);
 }
 
 /* CMM2: the whole image, as RGBA8888 in upng->image, for BLIT LOADPNG (sprites.c) */
@@ -1164,7 +1221,12 @@ upng_error upng_decode(upng_t *upng)
 	{
 		return upng->error;
 	}
-	upng->image = (unsigned char *)GetMemory((unsigned long)upng->width * upng->height * 4);
+	upng->image = (unsigned char *)upng_mem(upng, (unsigned long)upng->width * upng->height * 4);
+	if (upng->image == NULL)
+	{
+		SET_ERROR(upng, UPNG_ENOMEM);
+		return upng->error;
+	}
 	return upng_decode_rows(upng, upng_whole_row, upng);
 }
 const unsigned char *upng_get_buffer(const upng_t *upng)

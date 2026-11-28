@@ -33,7 +33,7 @@
 
 #define CMM2IMG_MAGIC        "CMM2IMG"         /* the header's first 8 bytes, its NUL included */
 #define CMM2IMG_HDR_VERSION  1
-#define CMM2IMG_API_VERSION  22                /* the services below (2: the screen and the keys held; 3: sound;
+#define CMM2IMG_API_VERSION  23                /* the services below (2: the screen and the keys held; 3: sound;
                                                   4: the mouse; 5: Ctrl-C taken, a file's details; 6: a display in
                                                   the program's memory, the DMA2D; 7: I/O; 8: the start block's
                                                   heap2, a G1's display memory lent; 9: the keyboard's own codes;
@@ -45,7 +45,8 @@
                                                   12; 18: dma2d_copy_nc; 19: file_truncate; 20: the start
                                                   block's basic, a USER module's interpreter table (cmm2user.h);
                                                   21: rtc_alarm, the clock's daily alarm, and the network; 22: led,
-                                                  gp_pin, and pin_setup's pull for an open-drain output) */
+                                                  gp_pin, and pin_setup's pull for an open-drain output; 23:
+                                                  picture_info and picture_decode, JPEG and PNG) */
 #define CMM2IMG_KIND_APP     1                 /* an application: it runs, then MMBasic goes on */
 #define CMM2IMG_KIND_MODULE  2                 /* a module (7.00.00RC6, docs/SQL_Plan.md): loaded into MMBasic's heap beside the
                                                   BASIC program and kept there, its functions called by the firmware
@@ -168,6 +169,43 @@ typedef struct {                               /* one directory entry (dir_read)
 #define CMM2_O_WRITE   0x02
 #define CMM2_O_CREATE  0x04                    /* with WRITE: created, or emptied if it is there */
 #define CMM2_O_APPEND  0x08                    /* with WRITE: created if need be, and written at its end */
+
+/* a picture for picture_info and picture_decode (version 23): a JPEG or a PNG, from a file or from memory, decoded by
+   the firmware's own decoders (LOAD JPG's and LOAD PNG's) into rows of R, G, B, A bytes handed to the program */
+typedef struct {
+    const char *file;                          /* a file's name, as MMBasic takes it, or NULL: the bytes at data */
+    const void *data;                          /* the file's bytes in memory (size of them): kept until the call ends */
+    uint32_t    size;
+    void     *(*alloc)(uint32_t size, void *user);   /* the decoders' memory, all of it the program's: a file's bytes
+                                                  (when file is given); for a JPEG about 2 KB, 52 bytes a pixel across,
+                                                  and for a progressive one its coefficients (2 bytes each: 3 bytes a
+                                                  pixel for 4:2:0, 6 for 4:4:4); for a PNG about 43 KB and 9 bytes a
+                                                  pixel across. NULL from it fails the call (CMM2_PICTURE_EMEM) */
+    void      (*release)(void *p, void *user); /* each block given back, before the call returns */
+    int       (*row)(void *user, uint32_t y, const uint8_t *rgba, uint32_t width);   /* each row, top down (y from
+                                                  0): width pixels of R, G, B, A (255 for a JPEG). 0 from it stops the
+                                                  decode, which then returns 0 */
+    void       *user;                          /* (passed to alloc, release and row) */
+    uint32_t    scale;                         /* a JPEG's: 1 (or 0), 2, 4 or 8, each block of scale x scale pixels
+                                                  averaged into one (LOAD JPG's), the rows (width + scale - 1) / scale
+                                                  wide and (height + scale - 1) / scale of them; a PNG's must be 1 */
+} cmm2_picture;
+typedef struct {
+    uint32_t width, height;                    /* the picture's (scale 1) */
+    uint32_t kind;                             /* CMM2_PICTURE_JPEG or CMM2_PICTURE_PNG */
+    uint32_t flags;                            /* CMM2_PICTURE_PROGRESSIVE (JPEG), CMM2_PICTURE_ALPHA (a PNG with an
+                                                  alpha channel or a palette's transparency) */
+} cmm2_picture_info;
+#define CMM2_PICTURE_JPEG         1
+#define CMM2_PICTURE_PNG          2
+#define CMM2_PICTURE_PROGRESSIVE  1
+#define CMM2_PICTURE_ALPHA        2
+#define CMM2_PICTURE_EKIND        (-32)        /* neither a JPEG nor a PNG (the errors besides the file services':
+                                                  minus FatFs's FRESULT, a file that cannot be read) */
+#define CMM2_PICTURE_EMEM         (-33)        /* alloc gave NULL */
+#define CMM2_PICTURE_EFORMAT      (-34)        /* a kind the decoders do not take (io_error says which: an interlaced
+                                                  or 16-bit PNG, an arithmetic-coded or CMYK JPEG, say), or a bad scale */
+#define CMM2_PICTURE_EDAMAGED     (-35)        /* the data are not as their kind says (or an MMBasic error: io_error) */
 
 /* The services. A program must never meet an MMBasic error: each returns a status instead, negative for an error
    (for the files, minus FatFs's FRESULT). The table only grows: check version before using a later entry. */
@@ -438,6 +476,13 @@ struct cmm2_services {
        program that keeps account of pins by their GP numbers when some pins have two (GP40-46: External.c) */
     int      (*led)(int v);                    /* 1 on, 0 off, -1 left: its state (1 or 0) */
     int      (*gp_pin)(int gp);                /* the connector pin of GPn, 0 if it has none */
+    /* version 23 (28 Nov 2026, the web browser): pictures, decoded by LOAD JPG's and LOAD PNG's decoders (cmm2_picture
+       above). JPEG: baseline and progressive, 8-bit, grey or YCbCr sampled 4:4:4, 4:2:2, 4:4:0 or 4:2:0, Huffman
+       tables 0-1. PNG: 8-bit RGB, RGBA, grey, grey with alpha or indexed, not interlaced. The kind is told by the
+       first bytes. 0, or a negative error (CMM2_PICTURE_E* or a file's), io_error saying why */
+    int      (*picture_info)(const cmm2_picture *p, cmm2_picture_info *info);   /* its size and kind, from its
+                                                  header alone (a file's bytes are read, but none decoded) */
+    int      (*picture_decode)(const cmm2_picture *p);   /* every row (or until row gives 0) through p->row */
 };
 
 /* the start of a module's table of functions (CMM2IMG_KIND_MODULE): what the loader itself calls */

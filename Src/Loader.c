@@ -1359,6 +1359,319 @@ static const struct cmm2_libm ldlibm = {
     fmod
 };
 
+/*******************************************************************************************
+ Pictures (services version 23): a program's JPEG and PNG decoded by LOAD JPG's decoder (picojpeg, progressive too)
+ and LOAD PNG's (upng), all their memory the program's (its alloc), the rows handed to it as RGBA. The web browser's,
+ in place of a libjpeg and a libpng of its own (28 Nov 2026, Peter: one decoder for MMBasic and the programs).
+*******************************************************************************************/
+#include "picojpeg.h"
+#include "upng.h"
+
+typedef struct {
+    const cmm2_picture *p;
+    const uint8_t *data;                                            // the picture's bytes (the program's, or its file's
+    uint32_t size, pos;                                             // read into memory of the program's)
+    void *blocks[12];                                               // what alloc gave, each given back by the end
+    int nblocks;
+    uint32_t width;                                                 // (a PNG's rows)
+    int result;
+    cmm2_picture_info *info;                                        // (picture_info's, or NULL: picture_decode)
+} ldpic;
+static ldpic *ldpicnow;                                             // (for upng's hooks, which have no context)
+
+static int ld_picerr(int r, const char *msg) {
+    strncpy(lderrmsg, msg, sizeof(lderrmsg) - 1);
+    lderrmsg[sizeof(lderrmsg) - 1] = 0;
+    return r;
+}
+static void *ld_picmem(ldpic *c, uint32_t n) {
+    void *m;
+    if(c->nblocks >= (int)(sizeof(c->blocks) / sizeof(c->blocks[0])) || (m = c->p->alloc(n ? n : 1, c->p->user)) == NULL)
+        return NULL;
+    c->blocks[c->nblocks++] = m;
+    return m;
+}
+static void ld_picunmem(ldpic *c, void *m) {
+    for(int i = 0; i < c->nblocks; i++)
+        if(c->blocks[i] == m) {
+            c->p->release(m, c->p->user);
+            c->blocks[i] = c->blocks[--c->nblocks];
+            return;
+        }
+}
+static void *ld_upngmem(unsigned long n) { return ld_picmem(ldpicnow, n); }
+static void ld_upngunmem(void *m) { ld_picunmem(ldpicnow, m); }
+
+// the bytes: the program's, or its file's read whole into memory of its
+static int ld_picsource(ldpic *c) {
+    const cmm2_picture *p = c->p;
+    int32_t n;
+    int h;
+    uint8_t *m;
+    if(p->file == NULL) {
+        c->data = p->data;
+        c->size = p->size;
+        return p->data != NULL && p->size >= 8 ? 0 : ld_picerr(CMM2_PICTURE_EKIND, "Not a JPEG or PNG");
+    }
+    if((h = ld_open(p->file, CMM2_O_READ)) < 0)                     // (minus a FatFs result: its message, as MMBasic's)
+        return ld_picerr(h, -h >= 1 && -h <= 19 ? FErrorMsg[FileErrorNo(-h)] : "The file could not be opened");
+    n = ld_size(h);
+    if(n < 8) {
+        ld_close(h);
+        return n < 0 ? n : ld_picerr(CMM2_PICTURE_EKIND, "Not a JPEG or PNG");
+    }
+    if((m = ld_picmem(c, (uint32_t)n)) == NULL) {
+        ld_close(h);
+        return ld_picerr(CMM2_PICTURE_EMEM, "Not enough memory");
+    }
+    if(ld_read(h, m, (uint32_t)n) != n) {
+        ld_close(h);
+        return ld_picerr(-FR_DISK_ERR, "The file could not be read");
+    }
+    ld_close(h);
+    c->data = m;
+    c->size = (uint32_t)n;
+    return 0;
+}
+
+// a JPEG's size and kind from its frame header (SOFn), without decoding
+static int ld_jpginfo(ldpic *c) {
+    const uint8_t *d = c->data;
+    uint32_t i = 2, n = c->size;
+    while(i + 4 <= n) {
+        uint8_t m = d[i + 1];
+        if(d[i] != 0xFF || m == 0xFF) { i++; continue; }            // (fill bytes)
+        if(m == 0xD8 || m == 0x01 || (m >= 0xD0 && m <= 0xD7)) { i += 2; continue; }
+        if(m >= 0xC0 && m <= 0xCF && m != 0xC4 && m != 0xC8 && m != 0xCC) {
+            if(i + 9 > n) break;
+            c->info->height = (uint32_t)(d[i + 5] << 8 | d[i + 6]);
+            c->info->width = (uint32_t)(d[i + 7] << 8 | d[i + 8]);
+            c->info->kind = CMM2_PICTURE_JPEG;
+            c->info->flags = (m == 0xC2 || m == 0xC6 || m == 0xCA || m == 0xCE) ? CMM2_PICTURE_PROGRESSIVE : 0;
+            return 0;
+        }
+        if(m == 0xDA || m == 0xD9) break;                           // (a scan, or the end, before any frame)
+        i += 2 + (uint32_t)(d[i + 2] << 8 | d[i + 3]);
+    }
+    return ld_picerr(CMM2_PICTURE_EDAMAGED, "Invalid or damaged JPEG file");
+}
+
+static unsigned char ld_jpgbytes(unsigned char *buf, unsigned char size, unsigned char *got, void *data) {
+    ldpic *c = data;
+    uint32_t n = c->size - c->pos;
+    if(n > size) n = size;
+    memcpy(buf, c->data + c->pos, n);
+    c->pos += n;
+    *got = (unsigned char)n;
+    return 0;
+}
+static void *ld_jpgstore(unsigned long size, void *data) { return ld_picmem(data, (uint32_t)size); }
+
+static int ld_pjpgerr(int status) {
+    switch(status) {
+        case PJPG_NOTENOUGHMEM: return ld_picerr(CMM2_PICTURE_EMEM, "Not enough memory");
+        case PJPG_NO_ARITHMITIC_SUPPORT: return ld_picerr(CMM2_PICTURE_EFORMAT, "Arithmetic-coded JPEG not supported");
+        case PJPG_UNSUPPORTED_COLORSPACE: case PJPG_TOO_MANY_COMPONENTS:
+            return ld_picerr(CMM2_PICTURE_EFORMAT, "JPEG colour space not supported");
+        case PJPG_UNSUPPORTED_SAMP_FACTORS: return ld_picerr(CMM2_PICTURE_EFORMAT, "JPEG sampling not supported");
+        case PJPG_BAD_PRECISION: return ld_picerr(CMM2_PICTURE_EFORMAT, "12-bit JPEG not supported");
+        case PJPG_UNSUPPORTED_MARKER: case PJPG_UNSUPPORTED_QUANT_TABLE: case PJPG_BAD_DHT_INDEX:
+        case PJPG_BAD_DQT_TABLE: case PJPG_UNSUPPORTED_MODE:
+            return ld_picerr(CMM2_PICTURE_EFORMAT, "JPEG kind not supported");
+        default: return ld_picerr(CMM2_PICTURE_EDAMAGED, "Invalid or damaged JPEG file");
+    }
+}
+
+// a JPEG's rows: an MCU row at a time, as LOAD JPG's, then each line (or each scale lines, averaged) to the program
+static void ld_jpgrows(void *arg) {
+    ldpic *c = arg;
+    const cmm2_picture *p = c->p;
+    pjpeg_image_info_t ii;
+    uint32_t scale = p->scale ? p->scale : 1, w, h, ow, mh, mx, my, y, x, k, binlines = 0, oy = 0;
+    uint8_t *b, *rows, *out;
+    uint32_t *acc = NULL;
+    int status;
+    if(scale != 1 && scale != 2 && scale != 4 && scale != 8) {
+        c->result = ld_picerr(CMM2_PICTURE_EFORMAT, "Scale must be 1, 2, 4 or 8");
+        return;
+    }
+    if((b = ld_picmem(c, 128 + 3 * 256 + 2 * 128 + 2 * 256 + PJPG_MAX_IN_BUF_SIZE)) == NULL) {
+        c->result = ld_picerr(CMM2_PICTURE_EMEM, "Not enough memory");
+        return;
+    }
+    gCoeffBuf = (int16_t *)b; b += 128;                             // (picojpeg's buffers, as LOAD JPG gives them)
+    gMCUBufR = b; b += 256;
+    gMCUBufG = b; b += 256;
+    gMCUBufB = b; b += 256;
+    gQuant0 = (int16_t *)b; b += 128;
+    gQuant1 = (int16_t *)b; b += 128;
+    gHuffVal2 = b; b += 256;
+    gHuffVal3 = b; b += 256;
+    gInBuf = b;
+    c->pos = 0;
+    pjpeg_alloc = ld_jpgstore;
+    status = pjpeg_decode_init(&ii, ld_jpgbytes, c, 0);
+    pjpeg_alloc = NULL;
+    if(status) {
+        c->result = ld_pjpgerr(status);
+        return;
+    }
+    w = ii.m_width;
+    h = ii.m_height;
+    mh = ii.m_MCUHeight;
+    ow = (w + scale - 1) / scale;
+    rows = ld_picmem(c, w * 3 * mh);
+    out = ld_picmem(c, ow * 4);
+    if(scale > 1) acc = ld_picmem(c, ow * 4 * sizeof(uint32_t));
+    if(rows == NULL || out == NULL || (scale > 1 && acc == NULL)) {
+        c->result = ld_picerr(CMM2_PICTURE_EMEM, "Not enough memory");
+        return;
+    }
+    if(acc) memset(acc, 0, ow * 4 * sizeof(uint32_t));
+    c->result = 0;                                                  // (0 too when row stops it)
+    for(my = 0; my < (uint32_t)ii.m_MCUSPerCol; my++) {
+        uint32_t lines = h - my * mh < mh ? h - my * mh : mh;
+        for(mx = 0; mx < (uint32_t)ii.m_MCUSPerRow; mx++) {         // the MCU row into rows, R, G, B (LOAD JPG's copy)
+            if((status = pjpeg_decode_mcu()) != 0) {
+                c->result = status == PJPG_NO_MORE_BLOCKS ? 0 : ld_pjpgerr(status);
+                return;
+            }
+            for(uint32_t by = 0; by < mh; by += 8)
+                for(uint32_t bx = 0; bx < (uint32_t)ii.m_MCUWidth; bx += 8) {
+                    uint32_t ofs = bx * 8 + by * 16, ylim, xlim, x0 = mx * ii.m_MCUWidth + bx;
+                    const uint8_t *r = ii.m_pMCUBufR + ofs, *g = ii.m_pMCUBufG + ofs, *bl = ii.m_pMCUBufB + ofs;
+                    if(by >= lines || x0 >= w) continue;
+                    ylim = lines - by < 8 ? lines - by : 8;
+                    xlim = w - x0 < 8 ? w - x0 : 8;
+                    for(y = 0; y < ylim; y++) {
+                        uint8_t *d = rows + ((by + y) * w + x0) * 3;
+                        for(x = 0; x < xlim; x++) {
+                            *d++ = r[y * 8 + x];
+                            *d++ = g[y * 8 + x];
+                            *d++ = bl[y * 8 + x];
+                        }
+                    }
+                }
+        }
+        for(y = 0; y < lines; y++) {                                // its lines, to the program
+            const uint8_t *s = rows + y * w * 3;
+            uint32_t iy = my * mh + y;
+            if(scale == 1) {
+                for(x = 0; x < w; x++, s += 3) {
+                    out[x * 4] = s[0];
+                    out[x * 4 + 1] = s[1];
+                    out[x * 4 + 2] = s[2];
+                    out[x * 4 + 3] = 255;
+                }
+                if(!p->row(p->user, iy, out, w)) return;
+                continue;
+            }
+            for(x = 0; x < w; x++, s += 3) {                        // (scale: summed, then averaged over the bin's pixels)
+                uint32_t *a = acc + (x / scale) * 4;
+                a[0] += s[0];
+                a[1] += s[1];
+                a[2] += s[2];
+                a[3]++;
+            }
+            if(++binlines == scale || iy == h - 1) {
+                for(x = 0; x < ow; x++) {
+                    uint32_t *a = acc + x * 4;
+                    for(k = 0; k < 3; k++) out[x * 4 + k] = (uint8_t)((a[k] + a[3] / 2) / a[3]);
+                    out[x * 4 + 3] = 255;
+                }
+                memset(acc, 0, ow * 4 * sizeof(uint32_t));
+                binlines = 0;
+                if(!p->row(p->user, oy++, out, ow)) return;
+            }
+        }
+    }
+}
+
+// a PNG's: its header, then (picture_decode) its rows through upng's own callback
+static int ld_pngrow(void *ctx, unsigned y, const unsigned char *rgba) {
+    ldpic *c = ctx;
+    return c->p->row(c->p->user, y, rgba, c->width) != 0;
+}
+static int ld_upngerr(upng_error e) {
+    switch(e) {
+        case UPNG_EOK: return 0;
+        case UPNG_ENOMEM: return ld_picerr(CMM2_PICTURE_EMEM, "Not enough memory");
+        case UPNG_EUNINTERLACED: return ld_picerr(CMM2_PICTURE_EFORMAT, "Interlaced PNG not supported");
+        case UPNG_EUNFORMAT: return ld_picerr(CMM2_PICTURE_EFORMAT, "PNG format not supported (8-bit only)");
+        case UPNG_EUNSUPPORTED: return ld_picerr(CMM2_PICTURE_EFORMAT, "PNG chunk not supported");
+        default: return ld_picerr(CMM2_PICTURE_EDAMAGED, "Invalid or damaged PNG file");
+    }
+}
+static void ld_pngrows(void *arg) {
+    ldpic *c = arg;
+    upng_t *u;
+    upng_alloc = ld_upngmem;
+    upng_release = ld_upngunmem;
+    u = upng_new_from_bytes(c->data, c->size);
+    upng_alloc = NULL;
+    upng_release = NULL;
+    if(u == NULL) {
+        c->result = ld_picerr(CMM2_PICTURE_EMEM, "Not enough memory");
+        return;
+    }
+    if((c->result = ld_upngerr(upng_header(u))) == 0) {
+        c->width = upng_get_width(u);
+        if(c->info) {
+            const uint8_t *d = c->data;
+            c->info->width = c->width;
+            c->info->height = upng_get_height(u);
+            c->info->kind = CMM2_PICTURE_PNG;
+            c->info->flags = (d[25] == 4 || d[25] == 6) ? CMM2_PICTURE_ALPHA : 0;
+            if(d[25] == 3)                                          // (indexed: alpha if a tRNS chunk comes before the data)
+                for(uint32_t i = 8; i + 8 <= c->size; ) {
+                    uint32_t len = (uint32_t)d[i] << 24 | (uint32_t)d[i + 1] << 16 | (uint32_t)d[i + 2] << 8 | d[i + 3];
+                    if(!memcmp(d + i + 4, "tRNS", 4)) c->info->flags |= CMM2_PICTURE_ALPHA;
+                    if(!memcmp(d + i + 4, "IDAT", 4) || len > c->size) break;
+                    i += 12 + len;
+                }
+        } else if(c->p->scale > 1)
+            c->result = ld_picerr(CMM2_PICTURE_EFORMAT, "Scale must be 1 for a PNG");
+        else
+            c->result = ld_upngerr(upng_decode_rows(u, ld_pngrow, c));
+    }
+    upng_free(u);                                                   // (its blocks given back through the hooks it kept)
+}
+
+// picture_info and picture_decode: the bytes, the kind, then the decoder, inside ld_try (upng keeps the sound fed with
+// the routine checks, which raise an error for Ctrl-C); whatever alloc gave is given back at the end
+static int ld_picture(const cmm2_picture *p, cmm2_picture_info *info) {
+    ldpic c;
+    int r;
+    if(p == NULL || p->alloc == NULL || p->release == NULL || (info == NULL && p->row == NULL))
+        return ld_picerr(-3, "Missing argument");
+    memset(&c, 0, sizeof(c));
+    c.p = p;
+    c.info = info;
+    c.result = CMM2_PICTURE_EDAMAGED;
+    ldpicnow = &c;
+    if((r = ld_picsource(&c)) == 0) {
+        const uint8_t *d = c.data;
+        if(d[0] == 0xFF && d[1] == 0xD8)                           // (an MMBasic error in ld_try: its message is lderrmsg)
+            r = info ? ld_jpginfo(&c) : (ld_try(ld_jpgrows, &c) ? CMM2_PICTURE_EDAMAGED : c.result);
+        else if(!memcmp(d, "\x89PNG\r\n\x1a\n", 8))
+            r = ld_try(ld_pngrows, &c) ? CMM2_PICTURE_EDAMAGED : c.result;
+        else
+            r = ld_picerr(CMM2_PICTURE_EKIND, "Not a JPEG or PNG");
+    }
+    upng_alloc = NULL;
+    upng_release = NULL;
+    pjpeg_alloc = NULL;
+    while(c.nblocks) p->release(c.blocks[--c.nblocks], p->user);
+    ldpicnow = NULL;
+    return r;
+}
+static int ld_picinfo(const cmm2_picture *p, cmm2_picture_info *info) {
+    if(info == NULL) return ld_picerr(-3, "Missing argument");
+    memset(info, 0, sizeof(*info));
+    return ld_picture(p, info);
+}
+static int ld_picdecode(const cmm2_picture *p) { return ld_picture(p, NULL); }
+
 static const struct cmm2_services ldsvc = {
     .version = CMM2IMG_API_VERSION, .size = sizeof(struct cmm2_services),
     .con_putc = ld_putc, .con_puts = ld_puts, .con_getc = ld_getc,
@@ -1397,6 +1710,7 @@ static const struct cmm2_services ldsvc = {
     .sock_connect = LoaderSockConnect, .sock_listen = LoaderSockListen, .sock_accept = LoaderSockAccept,
     .sock_send = LoaderSockSend, .sock_recv = LoaderSockRecv, .sock_state = LoaderSockState,
     .sock_close = LoaderSockClose, .led = ld_led, .gp_pin = ld_gppin,
+    .picture_info = ld_picinfo, .picture_decode = ld_picdecode,
 };
 
 /*******************************************************************************************

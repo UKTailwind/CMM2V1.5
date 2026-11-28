@@ -58,6 +58,13 @@ typedef struct upng_t upng_t;
 typedef int (*upng_row_fn)(void *ctx, unsigned y, const unsigned char *rgba);
 
 upng_t *upng_new_from_file(char *path);
+/* CMM2 (the loader's picture service): a PNG already in memory, which must stay there until upng_free; NULL if there
+   is no memory for the decoder */
+upng_t *upng_new_from_bytes(const unsigned char *data, unsigned long size);
+/* CMM2: where the decoder's memory comes from, for an upng made after they are set: NULL (as they start), MMBasic's
+   heap (GetMemory, which raises an error when there is none); else these (alloc returns NULL when there is none) */
+extern void *(*upng_alloc)(unsigned long size);
+extern void (*upng_release)(void *p);
 void upng_free(upng_t *upng);
 
 upng_error upng_header(upng_t *upng);
