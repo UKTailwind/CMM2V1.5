@@ -70,6 +70,7 @@ The services in the order of the table (struct cmm2_services, in Inc/cmm2img.h),
 | 21 | `int sock_accept(h, ip, *port)` | 21 | `int sock_send(h, buf, n, ip, port)` |
 | 21 | `int sock_recv(h, buf, n, ip, *port)` | 21 | `int sock_state(int h)` |
 | 21 | `int sock_close(int h)` | 22 | `int led(int v)` |
-| 22 | `int gp_pin(int gp)` | | |
+| 22 | `int gp_pin(int gp)` | 23 | `int picture_info(p, *info)` |
+| 23 | `int picture_decode(p)` | | |
 
-The console, the clock, files, directories, the system, the FM synthesiser, MMBasic's statements and the network are in the chapter The Services; the screen and drawing in The Screen; the keys and mouse in The Keyboard and Mouse; audio and music in Sound and Music; and the I/O services and the LED in The I/O Pins. Inc/cmm2img.h has the full declarations, with a comment on each.
+The console, the clock, files, directories, the system, the FM synthesiser, MMBasic's statements and the network are in the chapter The Services; the screen, drawing and pictures in The Screen; the keys and mouse in The Keyboard and Mouse; audio and music in Sound and Music; and the I/O services and the LED in The I/O Pins. Inc/cmm2img.h has the full declarations, with a comment on each.

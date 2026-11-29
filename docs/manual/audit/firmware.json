@@ -1,5 +1,5 @@
 {
- "version": "8.00.00b5",
+ "version": "8.00.00b6",
  "keywords": [
   {
    "table": "command",
@@ -287,7 +287,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3676,
+     "line": 3683,
      "via": [
       "cmd_call",
       "DefinedSubFun"
@@ -297,7 +297,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3678,
+     "line": 3685,
      "via": [
       "cmd_call",
       "DefinedSubFun"
@@ -307,14 +307,14 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3680,
+     "line": 3687,
      "via": [
       "cmd_call",
       "DefinedSubFun"
      ]
     }
    ],
-   "where": "Commands.c:1701"
+   "where": "Commands.c:1708"
   },
   {
    "table": "command",
@@ -330,11 +330,11 @@
      "kw": "VARS",
      "func": "cmd_clear",
      "file": "Commands.c",
-     "line": 4076,
+     "line": 4083,
      "via": []
     }
    ],
-   "where": "Commands.c:4074"
+   "where": "Commands.c:4081"
   },
   {
    "table": "command",
@@ -346,7 +346,7 @@
    "handler": "cmd_erase",
    "line": 412,
    "subkeywords": [],
-   "where": "Commands.c:4070"
+   "where": "Commands.c:4077"
   },
   {
    "table": "command",
@@ -362,11 +362,11 @@
      "kw": "DO",
      "func": "cmd_continue",
      "file": "Commands.c",
-     "line": 1679,
+     "line": 1686,
      "via": []
     }
    ],
-   "where": "Commands.c:1673"
+   "where": "Commands.c:1680"
   },
   {
    "table": "command",
@@ -378,7 +378,7 @@
    "handler": "cmd_null",
    "line": 414,
    "subkeywords": [],
-   "where": "Commands.c:106"
+   "where": "Commands.c:113"
   },
   {
    "table": "command",
@@ -394,11 +394,11 @@
      "kw": "BREAK",
      "func": "cmd_debug",
      "file": "Commands.c",
-     "line": 450,
+     "line": 457,
      "via": []
     }
    ],
-   "where": "Commands.c:448"
+   "where": "Commands.c:455"
   },
   {
    "table": "command",
@@ -414,7 +414,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3676,
+     "line": 3683,
      "via": [
       "cmd_dim"
      ]
@@ -423,7 +423,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3678,
+     "line": 3685,
      "via": [
       "cmd_dim"
      ]
@@ -432,13 +432,13 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3680,
+     "line": 3687,
      "via": [
       "cmd_dim"
      ]
     }
    ],
-   "where": "Commands.c:3771"
+   "where": "Commands.c:3778"
   },
   {
    "table": "command",
@@ -450,7 +450,7 @@
    "handler": "cmd_do",
    "line": 417,
    "subkeywords": [],
-   "where": "Commands.c:2750"
+   "where": "Commands.c:2757"
   },
   {
    "table": "command",
@@ -462,7 +462,7 @@
    "handler": "cmd_else",
    "line": 419,
    "subkeywords": [],
-   "where": "Commands.c:2077"
+   "where": "Commands.c:2084"
   },
   {
    "table": "command",
@@ -474,7 +474,7 @@
    "handler": "cmd_case",
    "line": 420,
    "subkeywords": [],
-   "where": "Commands.c:2283"
+   "where": "Commands.c:2290"
   },
   {
    "table": "command",
@@ -486,7 +486,7 @@
    "handler": "cmd_else",
    "line": 421,
    "subkeywords": [],
-   "where": "Commands.c:2077"
+   "where": "Commands.c:2084"
   },
   {
    "table": "command",
@@ -502,11 +502,11 @@
      "kw": "IS",
      "func": "cmd_select",
      "file": "Commands.c",
-     "line": 2200,
+     "line": 2207,
      "via": []
     }
    ],
-   "where": "Commands.c:2153"
+   "where": "Commands.c:2160"
   },
   {
    "table": "command",
@@ -518,7 +518,7 @@
    "handler": "cmd_null",
    "line": 424,
    "subkeywords": [],
-   "where": "Commands.c:106"
+   "where": "Commands.c:113"
   },
   {
    "table": "command",
@@ -530,7 +530,7 @@
    "handler": "cmd_case",
    "line": 425,
    "subkeywords": [],
-   "where": "Commands.c:2283"
+   "where": "Commands.c:2290"
   },
   {
    "table": "command",
@@ -542,7 +542,7 @@
    "handler": "cmd_endfun",
    "line": 427,
    "subkeywords": [],
-   "where": "Commands.c:3103"
+   "where": "Commands.c:3110"
   },
   {
    "table": "command",
@@ -554,7 +554,7 @@
    "handler": "cmd_return",
    "line": 428,
    "subkeywords": [],
-   "where": "Commands.c:3094"
+   "where": "Commands.c:3101"
   },
   {
    "table": "command",
@@ -566,7 +566,7 @@
    "handler": "cmd_null",
    "line": 429,
    "subkeywords": [],
-   "where": "Commands.c:106"
+   "where": "Commands.c:113"
   },
   {
    "table": "command",
@@ -582,7 +582,7 @@
      "kw": "NOEND",
      "func": "cmd_end",
      "file": "Commands.c",
-     "line": 2124,
+     "line": 2131,
      "via": []
     },
     {
@@ -676,7 +676,7 @@
      ]
     }
    ],
-   "where": "Commands.c:2122"
+   "where": "Commands.c:2129"
   },
   {
    "table": "command",
@@ -688,7 +688,7 @@
    "handler": "cmd_exitfor",
    "line": 432,
    "subkeywords": [],
-   "where": "Commands.c:2891"
+   "where": "Commands.c:2898"
   },
   {
    "table": "command",
@@ -700,7 +700,7 @@
    "handler": "cmd_return",
    "line": 433,
    "subkeywords": [],
-   "where": "Commands.c:3094"
+   "where": "Commands.c:3101"
   },
   {
    "table": "command",
@@ -712,7 +712,7 @@
    "handler": "cmd_endfun",
    "line": 434,
    "subkeywords": [],
-   "where": "Commands.c:3103"
+   "where": "Commands.c:3110"
   },
   {
    "table": "command",
@@ -724,7 +724,7 @@
    "handler": "cmd_exit",
    "line": 435,
    "subkeywords": [],
-   "where": "Commands.c:2900"
+   "where": "Commands.c:2907"
   },
   {
    "table": "command",
@@ -736,7 +736,7 @@
    "handler": "cmd_error",
    "line": 437,
    "subkeywords": [],
-   "where": "Commands.c:2909"
+   "where": "Commands.c:2916"
   },
   {
    "table": "command",
@@ -748,7 +748,7 @@
    "handler": "cmd_for",
    "line": 438,
    "subkeywords": [],
-   "where": "Commands.c:2428"
+   "where": "Commands.c:2435"
   },
   {
    "table": "command",
@@ -760,7 +760,7 @@
    "handler": "cmd_subfun",
    "line": 439,
    "subkeywords": [],
-   "where": "Commands.c:2926"
+   "where": "Commands.c:2933"
   },
   {
    "table": "command",
@@ -772,7 +772,7 @@
    "handler": "cmd_gosub",
    "line": 440,
    "subkeywords": [],
-   "where": "Commands.c:2956"
+   "where": "Commands.c:2963"
   },
   {
    "table": "command",
@@ -784,7 +784,7 @@
    "handler": "cmd_goto",
    "line": 441,
    "subkeywords": [],
-   "where": "Commands.c:1693"
+   "where": "Commands.c:1700"
   },
   {
    "table": "command",
@@ -796,7 +796,7 @@
    "handler": "cmd_help",
    "line": 442,
    "subkeywords": [],
-   "where": "Commands.c:284"
+   "where": "Commands.c:291"
   },
   {
    "table": "command",
@@ -808,7 +808,7 @@
    "handler": "cmd_if",
    "line": 443,
    "subkeywords": [],
-   "where": "Commands.c:1902"
+   "where": "Commands.c:1909"
   },
   {
    "table": "command",
@@ -820,7 +820,7 @@
    "handler": "cmd_inc",
    "line": 444,
    "subkeywords": [],
-   "where": "Commands.c:387"
+   "where": "Commands.c:394"
   },
   {
    "table": "command",
@@ -832,7 +832,7 @@
    "handler": "cmd_lineinput",
    "line": 445,
    "subkeywords": [],
-   "where": "Commands.c:3540"
+   "where": "Commands.c:3547"
   },
   {
    "table": "command",
@@ -844,7 +844,7 @@
    "handler": "cmd_input",
    "line": 446,
    "subkeywords": [],
-   "where": "Commands.c:2308"
+   "where": "Commands.c:2315"
   },
   {
    "table": "command",
@@ -856,7 +856,7 @@
    "handler": "cmd_let",
    "line": 447,
    "subkeywords": [],
-   "where": "Commands.c:665"
+   "where": "Commands.c:672"
   },
   {
    "table": "command",
@@ -872,112 +872,112 @@
      "kw": "ALL",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1118,
+     "line": 1125,
      "via": []
     },
     {
      "kw": "FLASH ALL",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1132,
+     "line": 1139,
      "via": []
     },
     {
      "kw": "OPTIONS",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1135,
+     "line": 1142,
      "via": []
     },
     {
      "kw": "VARIABLES",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1138,
+     "line": 1145,
      "via": []
     },
     {
      "kw": "COLLISIONS",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1140,
+     "line": 1147,
      "via": []
     },
     {
      "kw": "PINS",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1143,
+     "line": 1150,
      "via": []
     },
     {
      "kw": "PROFILE CSV",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1146,
+     "line": 1153,
      "via": []
     },
     {
      "kw": "PROFILE",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1203,
+     "line": 1210,
      "via": []
     },
     {
      "kw": "FILES",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1252,
+     "line": 1259,
      "via": []
     },
     {
      "kw": "PAGES",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1254,
+     "line": 1261,
      "via": []
     },
     {
      "kw": "TYPE",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1285,
+     "line": 1292,
      "via": []
     },
     {
      "kw": "FLASH",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1287,
+     "line": 1294,
      "via": []
     },
     {
      "kw": "COMMANDS",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1290,
+     "line": 1297,
      "via": []
     },
     {
      "kw": "COMMANDS V",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1314,
+     "line": 1321,
      "via": []
     },
     {
      "kw": "FUNCTIONS",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1318,
+     "line": 1325,
      "via": []
     },
     {
      "kw": "FUNCTIONS V",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1345,
+     "line": 1352,
      "via": []
     },
     {
@@ -1074,7 +1074,7 @@
      "kw": "NAME",
      "func": "do_listfiles",
      "file": "Commands.c",
-     "line": 811,
+     "line": 818,
      "via": [
       "cmd_list"
      ]
@@ -1083,7 +1083,7 @@
      "kw": "TIME",
      "func": "do_listfiles",
      "file": "Commands.c",
-     "line": 812,
+     "line": 819,
      "via": [
       "cmd_list"
      ]
@@ -1092,13 +1092,13 @@
      "kw": "SIZE",
      "func": "do_listfiles",
      "file": "Commands.c",
-     "line": 813,
+     "line": 820,
      "via": [
       "cmd_list"
      ]
     }
    ],
-   "where": "Commands.c:1110"
+   "where": "Commands.c:1117"
   },
   {
    "table": "command",
@@ -1114,7 +1114,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3676,
+     "line": 3683,
      "via": [
       "cmd_dim"
      ]
@@ -1123,7 +1123,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3678,
+     "line": 3685,
      "via": [
       "cmd_dim"
      ]
@@ -1132,13 +1132,13 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3680,
+     "line": 3687,
      "via": [
       "cmd_dim"
      ]
     }
    ],
-   "where": "Commands.c:3771"
+   "where": "Commands.c:3778"
   },
   {
    "table": "command",
@@ -1150,7 +1150,7 @@
    "handler": "cmd_loop",
    "line": 450,
    "subkeywords": [],
-   "where": "Commands.c:2837"
+   "where": "Commands.c:2844"
   },
   {
    "table": "command",
@@ -1162,7 +1162,7 @@
    "handler": "cmd_new",
    "line": 451,
    "subkeywords": [],
-   "where": "Commands.c:2523"
+   "where": "Commands.c:2530"
   },
   {
    "table": "command",
@@ -1174,7 +1174,7 @@
    "handler": "cmd_next",
    "line": 452,
    "subkeywords": [],
-   "where": "Commands.c:2552"
+   "where": "Commands.c:2559"
   },
   {
    "table": "command",
@@ -1190,53 +1190,53 @@
      "kw": "KEY",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3582,
+     "line": 3589,
      "via": []
     },
     {
      "kw": "ERROR",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3608,
+     "line": 3615,
      "via": []
     },
     {
      "kw": "ABORT",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3610,
+     "line": 3617,
      "via": []
     },
     {
      "kw": "CLEAR",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3617,
+     "line": 3624,
      "via": []
     },
     {
      "kw": "IGNORE",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3618,
+     "line": 3625,
      "via": []
     },
     {
      "kw": "RESTART",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3622,
+     "line": 3629,
      "via": []
     },
     {
      "kw": "SKIP",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3626,
+     "line": 3633,
      "via": []
     }
    ],
-   "where": "Commands.c:3576"
+   "where": "Commands.c:3583"
   },
   {
    "table": "command",
@@ -1248,7 +1248,7 @@
    "handler": "cmd_print",
    "line": 454,
    "subkeywords": [],
-   "where": "Commands.c:468"
+   "where": "Commands.c:475"
   },
   {
    "table": "command",
@@ -1264,18 +1264,18 @@
      "kw": "SAVE",
      "func": "cmd_read",
      "file": "Commands.c",
-     "line": 3116,
+     "line": 3123,
      "via": []
     },
     {
      "kw": "RESTORE",
      "func": "cmd_read",
      "file": "Commands.c",
-     "line": 3123,
+     "line": 3130,
      "via": []
     }
    ],
-   "where": "Commands.c:3110"
+   "where": "Commands.c:3117"
   },
   {
    "table": "command",
@@ -1287,7 +1287,7 @@
    "handler": "cmd_null",
    "line": 456,
    "subkeywords": [],
-   "where": "Commands.c:106"
+   "where": "Commands.c:113"
   },
   {
    "table": "command",
@@ -1299,7 +1299,7 @@
    "handler": "cmd_restore",
    "line": 457,
    "subkeywords": [],
-   "where": "Commands.c:3491"
+   "where": "Commands.c:3498"
   },
   {
    "table": "command",
@@ -1311,7 +1311,7 @@
    "handler": "cmd_return",
    "line": 458,
    "subkeywords": [],
-   "where": "Commands.c:3094"
+   "where": "Commands.c:3101"
   },
   {
    "table": "command",
@@ -1327,7 +1327,7 @@
      "kw": "COLOR",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2119,
+     "line": 2120,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1337,7 +1337,7 @@
      "kw": "WII",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2122,
+     "line": 2123,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1347,7 +1347,7 @@
      "kw": "PIXEL FAST",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2125,
+     "line": 2126,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1357,7 +1357,7 @@
      "kw": "ELSE IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2128,
+     "line": 2129,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1367,7 +1367,7 @@
      "kw": "END IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2131,
+     "line": 2132,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1377,7 +1377,7 @@
      "kw": "EXIT DO",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2134,
+     "line": 2135,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1387,7 +1387,7 @@
      "kw": "CAT",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2137,
+     "line": 2138,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1397,7 +1397,7 @@
      "kw": "AS",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2187,
+     "line": 2188,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1407,7 +1407,7 @@
      "kw": "ELSE",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2215,
+     "line": 2216,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1424,7 +1424,7 @@
      ]
     }
    ],
-   "where": "Commands.c:1538"
+   "where": "Commands.c:1545"
   },
   {
    "table": "command",
@@ -1440,7 +1440,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3676,
+     "line": 3683,
      "via": [
       "cmd_dim"
      ]
@@ -1449,7 +1449,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3678,
+     "line": 3685,
      "via": [
       "cmd_dim"
      ]
@@ -1458,13 +1458,13 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3680,
+     "line": 3687,
      "via": [
       "cmd_dim"
      ]
     }
    ],
-   "where": "Commands.c:3771"
+   "where": "Commands.c:3778"
   },
   {
    "table": "command",
@@ -1476,7 +1476,7 @@
    "handler": "cmd_subfun",
    "line": 461,
    "subkeywords": [],
-   "where": "Commands.c:2926"
+   "where": "Commands.c:2933"
   },
   {
    "table": "command",
@@ -1492,25 +1492,25 @@
      "kw": "ON",
      "func": "cmd_trace",
      "file": "Commands.c",
-     "line": 2377,
+     "line": 2384,
      "via": []
     },
     {
      "kw": "OFF",
      "func": "cmd_trace",
      "file": "Commands.c",
-     "line": 2379,
+     "line": 2386,
      "via": []
     },
     {
      "kw": "LIST",
      "func": "cmd_trace",
      "file": "Commands.c",
-     "line": 2381,
+     "line": 2388,
      "via": []
     }
    ],
-   "where": "Commands.c:2376"
+   "where": "Commands.c:2383"
   },
   {
    "table": "command",
@@ -1522,7 +1522,7 @@
    "handler": "cmd_do",
    "line": 463,
    "subkeywords": [],
-   "where": "Commands.c:2750"
+   "where": "Commands.c:2757"
   },
   {
    "table": "command",
@@ -1534,7 +1534,7 @@
    "handler": "cmd_const",
    "line": 464,
    "subkeywords": [],
-   "where": "Commands.c:3882"
+   "where": "Commands.c:3889"
   },
   {
    "table": "command",
@@ -1547,7 +1547,7 @@
    "handler": "cmd_mid",
    "line": 465,
    "subkeywords": [],
-   "where": "Commands.c:3039"
+   "where": "Commands.c:3046"
   },
   {
    "table": "command",
@@ -1560,7 +1560,7 @@
    "handler": "cmd_lmid",
    "line": 466,
    "subkeywords": [],
-   "where": "Commands.c:3011"
+   "where": "Commands.c:3018"
   },
   {
    "table": "command",
@@ -1572,7 +1572,7 @@
    "handler": "cmd_execute",
    "line": 467,
    "subkeywords": [],
-   "where": "Commands.c:299"
+   "where": "Commands.c:306"
   },
   {
    "table": "command",
@@ -2523,7 +2523,7 @@
      "kw": "IR",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2858,
+     "line": 2859,
      "via": [
       "cmd_setpin"
      ]
@@ -2532,7 +2532,7 @@
      "kw": "PWM",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2863,
+     "line": 2864,
      "via": [
       "cmd_setpin"
      ]
@@ -2541,7 +2541,7 @@
      "kw": "PWM1A",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2866,
+     "line": 2867,
      "via": [
       "cmd_setpin"
      ]
@@ -2550,7 +2550,7 @@
      "kw": "PWM1B",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2866,
+     "line": 2867,
      "via": [
       "cmd_setpin"
      ]
@@ -2559,7 +2559,7 @@
      "kw": "PWM2A",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2866,
+     "line": 2867,
      "via": [
       "cmd_setpin"
      ]
@@ -2568,7 +2568,7 @@
      "kw": "PWM2B",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2866,
+     "line": 2867,
      "via": [
       "cmd_setpin"
      ]
@@ -2577,7 +2577,7 @@
      "kw": "FFIN",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2869,
+     "line": 2870,
      "via": [
       "cmd_setpin"
      ]
@@ -2586,7 +2586,7 @@
      "kw": "COM1",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2872,
+     "line": 2873,
      "via": [
       "cmd_setpin"
      ]
@@ -2595,7 +2595,7 @@
      "kw": "COM2",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2872,
+     "line": 2873,
      "via": [
       "cmd_setpin"
      ]
@@ -2604,7 +2604,7 @@
      "kw": "I2C",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2872,
+     "line": 2873,
      "via": [
       "cmd_setpin"
      ]
@@ -2613,7 +2613,7 @@
      "kw": "I2C2",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2872,
+     "line": 2873,
      "via": [
       "cmd_setpin"
      ]
@@ -2622,7 +2622,7 @@
      "kw": "SPI",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2872,
+     "line": 2873,
      "via": [
       "cmd_setpin"
      ]
@@ -2631,7 +2631,7 @@
      "kw": "SPI2",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2872,
+     "line": 2873,
      "via": [
       "cmd_setpin"
      ]
@@ -2822,7 +2822,7 @@
      "kw": "OPEN",
      "func": "cmd_mouse",
      "file": "MiscSTM32.c",
-     "line": 966,
+     "line": 967,
      "via": [
       "cmd_ctrlval",
       "mouseon"
@@ -2832,7 +2832,7 @@
      "kw": "CLOSE",
      "func": "cmd_mouse",
      "file": "MiscSTM32.c",
-     "line": 1238,
+     "line": 1239,
      "via": [
       "cmd_ctrlval",
       "mouseon"
@@ -3636,7 +3636,7 @@
      "kw": "NAME",
      "func": "do_listfiles",
      "file": "Commands.c",
-     "line": 811,
+     "line": 818,
      "via": [
       "cmd_listfiles"
      ]
@@ -3645,7 +3645,7 @@
      "kw": "TIME",
      "func": "do_listfiles",
      "file": "Commands.c",
-     "line": 812,
+     "line": 819,
      "via": [
       "cmd_listfiles"
      ]
@@ -3654,7 +3654,7 @@
      "kw": "SIZE",
      "func": "do_listfiles",
      "file": "Commands.c",
-     "line": 813,
+     "line": 820,
      "via": [
       "cmd_listfiles"
      ]
@@ -3663,13 +3663,13 @@
      "kw": "TYPE",
      "func": "do_listfiles",
      "file": "Commands.c",
-     "line": 814,
+     "line": 821,
      "via": [
       "cmd_listfiles"
      ]
     }
    ],
-   "where": "Commands.c:969"
+   "where": "Commands.c:976"
   },
   {
    "table": "command",
@@ -4496,14 +4496,14 @@
      "kw": "APPEND",
      "func": "cmd_autosave",
      "file": "MM_Misc.c",
-     "line": 4016,
+     "line": 4097,
      "via": []
     },
     {
      "kw": "N",
      "func": "cmd_autosave",
      "file": "MM_Misc.c",
-     "line": 4018,
+     "line": 4099,
      "via": []
     },
     {
@@ -4520,7 +4520,7 @@
      "kw": "COLOR",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2119,
+     "line": 2120,
      "via": [
       "cmd_autosave"
      ]
@@ -4529,7 +4529,7 @@
      "kw": "WII",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2122,
+     "line": 2123,
      "via": [
       "cmd_autosave"
      ]
@@ -4538,7 +4538,7 @@
      "kw": "PIXEL FAST",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2125,
+     "line": 2126,
      "via": [
       "cmd_autosave"
      ]
@@ -4547,7 +4547,7 @@
      "kw": "ELSE IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2128,
+     "line": 2129,
      "via": [
       "cmd_autosave"
      ]
@@ -4556,7 +4556,7 @@
      "kw": "END IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2131,
+     "line": 2132,
      "via": [
       "cmd_autosave"
      ]
@@ -4565,7 +4565,7 @@
      "kw": "EXIT DO",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2134,
+     "line": 2135,
      "via": [
       "cmd_autosave"
      ]
@@ -4574,7 +4574,7 @@
      "kw": "CAT",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2137,
+     "line": 2138,
      "via": [
       "cmd_autosave"
      ]
@@ -4583,7 +4583,7 @@
      "kw": "AS",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2187,
+     "line": 2188,
      "via": [
       "cmd_autosave"
      ]
@@ -4592,7 +4592,7 @@
      "kw": "ELSE",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2215,
+     "line": 2216,
      "via": [
       "cmd_autosave"
      ]
@@ -4678,7 +4678,7 @@
      ]
     }
    ],
-   "where": "MM_Misc.c:4002"
+   "where": "MM_Misc.c:4083"
   },
   {
    "table": "command",
@@ -4694,476 +4694,476 @@
      "kw": "LOCAL VARIABLES",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2502,
+     "line": 2583,
      "via": []
     },
     {
      "kw": "SCREEN KEYBOARD",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2507,
+     "line": 2588,
      "via": []
     },
     {
      "kw": "LOGGING",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2526,
+     "line": 2607,
      "via": []
     },
     {
      "kw": "ON",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2528,
+     "line": 2609,
      "via": []
     },
     {
      "kw": "OFF",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2529,
+     "line": 2610,
      "via": []
     },
     {
      "kw": "NOCHECK",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2532,
+     "line": 2613,
      "via": []
     },
     {
      "kw": "TRACECACHE",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2537,
+     "line": 2618,
      "via": []
     },
     {
      "kw": "CACHE SUB",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2537,
+     "line": 2618,
      "via": []
     },
     {
      "kw": "CACHE DEBUG",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2537,
+     "line": 2618,
      "via": []
     },
     {
      "kw": "SYMBOLS",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2541,
+     "line": 2622,
      "via": []
     },
     {
      "kw": "BASE",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2558,
+     "line": 2639,
      "via": []
     },
     {
      "kw": "ESCAPE",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2565,
+     "line": 2646,
      "via": []
     },
     {
      "kw": "EXPLICIT",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2572,
+     "line": 2653,
      "via": []
     },
     {
      "kw": "DEFAULT COLOURS",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2581,
+     "line": 2662,
      "via": []
     },
     {
      "kw": "DEFAULT COLORS",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2581,
+     "line": 2662,
      "via": []
     },
     {
      "kw": "DEFAULT",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2603,
+     "line": 2684,
      "via": []
     },
     {
      "kw": "INTEGER",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2606,
+     "line": 2687,
      "via": []
     },
     {
      "kw": "FLOAT",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2607,
+     "line": 2688,
      "via": []
     },
     {
      "kw": "STRING",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2608,
+     "line": 2689,
      "via": []
     },
     {
      "kw": "NONE",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2609,
+     "line": 2690,
      "via": []
     },
     {
      "kw": "F11",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2612,
+     "line": 2693,
      "via": []
     },
     {
      "kw": "F12",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2622,
+     "line": 2703,
      "via": []
     },
     {
      "kw": "F15",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2637,
+     "line": 2718,
      "via": []
     },
     {
      "kw": "F16",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2637,
+     "line": 2718,
      "via": []
     },
     {
      "kw": "F19",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2637,
+     "line": 2718,
      "via": []
     },
     {
      "kw": "F20",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2637,
+     "line": 2718,
      "via": []
     },
     {
      "kw": "F1",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2637,
+     "line": 2718,
      "via": []
     },
     {
      "kw": "F5",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2637,
+     "line": 2718,
      "via": []
     },
     {
      "kw": "F6",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2637,
+     "line": 2718,
      "via": []
     },
     {
      "kw": "F7",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2637,
+     "line": 2718,
      "via": []
     },
     {
      "kw": "F8",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2637,
+     "line": 2718,
      "via": []
     },
     {
      "kw": "F9",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2637,
+     "line": 2718,
      "via": []
     },
     {
      "kw": "SEARCH PATH",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2648,
+     "line": 2729,
      "via": []
     },
     {
      "kw": "DISABLE",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2651,
+     "line": 2732,
      "via": []
     },
     {
      "kw": "PRINTSCREEN",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2665,
+     "line": 2746,
      "via": []
     },
     {
      "kw": "FORMAT",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2667,
+     "line": 2748,
      "via": []
     },
     {
      "kw": "BMP",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2669,
+     "line": 2750,
      "via": []
     },
     {
      "kw": "PNG",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2670,
+     "line": 2751,
      "via": []
     },
     {
      "kw": "CRLF",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2684,
+     "line": 2765,
      "via": []
     },
     {
      "kw": "CR",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2688,
+     "line": 2769,
      "via": []
     },
     {
      "kw": "LF",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2689,
+     "line": 2770,
      "via": []
     },
     {
      "kw": "BREAK",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2692,
+     "line": 2773,
      "via": []
     },
     {
      "kw": "MILLISECONDS",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2697,
+     "line": 2778,
      "via": []
     },
     {
      "kw": "LEGACY",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2703,
+     "line": 2784,
      "via": []
     },
     {
      "kw": "AUTORUN",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2731,
+     "line": 2812,
      "via": []
     },
     {
      "kw": "NORESET",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2740,
+     "line": 2821,
      "via": []
     },
     {
      "kw": "STATUS",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2747,
+     "line": 2828,
      "via": []
     },
     {
      "kw": "CASE",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2776,
+     "line": 2857,
      "via": []
     },
     {
      "kw": "LOWER",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2778,
+     "line": 2859,
      "via": []
     },
     {
      "kw": "UPPER",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2779,
+     "line": 2860,
      "via": []
     },
     {
      "kw": "TITLE",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2780,
+     "line": 2861,
      "via": []
     },
     {
      "kw": "ANGLE",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2782,
+     "line": 2863,
      "via": []
     },
     {
      "kw": "DEGREES",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2784,
+     "line": 2865,
      "via": []
     },
     {
      "kw": "RADIANS",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2785,
+     "line": 2866,
      "via": []
     },
     {
      "kw": "Y_AXIS",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2787,
+     "line": 2868,
      "via": []
     },
     {
      "kw": "UP",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2790,
+     "line": 2871,
      "via": []
     },
     {
      "kw": "DOWN",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2791,
+     "line": 2872,
      "via": []
     },
     {
      "kw": "TAB",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2795,
+     "line": 2876,
      "via": []
     },
     {
      "kw": "2",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2797,
+     "line": 2878,
      "via": []
     },
     {
      "kw": "3",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2798,
+     "line": 2879,
      "via": []
     },
     {
      "kw": "4",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2799,
+     "line": 2880,
      "via": []
     },
     {
      "kw": "8",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2800,
+     "line": 2881,
      "via": []
     },
     {
      "kw": "BAUDRATE",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2802,
+     "line": 2883,
      "via": []
     },
     {
      "kw": "VCC",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2815,
+     "line": 2896,
      "via": []
     },
     {
      "kw": "PIN",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2825,
+     "line": 2906,
      "via": []
     },
     {
      "kw": "COLOURCODE",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2835,
+     "line": 2916,
      "via": []
     },
     {
      "kw": "COLORCODE",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2836,
+     "line": 2917,
      "via": []
     },
     {
      "kw": "REVERSE",
      "func": "cmd_option",
      "file": "MM_Misc.c",
-     "line": 2840,
+     "line": 2921,
      "via": []
     },
     {
@@ -5237,7 +5237,7 @@
      ]
     }
    ],
-   "where": "MM_Misc.c:2497"
+   "where": "MM_Misc.c:2578"
   },
   {
    "table": "command",
@@ -5249,7 +5249,7 @@
    "handler": "cmd_pause",
    "line": 518,
    "subkeywords": [],
-   "where": "MM_Misc.c:820"
+   "where": "MM_Misc.c:900"
   },
   {
    "table": "command",
@@ -5262,7 +5262,7 @@
    "handler": "cmd_date",
    "line": 519,
    "subkeywords": [],
-   "where": "MM_Misc.c:2178"
+   "where": "MM_Misc.c:2258"
   },
   {
    "table": "command",
@@ -5275,7 +5275,7 @@
    "handler": "cmd_time",
    "line": 520,
    "subkeywords": [],
-   "where": "MM_Misc.c:2323"
+   "where": "MM_Misc.c:2403"
   },
   {
    "table": "command",
@@ -5287,7 +5287,7 @@
    "handler": "cmd_ireturn",
    "line": 521,
    "subkeywords": [],
-   "where": "MM_Misc.c:2430"
+   "where": "MM_Misc.c:2510"
   },
   {
    "table": "command",
@@ -5303,74 +5303,74 @@
      "kw": "DISPLAY",
      "func": "cmd_poke",
      "file": "MM_Misc.c",
-     "line": 3721,
+     "line": 3802,
      "via": []
     },
     {
      "kw": "VRES",
      "func": "cmd_poke",
      "file": "MM_Misc.c",
-     "line": 3723,
+     "line": 3804,
      "via": []
     },
     {
      "kw": "HRES",
      "func": "cmd_poke",
      "file": "MM_Misc.c",
-     "line": 3731,
+     "line": 3812,
      "via": []
     },
     {
      "kw": "BYTE",
      "func": "cmd_poke",
      "file": "MM_Misc.c",
-     "line": 3735,
+     "line": 3816,
      "via": []
     },
     {
      "kw": "SHORT",
      "func": "cmd_poke",
      "file": "MM_Misc.c",
-     "line": 3745,
+     "line": 3826,
      "via": []
     },
     {
      "kw": "WORD",
      "func": "cmd_poke",
      "file": "MM_Misc.c",
-     "line": 3756,
+     "line": 3837,
      "via": []
     },
     {
      "kw": "INTEGER",
      "func": "cmd_poke",
      "file": "MM_Misc.c",
-     "line": 3767,
+     "line": 3848,
      "via": []
     },
     {
      "kw": "FLOAT",
      "func": "cmd_poke",
      "file": "MM_Misc.c",
-     "line": 3777,
+     "line": 3858,
      "via": []
     },
     {
      "kw": "VARTBL",
      "func": "cmd_poke",
      "file": "MM_Misc.c",
-     "line": 3791,
+     "line": 3872,
      "via": []
     },
     {
      "kw": "VAR",
      "func": "cmd_poke",
      "file": "MM_Misc.c",
-     "line": 3792,
+     "line": 3873,
      "via": []
     }
    ],
-   "where": "MM_Misc.c:3716"
+   "where": "MM_Misc.c:3797"
   },
   {
    "table": "command",
@@ -5386,25 +5386,25 @@
      "kw": "FAST",
      "func": "cmd_settick",
      "file": "MM_Misc.c",
-     "line": 2466,
+     "line": 2547,
      "via": []
     },
     {
      "kw": "PAUSE",
      "func": "cmd_settick",
      "file": "MM_Misc.c",
-     "line": 2475,
+     "line": 2556,
      "via": []
     },
     {
      "kw": "RESUME",
      "func": "cmd_settick",
      "file": "MM_Misc.c",
-     "line": 2478,
+     "line": 2559,
      "via": []
     }
    ],
-   "where": "MM_Misc.c:2462"
+   "where": "MM_Misc.c:2543"
   },
   {
    "table": "command",
@@ -5420,18 +5420,18 @@
      "kw": "HW",
      "func": "cmd_watchdog",
      "file": "MM_Misc.c",
-     "line": 3640,
+     "line": 3721,
      "via": []
     },
     {
      "kw": "OFF",
      "func": "cmd_watchdog",
      "file": "MM_Misc.c",
-     "line": 3641,
+     "line": 3722,
      "via": []
     }
    ],
-   "where": "MM_Misc.c:3636"
+   "where": "MM_Misc.c:3717"
   },
   {
    "table": "command",
@@ -5447,18 +5447,18 @@
      "kw": "RESTART",
      "func": "cmd_cpu",
      "file": "MM_Misc.c",
-     "line": 3663,
+     "line": 3744,
      "via": []
     },
     {
      "kw": "SLEEP",
      "func": "cmd_cpu",
      "file": "MM_Misc.c",
-     "line": 3669,
+     "line": 3750,
      "via": []
     }
    ],
-   "where": "MM_Misc.c:3658"
+   "where": "MM_Misc.c:3739"
   },
   {
    "table": "command",
@@ -5470,7 +5470,7 @@
    "handler": "cmd_sort",
    "line": 526,
    "subkeywords": [],
-   "where": "MM_Misc.c:397"
+   "where": "MM_Misc.c:473"
   },
   {
    "table": "command",
@@ -5482,7 +5482,7 @@
    "handler": "cmd_cfunction",
    "line": 527,
    "subkeywords": [],
-   "where": "MM_Misc.c:3678"
+   "where": "MM_Misc.c:3759"
   },
   {
    "table": "command",
@@ -5494,7 +5494,7 @@
    "handler": "cmd_null",
    "line": 528,
    "subkeywords": [],
-   "where": "Commands.c:106"
+   "where": "Commands.c:113"
   },
   {
    "table": "command",
@@ -5510,179 +5510,179 @@
      "kw": "SETBYTE",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 828,
+     "line": 908,
      "via": []
     },
     {
      "kw": "APPEND",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 844,
+     "line": 924,
      "via": []
     },
     {
      "kw": "TRIM",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 862,
+     "line": 942,
      "via": []
     },
     {
      "kw": "REPLACE",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 879,
+     "line": 959,
      "via": []
     },
     {
      "kw": "LOAD",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 896,
+     "line": 976,
      "via": []
     },
     {
      "kw": "LEFT",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 917,
+     "line": 997,
      "via": []
     },
     {
      "kw": "RIGHT",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 936,
+     "line": 1016,
      "via": []
     },
     {
      "kw": "MID",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 957,
+     "line": 1037,
      "via": []
     },
     {
      "kw": "CLEAR",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 982,
+     "line": 1062,
      "via": []
     },
     {
      "kw": "RESIZE",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 991,
+     "line": 1071,
      "via": []
     },
     {
      "kw": "UCASE",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1001,
+     "line": 1081,
      "via": []
     },
     {
      "kw": "PRINT",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1019,
+     "line": 1099,
      "via": []
     },
     {
      "kw": "LCASE",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1058,
+     "line": 1138,
      "via": []
     },
     {
      "kw": "COPY",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1075,
+     "line": 1155,
      "via": []
     },
     {
      "kw": "CONCAT",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1094,
+     "line": 1174,
      "via": []
     },
     {
      "kw": "AES128",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1115,
+     "line": 1195,
      "via": []
     },
     {
      "kw": "ENCRYPT CBC",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1124,
+     "line": 1204,
      "via": []
     },
     {
      "kw": "DECRYPT CBC",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1136,
+     "line": 1216,
      "via": []
     },
     {
      "kw": "ENCRYPT ECB",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1147,
+     "line": 1227,
      "via": []
     },
     {
      "kw": "DECRYPT ECB",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1160,
+     "line": 1240,
      "via": []
     },
     {
      "kw": "ENCRYPT CTR",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1173,
+     "line": 1253,
      "via": []
     },
     {
      "kw": "DECRYPT CTR",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1185,
+     "line": 1265,
      "via": []
     },
     {
      "kw": "BASE64",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1198,
+     "line": 1278,
      "via": []
     },
     {
      "kw": "ENCODE",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1201,
+     "line": 1281,
      "via": []
     },
     {
      "kw": "DECODE",
      "func": "cmd_longString",
      "file": "MM_Misc.c",
-     "line": 1215,
+     "line": 1295,
      "via": []
     }
    ],
-   "where": "MM_Misc.c:826"
+   "where": "MM_Misc.c:906"
   },
   {
    "table": "command",
@@ -5694,7 +5694,7 @@
    "handler": "cmd_mode",
    "line": 530,
    "subkeywords": [],
-   "where": "MiscSTM32.c:1425"
+   "where": "MiscSTM32.c:1426"
   },
   {
    "table": "command",
@@ -5710,46 +5710,46 @@
      "kw": "NUNCHUK",
      "func": "cmd_Controller",
      "file": "MiscSTM32.c",
-     "line": 1313,
+     "line": 1314,
      "via": []
     },
     {
      "kw": "NUNCHUCK",
      "func": "cmd_Controller",
      "file": "MiscSTM32.c",
-     "line": 1318,
+     "line": 1319,
      "via": []
     },
     {
      "kw": "OPEN",
      "func": "cmd_Controller",
      "file": "MiscSTM32.c",
-     "line": 1323,
+     "line": 1324,
      "via": []
     },
     {
      "kw": "CLOSE",
      "func": "cmd_Controller",
      "file": "MiscSTM32.c",
-     "line": 1323,
+     "line": 1324,
      "via": []
     },
     {
      "kw": "MOUSE",
      "func": "cmd_Controller",
      "file": "MiscSTM32.c",
-     "line": 1327,
+     "line": 1328,
      "via": []
     },
     {
      "kw": "CLASSIC",
      "func": "cmd_Controller",
      "file": "MiscSTM32.c",
-     "line": 1332,
+     "line": 1333,
      "via": []
     }
    ],
-   "where": "MiscSTM32.c:1311"
+   "where": "MiscSTM32.c:1312"
   },
   {
    "table": "command",
@@ -5762,7 +5762,7 @@
    "handler": "cmd_uSec",
    "line": 532,
    "subkeywords": [],
-   "where": "MM_Misc.c:718"
+   "where": "MM_Misc.c:798"
   },
   {
    "table": "command",
@@ -5786,7 +5786,7 @@
    "handler": "cmd_JumpToBootloader",
    "line": 534,
    "subkeywords": [],
-   "where": "MM_Misc.c:2845"
+   "where": "MM_Misc.c:2926"
   },
   {
    "table": "command",
@@ -5798,7 +5798,7 @@
    "handler": "cmd_cfunction",
    "line": 535,
    "subkeywords": [],
-   "where": "MM_Misc.c:3678"
+   "where": "MM_Misc.c:3759"
   },
   {
    "table": "command",
@@ -5810,7 +5810,7 @@
    "handler": "cmd_null",
    "line": 536,
    "subkeywords": [],
-   "where": "Commands.c:106"
+   "where": "Commands.c:113"
   },
   {
    "table": "command",
@@ -6107,7 +6107,7 @@
      "kw": "CURSOR",
      "func": "cmd_guiMX170",
      "file": "MM_Misc.c",
-     "line": 599,
+     "line": 679,
      "via": [
       "cmd_gui"
      ]
@@ -6116,7 +6116,7 @@
      "kw": "BITMAP",
      "func": "cmd_guiMX170",
      "file": "MM_Misc.c",
-     "line": 603,
+     "line": 683,
      "via": [
       "cmd_gui"
      ]
@@ -6322,7 +6322,7 @@
      "kw": "CLOSE",
      "func": "cmd_spi1",
      "file": "SPI.c",
-     "line": 73,
+     "line": 86,
      "via": [
       "cmd_spi"
      ]
@@ -6331,7 +6331,7 @@
      "kw": "WRITE",
      "func": "cmd_spi1",
      "file": "SPI.c",
-     "line": 78,
+     "line": 91,
      "via": [
       "cmd_spi"
      ]
@@ -6340,7 +6340,7 @@
      "kw": "READ",
      "func": "cmd_spi1",
      "file": "SPI.c",
-     "line": 93,
+     "line": 106,
      "via": [
       "cmd_spi"
      ]
@@ -6349,13 +6349,13 @@
      "kw": "OPEN",
      "func": "cmd_spi1",
      "file": "SPI.c",
-     "line": 112,
+     "line": 125,
      "via": [
       "cmd_spi"
      ]
     }
    ],
-   "where": "SPI.c:323"
+   "where": "SPI.c:306"
   },
   {
    "table": "command",
@@ -6371,7 +6371,7 @@
      "kw": "CLOSE",
      "func": "cmd_spi2",
      "file": "SPI.c",
-     "line": 194,
+     "line": 192,
      "via": [
       "cmd_spi_2"
      ]
@@ -6380,7 +6380,7 @@
      "kw": "WRITE",
      "func": "cmd_spi2",
      "file": "SPI.c",
-     "line": 199,
+     "line": 197,
      "via": [
       "cmd_spi_2"
      ]
@@ -6389,7 +6389,7 @@
      "kw": "READ",
      "func": "cmd_spi2",
      "file": "SPI.c",
-     "line": 214,
+     "line": 212,
      "via": [
       "cmd_spi_2"
      ]
@@ -6398,13 +6398,13 @@
      "kw": "OPEN",
      "func": "cmd_spi2",
      "file": "SPI.c",
-     "line": 233,
+     "line": 231,
      "via": [
       "cmd_spi_2"
      ]
     }
    ],
-   "where": "SPI.c:324"
+   "where": "SPI.c:307"
   },
   {
    "table": "command",
@@ -6912,7 +6912,7 @@
    "handler": "cmd_arrayset",
    "line": 554,
    "subkeywords": [],
-   "where": "Commands.c:4250"
+   "where": "Commands.c:4257"
   },
   {
    "table": "command",
@@ -6924,7 +6924,7 @@
    "handler": "cmd_arrayadd",
    "line": 555,
    "subkeywords": [],
-   "where": "Commands.c:4251"
+   "where": "Commands.c:4258"
   },
   {
    "table": "command",
@@ -6936,7 +6936,7 @@
    "handler": "cmd_arrayinsert",
    "line": 556,
    "subkeywords": [],
-   "where": "Commands.c:4252"
+   "where": "Commands.c:4259"
   },
   {
    "table": "command",
@@ -6948,7 +6948,7 @@
    "handler": "cmd_arrayslice",
    "line": 557,
    "subkeywords": [],
-   "where": "Commands.c:4253"
+   "where": "Commands.c:4260"
   },
   {
    "table": "command",
@@ -6961,7 +6961,7 @@
    "handler": "cmd_bitbyteflag",
    "line": 558,
    "subkeywords": [],
-   "where": "Commands.c:2975"
+   "where": "Commands.c:2982"
   },
   {
    "table": "command",
@@ -6973,7 +6973,7 @@
    "handler": "cmd_flags",
    "line": 559,
    "subkeywords": [],
-   "where": "Commands.c:3004"
+   "where": "Commands.c:3011"
   },
   {
    "table": "command",
@@ -6989,11 +6989,11 @@
      "kw": "PRESERVE",
      "func": "cmd_redim",
      "file": "Commands.c",
-     "line": 4022,
+     "line": 4029,
      "via": []
     }
    ],
-   "where": "Commands.c:4018"
+   "where": "Commands.c:4025"
   },
   {
    "table": "command",
@@ -7033,11 +7033,11 @@
      "kw": "0",
      "func": "cmd_csubinterrupt",
      "file": "MM_Misc.c",
-     "line": 680,
+     "line": 760,
      "via": []
     }
    ],
-   "where": "MM_Misc.c:677"
+   "where": "MM_Misc.c:757"
   },
   {
    "table": "command",
@@ -7060,7 +7060,7 @@
      ]
     }
    ],
-   "where": "Commands.c:1641"
+   "where": "Commands.c:1648"
   },
   {
    "table": "command",
@@ -7470,7 +7470,7 @@
    "handler": "cmd_randomize",
    "line": 571,
    "subkeywords": [],
-   "where": "Commands.c:4630"
+   "where": "Commands.c:4637"
   },
   {
    "table": "command",
@@ -7588,7 +7588,7 @@
      "kw": "OPEN",
      "func": "cmd_mouse",
      "file": "MiscSTM32.c",
-     "line": 966,
+     "line": 967,
      "via": [
       "cmd_fm",
       "UiMouseClose"
@@ -7598,7 +7598,7 @@
      "kw": "CLOSE",
      "func": "cmd_mouse",
      "file": "MiscSTM32.c",
-     "line": 1238,
+     "line": 1239,
      "via": [
       "cmd_fm",
       "UiMouseClose"
@@ -8194,98 +8194,98 @@
      "kw": "WII CLASSIC",
      "func": "cmd_device",
      "file": "MiscSTM32.c",
-     "line": 1297,
+     "line": 1298,
      "via": []
     },
     {
      "kw": "WII",
      "func": "cmd_device",
      "file": "MiscSTM32.c",
-     "line": 1297,
+     "line": 1298,
      "via": []
     },
     {
      "kw": "NUNCHUCK",
      "func": "cmd_device",
      "file": "MiscSTM32.c",
-     "line": 1298,
+     "line": 1299,
      "via": []
     },
     {
      "kw": "MOUSE",
      "func": "cmd_device",
      "file": "MiscSTM32.c",
-     "line": 1299,
+     "line": 1300,
      "via": []
     },
     {
      "kw": "GAMEPAD",
      "func": "cmd_device",
      "file": "MiscSTM32.c",
-     "line": 1300,
+     "line": 1301,
      "via": []
     },
     {
      "kw": "HUMID",
      "func": "cmd_device",
      "file": "MiscSTM32.c",
-     "line": 1301,
+     "line": 1302,
      "via": []
     },
     {
      "kw": "WS2812",
      "func": "cmd_device",
      "file": "MiscSTM32.c",
-     "line": 1302,
+     "line": 1303,
      "via": []
     },
     {
      "kw": "BITSTREAM",
      "func": "cmd_device",
      "file": "MiscSTM32.c",
-     "line": 1303,
+     "line": 1304,
      "via": []
     },
     {
      "kw": "SERIALTX",
      "func": "cmd_device",
      "file": "MiscSTM32.c",
-     "line": 1304,
+     "line": 1305,
      "via": []
     },
     {
      "kw": "SERIALRX",
      "func": "cmd_device",
      "file": "MiscSTM32.c",
-     "line": 1305,
+     "line": 1306,
      "via": []
     },
     {
      "kw": "KEYPAD",
      "func": "cmd_device",
      "file": "MiscSTM32.c",
-     "line": 1306,
+     "line": 1307,
      "via": []
     },
     {
      "kw": "LCD",
      "func": "cmd_device",
      "file": "MiscSTM32.c",
-     "line": 1306,
+     "line": 1307,
      "via": []
     },
     {
      "kw": "CAMERA",
      "func": "cmd_device",
      "file": "MiscSTM32.c",
-     "line": 1306,
+     "line": 1307,
      "via": []
     },
     {
      "kw": "OPEN",
      "func": "WiiPico",
      "file": "MiscSTM32.c",
-     "line": 1277,
+     "line": 1278,
      "via": [
       "cmd_device"
      ]
@@ -8294,7 +8294,7 @@
      "kw": "CLOSE",
      "func": "WiiPico",
      "file": "MiscSTM32.c",
-     "line": 1285,
+     "line": 1286,
      "via": [
       "cmd_device"
      ]
@@ -8390,7 +8390,7 @@
      ]
     }
    ],
-   "where": "MiscSTM32.c:1295"
+   "where": "MiscSTM32.c:1296"
   },
   {
    "table": "command",
@@ -8633,18 +8633,18 @@
      "kw": "ON",
      "func": "cmd_keyboard",
      "file": "MM_Misc.c",
-     "line": 4231,
+     "line": 4312,
      "via": []
     },
     {
      "kw": "OFF",
      "func": "cmd_keyboard",
      "file": "MM_Misc.c",
-     "line": 4239,
+     "line": 4320,
      "via": []
     }
    ],
-   "where": "MM_Misc.c:4229"
+   "where": "MM_Misc.c:4310"
   },
   {
    "table": "command",
@@ -8656,7 +8656,7 @@
    "handler": "cmd_cc",
    "line": 587,
    "subkeywords": [],
-   "where": "Loader.c:1976"
+   "where": "Loader.c:2346"
   },
   {
    "table": "command",
@@ -8778,119 +8778,119 @@
      "kw": "YIELD",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1335,
+     "line": 1389,
      "via": []
     },
     {
      "kw": "START",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1339,
+     "line": 1393,
      "via": []
     },
     {
      "kw": "LOCK",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1345,
+     "line": 1399,
      "via": []
     },
     {
      "kw": "UNLOCK",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1354,
+     "line": 1408,
      "via": []
     },
     {
      "kw": "HOLD",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1358,
+     "line": 1412,
      "via": []
     },
     {
      "kw": "RELEASE",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1362,
+     "line": 1416,
      "via": []
     },
     {
      "kw": "WAIT",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1367,
+     "line": 1421,
      "via": []
     },
     {
      "kw": "FLAG",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1369,
+     "line": 1423,
      "via": []
     },
     {
      "kw": "LIST",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1378,
+     "line": 1449,
      "via": []
     },
     {
      "kw": "EXIT",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1381,
+     "line": 1452,
      "via": []
     },
     {
      "kw": "STOP",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1385,
+     "line": 1459,
      "via": []
     },
     {
      "kw": "PAUSE",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1387,
+     "line": 1461,
      "via": []
     },
     {
      "kw": "RESUME",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1391,
+     "line": 1465,
      "via": []
     },
     {
      "kw": "PRIORITY",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1394,
+     "line": 1468,
      "via": []
     },
     {
      "kw": "SLICE",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1407,
+     "line": 1481,
      "via": []
     },
     {
      "kw": "SIZE",
      "func": "cmd_thread",
      "file": "Thread.c",
-     "line": 1410,
+     "line": 1484,
      "via": []
     },
     {
      "kw": "LOCALS",
      "func": "StartOptions",
      "file": "Thread.c",
-     "line": 1306,
+     "line": 1360,
      "via": [
       "cmd_thread"
      ]
@@ -8899,13 +8899,13 @@
      "kw": "NEST",
      "func": "StartOptions",
      "file": "Thread.c",
-     "line": 1310,
+     "line": 1364,
      "via": [
       "cmd_thread"
      ]
     }
    ],
-   "where": "Thread.c:1332"
+   "where": "Thread.c:1386"
   },
   {
    "table": "command",
@@ -8917,7 +8917,7 @@
    "handler": "cmd_null",
    "line": 593,
    "subkeywords": [],
-   "where": "Commands.c:106"
+   "where": "Commands.c:113"
   },
   {
    "table": "token",
@@ -10248,7 +10248,7 @@
      "kw": "COLOR",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2119,
+     "line": 2120,
      "via": [
       "fun_eval"
      ]
@@ -10257,7 +10257,7 @@
      "kw": "WII",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2122,
+     "line": 2123,
      "via": [
       "fun_eval"
      ]
@@ -10266,7 +10266,7 @@
      "kw": "PIXEL FAST",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2125,
+     "line": 2126,
      "via": [
       "fun_eval"
      ]
@@ -10275,7 +10275,7 @@
      "kw": "ELSE IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2128,
+     "line": 2129,
      "via": [
       "fun_eval"
      ]
@@ -10284,7 +10284,7 @@
      "kw": "END IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2131,
+     "line": 2132,
      "via": [
       "fun_eval"
      ]
@@ -10293,7 +10293,7 @@
      "kw": "EXIT DO",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2134,
+     "line": 2135,
      "via": [
       "fun_eval"
      ]
@@ -10302,7 +10302,7 @@
      "kw": "CAT",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2137,
+     "line": 2138,
      "via": [
       "fun_eval"
      ]
@@ -10311,7 +10311,7 @@
      "kw": "AS",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2187,
+     "line": 2188,
      "via": [
       "fun_eval"
      ]
@@ -10320,7 +10320,7 @@
      "kw": "ELSE",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2215,
+     "line": 2216,
      "via": [
       "fun_eval"
      ]
@@ -10541,7 +10541,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3676,
+     "line": 3683,
      "via": [
       "fun_call",
       "DefinedSubFun"
@@ -10551,7 +10551,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3678,
+     "line": 3685,
      "via": [
       "fun_call",
       "DefinedSubFun"
@@ -10561,7 +10561,7 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3680,
+     "line": 3687,
      "via": [
       "fun_call",
       "DefinedSubFun"
@@ -10585,7 +10585,7 @@
      "kw": "OPEN",
      "func": "cmd_mouse",
      "file": "MiscSTM32.c",
-     "line": 966,
+     "line": 967,
      "via": [
       "fun_msgbox",
       "mouseon"
@@ -10595,7 +10595,7 @@
      "kw": "CLOSE",
      "func": "cmd_mouse",
      "file": "MiscSTM32.c",
-     "line": 1238,
+     "line": 1239,
      "via": [
       "fun_msgbox",
       "mouseon"
@@ -10620,7 +10620,7 @@
      "kw": "OPEN",
      "func": "cmd_mouse",
      "file": "MiscSTM32.c",
-     "line": 966,
+     "line": 967,
      "via": [
       "fun_ctrlval",
       "mouseon"
@@ -10630,7 +10630,7 @@
      "kw": "CLOSE",
      "func": "cmd_mouse",
      "file": "MiscSTM32.c",
-     "line": 1238,
+     "line": 1239,
      "via": [
       "fun_ctrlval",
       "mouseon"
@@ -11120,7 +11120,7 @@
    "handler": "fun_json",
    "line": 694,
    "subkeywords": [],
-   "where": "MM_Misc.c:4684"
+   "where": "MM_Misc.c:4765"
   },
   {
    "table": "token",
@@ -11133,7 +11133,7 @@
    "handler": "fun_LInstr",
    "line": 695,
    "subkeywords": [],
-   "where": "MM_Misc.c:1339"
+   "where": "MM_Misc.c:1419"
   },
   {
    "table": "token",
@@ -11146,7 +11146,7 @@
    "handler": "fun_LCompare",
    "line": 696,
    "subkeywords": [],
-   "where": "MM_Misc.c:1406"
+   "where": "MM_Misc.c:1486"
   },
   {
    "table": "token",
@@ -11159,7 +11159,7 @@
    "handler": "fun_LLen",
    "line": 697,
    "subkeywords": [],
-   "where": "MM_Misc.c:1430"
+   "where": "MM_Misc.c:1510"
   },
   {
    "table": "token",
@@ -11172,7 +11172,7 @@
    "handler": "fun_nunchuck",
    "line": 698,
    "subkeywords": [],
-   "where": "MiscSTM32.c:1363"
+   "where": "MiscSTM32.c:1364"
   },
   {
    "table": "token",
@@ -11189,60 +11189,60 @@
      "kw": "LX",
      "func": "fun_classic",
      "file": "MiscSTM32.c",
-     "line": 1352,
+     "line": 1353,
      "via": []
     },
     {
      "kw": "LY",
      "func": "fun_classic",
      "file": "MiscSTM32.c",
-     "line": 1353,
+     "line": 1354,
      "via": []
     },
     {
      "kw": "RX",
      "func": "fun_classic",
      "file": "MiscSTM32.c",
-     "line": 1354,
+     "line": 1355,
      "via": []
     },
     {
      "kw": "RY",
      "func": "fun_classic",
      "file": "MiscSTM32.c",
-     "line": 1355,
+     "line": 1356,
      "via": []
     },
     {
      "kw": "L",
      "func": "fun_classic",
      "file": "MiscSTM32.c",
-     "line": 1356,
+     "line": 1357,
      "via": []
     },
     {
      "kw": "R",
      "func": "fun_classic",
      "file": "MiscSTM32.c",
-     "line": 1357,
+     "line": 1358,
      "via": []
     },
     {
      "kw": "B",
      "func": "fun_classic",
      "file": "MiscSTM32.c",
-     "line": 1358,
+     "line": 1359,
      "via": []
     },
     {
      "kw": "T",
      "func": "fun_classic",
      "file": "MiscSTM32.c",
-     "line": 1359,
+     "line": 1360,
      "via": []
     }
    ],
-   "where": "MiscSTM32.c:1339"
+   "where": "MiscSTM32.c:1340"
   },
   {
    "table": "token",
@@ -11255,7 +11255,7 @@
    "handler": "fun_LGetByte",
    "line": 700,
    "subkeywords": [],
-   "where": "MM_Misc.c:1322"
+   "where": "MM_Misc.c:1402"
   },
   {
    "table": "token",
@@ -11268,7 +11268,7 @@
    "handler": "fun_LGetStr",
    "line": 701,
    "subkeywords": [],
-   "where": "MM_Misc.c:1296"
+   "where": "MM_Misc.c:1376"
   },
   {
    "table": "token",
@@ -11293,7 +11293,7 @@
    "handler": "fun_date",
    "line": 703,
    "subkeywords": [],
-   "where": "MM_Misc.c:2254"
+   "where": "MM_Misc.c:2334"
   },
   {
    "table": "token",
@@ -11310,11 +11310,11 @@
      "kw": "NOW",
      "func": "fun_day",
      "file": "MM_Misc.c",
-     "line": 2286,
+     "line": 2366,
      "via": []
     }
    ],
-   "where": "MM_Misc.c:2277"
+   "where": "MM_Misc.c:2357"
   },
   {
    "table": "token",
@@ -11333,165 +11333,165 @@
      "kw": "BYTE",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3852,
+     "line": 3933,
      "via": []
     },
     {
      "kw": "INT8",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3852,
+     "line": 3933,
      "via": []
     },
     {
      "kw": "BP",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3858,
+     "line": 3939,
      "via": []
     },
     {
      "kw": "SP",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3859,
+     "line": 3940,
      "via": []
     },
     {
      "kw": "WP",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3860,
+     "line": 3941,
      "via": []
     },
     {
      "kw": "STEPPER",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3862,
+     "line": 3943,
      "via": []
     },
     {
      "kw": "ACTIVE",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3870,
+     "line": 3951,
      "via": []
     },
     {
      "kw": "STATUS",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3871,
+     "line": 3952,
      "via": []
     },
     {
      "kw": "BUFFER",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3872,
+     "line": 3953,
      "via": []
     },
     {
      "kw": "X",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3873,
+     "line": 3954,
      "via": []
     },
     {
      "kw": "Y",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3874,
+     "line": 3955,
      "via": []
     },
     {
      "kw": "Z",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3875,
+     "line": 3956,
      "via": []
     },
     {
      "kw": "A",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3876,
+     "line": 3957,
      "via": []
     },
     {
      "kw": "VARADDR",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3884,
+     "line": 3965,
      "via": []
     },
     {
      "kw": "VARHEADER",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3892,
+     "line": 3973,
      "via": []
     },
     {
      "kw": "CFUNADDR",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3900,
+     "line": 3981,
      "via": []
     },
     {
      "kw": "WORD",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3919,
+     "line": 4000,
      "via": []
     },
     {
      "kw": "SHORT",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3925,
+     "line": 4006,
      "via": []
     },
     {
      "kw": "INTEGER",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3931,
+     "line": 4012,
      "via": []
     },
     {
      "kw": "FLOAT",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3938,
+     "line": 4019,
      "via": []
     },
     {
      "kw": "VARTBL",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3948,
+     "line": 4029,
      "via": []
     },
     {
      "kw": "PROGMEM",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3949,
+     "line": 4030,
      "via": []
     },
     {
      "kw": "VAR",
      "func": "fun_peek",
      "file": "MM_Misc.c",
-     "line": 3956,
+     "line": 4037,
      "via": []
     }
    ],
-   "where": "MM_Misc.c:3848"
+   "where": "MM_Misc.c:3929"
   },
   {
    "table": "token",
@@ -11504,7 +11504,7 @@
    "handler": "fun_time",
    "line": 706,
    "subkeywords": [],
-   "where": "MM_Misc.c:2404"
+   "where": "MM_Misc.c:2484"
   },
   {
    "table": "token",
@@ -11521,11 +11521,11 @@
      "kw": "NOW",
      "func": "fun_epoch",
      "file": "MM_Misc.c",
-     "line": 733,
+     "line": 813,
      "via": []
     }
    ],
-   "where": "MM_Misc.c:727"
+   "where": "MM_Misc.c:807"
   },
   {
    "table": "token",
@@ -11542,11 +11542,11 @@
      "kw": "NOW",
      "func": "fun_datetime",
      "file": "MM_Misc.c",
-     "line": 494,
+     "line": 574,
      "via": []
     }
    ],
-   "where": "MM_Misc.c:492"
+   "where": "MM_Misc.c:572"
   },
   {
    "table": "token",
@@ -11565,739 +11565,739 @@
      "kw": "PIN",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 2968,
+     "line": 3049,
      "via": []
     },
     {
      "kw": "PINNO",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 2981,
+     "line": 3062,
      "via": []
     },
     {
      "kw": "MAX GP",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 2987,
+     "line": 3068,
      "via": []
     },
     {
      "kw": "FLASH ADDRESS",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 2992,
+     "line": 3073,
      "via": []
     },
     {
      "kw": "FLASH",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 2998,
+     "line": 3079,
      "via": []
     },
     {
      "kw": "WRITEBUFF",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3004,
+     "line": 3085,
      "via": []
     },
     {
      "kw": "USB VID",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3009,
+     "line": 3090,
      "via": []
     },
     {
      "kw": "USB PID",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3015,
+     "line": 3096,
      "via": []
     },
     {
      "kw": "USB",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3021,
+     "line": 3102,
      "via": []
     },
     {
      "kw": "DISPLAY",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3034,
+     "line": 3115,
      "via": []
     },
     {
      "kw": "TILE HEIGHT",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3039,
+     "line": 3120,
      "via": []
     },
     {
      "kw": "PAGE ADDRESS",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3044,
+     "line": 3125,
      "via": []
     },
     {
      "kw": "FONT ADDRESS",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3050,
+     "line": 3131,
      "via": []
     },
     {
      "kw": "FONT POINTER",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3057,
+     "line": 3138,
      "via": []
     },
     {
      "kw": "FRAMEBUFFER",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3064,
+     "line": 3145,
      "via": []
     },
     {
      "kw": "SAMPLE PLAYING",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3070,
+     "line": 3151,
      "via": []
     },
     {
      "kw": "UPTIME",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3076,
+     "line": 3157,
      "via": []
     },
     {
      "kw": "FILESIZE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3082,
+     "line": 3163,
      "via": []
     },
     {
      "kw": "EXISTS DIR",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3121,
+     "line": 3202,
      "via": []
     },
     {
      "kw": "EXISTS FILE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3168,
+     "line": 3249,
      "via": []
     },
     {
      "kw": "DIRECTORY",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3207,
+     "line": 3288,
      "via": []
     },
     {
      "kw": "MODIFIED",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3216,
+     "line": 3297,
      "via": []
     },
     {
      "kw": "OPTION",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3261,
+     "line": 3342,
      "via": []
     },
     {
      "kw": "ANGLE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3263,
+     "line": 3344,
      "via": []
     },
     {
      "kw": "Y_AXIS",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3266,
+     "line": 3347,
      "via": []
     },
     {
      "kw": "AUTORUN",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3269,
+     "line": 3350,
      "via": []
     },
     {
      "kw": "CONSOLE PORT",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3273,
+     "line": 3354,
      "via": []
     },
     {
      "kw": "CONSOLE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3277,
+     "line": 3358,
      "via": []
     },
     {
      "kw": "EXPLICIT",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3282,
+     "line": 3363,
      "via": []
     },
     {
      "kw": "LEGACY",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3285,
+     "line": 3366,
      "via": []
     },
     {
      "kw": "PROFILING",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3288,
+     "line": 3369,
      "via": []
     },
     {
      "kw": "USBKEYBOARD",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3291,
+     "line": 3372,
      "via": []
     },
     {
      "kw": "KEYBOARD",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3293,
+     "line": 3374,
      "via": []
     },
     {
      "kw": "AUDIO",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3296,
+     "line": 3377,
      "via": []
     },
     {
      "kw": "WIDTH",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3299,
+     "line": 3380,
      "via": []
     },
     {
      "kw": "HEIGHT",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3303,
+     "line": 3384,
      "via": []
     },
     {
      "kw": "DEFAULT",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3307,
+     "line": 3388,
      "via": []
     },
     {
      "kw": "BASE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3312,
+     "line": 3393,
      "via": []
     },
     {
      "kw": "MOUSE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3317,
+     "line": 3398,
      "via": []
     },
     {
      "kw": "BREAK",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3321,
+     "line": 3402,
      "via": []
     },
     {
      "kw": "CPUSPEED",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3330,
+     "line": 3411,
      "via": []
     },
     {
      "kw": "MODE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3336,
+     "line": 3417,
      "via": []
     },
     {
      "kw": "DEVICE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3339,
+     "line": 3420,
      "via": []
     },
     {
      "kw": "SEARCH PATH",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3345,
+     "line": 3426,
      "via": []
     },
     {
      "kw": "LCDPANEL",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3347,
+     "line": 3428,
      "via": []
     },
     {
      "kw": "PLATFORM",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3351,
+     "line": 3432,
      "via": []
     },
     {
      "kw": "SYSTEM I2C",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3353,
+     "line": 3434,
      "via": []
     },
     {
      "kw": "VERSION",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3355,
+     "line": 3436,
      "via": []
     },
     {
      "kw": "DISK SIZE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3362,
+     "line": 3443,
      "via": []
     },
     {
      "kw": "FREE SPACE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3371,
+     "line": 3452,
      "via": []
     },
     {
      "kw": "FONTWIDTH",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3380,
+     "line": 3461,
      "via": []
     },
     {
      "kw": "FONTHEIGHT",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3383,
+     "line": 3464,
      "via": []
     },
     {
      "kw": "HPOS",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3386,
+     "line": 3467,
      "via": []
     },
     {
      "kw": "VPOS",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3389,
+     "line": 3470,
      "via": []
     },
     {
      "kw": "OVERRUN",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3392,
+     "line": 3473,
      "via": []
     },
     {
      "kw": "FRAMEH",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3395,
+     "line": 3476,
      "via": []
     },
     {
      "kw": "ONEWIRE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3398,
+     "line": 3479,
      "via": []
     },
     {
      "kw": "I2C",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3401,
+     "line": 3482,
      "via": []
     },
     {
      "kw": "FCOLOUR",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3404,
+     "line": 3485,
      "via": []
     },
     {
      "kw": "FCOLOR",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3404,
+     "line": 3485,
      "via": []
     },
     {
      "kw": "BCOLOUR",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3407,
+     "line": 3488,
      "via": []
     },
     {
      "kw": "BCOLOR",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3407,
+     "line": 3488,
      "via": []
     },
     {
      "kw": "FONT",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3410,
+     "line": 3491,
      "via": []
     },
     {
      "kw": "RTC",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3414,
+     "line": 3495,
      "via": []
     },
     {
      "kw": "LINES",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3417,
+     "line": 3498,
      "via": []
     },
     {
      "kw": "LINE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3420,
+     "line": 3501,
      "via": []
     },
     {
      "kw": "CALLTABLE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3429,
+     "line": 3510,
      "via": []
     },
     {
      "kw": "MAX VARS",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3433,
+     "line": 3514,
      "via": []
     },
     {
      "kw": "SYSTEM HEAP",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3436,
+     "line": 3517,
      "via": []
     },
     {
      "kw": "HARDWARE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3440,
+     "line": 3521,
      "via": []
     },
     {
      "kw": "ERRNO",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3443,
+     "line": 3524,
      "via": []
     },
     {
      "kw": "ERRMSG",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3446,
+     "line": 3527,
      "via": []
     },
     {
      "kw": "FRAMEV",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3449,
+     "line": 3530,
      "via": []
     },
     {
      "kw": "THREAD",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3452,
+     "line": 3533,
      "via": []
     },
     {
      "kw": "LOCK",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3453,
+     "line": 3534,
      "via": []
     },
     {
      "kw": "ARG",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3454,
+     "line": 3535,
      "via": []
     },
     {
      "kw": "STACK LOW",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3463,
+     "line": 3544,
      "via": []
     },
     {
      "kw": "STACK",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3466,
+     "line": 3547,
      "via": []
     },
     {
      "kw": "WRITE PAGE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3469,
+     "line": 3550,
      "via": []
     },
     {
      "kw": "PROGRAM",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3472,
+     "line": 3553,
      "via": []
     },
     {
      "kw": "MAX PAGES",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3475,
+     "line": 3556,
      "via": []
     },
     {
      "kw": "DRIVE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3478,
+     "line": 3559,
      "via": []
     },
     {
      "kw": "COMPILE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3480,
+     "line": 3561,
      "via": []
     },
     {
      "kw": "CURRENT",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3482,
+     "line": 3563,
      "via": []
     },
     {
      "kw": "PATH",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3487,
+     "line": 3568,
      "via": []
     },
     {
      "kw": "CODE SIZE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3495,
+     "line": 3576,
      "via": []
     },
     {
      "kw": "VARCNT",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3508,
+     "line": 3589,
      "via": []
     },
     {
      "kw": "MINHEAP",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3511,
+     "line": 3592,
      "via": []
     },
     {
      "kw": "PSRAM SIZE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3514,
+     "line": 3595,
      "via": []
     },
     {
      "kw": "HEAPEND",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3517,
+     "line": 3598,
      "via": []
     },
     {
      "kw": "HEAP",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3520,
+     "line": 3601,
      "via": []
     },
     {
      "kw": "IHEAP",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3531,
+     "line": 3612,
      "via": []
     },
     {
      "kw": "HEAPI",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3531,
+     "line": 3612,
      "via": []
     },
     {
      "kw": "SHEAP",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3539,
+     "line": 3620,
      "via": []
     },
     {
      "kw": "HEAPS",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3539,
+     "line": 3620,
      "via": []
     },
     {
      "kw": "BOOT COUNT",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3547,
+     "line": 3628,
      "via": []
     },
     {
      "kw": "RESET",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3550,
+     "line": 3631,
      "via": []
     },
     {
      "kw": "BOOT",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3550,
+     "line": 3631,
      "via": []
     },
     {
      "kw": "BBC BUFFER",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3554,
+     "line": 3635,
      "via": []
     },
     {
      "kw": "TRACK",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3557,
+     "line": 3638,
      "via": []
     },
     {
      "kw": "SOUND",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3562,
+     "line": 3643,
      "via": []
     },
     {
      "kw": "ID",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3597,
+     "line": 3678,
      "via": []
     },
     {
      "kw": "ID48",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3608,
+     "line": 3689,
      "via": []
     },
     {
      "kw": "SDCARD",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3613,
+     "line": 3694,
      "via": []
     },
     {
      "kw": "USBDRIVE",
      "func": "fun_info",
      "file": "MM_Misc.c",
-     "line": 3624,
+     "line": 3705,
      "via": []
     }
    ],
-   "where": "MM_Misc.c:2962"
+   "where": "MM_Misc.c:3043"
   },
   {
    "table": "token",
@@ -12310,7 +12310,7 @@
    "handler": "fun_keydown",
    "line": 711,
    "subkeywords": [],
-   "where": "MM_Misc.c:520"
+   "where": "MM_Misc.c:600"
   },
   {
    "table": "token",
@@ -12323,7 +12323,7 @@
    "handler": "fun_uSec",
    "line": 712,
    "subkeywords": [],
-   "where": "MM_Misc.c:714"
+   "where": "MM_Misc.c:794"
   },
   {
    "table": "token",
@@ -12336,7 +12336,7 @@
    "handler": "fun_mouse",
    "line": 713,
    "subkeywords": [],
-   "where": "MM_Misc.c:537"
+   "where": "MM_Misc.c:617"
   },
   {
    "table": "token",
@@ -12349,7 +12349,7 @@
    "handler": "fun_format",
    "line": 714,
    "subkeywords": [],
-   "where": "MM_Misc.c:565"
+   "where": "MM_Misc.c:645"
   },
   {
    "table": "token",
@@ -12414,7 +12414,7 @@
    "handler": "fun_spi",
    "line": 719,
    "subkeywords": [],
-   "where": "SPI.c:160"
+   "where": "SPI.c:158"
   },
   {
    "table": "token",
@@ -12427,7 +12427,7 @@
    "handler": "fun_spi2",
    "line": 720,
    "subkeywords": [],
-   "where": "SPI.c:282"
+   "where": "SPI.c:265"
   },
   {
    "table": "token",
@@ -12771,7 +12771,7 @@
    "handler": "fun_linputstr",
    "line": 724,
    "subkeywords": [],
-   "where": "MM_Misc.c:693"
+   "where": "MM_Misc.c:773"
   },
   {
    "table": "token",
@@ -13583,7 +13583,7 @@
    "handler": "cmd_null",
    "line": 734,
    "subkeywords": [],
-   "where": "Commands.c:106"
+   "where": "Commands.c:113"
   }
  ],
  "mm_variables": [

@@ -22,7 +22,7 @@ SPI OPEN speed, mode [, bits]
 
 Where:
 
-- 'speed' is the speed of the clock. This can be 25000000, 12500000, 6250000, 3125000, 1562500, 781250, 390625 or 195315 (ie, 25MHz, 12.5MHz, 6.25MHz, 3.125MHz, 1562.5KHz, 781.25KHz, 390.625KHz or 195.3125KHz). For any other values the firmware will select the next valid speed that is equal or slower than the speed requested.
+- 'speed' is the speed of the clock. On a Generation 2 or 3 this can be 24000000, 12000000, 6000000, 3000000, 1500000, 750000, 375000 or 187500 (ie, 24MHz, 12MHz, 6MHz, 3MHz, 1.5MHz, 750KHz, 375KHz or 187.5KHz: the SPI ports' 48MHz clock divided by 2 to 256). On a Generation 1 the clock is 40MHz, so the speeds are 20MHz, 10MHz, 5MHz and so on down to 156.25KHz. For any other value the firmware selects the next valid speed that is equal to or slower than the speed requested, and the slowest for a speed below that.
 - 'mode' is a single numeric digit representing the transmission mode – see Transmission Format below.
 - 'bits' is the number of bits to send/receive. This can be from 4 to 32 and is 8 if it is left out.
 

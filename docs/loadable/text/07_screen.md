@@ -145,3 +145,51 @@ cmm2->gfx_circle(400, 70, 50, 2, 1.0f, 0x0F00FF00, -1);       /* a green ring */
 cmm2->gfx_text(400, 200, "Hello", "CM", 1, 3, 0x0FFFFFFF, -1);
 cmm2->gfx_save("A:/hello.png");
 ```
+
+## Pictures
+
+Version 23 adds the firmware's own picture decoders, the ones LOAD JPG and LOAD PNG use, so that a program can show a JPEG or a PNG without a decoder of its own. They hand the program the picture a row at a time, as R, G, B and A bytes, and the program puts the rows where it wants them: on the screen, into its own bitmap, or scaled.
+
+```
+int picture_info(const cmm2_picture *p, cmm2_picture_info *info);
+int picture_decode(const cmm2_picture *p);
+```
+
+The picture is described by a cmm2_picture:
+
+{widths: 14,38}
+| Field | What it is |
+| file | A file's name, as MMBasic takes it, or NULL for a picture in memory |
+| data, size | The picture's bytes in memory, when file is NULL. They must stay until the call returns |
+| alloc, release | The decoders' memory, which is all the program's: alloc(size, user) gives a block (NULL fails the call), release(p, user) takes one back. Every block is given back before the call returns |
+| row | Called for each row, top down: row(user, y, rgba, width). A JPEG's A is 255. Returning 0 stops the decode, which then returns 0 |
+| user | Passed to alloc, release and row |
+| scale | For a JPEG: 1 (or 0), 2, 4 or 8, each block of scale by scale pixels averaged into one, as LOAD JPG does. A PNG's must be 1 |
+
+picture_info reads the picture's header only, and fills in its width and height (at scale 1), its kind (CMM2_PICTURE_JPEG or CMM2_PICTURE_PNG) and its flags: CMM2_PICTURE_PROGRESSIVE for a progressive JPEG, CMM2_PICTURE_ALPHA for a PNG with transparency. picture_decode decodes it, calling row for each row. The kind is told by the first bytes, whatever the file's name.
+
+The decoders take baseline and progressive JPEGs (8-bit, grey or colour sampled 4:4:4, 4:2:2, 4:4:0 or 4:2:0) and PNGs of 8 bits a sample (RGB, RGBA, grey, grey with alpha, or indexed), not interlaced. Their memory comes from alloc: a file's bytes when file is given, and for a JPEG about 2KB and 52 bytes a pixel across, with the whole picture's coefficients for a progressive one (3 bytes a pixel for 4:2:0, 6 for 4:4:4); for a PNG about 43KB and 9 bytes a pixel across. Scaling a large JPEG down is the way to show it in less memory.
+
+Both return 0, or a negative error: CMM2_PICTURE_EKIND (neither a JPEG nor a PNG), CMM2_PICTURE_EMEM (alloc gave NULL), CMM2_PICTURE_EFORMAT (a kind the decoders do not take, such as an interlaced PNG or a CMYK JPEG, or a wrong scale), CMM2_PICTURE_EDAMAGED (the data are not what their kind says), or a file's error. io_error says why.
+
+```
+static int row(void *user, uint32_t y, const uint8_t *rgba, uint32_t width) {
+    uint8_t bgr[1024 * 3];
+    for (uint32_t x = 0; x < width && x < 1024; x++) {   /* RGBA to gfx_write's B, G, R */
+        bgr[x * 3] = rgba[x * 4 + 2];
+        bgr[x * 3 + 1] = rgba[x * 4 + 1];
+        bgr[x * 3 + 2] = rgba[x * 4];
+    }
+    cmm2->gfx_write(0, (int)y, width < 1024 ? (int)width : 1024, 1, bgr);
+    return 1;
+}
+static void *grab(uint32_t size, void *user) { return cmm2->alloc(size); }
+static void drop(void *p, void *user) { cmm2->release(p); }
+
+cmm2_picture p = { .file = "A:/photo.jpg", .alloc = grab, .release = drop, .row = row, .scale = 2 };
+cmm2_picture_info info;
+if (cmm2->picture_info(&p, &info) == 0 && cmm2->picture_decode(&p) == 0)
+    cmm2->con_puts("shown
+");
+```
+

@@ -38,7 +38,7 @@ With OPTION WIFI set the network keeps 128KB of memory for itself, from start-up
 
 A secure (TLS) connection also takes some of the memory for variables while it is open, as do the buffers of the web server's connections while it uses them, and the certificates that WEB TLS CA loads take about 480KB of it until WEB TLS NOVERIFY.
 
-The network is not serviced while a loadable program (a .app file) runs: requests wait until it ends. On a Generation 1, a loadable program built to use the video memory (for example Doom or the computer emulators) is lent the network's memory as well, so when it ends the network is started again from the beginning, as at power up, and joins the WiFi network again: about seven seconds. Interrupts that a BASIC program set with the WEB commands are kept.
+While a loadable program (a .app file) runs, the firmware keeps the network going, so the connection stays up, but a BASIC program's WEB interrupts wait until it ends. A loadable program can use the network itself: the web browser, which shows web pages on the Colour Maximite 2's own screen, and curl, which fetches files and pages and sends forms, are two that come with the firmware (see the companion manual Colour Maximite 2 App User Guide in Appendix O). On a Generation 1, a loadable program built to use the video memory (for example Doom or the computer emulators) is lent the network's memory as well, so the network stops while it runs, and when it ends the network is started again from the beginning, as at power up, and joins the WiFi network again: about seven seconds. Interrupts that a BASIC program set with the WEB commands are kept.
 
 ## Connecting to a WiFi Network
 

@@ -1,6 +1,6 @@
 # Appendix A: Licences
 
-The programs have their own licences, which are in the licences folder of CMM2_Programs_8.00.00b5.zip. README.txt in the same zip gives each in full, with the permissions for the ROMs. Keep the licences folder with the programs if you pass them on.
+The programs have their own licences, which are in the licences folder of CMM2_Programs_8.00.00b6.zip. README.txt in the same zip gives each in full, with the permissions for the ROMs. Keep the licences folder with the programs if you pass them on.
 
 The source of each program is named in the file make.py of its folder in the firmware's repository, https://github.com/UKTailwind/CMM2V1.5, with the changes made for the Colour Maximite 2 beside it.
 
@@ -27,3 +27,4 @@ The source of each program is named in the file make.py of its folder in the fir
 | WordGrinder | WordGrinder, Lua, lpeg, LuaBitOp, Lunamark and xpattern: MIT. MiniZip and zlib: the zlib licence. uthash: BSD. wcwidth: free to use, copy and change. PDCursesMod and dlmalloc: public domain. The Spleen fonts: BSD 2-Clause. The dictionaries, from SCOWL: free to use, copy and change with their notice |
 | sc-im | sc-im: BSD 4-Clause, which asks for the line "This product includes software developed by Andrés G. Martinelli". Its regular expressions, from newlib: BSD (Henry Spencer, the University of California and Andrey Chernov). PDCursesMod: public domain. The Spleen fonts: BSD 2-Clause |
 | curl | curl: the curl licence, an MIT-style licence. Mbed TLS: Apache 2.0, or GNU GPL version 2 or later. zlib: the zlib licence. cacert.pem, from Mozilla's list: Mozilla Public License 2.0 |
+| Web browser | NetSurf: GNU GPL version 2. Its libraries (libcss, libdom, Hubbub, libwapcaplet, libparserutils, libnsutils, libnsbmp, libnsgif and libnsfb): MIT. FreeType: the FreeType licence. The DejaVu fonts: their own licence, free to use, copy and change (Bitstream Vera's). nanosvg: the zlib licence. curl, Mbed TLS, zlib and cacert.pem as curl's, above. dlmalloc: public domain |
