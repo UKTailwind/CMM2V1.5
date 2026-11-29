@@ -22,9 +22,11 @@
  *    rising edge, and SPI2 (mode 0) reads it on the next rising edge, a whole clock later. (pico-sdk's PIO reads it as
  *    SCK falls, half a clock later.) In the normal mode, in which the chip starts, it changes the line on the falling
  *    edge, half a clock before SPI2 reads: wrong at 24 MHz on the connector.
- *  - the clock: SPI1-3's kernel clock is the HSI's 64 MHz (main.c); SPI2 at 8 MHz while the chip is in normal mode
- *    (at its start: SPI2_NORMAL_HZ at most), 32 MHz once the driver has put it in high-speed mode (SPI2_HS_HZ:
- *    write_reg_u32_swap, below, sees the write). 1.77 MB/s from a PC on the LAN.
+ *  - the clock: SPI1-3's kernel clock is PLL1Q, 48 MHz (40 on a G1: main.c); SPI2 at 12 MHz (10) while the chip is
+ *    in normal mode (at its start: SPI2_NORMAL_HZ at most), 24 MHz (20) once the driver has put it in high-speed mode
+ *    (SPI2_HS_HZ: write_reg_u32_swap, below, sees the write). With the HSI's 64 MHz it was 32 MHz (1.77 MB/s from a PC
+ *    on the LAN), but SPI3, OPTION SD TIMING FAST's, then ran the card at 32 MHz: Peter, 28 Nov 2026, 24 MHz, which
+ *    passed 512 MB with the CS delay above.
  *  - polled: MASRX stops the clock when an interrupt keeps the CPU from the FIFO, until it is read. (By DMA it was no
  *    faster at 32 MHz, and a G1's revision Y H743 read only zeros by it: ST's erratum "spurious DMA Rx transaction
  *    after simplex Tx traffic".)
@@ -77,7 +79,7 @@ static inline __attribute__((always_inline)) uint32_t __swap16x2(uint32_t a) {
 
 #define SPI2_TIMEOUT_US 20000                    // (a transfer is at most 2 KB: 2 ms at 8 MHz)
 #define SPI2_NORMAL_HZ 12000000u                 // SPI2's clock at most while the chip is in normal mode (see above)
-#define SPI2_HS_HZ 32000000u                     // and once it is in high-speed mode
+#define SPI2_HS_HZ 24000000u                     // and once it is in high-speed mode (Peter, 28 Nov 2026)
 #define CS_SETUP_NS 1000                         // CS low this long before the clock starts (see above)
 #define SPI_MAX_HZ 12500000u                     // a G3 V1.2's SPI6's at most, polled (see above)
 #define SPI16_PART_WORDS 511u                    // a limited SPI's TSIZE: 1023 frames at most, two to a word
@@ -155,7 +157,7 @@ int cyw43_spi_init(cyw43_int_t *self) {
     GPIOB->PUPDR = (GPIOB->PUPDR & ~((3u << 26) | (3u << 30))) | (2u << 26) | (2u << 30);
     cyw43_cmm2_pin_mode(GPIOB, 13, 2);
 
-    // SPI2: master, software NSS, half-duplex, mode 0, MSB first, 32-bit frames, its kernel clock (the HSI's 64 MHz,
+    // SPI2: master, software NSS, half-duplex, mode 0, MSB first, 32-bit frames, its kernel clock (PLL1Q's 48 MHz,
     // main.c) divided to SPI2_NORMAL_HZ at most to start with; AFCNTR keeps SCK low (and the data line driven while it
     // transmits) when it is off between phases.
     uint32_t ker = (uint32_t)HAL_RCCEx_GetPeriphCLKFreq(RCC_PERIPHCLK_SPI123), mbr = 0;   // the divider: 2 << mbr

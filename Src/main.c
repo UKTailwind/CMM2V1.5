@@ -272,6 +272,7 @@ FMC_SDRAM_CommandTypeDef command;
 extern int keyselect;
 extern char *KeyInterrupt;
 extern BYTE (*xchg_byte) (BYTE data_out);
+extern int SDspeedRun;
 extern BYTE xchg_spi (BYTE data_out);
 extern BYTE xchg_bitbang (BYTE data_out);
 extern const unsigned char  Misc_12x20_LE[2854];
@@ -671,9 +672,10 @@ if(_excep_code == RESTART_BOOT0){
   PeripheralBusSpeed=SystemCoreClock/2;
   ticks_per_microsecond=PeripheralBusSpeed/1000000;
   PinDef = (struct s_PinDef *)PinDef40;
-  xchg_byte=(Option.SDspeed==0 ? xchg_bitbang : xchg_spi);
-  xmit_byte_multi=(Option.SDspeed==0 ? xmit_bitbang_multi : xmit_spi_multi);
-  rcvr_byte_multi=(Option.SDspeed==0 ? rcvr_bitbang_multi : rcvr_spi_multi);
+  SDspeedRun = Option.SDspeed;                                    // OPTION SD TIMING as this start finds it (mmc_stm32.c)
+  xchg_byte=(SDspeedRun==0 ? xchg_bitbang : xchg_spi);
+  xmit_byte_multi=(SDspeedRun==0 ? xmit_bitbang_multi : xmit_spi_multi);
+  rcvr_byte_multi=(SDspeedRun==0 ? rcvr_bitbang_multi : rcvr_spi_multi);
   RAMBASE=(0x30008000 + MRoundUp(Option.MaxCtrls * sizeof(struct s_ctrl)));
   memset(blitbuff, 0, sizeof(blitbuff));                          // out of DTCM, in D2 RAM (.d2free): not zeroed by the
   memset(noisetable, 0xFF, sizeof(noisetable));                   // start-up code (noisetable's 0xFFFF: not yet made)
@@ -782,7 +784,7 @@ for(i=0;i<=2000;i+=10){
 }
 *tknbuf = 0;
 HAL_TIM_Base_Start_IT(&htim16);
-if(Option.SDspeed)MX_SD_SPI_Init();
+if(SDspeedRun)MX_SD_SPI_Init();
 ErrorInPrompt = false;
 volatile uint32_t *memtest=(uint32_t *)0xD0000000;
 for(i=0;i<2097152*( G1Hardware ? 1 : 4);i++)*memtest++=0xAA5555AA;
@@ -1277,11 +1279,12 @@ void SystemClock_Config(void)
   PeriphClkInitStruct.PLL3.PLL3FRACN = 0;
 
   PeriphClkInitStruct.FmcClockSelection = RCC_FMCCLKSOURCE_PLL2;
-  // SPI1-3's kernel clock: per_ck, the HSI's 64 MHz, on every board (28 Nov 2026, Peter): the Wi-Fi module's SPI2 at
-  // 32 MHz (Src/net/cyw43_bus_cmm2.c); PLL1Q gave 48 MHz (40 on a G1). SPI.c's speed table was made for 100 MHz, so
-  // the SPI commands still run no faster than asked.
+  // SPI1-3's kernel clock: PLL1Q, 48 MHz (40 on a G1). The HSI's 64 MHz (199ba1d) put the Wi-Fi module's SPI2 at
+  // 32 MHz, but also OPTION SD TIMING FAST's SPI3 at 32 MHz, over an SD card's 25 MHz: Peter, 28 Nov 2026, the Wi-Fi
+  // back to 24 MHz (20 on a G1) on the add-on module, the card at 24 MHz (20) as before. A G3 V1.2's on-board
+  // module is on SPI6, with a clock of its own (Src/net/cyw43_bus_cmm2.c). SPI.c divides this clock as it is.
   PeriphClkInitStruct.CkperClockSelection = RCC_CLKPSOURCE_HSI;
-  PeriphClkInitStruct.Spi123ClockSelection = RCC_SPI123CLKSOURCE_CLKP;
+  PeriphClkInitStruct.Spi123ClockSelection = RCC_SPI123CLKSOURCE_PLL;
   PeriphClkInitStruct.Usart234578ClockSelection = RCC_USART234578CLKSOURCE_PLL2;
   PeriphClkInitStruct.Usart16ClockSelection = RCC_USART16CLKSOURCE_PLL2;
   PeriphClkInitStruct.RngClockSelection = RCC_RNGCLKSOURCE_HSI48;

@@ -63,6 +63,19 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 unsigned int *GetSendDataList(char *p, unsigned int *nbr);
 unsigned int *GetReceiveDataBuffer(char *p, unsigned int *nbr, CommsRxDest *dest);
 extern SPI_HandleTypeDef hspi1;
+
+// SPI OPEN's and SPI2 OPEN's divider: the fastest clock that is no faster than the speed asked for (the slowest,
+// kernel/256, below that), from the SPI ports' kernel clock as it is: 48 MHz, 40 on a G1 (main.c). The table this
+// replaces was made for a 50 MHz clock, and at the 64 MHz that 199ba1d gave the SPI ports for a day it gave up to 28%
+// more than asked (800 kHz asked gave 1 MHz), 28 Nov 2026. Appendix D lists the speeds.
+static uint32_t SpiPrescaler(int speed) {
+    static const uint32_t pre[] = {SPI_BAUDRATEPRESCALER_2, SPI_BAUDRATEPRESCALER_4, SPI_BAUDRATEPRESCALER_8,
+                                   SPI_BAUDRATEPRESCALER_16, SPI_BAUDRATEPRESCALER_32, SPI_BAUDRATEPRESCALER_64,
+                                   SPI_BAUDRATEPRESCALER_128, SPI_BAUDRATEPRESCALER_256};
+    uint32_t kernel = HAL_RCCEx_GetPeriphCLKFreq(RCC_PERIPHCLK_SPI123);
+    for(int i = 0; i < 8; i++) if(speed > 0 && (kernel >> (i + 1)) <= (uint32_t)speed) return pre[i];
+    return SPI_BAUDRATEPRESCALER_256;
+}
 extern SPI_HandleTypeDef hspi2;
 
 void cmd_spi1(char *spi) {
@@ -122,22 +135,7 @@ void cmd_spi1(char *spi) {
         if(argc==5)bits=getint(argv[4],4,32);
        hspi1.Init.MasterKeepIOState = SPI_MASTER_KEEP_IO_STATE_ENABLE;
        hspi1.Init.DataSize = bits-1;
-        if(speed<390625)
-		   hspi1.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_256;
-        else if(speed<781250)
-		   hspi1.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_128;
-        else if(speed<1562500)
-		   hspi1.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_64;
-        else if(speed<3125000)
-		   hspi1.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_32;
-        else if(speed<6250000)
-		   hspi1.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_16;
-        else if(speed<12500000)
-		   hspi1.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_8;
-        else if(speed<25000000)
-		   hspi1.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_4;
-        else
-           hspi1.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_2;
+        hspi1.Init.BaudRatePrescaler = SpiPrescaler(speed);
            /* you can have any number of case statements */
         hspi1.Init.CLKPolarity = SPI_POLARITY_LOW;
         if(mode &2)hspi1.Init.CLKPolarity = SPI_POLARITY_HIGH;
@@ -244,22 +242,7 @@ void cmd_spi2(char *spi) {
         if(argc==5)bits=getint(argv[4],4,32);
         hspi2.Init.DataSize = bits-1;
         hspi2.Init.MasterKeepIOState = SPI_MASTER_KEEP_IO_STATE_ENABLE;
-        if(speed<390625)
-		   hspi2.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_256;
-        else if(speed<781250)
-		   hspi2.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_128;
-        else if(speed<1562500)
-		   hspi2.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_64;
-        else if(speed<3125000)
-		   hspi2.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_32;
-        else if(speed<6250000)
-		   hspi2.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_16;
-        else if(speed<12500000)
-		   hspi2.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_8;
-        else if(speed<25000000)
-		   hspi2.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_4;
-        else
-           hspi2.Init.BaudRatePrescaler =SPI_BAUDRATEPRESCALER_2;
+        hspi2.Init.BaudRatePrescaler = SpiPrescaler(speed);
            /* you can have any number of case statements */
         hspi2.Init.CLKPolarity = SPI_POLARITY_LOW;
         if(mode &2)hspi2.Init.CLKPolarity = SPI_POLARITY_HIGH;

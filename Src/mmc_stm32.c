@@ -73,6 +73,11 @@ const uint8_t high[512]={[0 ... 511]=0xFF};
 int CurrentSPISpeed=NONE_SPI_SPEED;
 static int sd_bitbanging;                                       // OPTION SD TIMING FAST's card start, bit-banged (sd_start_bitbang)
 BYTE (*xchg_byte) (BYTE data_out);
+int SDspeedRun;                                                 // OPTION SD TIMING as this start drives the card (main.c): a
+                                                                // change takes effect at the restart that follows it. Before, a
+                                                                // change to FAST reached the card at once, through an SPI3 not yet
+                                                                // set up, and the restart's ProgramKeep hung writing the program
+                                                                // in memory to the card (28 Nov 2026)
 void (*xmit_byte_multi) (
 	const BYTE* buff,	// Data to be sent
 	UINT cnt			// Number of bytes to send
@@ -462,7 +467,7 @@ BYTE send_cmd (
         }
 	}
 	/* Send command packet */
-	if(Option.SDspeed==0 || sd_bitbanging){
+	if(SDspeedRun==0 || sd_bitbanging){
 		xchg_byte(0x40 | cmd);			/* Start + Command index */
 		xchg_byte((BYTE)(arg >> 24));	/* Argument[31..24] */
 		xchg_byte((BYTE)(arg >> 16));	/* Argument[23..16] */
@@ -615,7 +620,7 @@ static DSTATUS sd_disk_initialize (
 
 	if (pdrv != 0) return STA_NOINIT;	/* Supports only single drive */
 	if (SDCardStat & STA_NODISK) return SDCardStat;	/* No card in the socket */
-	if (Option.SDspeed) sd_start_bitbang();	/* FAST: the start bit-banged, as NORMAL's is */
+	if (SDspeedRun) sd_start_bitbang();	/* FAST: the start bit-banged, as NORMAL's is */
 	FCLK_SLOW();
 	deselect();							/* Initialize memory card interface */
 	for (n = 10; n; n--) xchg_byte(0xFF);	/* 80 dummy clocks */
@@ -648,7 +653,7 @@ static DSTATUS sd_disk_initialize (
 	}
 	CardType = ty;
 	deselect();
-	if (Option.SDspeed) sd_end_bitbang();	/* SPI3 from here on */
+	if (SDspeedRun) sd_end_bitbang();	/* SPI3 from here on */
 /*
 	int  k;
 	send_cmd(CMD6,0x80FFFFF1);
@@ -895,7 +900,7 @@ DWORD get_fattime(void){
     return i;
 }
 void InitFileIO(void) {
-	if(Option.SDspeed==0){
+	if(SDspeedRun==0){
 		  GPIO_InitTypeDef GPIO_InitStruct = {0};
 		  GPIO_InitStruct.Pin = SD_MISO_Pin; //SD card MISO
 		  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
@@ -923,7 +928,7 @@ void InitFileIO(void) {
 }
 
 void SPISpeedSet(int speed){
-if(Option.SDspeed){
+if(SDspeedRun){
     if(CurrentSPISpeed != speed){
         if(speed==SD_SLOW_SPI_SPEED){
     		CurrentSPISpeed=SD_SLOW_SPI_SPEED;
