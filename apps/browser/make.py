@@ -8,13 +8,14 @@ with libcurl, mbedTLS and zlib from apps/curl (its make.py, sources and port/) f
    manifest of each component's sources and flags, and the resources for the card into src/ (git ignores it).
 2. Each component is compiled with its own flags from the manifest (their headers share names, so no one set of
    include folders serves them all), the paths made Windows ones, into out/obj/<component>.
-3. tools/sdk/build.py links them with libcurl's objects into out/browser.app (services version 21, G2 and G3 only).
+3. tools/sdk/build.py links them with libcurl's objects into out/browser.app (services version 23, G2 and G3 only).
 
 Changes for the CMM2: libnsfb gains the screen's surface, port/cmm2_surface.c; NetSurf's main is renamed netsurf_main
 and called by port/cmm2_main.c; the curl fetcher is added (the native build has no libcurl); the resource path is
 /browser/res on the current drive; the text is drawn by FreeType (patches/netsurf-0004) in DejaVu's fonts, from
-/browser/fonts. On the card: A:/browser/browser.app, A:/browser/res (out/res: src/res and port/Choices),
-A:/browser/fonts (out/fonts: eight DejaVu faces and their licence), A:/browser/cacert.pem.
+/browser/fonts. On the card: A:/browser/browser.app, A:/browser/res (src/res, port/Choices and port/user.css),
+A:/browser/fonts (eight DejaVu faces and their licence), A:/browser/cacert.pem: out/zip/browser, with out/zip/licences
+beside it, as they go into the programs zip.
     CHDIR "A:/browser"
     RUN "browser.app", --shot shot.png https://example.com/
 """
@@ -220,17 +221,37 @@ def compile_all():
 
 
 def card_files():
-    res = os.path.join(OUT, 'res')
-    if os.path.isdir(res):
-        shutil.rmtree(res)
-    shutil.copytree(os.path.join(SRC, 'res'), res)
+    """out/zip, as it goes into the programs zip (8.00.00b6): browser/ (browser.app, cacert.pem, res, fonts) and
+    licences/. Copied over what is there (Dropbox holds a removed folder's files for a while: rmtree failed)."""
+    zipdir = os.path.join(OUT, 'zip')
+    top = os.path.join(zipdir, 'browser')
+    res, fonts, lic = os.path.join(top, 'res'), os.path.join(top, 'fonts'), os.path.join(zipdir, 'licences')
+    for d in (res, fonts, lic):
+        os.makedirs(d, exist_ok=True)
+    shutil.copyfile(os.path.join(OUT, 'browser.app'), os.path.join(top, 'browser.app'))
+    curl.ca_bundle(os.path.join(top, 'cacert.pem'), '--new-ca' in sys.argv)
+    shutil.copytree(os.path.join(SRC, 'res'), res, dirs_exist_ok=True)
     shutil.copyfile(os.path.join(PORT, 'Choices'), os.path.join(res, 'Choices'))
     shutil.copyfile(os.path.join(PORT, 'user.css'), os.path.join(res, 'user.css'))   # (NetSurf's user style sheet)
-    fonts = os.path.join(OUT, 'fonts')
-    os.makedirs(fonts, exist_ok=True)
     for f in FONTS:
         shutil.copyfile(os.path.join(DEJAVU, 'ttf', f), os.path.join(fonts, f))
     shutil.copyfile(os.path.join(DEJAVU, 'LICENSE'), os.path.join(fonts, 'LICENSE'))
+    # the licences: NetSurf GPL 2, its libraries MIT, FreeType's FTL (chosen of FTL or GPL 2), DejaVu's, nanosvg's
+    # zlib licence, and curl's three (apps/curl: curl, Mbed TLS, zlib; cacert.pem's MPL 2.0 is in curl's out/zip).
+    # dlmalloc (port/dlmalloc.c) is public domain: its notice is in the source.
+    for lib in ['netsurf', 'libcss', 'libdom', 'libhubbub', 'libwapcaplet', 'libparserutils', 'libnsutils', 'libnsbmp',
+                'libnsgif', 'libnsfb']:
+        shutil.copyfile(os.path.join(SRC, lib, 'COPYING'), os.path.join(lic, '%s-COPYING.txt' % lib))
+    ft = glob.glob(os.path.join(SRC, 'freetype-*'))[0]
+    shutil.copyfile(os.path.join(ft, 'docs', 'FTL.TXT'), os.path.join(lic, 'FreeType-FTL.txt'))
+    shutil.copyfile(os.path.join(DEJAVU, 'LICENSE'), os.path.join(lic, 'DejaVu-LICENSE.txt'))
+    shutil.copyfile(os.path.join(NANOSVG, '..', 'LICENSE.txt'), os.path.join(lic, 'nanosvg-LICENSE.txt'))
+    for src, name in ((os.path.join(curl.CURL, 'COPYING'), 'curl-COPYING.txt'),
+                      (os.path.join(curl.MBEDTLS, 'LICENSE'), 'MbedTLS-LICENSE.txt'),
+                      (os.path.join(curl.ZLIB, 'LICENSE'), 'zlib-LICENSE.txt')):
+        shutil.copyfile(src, os.path.join(lic, name))
+    n = sum(len(f) for _, _, f in os.walk(zipdir))
+    print('out/zip ready for the programs zip: %d files' % n)
 
 
 def main():
