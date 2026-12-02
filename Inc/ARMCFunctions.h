@@ -72,7 +72,7 @@
 #define Vector_VideoColour        (*(int*)0x8000378)       	// VideoColour
 #define Vector_DrawCircle         (*(int*)0x800037C)       	// DrawCircle(int x, int y, int radius, int w, int c, int fill, MMFLOAT aspect)
 #define Vector_DrawTriangle       (*(int*)0x8000380)       	// DrawTriangle(int x0, int y0, int x1, int y1, int x2, int y2, int c, int fill)
-#define Vector_CSubYield          (*(int*)0x8000384)        // void CSubYield(void): THREAD YIELD (firmware 8.00.00b6 on; on older
+#define Vector_CSubYield          (*(int*)0x8000384)        // void CSubYield(void): THREAD YIELD (firmware 8.00.00b7 on; on older
                                                             // firmware this slot is past the table's end: do not call it there)
 //Macros to call each function.
 

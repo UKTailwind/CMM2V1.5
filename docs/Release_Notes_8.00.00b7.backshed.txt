@@ -1,0 +1,277 @@
+[CENTER][SIZE=5][COLOR=BLUE][B]Colour Maximite 2: MMBasic 8.00.00b7 (beta) release notes[/B][/COLOR][/SIZE][/CENTER]
+[I]2 December 2026. Compared with 8.00.00b5, the last version released (its .bin as replaced on 26 November). 8.00.00b6 was prepared but not released: what it brought is here, with what has come since.[/I]
+
+This is the seventh beta of MMBasic 8.00 for the Colour Maximite 2. Please report problems on the Back Shed forum. 7.00.00RC6 remains the last release of version 7.
+
+The same firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
+
+8.00.00b7 brings:
+
+• [B]A web browser.[/B] browser.app shows web pages on the Colour Maximite 2's own screen, with their pictures and layout, and follows links with the mouse. It is NetSurf, a browser made for small computers, and needs a Generation 2 or 3 and the Wi-Fi module. It is in the programs zip, with its own chapter in the App User Guide.
+• [B]curl.[/B] curl.app is the curl of every other computer (8.23.0): it fetches files and pages over HTTP and HTTPS, and sends forms and data. It runs on every generation with the Wi-Fi module.
+• [B]Hexen.[/B] hexen.app plays Hexen: Beyond Heretic from your own hexen.wad, at the game's full 35 frames a second on a Generation 2.
+• [B]The Wi-Fi under load.[/B] A long download, or a page with many pictures, could stop the network until a restart. The cause, a timing fault on the module's bus, is fixed, and the network keeps going while a loadable program runs.
+• [B]The network's fixes from the WebMite review:[/B] MQTT with no connection, DNS answers that come late, the web server's large pages and split requests, telnet, WEB PING and WEB UDP.
+• [B]Long file names and damaged files.[/B] A path of more than 127 characters is refused with a message, where it could overwrite memory; a damaged PNG, MOD, WAV, FLAC or sprite file is refused instead of being read wrongly.
+• [B]STEPPER arcs at their feed rate[/B] (Generation 2 and 3): an arc went up to 41% faster than programmed, and now also runs up to the slowest axis's maximum speed, not 70% of it.
+• [B]MicroPython's SQL:[/B] a large sort or index no longer runs out of memory, and Ctrl-C stops a long statement.
+• [B]The C compiler[/B] translates more of MMBasic: DIM ... AS, FORMAT$, #DEFINE, PLAY MODSAMPLE's new forms, FRAMEBUFFER CREATE 2 and LAYER TOP, and BLIT RESIZE.
+• [B]LOAD JPG reads progressive JPEG files,[/B] the kind most web sites and many cameras now make.
+• [B]OPTION DEFAULT MODE n, 16:[/B] a default mode in 16-bit colour, for the prompt, EDIT, FM and RUN.
+• [B]SORT is a merge sort:[/B] 20,000 numbers in 80 milliseconds, where they took 38 seconds on a Generation 1, with the same result.
+• [B]THREAD YIELD for CSUBs:[/B] a CSUB can let the other threads run while it works, as on the PicoMite.
+• [B]Fixes:[/B] ON KEY after an error, THREAD EXIT in an interrupt routine, a thread's turns when another thread's interrupts come often, LOAD JPG of a greyscale picture, OPTION SD TIMING FAST with a program in memory, the prompt drawn on the status line, the console's port as COM3, THREAD SIZE with its first argument left out, Heretic's saved games, and others below.
+
+
+[SIZE=4][COLOR=BLUE][B]Before you update[/B][/COLOR][/SIZE]
+[B]From 8.00.00b5:[/B] save the options first and load them again afterwards, as with every update. Writing the firmware erases them:
+
+[CODE]OPTION DISK SAVE "A:/myoptions"[/CODE]
+
+Then write the firmware, and:
+
+[CODE]OPTION DISK LOAD "A:/myoptions"[/CODE]
+
+A file saved under 8.00.00b5 loads into 8.00.00b7. The options now keep the colour depth of OPTION DEFAULT MODE, so they are of a newer form: keep the file saved under 8.00.00b5 for going back. The console runs at 115200 baud until the options are loaded. Save the program in memory to the SD card first: version 8 does not keep it over a reset.
+
+The flash library is kept and works as before, and .lib files and flash slots saved by 8.00.00b5 load: no command or function has been added, so no token has moved. The loadable programs' services have grown to version 23 (pictures): every program that ran on 8.00.00b5 runs unchanged.
+
+[B]From 7.00:[/B] read "Before you update" in 8.00.00b1's notes first (they are in Release_Notes_8.00.00b7_full.md): the program held in the flash is lost, and the library and flash slots must be saved again. Everything there applies to 8.00.00b7 too.
+
+[B]Going back to 8.00.00b5:[/B] write it as you wrote this one, and OPTION DISK LOAD the options file saved under 8.00.00b5. The web browser needs 8.00.00b7, and a CSUB that calls CSubYield needs it too.
+
+CMM2_Programs_8.00.00b7.zip holds 8.00.00b5's programs, with three new ones, the web browser (the browser folder), curl (the curl folder) and Hexen (the hexen folder), and new builds of vt100, Heretic, MicroPython and the C compiler: see The programs.
+
+
+[SIZE=4][COLOR=BLUE][B]What is new[/B][/COLOR][/SIZE]
+[SIZE=3][B]The web browser[/B][/SIZE]
+browser.app shows web pages from the internet on the Colour Maximite 2's own screen. It is NetSurf, a browser written for small computers, with the Colour Maximite 2's screen, keyboard, mouse and network, and it needs a Generation 2 or 3, the Wi-Fi module and OPTION WIFI. Copy the browser folder from the zip to A:/browser, set a mode with 16-bit colour, and run it:
+
+[CODE]MODE 9,16
+RUN "A:/browser/browser.app"[/CODE]
+
+It opens with mather.host; RUN "A:/browser/browser.app", address goes straight to another page. Links are followed with the mouse, the wheel and the keys scroll, forms and search boxes work, and a link to a file saves it in A:/downloads. Ctrl-C, or the button at the right of its bar, ends it.
+
+• [B]It draws[/B] pages written in HTML and CSS, including the CSS that sites use today (CSS variables, flexible boxes, calc(), clamp(), min() and max()), and pictures in JPEG (progressive too), PNG, GIF, BMP and SVG. Its text is in the DejaVu fonts, read from the card into the display memory.
+• [B]It has no JavaScript.[/B] Pages built by JavaScript show little or nothing; Wikipedia, mather.host and many news and information sites work well.
+• [B]It has about 20MB for a page.[/B] A page that needs more is stopped with a page that says so, and the browser carries on.
+• [B]It decodes JPEG and PNG pictures with the firmware's own decoders,[/B] LOAD JPG's and LOAD PNG's, through the new services below.
+
+The App User Guide's new chapter The Web Browser has the rest. mather.host, the browser's home page, has been made to look right in it.
+
+[SIZE=3][B]curl[/B][/SIZE]
+curl.app is curl 8.23.0, the command-line tool of almost every other computer, with the same options: [FONT=Courier]RUN "A:/curl/curl.app", -o page.html https://example.com/[/FONT] saves a page; forms, uploads, headers, cookies, resumed downloads and option files (-K) work as elsewhere. HTTPS sites are checked against cacert.pem, beside it. It runs on every generation with the Wi-Fi module and firmware 8.00.00b2 or later. Its chapter in the App User Guide has examples, curl's error codes and what it leaves out (FTP and the other protocols, HTTP/2).
+
+[SIZE=3][B]Hexen[/B][/SIZE]
+hexen.app is Hexen: Beyond Heretic, from rh1tech's frank-idtech1 (Chocolate Doom's Hexen, made for small computers), on the same screen, keys and sound as Doom and Heretic. The game's data is not in the zip: copy your own hexen.wad (from the CD, or the GOG or Steam release) beside hexen.app, and:
+
+[CODE]CHDIR "A:/hexen"
+RUN "hexen.app"[/CODE]
+
+It takes about 9 seconds to load, then plays at the game's 35 frames a second on a Generation 2 (about 31 with its music on). It keeps its settings and saved games in an idtech1 folder beside it. The 4-level demo version of hexen.wad works too, but it may not be given out, so it is not in the zip. It has been tried on a Generation 2 only; a Generation 1 is unlikely to have the memory it needs.
+
+[SIZE=3][B]The C compiler[/B][/SIZE]
+CC translates more of MMBasic, the translator being brought up to the one on the PicoMite computer (PC3):
+
+• [B]DIM, LOCAL and STATIC ... AS INTEGER a, b[/B] (AS before the type), which was not translated, and under OPTION DEFAULT FLOAT gave a wrong answer.
+• [B]FORMAT$[/B] exactly as the firmware's.
+• [B]#DEFINE,[/B] with #INCLUDE, as the loader has them (an #INCLUDE may name a drive).
+• [B]PLAY MODSAMPLE[/B]'s rate and pan, LOOP, and PLAY MODSAMPLE CHANGE and STOP, run by the firmware as written. LOOP, CHANGE and STOP were taken as variables, so [FONT=Courier]PLAY MODSAMPLE 10, 1, LOOP[/FONT] played without looping.
+• [B]FRAMEBUFFER CREATE 2, LAYER TOP, COPY and MERGE[/B] act as in the interpreter: a compiled program's layer is shown over the screen, and MERGE puts framebuffer 2 over F.
+• [B]BLIT RESIZE[/B] is run by the firmware. It was translated wrongly ("BLIT 00,0,...").
+• [B]Print Screen[/B] under OPTION PRINTSCREEN ON saves the screen, as the interpreter does.
+
+[SIZE=3][B]The network[/B][/SIZE]
+• [B]The network no longer stops under load.[/B] A long download (curl, or the web browser's pictures) could stop the network until a restart, after anything from 400KB to tens of megabytes. When the processor selected the module, it started the bus's clock while the module's chip was still driving the data line, and now and then the chip took a command wrongly and its firmware stopped. The firmware now waits a microsecond before the clock starts, and the module's bus runs at 24MHz (20MHz on a Generation 1). On a Generation 3, eight downloads of 8MB in a row from a PC on the network, and the web browser loading six sites three times over, ran without a fault, and so did eight such downloads on a Generation 1 and on a Generation 2, and the browser on a Generation 2 (see Tested).
+• [B]The network keeps going while a loadable program runs.[/B] The firmware looks after it every 5 milliseconds while the program computes, so a program that uses the network (the browser, curl) does not lose what arrives while it is busy, and the connection stays up under any program. A BASIC program's WEB interrupts still wait until the program ends.
+• [B]Downloads are faster:[/B] about 1.5MB a second from a PC on the network into a program on a Generation 3, 1.3MB a second on a Generation 1. A Generation 2 with Bluetooth on as well (OPTION RADIO BOTH, its sound on a Bluetooth speaker) managed 0.35 to 0.75MB a second; it was not tried with Bluetooth off.
+• [B]The WebMite review's fixes[/B] (Gerad's review of the PicoMite WebMite 7.00.00, made there first):
+    ◦ [B]MQTT:[/B] PUBLISH, SUBSCRIBE and UNSUBSCRIBE with no connection say "MQTT not connected" (they could stop the firmware); a topic or message too long is refused; a refused subscription is an error; a long message comes whole, with one interrupt.
+    ◦ [B]DNS:[/B] an answer that comes after its lookup has given up is ignored; it could write into memory already freed.
+    ◦ [B]The web server:[/B] a request that comes in several pieces is read whole; WEB TRANSMIT PAGE stops with "Page too large for its buffer" where it overran, and a file it could not open gives a 404; a file left open by an error in a page's {expression} is closed.
+    ◦ [B]Telnet:[/B] its commands are skipped wherever they come, also when a packet is in pieces.
+    ◦ [B]WEB PING[/B] stops at Ctrl-C; [B]WEB UDP SEND[/B] reads its port before it sends.
+    ◦ [B]OPTION WIFI[/B] refuses an address, mask or gateway too long for its field.
+• [B]A TLS write of more than 2,048 bytes[/B] sent its first part twice. Nothing in the firmware writes that much at once over TLS, so nothing was seen; it was found from the same fault on the PicoMite computer (PicoMite issue #168).
+
+[SIZE=3][B]Files[/B][/SIZE]
+• [B]Paths of more than 127 characters,[/B] the length the manual gives, are refused with "Filename > 127 characters" (or "Filename/Pathname > 127 characters" when a folder and a name together are too long). A longer name, from a PC or a deep folder, was copied into buffers without a check, and could overwrite memory or stop the board; CHDIR ".." at a drive's root wrote below its buffer. DIR$, FILES, CHDIR, COPY, KILL, RUN, #INCLUDE, MM.INFO's file functions, the web server and TFTP are checked. With file errors not stopping the program (TFTP, the file manager), a name too long is a file error.
+• [B]Damaged files[/B] are refused: a PNG wider than 16384 pixels, a sprite file taller than 32767 rows, a MOD file whose song is empty, longer than 128 or names a pattern of 128 or more, and a WAV or FLAC file with no channels or a rate of 0. PLAY EFFECT checks its WAV file as PLAY WAV does. BLIT MEMORY's long rows no longer use 16KB of the stack.
+
+[SIZE=3][B]STEPPER[/B][/SIZE]
+[B]Arcs (G2, G3) run at their feed rate.[/B] The firmware held the speed of the faster-moving axis to the feed rate, not the speed along the arc, so wherever an arc was not moving along an axis it went faster than programmed: up to 1.41 times the feed at 45° and about 1.11 times on average round a circle (8.00.00b5's notes have it as a known problem; PicoMite issue #161). Each piece of an arc is now timed by its length along the path. A semicircle of radius 50mm at F3000 (50mm/s) now takes 3.40 seconds, about 51mm/s along the arc, where it took 3.10 seconds at up to 70mm/s. No axis goes over its STEPPER AXIS maximum speed, as before.
+
+[B]An arc is no longer held to 70% of its axes' speed.[/B] It was also held to 70% of the lowest of its axes' maximum speeds, a margin for the uneven steps the fix above has made even; it now goes up to that speed itself (the PicoMite's 067ac2816). With both axes at 6000mm/min and 1000mm/s^2, a semicircle of radius 50mm at F6000 or F9000 takes 1.68 seconds at 100mm/s, where it took 2.33 seconds at 70mm/s. An arc is still held to 70% of sqrt(a x r), so that the axes can turn it: at 200mm/s^2 the same semicircle runs at 70mm/s, as before.
+
+[SIZE=3][B]Pictures[/B][/SIZE]
+• [B]LOAD JPG reads progressive JPEGs.[/B] A progressive picture is read into memory whole before it is drawn: about 3 bytes for each pixel of a colour picture, so a 1920 x 1080 photograph needs about 6MB of free memory ("Not enough memory for this progressive JPEG" if it is not there). Baseline JPEGs load as before.
+• [B]Loadable programs can decode JPEG and PNG pictures[/B] with the firmware's own decoders (services version 23: picture_info and picture_decode), a row at a time, scaled down 2, 4 or 8 times for a JPEG. The Loadable Programs guide describes them.
+
+[SIZE=3][B]OPTION DEFAULT MODE n, 16[/B][/SIZE]
+OPTION DEFAULT MODE now takes the colour depth as well: [FONT=Courier]OPTION DEFAULT MODE 9,16[/FONT] makes the default mode 1024x768 in 16-bit colour. The prompt, EDIT, the file manager, RUN and the start-up then use it, so a program that draws in 16-bit colour (the web browser) needs no MODE of its own, and the monitor is not switched twice for every run. OPTION LIST shows [FONT=Courier]Default mode 9,16[/FONT]. The depth is 8, as before, when it is left out; modes 15 and 16 take 8 only.
+
+The display is now given the memory bus first, ahead of the processor and the DMA2D, so a loadable program running from the SDRAM tears the picture much less in the 16-bit modes.
+
+[SIZE=3][B]SORT[/B][/SIZE]
+SORT is now a stable merge sort. 20,000 numbers take about 80 milliseconds (20,000 floats took 38 seconds on a Generation 1), strings about the same, and 100,000 numbers less than half a second. The result is the same as before, element for element, and the index array the same. It takes 8 bytes an element from the free memory while it works; without that, it sorts as before.
+
+[SIZE=3][B]Threads[/B][/SIZE]
+• [B]THREAD YIELD for CSUBs.[/B] A CSUB is one statement, so the other threads waited until it returned. A CSUB can now call CSubYield (at 0x08000384 in the Colour Maximite 2's table, 0x1C0 in the PicoMite's layout) to let them run, as on the PicoMite. It does nothing when there are no threads, inside THREAD HOLD or in an interrupt routine.
+• [B]The MMBasic Threads User Manual[/B] (the new name of the Threads User Manual) covers the PicoMite's threads as well, with the differences marked.
+
+[SIZE=3][B]Fixes[/B][/SIZE]
+• [B]ON KEY k[/B] stayed armed after a program stopped with an error, so the key typed at the prompt went missing, and a later program with no ON KEY of its own stopped at that key with "Invalid character" (issue #8). It now ends with the program, however it ends, and RUN starts without it.
+• [B]THREAD EXIT in an interrupt routine,[/B] or THREAD STOP of the routine's own thread, left the interrupt unfinished: no other thread ran and no interrupt came for the rest of the run (issue #14). Both are now "Invalid in an interrupt routine"; a routine ends its thread by setting a flag that the thread's loop tests. THREAD STOP of another thread from a routine works as before.
+• [B]A thread whose interrupts came often[/B] (SETTICK 1 or 2) could take the others' turns, and the main program's PAUSE never ended (issue #15). The turns now go round in order, whatever is run out of turn, and an interrupt's routine gives the thread it interrupted the rest of its turn.
+• [B]A program stopped inside an interrupt routine handed to a thread[/B] could leave the threads' records in use for the next RUN.
+• [B]LOAD JPG of a greyscale picture[/B] came out garbled and could write past its memory. It now matches other decoders.
+• [B]LOAD PNG[/B] uses 5.6KB less of the stack (its tables are in its memory block), and small files load 10-14% faster.
+• [B]OPTION SD TIMING FAST[/B] typed with a program in memory, or OPTION DISK LOAD of options with it on a board set to NORMAL, hung the board at the restart (in every version since 8.00.00b1). The restart writes the program in memory to the card, and the new timing reached the card at once, through a port not yet set up for it. The program was lost, and a reset brought the board back with the option set. The card now keeps its timing until the restart, and the program is there after it.
+• [B]SPI OPEN and SPI2 OPEN[/B] chose the clock from a table made for another clock, and often gave half the speed asked for (12MHz asked gave 6MHz). They now give the fastest of the port's speeds that is not faster than the speed asked (see What behaves differently).
+• [B]The prompt on the status line.[/B] With the status line on (OPTION STATUS ON, as it is unless turned off), a program that ended on the row above the status line left the prompt, and the cursor, on the status line itself, until the next command. The prompt now always starts above it.
+• [B]Heretic's saved games[/B] could not be saved: the game's saves folder (heretic/saves, beside the game) was never made. It is made at the start (see The programs).
+• [B]The console's port as COM3:[/B] after OPTION CONSOLE SCREEN, a program's OPEN "COM3:..." still said "Serial Console must be disabled", as an old check also tested the saved option, so only OPTION CONSOLE SAVE freed the port. The manual's way now works: OPTION CONSOLE SCREEN in the program, then COM3 at any speed, and the console comes back when the program ends, at its own speed, however it ends.
+• [B]THREAD SIZE , 48[/B] (the stack left out, the locals given) was "Syntax": the argument list makes no empty argument before a leading comma. It is put back, as the PicoMite does, so the first argument may be left out.
+
+
+[SIZE=4][COLOR=BLUE][B]What behaves differently[/B][/COLOR][/SIZE]
+• [B]SPI OPEN and SPI2 OPEN's speeds:[/B] the clock is now the fastest the port can make that is not above the speed asked for: on a Generation 2 or 3 24MHz, 12MHz, 6MHz and so on (the 48MHz clock divided by 2 to 256), on a Generation 1 20MHz, 10MHz and so on. 8.00.00b5 often gave half of what was asked (6MHz for 12MHz, 750KHz for 1.5MHz). A device that worked only because its clock was slower than asked may need a lower speed in SPI OPEN. Appendix D lists the speeds.
+• [B]STEPPER arcs[/B] take longer than in 8.00.00b5 wherever they were too fast, and less time where the 70% limit held them back (see STEPPER): a program timed to the old arcs, or a feed rate chosen to make up for them, may need changing.
+• [B]Heretic keeps its settings beside the game[/B] (heretic.cfg in the folder it is started from), not at the card's root: an A:/heretic.cfg from before can be moved into A:/heretic.
+• [B]A path of more than 127 characters[/B] is an error (see Files), where it went on and could overwrite memory.
+• [B]Damaged media files[/B] (see Files) are errors where they were read wrongly.
+• [B]MQTT commands with no connection[/B] say "MQTT not connected"; [B]WEB TRANSMIT PAGE[/B] of a page too large for its buffer says "Page too large for its buffer"; [B]OPTION WIFI[/B] with a field too long is refused.
+• [B]A compiled program's FRAMEBUFFER LAYER[/B] is shown over the screen and MERGE puts framebuffer 2 over F, as in the interpreter (see The C compiler); it was merged only by MERGE.
+• [B]JSON$()[/B] reads at most 64 levels of nesting (it was 100). Web services' data nest 3 to 8 levels.
+• [B]A recursive FUNCTION can go deeper again:[/B] the stack check keeps 4.5KB free (it was 6KB in 8.00.00b5), so about 22 levels in the main program with OPTION COMPILE OFF, and 15 in a thread of the default size.
+• [B]THREAD EXIT, and THREAD STOP of its own thread, in an interrupt routine[/B] are errors (see Fixes).
+• [B]The network keeps going while a loadable program runs[/B] (see The network).
+
+
+[SIZE=4][COLOR=BLUE][B]Structural changes[/B][/COLOR][/SIZE]
+For those who build the firmware or study its source:
+
+• [B]The Wi-Fi module's bus[/B] (Src/net/cyw43_bus_cmm2.c): chip select held low 1 microsecond before the clock starts (CS_SETUP_NS); every transfer polled, the receive phase paused by the hardware (MASRX) when the processor is late; the chip in its high-speed mode at 24MHz (SPI2_HS_HZ), 12MHz while it starts. SPI1-3's kernel clock stays PLL1Q: 48MHz, 40MHz on a Generation 1 (it was the HSI's 64MHz in development, which put OPTION SD TIMING FAST's SPI3 at 32MHz). A Generation 3 V1.2's on-board module is on SPI6, at 7.5MHz, not yet tried with a module fitted.
+• [B]cyw43-driver[/B] (Middlewares/Third_Party/cyw43-driver, CMM2_SOURCE.md): a read that comes back empty is tried again at the next poll, and the frame dropped after eight; a header mismatch ends the frame. The radio's log (cyw43_log, a 4KB ring read through the debugger) records the driver's warnings with the polls' timing.
+• [B]The network pump for loadable programs[/B] (Src/net/LoaderNet.c, Loader.c, Timers.c): every 5 milliseconds the 1 millisecond tick raises SWPMI1's interrupt, the lowest of all; when the program is in its own code it is sent on through the pump in thread mode, as if it had called net_poll there. The interrupt itself does no network work, and the radio is never polled from an interrupt. Long file reads and writes go in 16KB pieces with the pump between them, and a program's load pumps as it reads.
+• [B]The WebMite's files[/B] (Src/net/picomite): the PicoMite's fixes of the review (its ee2a448) merged in, the Colour Maximite 2's own changes kept (WEB TRANSMIT FILE's streaming, among others).
+• [B]TLS[/B] (Src/net/altcp_tls_mbedtls.c, lwIP's): a write of more than one record goes a record at a time, when TCP has room for all of it; otherwise ERR_MEM with nothing written.
+• [B]Paths[/B] (Src/FileIO.c): FF_MAX_LFN is 128, so the path buffers hold 127 characters and their zero. SplitPath, JoinPath and JoinName check before they copy, in place of eight copies of the split and join; PathResolve serves fullpath, CHDIR and MM.INFO(EXISTS DIR); PathTooLong is a file error.
+• [B]STEPPER[/B] (Src/stepper.c): an arc's pieces are counted in virtual steps, their number from each piece's programmed length, and each axis's steps spread over them; v_axis_cap is the slowest axis's maximum speed, not 70% of it.
+• [B]The prompt loop[/B] (Src/main.c): its top keeps the cursor above the status line.
+• [B]COM3[/B] (Src/Serial.c): ConsoleHandOver alone decides whether the console's port may be opened; the baseline's check of the saved option is gone.
+• [B]THREAD SIZE[/B] (Src/Thread.c): LeadingEmpty, the PicoMite's, puts back the empty first argument.
+• [B]The loader's services, version 23:[/B] picture_info and picture_decode (Inc/cmm2img.h), on LOAD JPG's picojpeg and LOAD PNG's upng. picojpeg has progressive decoding (decodeNextMCUProgressive, its coefficients in a store from the pjpeg_alloc hook); upng decodes from memory (upng_new_from_bytes) with its memory from the caller (upng_alloc, upng_release), and its Huffman tables are in its block, not on the stack.
+• [B]The C compiler's runtime in the flash[/B] (Src/MmbrunImage.c, made by apps/cc/make.py from the FUZIX fork's cmm2 branch, now 07b4c5a) is 108,072 bytes (94,752 before); its flash sector has 18.9KB left.
+• [B]The options record[/B] is layout 6: ModeDepth, OPTION DEFAULT MODE's depth (DefaultDepth() wherever the default mode is set). LoadOptions gives an older record 8, and OPTION DISK LOAD takes a layout 5 file.
+• [B]The display's priority:[/B] the LTDC's read QoS in the AXI interconnect is 15 from the start-up.
+• [B]SORT:[/B] MergeSort in Src/MM_Misc.c (bank 2), the bubble sorts' own comparisons, then the elements moved along the permutation's cycles; tests/cmm2/sortmix.bas checks it against the bubble sort's results.
+• [B]CSubYield[/B] is in the CSUBs' call table at 0x08000384 (ARMCFunctions.h), and at 0x1C0 in the PicoMite's layout (CallTable.h).
+• [B]The stack guards[/B] STACK_GUARD and THREAD_GUARD are 4.5KB; CJSON_NESTING_LIMIT is 64.
+• [B]SPI.c[/B] works out SPI OPEN's divider from the kernel clock (SpiPrescaler).
+• [B]The SD card's timing[/B] (Src/mmc_stm32.c, main.c): SDspeedRun, OPTION SD TIMING as the start found it, in place of Option.SDspeed wherever the driver chooses SPI3 or the bit-banged path.
+• [B]Unchanged:[/B] the tokens (image format 7).
+
+
+[SIZE=4][COLOR=BLUE][B]The programs[/B][/COLOR][/SIZE]
+CMM2_Programs_8.00.00b7.zip is 8.00.00b5's zip with:
+
+• [B]browser (new):[/B] browser.app, cacert.pem, res (NetSurf's pages, style sheets and settings) and fonts (eight DejaVu faces). Copy it to A:/browser. It needs a Generation 2 or 3, the Wi-Fi module and 8.00.00b7. Built from apps/browser: NetSurf and its libraries at pinned commits, with the patches in apps/browser/patches.
+• [B]curl (new):[/B] curl.app and cacert.pem (Mozilla's list of certificate authorities, from curl.se). Copy it to A:/curl.
+• [B]hexen (new):[/B] hexen.app. Copy it to A:/hexen with your hexen.wad. Built from apps/hexen: frank-idtech1 at a pinned commit, its Hexen alone, with the patches in apps/hexen/patches.
+• [B]heretic/heretic.app:[/B] the saved games' folder is made (a patch to the game's M_MakeDirectory, which left it to the board it was written for), and the settings are kept beside the game.
+• [B]micropython.app:[/B] SQLite's memory (usqlite, from its own repository, as the firmware's SQL has it): the page cache in slots of its own, so a page no longer takes twice its size; the sorter's least memory a sixteenth of the pool, not 1MB, and its runs at most 256KB, so a large ORDER BY, GROUP BY or CREATE INDEX no longer runs out of memory; Ctrl-C stops a long statement with KeyboardInterrupt; ANALYZE is an error, where it seemed to work and did nothing.
+• [B]cc:[/B] cc.app and its include folder, the translator brought up to the PC3's (see The C compiler); the runtime they need is in the firmware.
+• [B]vt100/vt100.app:[/B] a character left on the row above after a scroll (issue #12), and a double-width line's right half drawn single-width over its text (issue #13), are fixed.
+• [B]licences:[/B] the browser's, curl's and Hexen's licences are added.
+• [B]README.txt[/B] for this version.
+
+Every other program is the file of 8.00.00b5's zip: none has changed. zeptoforth's console shares the terminal's code, but zeptoforth.app is still 8.00.00b5's: its saved images would have to be made again with a new one, so the terminal's two fixes reach it in a later release. micropython.app is the same build but for usqlite (above).
+
+
+[SIZE=4][COLOR=BLUE][B]Tested[/B][/COLOR][/SIZE]
+[B]8.00.00b7's release file:[/B] TO DO before posting: the Generation 1, 2 and 3, as 8.00.00b6's file was below.
+
+[B]8.00.00b6's release file,[/B] which has everything in 8.00.00b7 but the changes since (the network's review fixes, files, STEPPER, TLS, the prompt and the programs' new builds):
+
+On a [B]Generation 1[/B] (400MHz, with the plug-in Wi-Fi module and OPTION WIFI set: it joined at start-up), written fresh. The options file saved under 8.00.00b5 loaded back unchanged.
+
+• [B]The test suites,[/B] run under the options 8.00.00b5's run on this board had (OPTION SD TIMING FAST, DEFAULT MODE 8, MAXCTRLS 20) and compared with that run byte for byte:
+    ◦ tests/cmm2 (117 programs, one new: the SORT test, which passed). 112 of the other 116 gave exactly what they gave under 8.00.00b5. The other four differ as intended: JSON$() stops at 64 levels where it went to 100, the recursion test goes 20 levels deep where it went 18 (the smaller stack guard), and two print the version.
+    ◦ the PicoMite tests (6 programs): the same, apart from the AFFINE and SPAN test, which picks its cases at random (no wrong pixel in either run).
+    ◦ the crash tests: all passed.
+    ◦ the corpus (212 programs that 8.00.00b5 ran): 202 the same; nine differ only in the times or speeds they print, all within 3%; one is a test that has itself changed since. Of the 33 programs added to the corpus since then (most of them thread tests from the C translator's side), 25 match; three use what the Colour Maximite 2 does not have (the PicoMite's framebuffer 2, a PC's serial ports, FORMAT$'s C formats), three are refused with other words (an error in a thread is reported with its line numbers here), one waits for a second line of input the test runner cannot see is wanted, and one uses [FONT=Courier]THREAD SIZE , 48[/FONT], with the stack left out, which is "Syntax" here.
+    ◦ the PicoMite's test files (61 programs): 56 the same, five differing only in times, the version and the free memory (which the thread tests' OPTION COMPILE ON reduces by 1MB until the next restart, as before).
+    ◦ SP Tools: 686 of 727, the same results as under 8.00.00b5 (the rest need a USB flash drive).
+• [B]Threads:[/B] the 39 thread tests match with OPTION COMPILE OFF, ON and SHADOW.
+• [B]OPTION SD TIMING[/B] with a program in memory: FAST, NORMAL, and OPTION DISK LOAD of options with FAST in them each restart to the prompt with the option set and the program still there.
+• [B]The update from 8.00.00b5,[/B] as a user does it: 8.00.00b5 written fresh, a library (using EOF( LOF( INPUT$( ) loaded and saved to a .lib file, two options set (OPTION COLOURCODE OFF, OPTION DEFAULT MODE 8) and saved with OPTION DISK SAVE; then 8.00.00b6 written without a full erase, and the options loaded. The library was kept and worked, the .lib file loaded and worked, and the options came back (the default mode as 8 with 8-bit colour).
+• [B]curl's tests[/B] (every example of the App User Guide's curl chapter, against a test server on a PC and public sites, its error codes, Ctrl-C and a wrong clock): 41 of 41 passed.
+• [B]The network under load:[/B] eight downloads of 8MB in a row from a PC on the network, through curl.app's bench, each in 5.8 to 6.3 seconds (about 1.3MB a second), the board answering pings after each.
+• [B]The programs,[/B] each started once from the prompt: Doom (with Freedoom), the Apple //e, the CPC, the C64, vt100 and zeptoforth for the G1 started with no error; curl.app printed its version; Quake and the web browser refused with "Needs a G2", as they should.
+
+On a [B]Generation 3[/B] (V1.1, 480MHz, with the plug-in Wi-Fi module), written fresh. Its options came back unchanged.
+
+• [B]Threads:[/B] the 39 thread tests match with OPTION COMPILE OFF, ON and SHADOW (in OPTION DEFAULT MODE 1,8, as they are written for).
+• [B]tests/cmm2[/B] (117 programs): 108 of the 116 that 8.00.00b5 ran gave exactly what they gave then; JSON$()'s 64 levels, the recursion test's 20 and the version differ as on the Generation 1; the JPEG test now loads the progressive picture that 8.00.00b5 refused; the GPIO names test passes where 8.00.00b5's run had an old copy of it; and the four that check the default mode's size gave 8.00.00b5's output in its DEFAULT MODE 8.
+• [B]The PicoMite tests and the crash tests:[/B] as under 8.00.00b5.
+• [B]curl's tests:[/B] 41 of 41 passed.
+• [B]The network under load:[/B] eight downloads of 8MB in a row, each in 5.0 to 5.4 seconds (about 1.5MB a second).
+• [B]The web browser[/B] (in DEFAULT MODE 18,16): mather.host, its Colour Maximite 2 page, Wikipedia's article on the Maximite, text.npr.org, lite.cnn.com and gnu.org, each loaded in full and the network up after each, in 7.0, 8.7, 11.1, 5.7, 6.0 and 23.3 seconds.
+
+On a [B]Generation 2[/B] (480MHz, with the plug-in Wi-Fi module and Bluetooth on: OPTION RADIO BOTH; the console at 460800 baud), written over 8.00.00b2. The options file saved under 8.00.00b2 loaded back unchanged.
+
+• [B]Threads:[/B] the 39 thread tests match with OPTION COMPILE OFF, ON and SHADOW.
+• [B]tests/cmm2, the PicoMite tests and the crash tests:[/B] as on the Generation 3, apart from its full colour levels and the board's own name and options.
+• [B]The programs:[/B] the whole zip, fetched onto the card by curl.app from a PC on the network; each started once from the prompt with no error, or asked for the ROMs a user supplies, as its chapter says.
+• [B]curl's tests:[/B] 41 of 41 passed. [B]The network under load:[/B] eight downloads of 8MB, each in 10.5 to 22.4 seconds (0.35 to 0.75MB a second, with Bluetooth on). [B]The web browser[/B] (MODE 9,16): the same six sites, in 8.1, 6.2, 16.8, 4.1, 3.8 and 6.3 seconds.
+
+[B]The changes since, on a Generation 2,[/B] each on its own build:
+
+• [B]The network's review fixes:[/B] MQTT with no connection; four runs of a lookup given 1ms, their late answers ignored, no restart; WEB NTP; WEB UDP SEND to a missing name, a bad port, then a good one; Ctrl-C in WEB PING; OPTION WIFI's long fields refused; the PicoMite's MQTT test against its broker (a 203-character message whole with one interrupt, a refused subscription, 8 messages at QoS 1, an oversize one refused); its web server test (a POST in two pieces read whole, a page grown by 776 bytes sent whole, a buffer of 0 refused, an {expression} error then three good pages); telnet commands at the start, in the middle and in a subnegotiation.
+• [B]Files:[/B] ordinary paths as before, 127 characters working and 128 refused, long names and deep folders refused at the prompt, in FILES, KILL, DIR$, MM.INFO, RUN, COPY and KILL of a pattern, #INCLUDE from a sub-folder and CHDIR ".." at the root; TFTP with a long name in a deep folder refused and the board still up; crafted WAV, FLAC, MOD, PNG and sprite files refused, and BLIT MEMORY of a 32767-pixel row. Then threads (39 tests, three ways), tests/cmm2 (117, the same as that morning's run), the PicoMite tests, the crash tests and SP Tools (686 of 727) as before.
+• [B]STEPPER:[/B] the semicircle above, 3.40 seconds at F3000; at F6000 an arc reaches 71mm/s, the planner's limit of 70% for arcs.
+• [B]The C compiler:[/B] ten programs that test the new translations (DIM ... AS, structures, #INCLUDE with #DEFINE, single-line IF blocks, PLAY MODSAMPLE, the framebuffers) and the 3,213-line eclipse program each gave the same output compiled as interpreted, byte for byte (the eclipse program 0.93 seconds compiled, 6.24 interpreted); a C example compiled and ran. The PC3's own tests of the translator, 223 of them, passed.
+• [B]Hexen,[/B] with the 4-level demo WAD: loading in 9 seconds, play at 35 frames a second, its timed demo at 110, its settings and saves folder made.
+• [B]Heretic:[/B] its saves folder made at the start.
+• [B]TLS:[/B] a test build that let WEB TCP CLIENT WRITE write 6,000 bytes at a time sent 20,000 bytes to a server on a PC: without the fix 20,861 bytes arrived, wrong from byte 8,192; with it all of them, right.
+• [B]The prompt:[/B] the cursor read through the debugger after each command, over the run of programs that had put it on the status line: always above it.
+• [B]STEPPER's arc limit:[/B] the arc tests at 1000mm/s^2 (above), and the rest as before.
+• [B]THREAD SIZE:[/B] [FONT=Courier], 48[/FONT], [FONT=Courier], , 6[/FONT], [FONT=Courier],48[/FONT] and [FONT=Courier]20, , 6[/FONT] accepted; the thread suite (98 programs with OPTION COMPILE OFF, ON and SHADOW) gave what it gave that morning, and the crash tests all passed.
+• [B]COM3:[/B] with OPTION CONSOLE SCREEN, text both ways on COM3 at the console's speed and at 115200, the console back at 460800 after each program, after an error with COM3 open too; without it, still "Serial Console must be disabled".
+• [B]MicroPython's SQL:[/B] 100,000 rows made on the card; ORDER BY over all of them, which 8.00.00b5's micropython.app failed with "out of memory", in 5.0 seconds; CREATE INDEX in 7.6 seconds; the pool's most in use 330KB of its 2MB; ANALYZE an error; Ctrl-C 3 seconds into a statement that would run for many minutes, caught as KeyboardInterrupt 0.16 seconds later, the database still answering.
+• [B]Heretic:[/B] its settings written in its folder.
+
+
+[SIZE=4][COLOR=BLUE][B]Known problems[/B][/COLOR][/SIZE]
+• [B]The web browser is new.[/B] It has been used on a Generation 2 and a Generation 3 with the plug-in Wi-Fi module. Some tearing of the picture remains while a page loads. Some pages put parts over each other: gnu.org's fundraising banner of December 2026 draws its two buttons over its last lines of text. Dashed and dotted borders are drawn in the wrong colour on three of their sides.
+• [B]Hexen is new,[/B] and has been played only in its demo version on a Generation 2: saving, loading and the hubs' travel between maps have not yet been tried with a full hexen.wad.
+• [B]FRAMEBUFFER WARPH, WARPV, AFFINE and SPAN in a compiled program[/B] stop it with "not available on this machine": the firmware's commands read BASIC arrays, which a compiled program does not have. The interpreter runs them as before.
+• [B]Threads are new.[/B] They have run their tests on all three generations, but few programs have been written for them yet.
+• [B]Loadable programs, the C compiler's programs and MicroPython do not use threads.[/B]
+• [B]A statement that takes a long time holds every thread[/B] until it ends: a COPY of a big file, LOAD PNG, the SD card's and USB drive's transfers.
+• [B]No Generation 3 with the module on its board has been made yet.[/B] Its path has run only in a test build that took a Generation 3 without the module for one with it.
+• [B]Opening the console's own port as COM1 or COM2 under OPTION CONSOLE PORT[/B] in a program has not been tried on a board since 8.00.00b3's OPTION CONSOLE change (COM3, the usual one, has: see Fixes).
+• [B]A large loadable program on a Generation 1 after many BASIC programs[/B] can stop with "Needs n KB, n KB free in one block"; it starts at once after a restart.
+• [B]A MOD file's music can repeat a short piece[/B] during a single statement that runs for longer than 12 ms without letting the MOD player in.
+• [B]FRAMEBUFFER WARPV a column at a time over a whole 800 x 600 page[/B] is slow, and so is AFFINE of a large page in the 12 and 16-bit depths on a Generation 1.
+• [B]Bluetooth game controllers[/B] have not been tried with a real controller yet.
+• [B]A Bluetooth keyboard does not type into a loadable program,[/B] and a Bluetooth speaker does not play its sound.
+• [B]The Bluetooth serial device:[/B] a Bluetooth LE module passes on only part of a long burst at 115200 baud (the module's limit): send in pieces or more slowly.
+• [B]MicroPython on a Generation 1[/B] has about 1.6MB for Python; two of the book's games can run out of memory after the examples before them in one long session (each runs after Ctrl-D).
+• [B]The WebMite's own example programs[/B] have not all been tried yet.
+• [B]A Generation 3 can reset when its HDMI cable is unplugged.[/B] The next board has a fix.
+• The known problems of 7.00.00RC6 remain, apart from the three SQL faults fixed in 8.00.00b1.
+
+
+[SIZE=4][COLOR=BLUE][B]The manuals[/B][/COLOR][/SIZE]
+• [B]The User Manual[/B] is for 8.00.00b7. New in it: OPTION DEFAULT MODE's depth; LOAD JPG's progressive pictures; SORT's stability, speed and memory; JSON$'s limit of 64 levels; the stack's figures (Subroutines and Functions, Appendix R); THREAD EXIT and THREAD STOP in an interrupt routine; the network while a loadable program runs, and the web browser and curl (the WiFi chapter, the introduction and Appendix O); and SPI OPEN's speeds (Appendix D).
+• [B]The MMBasic Threads User Manual[/B] (before, the Colour Maximite 2 Threads User Manual) covers the PicoMite too, and has THREAD YIELD for CSUBs, THREAD EXIT in an interrupt routine and the new stack figures.
+• [B]The App User Guide:[/B] Hexen, in the chapter now called Doom, Heretic and Hexen (with its keys, and Heretic's look and fly keys); the new chapter The Web Browser; and curl's chapter brought up to date (Ctrl-C while it prints, option files written by PRINT #, file: addresses, more error codes).
+• [B]Colour Maximite 2 Loadable Programs:[/B] the services' version 23 (Pictures, in The Screen) and the network while a program runs.
+• [B]The C Compiler guide:[/B] #DEFINE, the four raster commands that a compiled program cannot run, and the zip's name. The 386 PC Emulator guide is unchanged.
+• [B]The Stepper reference:[/B] its arc figures are to be measured again, now that arcs keep to their feed rate.
+
+
+[SIZE=4][COLOR=BLUE][B]Licences[/B][/COLOR][/SIZE]
+The firmware's own licence (LICENSE) is unchanged, and it adds no third-party code: the changes to picojpeg, upng, lwIP's TLS layer and the cyw43-driver are noted beside them. The new programs bring their own: the web browser NetSurf (GNU GPL version 2) with its libraries (MIT), FreeType (the FreeType licence), the DejaVu fonts (their own free licence) and nanosvg (the zlib licence); curl (the curl licence), Mbed TLS (Apache 2.0), zlib, and Mozilla's certificate list (MPL 2.0); and Hexen, frank-idtech1 and the Chocolate Doom code it is made from (GNU GPL version 2). Each is in the zip's licences folder, and the App User Guide's Appendix A lists them. The source of each is named in its folder's make.py in the firmware's repository. The licences of the WiFi and Bluetooth code in the firmware are as in 8.00.00b5's notes: BTstack's and the cyw43-driver's copy allow use "solely for personal benefit and not for any commercial purpose".

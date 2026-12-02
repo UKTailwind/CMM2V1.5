@@ -23,7 +23,7 @@ MANUAL = os.path.join(ROOT, 'docs', 'manual', 'Colour_Maximite_2_User_Manual.doc
 DIR = os.path.join(ROOT, 'docs', 'loadable')
 OUT = os.path.join(DIR, 'Colour_Maximite_2_Loadable_Programs.docx')
 NAME = 'Colour Maximite 2 Loadable Programs'
-FIRMWARE = '8.00.00b6'
+FIRMWARE = '8.00.00b7'
 DATE = '28 November 2026'
 
 TITLE = {                                               # the title page: its paragraphs by their start
@@ -239,7 +239,7 @@ THREADS = {                                             # guide.py threads: thre
         'Colour Maximite 2': 'MMBasic',
         'User Manual': 'Threads User Manual',
         'MMBasic Ver': 'Threads in MMBasic programs on the Colour Maximite 2 and the PicoMite',
-        'Matches firmware': 'For Colour Maximite 2 firmware 8.00.00b6 and PicoMite firmware 8.00.00b4, and later',
+        'Matches firmware': 'For Colour Maximite 2 firmware 8.00.00b7 and PicoMite firmware 8.00.00b4, and later',
         'Geoff Graham': 'Peter Mather',
         'For updates to this manual': 'The firmware and this manual are at',
         'http://geoffg.net': 'https://github.com/UKTailwind/CMM2V1.5 (Colour Maximite 2) and https://github.com/UKTailwind/PicoMite (PicoMite)',

@@ -221,7 +221,7 @@ def compile_all():
 
 
 def card_files():
-    """out/zip, as it goes into the programs zip (8.00.00b6): browser/ (browser.app, cacert.pem, res, fonts) and
+    """out/zip, as it goes into the programs zip (8.00.00b7): browser/ (browser.app, cacert.pem, res, fonts) and
     licences/. Copied over what is there (Dropbox holds a removed folder's files for a while: rmtree failed)."""
     zipdir = os.path.join(OUT, 'zip')
     top = os.path.join(zipdir, 'browser')
