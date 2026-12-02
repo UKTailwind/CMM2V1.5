@@ -1522,11 +1522,14 @@ int FreeSpaceOnHeap(void) {
 }
 
 // the largest run of free pages in GetMemory's part of the heap, in bytes: the most one GetMemory can have (a loadable
-// program's room on a G1, Loader.c)
+// program's room on a G1, Loader.c; MM.INFO(THREAD FREE)). Down to SbrkFloor, as GetMemoryNull searches: newlib's
+// arena grows up from SDRAMBASE and the page map knows nothing of it, so below its top malloc's pages showed as free
+// and a G1's loadable program was offered a room GetMemoryNull could not give
 int LargestFreeOnHeap(void) {
+    extern unsigned char *SbrkFloor(void);                          // (syscalls.c)
     unsigned int run = 0, best = 0;
-    unsigned char *addr;
-    for(addr = (unsigned char *)SDRAMEXEC -  RAMPAGESIZE; addr >= (unsigned char *)SDRAMBASE; addr -= RAMPAGESIZE) {
+    unsigned char *addr, *floor = SbrkFloor();
+    for(addr = (unsigned char *)SDRAMEXEC -  RAMPAGESIZE; addr >= floor; addr -= RAMPAGESIZE) {
         if(SDBitsGet(addr) & PUSED) run = 0;
         else if(++run > best) best = run;
     }

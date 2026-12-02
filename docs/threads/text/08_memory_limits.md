@@ -30,6 +30,15 @@ With the default 20 KB, a recursive FUNCTION with one parameter can go about 15 
 
 A thread that only loops and pauses, and calls SUBs, needs very little: SIZE 12, the smallest, is plenty.
 
+## How much is left
+
+Two functions tell a program where it stands:
+
+- **MM.INFO(STACK FREE)** is the stack left before "Stack overflow", in bytes, in the main program or in the thread that asks. A new thread of the default SIZE has about 13.5 KB at the start of its SUB, and each level of a FUNCTION that calls itself takes about 1.1 KB of it. Near the limit it can read a little below 0: the check is made as each expression starts, and the 4.5 KB below that is there so that the statement can finish.
+- **MM.INFO(THREAD FREE)** is the largest block of memory a thread can be given, in bytes. A thread's record always comes from the SDRAM, and its stack too when the processor's own memory has too little to spare, so THREAD START fails with "Not enough memory for a thread" only when this is smaller than the record (about 6 KB by default) or the stack. MM.INFO(HEAP) is not the figure to test: it adds up every free piece of both memories.
+
+"Not enough memory for a thread" is an error like any other, so ON ERROR SKIP before THREAD START lets a program carry on with fewer threads.
+
 ## Local variables
 
 Each thread has room for a number of LOCAL variables at once: 48 unless LOCALS or THREAD SIZE says otherwise. Every LOCAL, every parameter of every SUB and FUNCTION it is inside, and a FUNCTION's own result each take one. A FUNCTION that calls itself 14 deep with one parameter and one LOCAL needs 3 x 15 = 45. Running out is the error "Not enough Local variable memory".
@@ -96,6 +105,8 @@ And these are not possible:
 **What a thread takes.** Its stack and its record come from the part of the heap in the processor's own memory, never from the PSRAM. On a PicoMite PC3 a thread of the defaults takes 10,752 bytes, its 8 KB stack and its record, and one of SIZE 6 LOCALS 8 NEST 4 takes 7,936. That heap is 104 KB on the PC3 and 114 to 155 KB on the RP2040 builds, so eight threads of the defaults fit on each, beside a program of a fair size.
 
 **The stack.** A FUNCTION call takes about 1.3 KB of a thread's stack as text on a PC3, 1.4 KB on the RP2040, and about 0.65 KB with OPTION COMPILE ON; SUB calls take none. Below the stack check's floor every thread keeps 3 KB for the commands themselves, as the Colour Maximite 2 keeps 4.5 KB: the deepest measured (a TLS request, PRINT's formatting of a number, an error raised inside an expression) go about 2 KB below the statement that runs them, and LOAD PNG about 1.6 KB. A thread of the default 8 KB can be about three FUNCTIONs deep as text on a PC3, two on the RP2040, and about six with OPTION COMPILE ON. Choose SIZE with THREAD LIST, as above.
+
+**How much is left.** MM.INFO(STACK FREE) is as above, the floor 3 KB above the bottom of a thread's stack. MM.INFO(THREAD FREE) is the largest free block of the heap in the processor's own memory, as both a thread's stack and its record come from there: MM.INFO(HEAP) and MEMORY count the PSRAM too, so they can show megabytes free while THREAD START fails. A thread of the defaults needs its SIZE in one block, and about 3.5 KB for its record.
 
 **Local variables.** All the threads' local variables come from the local variable region, the table OPTION LOCAL VARIABLES sets: 256 slots on the PC3 and 192 or 240 on the other builds, shared with the main program's locals. A thread's LOCALS may be up to half of it. Eight threads of the default LOCALS fit: eight of 24 in the PC3's 256, eight of 16 in an RP2040's 192.
 

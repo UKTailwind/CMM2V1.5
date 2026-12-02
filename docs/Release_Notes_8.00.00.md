@@ -25,6 +25,7 @@ The same firmware file runs on the Generation 1, the Generation 2 and the Genera
 - **OPTION DEFAULT MODE n, 16:** a default mode in 16-bit colour, for the prompt, EDIT, FM and RUN.
 - **SORT is a merge sort:** 20,000 numbers in 80 milliseconds, where they took 38 seconds on a Generation 1, with the same result.
 - **THREAD YIELD for CSUBs:** a CSUB can let the other threads run while it works, as on the PicoMite.
+- **MM.INFO(STACK FREE) and MM.INFO(THREAD FREE):** how much stack is left, and how much memory a new thread can have.
 - **Fixes:** ON KEY after an error, THREAD EXIT in an interrupt routine, a thread's turns when another thread's interrupts come often, LOAD JPG of a greyscale picture, OPTION SD TIMING FAST with a program in memory, the prompt drawn on the status line, the console's port as COM3, THREAD SIZE with its first argument left out, Heretic's saved games, and others below.
 
 ### Before you update
@@ -141,6 +142,8 @@ SORT is now a stable merge sort. 20,000 numbers take about 80 milliseconds (20,0
 #### Threads
 
 - **THREAD YIELD for CSUBs.** A CSUB is one statement, so the other threads waited until it returned. A CSUB can now call CSubYield (at 0x08000384 in the Colour Maximite 2's table, 0x1C0 in the PicoMite's layout) to let them run, as on the PicoMite. It does nothing when there are no threads, inside THREAD HOLD or in an interrupt routine.
+- **MM.INFO(STACK FREE)** is the stack left before "Stack overflow", in bytes, in the main program or in the thread that asks: about 19KB at the main program's top level, about 13.5KB at the start of a default thread, and about 1.1KB less for each level of a FUNCTION that calls itself. Near the limit it can read a little below 0, as the check is made as each expression starts.
+- **MM.INFO(THREAD FREE)** is the largest block of memory a thread can be given, in bytes: a thread's record always comes from the SDRAM, and its stack too when the processor's own memory has too little to spare, so THREAD START fails with "Not enough memory for a thread" only when this is smaller than what it needs. MM.INFO(HEAP) adds up every free piece of both memories, so it is not the figure to test. (The PicoMite has both too, from its 8.00.00b6, where a thread's memory comes from its SRAM alone.)
 - **The MMBasic Threads User Manual** (the new name of the Threads User Manual) covers the PicoMite's threads as well, with the differences marked.
 
 #### Fixes
@@ -186,6 +189,7 @@ For those who build the firmware or study its source:
 - **The prompt loop** (Src/main.c): its top keeps the cursor above the status line.
 - **COM3** (Src/Serial.c): ConsoleHandOver alone decides whether the console's port may be opened; the baseline's check of the saved option is gone.
 - **THREAD SIZE** (Src/Thread.c): LeadingEmpty, the PicoMite's, puts back the empty first argument.
+- **MM.INFO(STACK FREE) and MM.INFO(THREAD FREE)** (Src/MM_Misc.c): __get_MSP() less StackFloor, and LargestFreeOnHeap(). LargestFreeOnHeap (Src/Memory.c) now stops at SbrkFloor, as GetMemoryNull does: below it newlib's arena showed as free pages, so a Generation 1's loadable program, whose room it measures, could be offered more than GetMemoryNull would give. That may be the cause of the known problem with large programs on a Generation 1 below; it has not yet been tried on one.
 - **The loader's services, version 23:** picture_info and picture_decode (Inc/cmm2img.h), on LOAD JPG's picojpeg and LOAD PNG's upng. picojpeg has progressive decoding (decodeNextMCUProgressive, its coefficients in a store from the pjpeg_alloc hook); upng decodes from memory (upng_new_from_bytes) with its memory from the caller (upng_alloc, upng_release), and its Huffman tables are in its block, not on the stack.
 - **The C compiler's runtime in the flash** (Src/MmbrunImage.c, made by apps/cc/make.py from the FUZIX fork's cmm2 branch, now 07b4c5a) is 108,072 bytes (94,752 before); its flash sector has 18.9KB left.
 - **The options record** is layout 6: ModeDepth, OPTION DEFAULT MODE's depth (DefaultDepth() wherever the default mode is set). LoadOptions gives an older record 8, and OPTION DISK LOAD takes a layout 5 file.
@@ -262,6 +266,7 @@ On a **Generation 2** (480MHz, with the plug-in Wi-Fi module and Bluetooth on: O
 - **TLS:** a test build that let WEB TCP CLIENT WRITE write 6,000 bytes at a time sent 20,000 bytes to a server on a PC: without the fix 20,861 bytes arrived, wrong from byte 8,192; with it all of them, right.
 - **The prompt:** the cursor read through the debugger after each command, over the run of programs that had put it on the status line: always above it.
 - **STEPPER's arc limit:** the arc tests at 1000mm/s^2 (above), and the rest as before.
+- **MM.INFO(STACK FREE) and MM.INFO(THREAD FREE):** in the main program 19,640 at the top, 13,840 five FUNCTION levels down and 9,480 ten down; in a default thread 13,672, and 7,872 five down; THREAD FREE 15,530,240 (HEAP 15,719,168). A FUNCTION that calls itself until "Stack overflow": the last STACK FREE read before it -272 in the main program (at level 24) and -136 in a thread (at level 17).
 - **THREAD SIZE:** `, 48`, `, , 6`, `,48` and `20, , 6` accepted; the thread suite (98 programs with OPTION COMPILE OFF, ON and SHADOW) gave what it gave that morning, and the crash tests all passed.
 - **COM3:** with OPTION CONSOLE SCREEN, text both ways on COM3 at the console's speed and at 115200, the console back at 460800 after each program, after an error with COM3 open too; without it, still "Serial Console must be disabled".
 - **MicroPython's SQL:** 100,000 rows made on the card; ORDER BY over all of them, which 8.00.00b5's micropython.app failed with "out of memory", in 5.0 seconds; CREATE INDEX in 7.6 seconds; the pool's most in use 330KB of its 2MB; ANALYZE an error; Ctrl-C 3 seconds into a statement that would run for many minutes, caught as KeyboardInterrupt 0.16 seconds later, the database still answering.
@@ -290,8 +295,8 @@ On a **Generation 2** (480MHz, with the plug-in Wi-Fi module and Bluetooth on: O
 
 ### The manuals
 
-- **The User Manual** is for 8.00.00b7. New in it: OPTION DEFAULT MODE's depth; LOAD JPG's progressive pictures; SORT's stability, speed and memory; JSON$'s limit of 64 levels; the stack's figures (Subroutines and Functions, Appendix R); THREAD EXIT and THREAD STOP in an interrupt routine; the network while a loadable program runs, and the web browser and curl (the WiFi chapter, the introduction and Appendix O); and SPI OPEN's speeds (Appendix D).
-- **The MMBasic Threads User Manual** (before, the Colour Maximite 2 Threads User Manual) covers the PicoMite too, and has THREAD YIELD for CSUBs, THREAD EXIT in an interrupt routine and the new stack figures.
+- **The User Manual** is for 8.00.00b7. New in it: OPTION DEFAULT MODE's depth; LOAD JPG's progressive pictures; SORT's stability, speed and memory; JSON$'s limit of 64 levels; the stack's figures (Subroutines and Functions, Appendix R); THREAD EXIT and THREAD STOP in an interrupt routine; MM.INFO(STACK FREE) and MM.INFO(THREAD FREE), and where THREAD START's memory comes from; the network while a loadable program runs, and the web browser and curl (the WiFi chapter, the introduction and Appendix O); and SPI OPEN's speeds (Appendix D).
+- **The MMBasic Threads User Manual** (before, the Colour Maximite 2 Threads User Manual) covers the PicoMite too, and has THREAD YIELD for CSUBs, THREAD EXIT in an interrupt routine, the new stack figures, and MM.INFO(STACK FREE) and MM.INFO(THREAD FREE) (How much is left, in Memory and Limits).
 - **The App User Guide:** Hexen, in the chapter now called Doom, Heretic and Hexen (with its keys, and Heretic's look and fly keys); the new chapter The Web Browser; and curl's chapter brought up to date (Ctrl-C while it prints, option files written by PRINT #, file: addresses, more error codes).
 - **Colour Maximite 2 Loadable Programs:** the services' version 23 (Pictures, in The Screen) and the network while a program runs.
 - **The C Compiler guide:** #DEFINE, the four raster commands that a compiled program cannot run, and the zip's name. The 386 PC Emulator guide is unchanged.

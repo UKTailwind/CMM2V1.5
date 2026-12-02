@@ -268,7 +268,7 @@ These are the PicoMite's (OPTION PLATFORM names the board there).  On the Colour
 MM.INFO(STACK)
 MM.INFO(HEAPEND)
 --- keep
-The address in memory of the start of program memory (in the SDRAM), the current value of the processor's stack pointer, and the lowest the stack may go (the PicoMite's name): below it a program stops with the error "Stack overflow".
+The address in memory of the start of program memory (in the SDRAM), the current value of the processor's stack pointer, and the lowest the stack may go (the PicoMite's name): below it a program stops with the error "Stack overflow".  In a thread the stack and its lowest are the thread's own, in its stack's memory.  MM.INFO(STACK FREE) is the difference.
 
 =+= MM.INFO(PSRAM SIZE)
 --- keep
@@ -301,6 +301,10 @@ MM.INFO$(TRACK)
 What the audio output is doing: "OFF", "TONE", "WAV", "FLAC", "MP3", "MODFILE", "SOUND", "TTS", "ARRAY", "SAMPLE", "BBC", "OPL" (PLAY OPL), "MIDI" (PLAY MIDI, PLAY MIDIFILE and PLAY MIDI TEST) or "DAC" (the DAC command), or "PAUSED" while any of these is paused.  With OPTION PICOMITE it gives the PicoMite's strings: "MOD" for a module, and "PAUSED" followed by a space and what is paused (eg, "PAUSED WAV").
 The name of the WAV, FLAC, MP3, MOD, OPL or MIDI file that is playing (or paused), "MIDI TEST" during PLAY MIDI TEST, or "OFF".
 
+=+= MM.INFO(STACK FREE)
+--- keep
+The bytes of stack left before the error "Stack overflow": the stack pointer less the lowest it may go, in the main program or in the thread that asks (see THREAD).  The main program has about 19KB at its top level and a new thread of the default SIZE about 13.5KB.  Each level of a FUNCTION that calls itself takes about 1.1KB, a SUB's call almost none.  Near the limit it can read a little below 0: the check is made as each expression starts, and 4.5KB below the lowest is kept so that the statement can finish.
+
 =+= MM.INFO(SYSTEM HEAP)
 --- keep
 The free space, in bytes, of the firmware's own heap, which the audio, the JSON functions and the file system use.  It grows up from the bottom of the SDRAM towards the MMBasic heap, so it shrinks as MMBasic's heap in the SDRAM grows (see MM.INFO(MINHEAP)).
@@ -332,10 +336,12 @@ __WITH THE WIFI MODULE ONLY__ 1 while a Telnet client is connected to the consol
 =+= MM.INFO(THREAD)
 MM.INFO(THREAD n)
 MM.INFO(THREAD LOCK k)
+MM.INFO(THREAD FREE)
 --- keep
 MM.INFO(THREAD) is the number of the thread that runs it: 0 in the main program, 1 to 16 in a thread (see THREAD).
 MM.INFO(THREAD n) is the state of thread 'n': 0 not running, 1 running or ready to run, 2 in a PAUSE, 3 paused by THREAD PAUSE, 4 waiting (for a lock, a thread, a flag, the next frame or the network). MM.INFO(THREAD 0) is 1.
 MM.INFO(THREAD LOCK k) is the thread that holds lock 'k' (0 the main program), or -1 if it is free.
+MM.INFO(THREAD FREE) is the largest block of memory, in bytes, that a thread can be given: its record always comes from the heap in the SDRAM, and its stack too when the heap in the processor's RAM has too little to spare (see THREAD START).  A thread of the defaults needs 20KB for its stack and about 6KB for its record; more LOCALS or NEST make the record bigger.
 
 =+= MM.INFO(TILE HEIGHT)
 --- keep

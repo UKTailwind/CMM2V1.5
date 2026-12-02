@@ -47,6 +47,8 @@ The *MMBasic Threads User Manual* describes threads in detail, with worked progr
 | MM.INFO(THREAD) | The number of the thread that runs it (0 the main program) |
 | MM.INFO(THREAD n) | Thread n's state: 0 not running, 1 running, 2 in PAUSE, 3 paused, 4 waiting |
 | MM.INFO(THREAD LOCK k) | The thread that holds lock k, or -1 |
+| MM.INFO(THREAD FREE) | The largest block of memory a thread can be given, in bytes |
+| MM.INFO(STACK FREE) | The stack left before "Stack overflow", in bytes, in the main program or the thread that asks |
 
 Each is described in the commands and functions reference.
 

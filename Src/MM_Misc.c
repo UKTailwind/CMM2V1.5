@@ -3480,14 +3480,20 @@ void OPTSIZE fun_info(void){
 			targ = ThreadArg(getinteger(ap), &iret, &fret, sret);
 			return;
 		}
-		if(lp) iret = ThreadLockOwner(getint(lp, 1, MAXLOCKS));
+		if(checkstring(tp, "FREE")) iret = LargestFreeOnHeap();        // THREAD FREE: the largest block a thread's record can
+		                                                            // have, and its stack when the on-chip heap keeps too
+		                                                            // little (Thread.c): the SDRAM heap's (the PicoMite's ed562ff)
+		else if(lp) iret = ThreadLockOwner(getint(lp, 1, MAXLOCKS));
 		else if(*tp) iret = ThreadState(getint(tp, 0, MAXTHREADS)); // THREAD n: 0 not running, 1 running or ready, 2 in
 		else iret = ThreadNumber();                                 // PAUSE, 3 paused, 4 waiting
 		rettype='I';
 	} else if(checkstring(ep, "STACK LOW")){                        // the lowest the stack has reached since RUN (MMBasic.c)
 		iret=(int64_t)StackLowest();
 		rettype='I';
-	} else if(checkstring(ep, "STACK")){
+	} else if(checkstring(ep, "STACK FREE")){                       // (before STACK) the stack left before "Stack overflow"
+		iret=(int64_t)((uint32_t)__get_MSP()) - (int64_t)StackFloor;   // (StackNearLimit): the running thread's pointer less
+		rettype='I';                                                // its floor, the main program's or a thread's (the
+	} else if(checkstring(ep, "STACK")){                            // PicoMite's ed562ff)
 		iret=(int64_t)((uint32_t)__get_MSP());
 		rettype='I';
 	} else if(checkstring(ep, "WRITE PAGE")){

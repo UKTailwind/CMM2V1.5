@@ -3088,6 +3088,7 @@ Up to 16 arguments may follow. Each is evaluated by THREAD START, in the thread 
 SIZE, LOCALS and NEST, in any order, apply to this thread only: its stack in Kbytes (12 to 512), the number of local variables it may have (8 to 256), and how deep its FOR loops, its DO loops and its SUB, FUNCTION and GOSUB calls may each go (4 to 100). Without them THREAD SIZE's are used (20, 48 and 20 unless the program set others). A thread takes memory for what it is given, so a thread with a simple job can be made small: THREAD START n SIZE 12 LOCALS 8 NEST 4 takes about 14 Kbytes where the default takes about 26. PRIORITY is the thread's priority, 1 to 10 (1 without it): see THREAD PRIORITY.
 The new thread starts with the print position, colours, font and write page of the thread that started it. Its interrupts are its own (see *Appendix R*).
 'n' must not be running ("Thread n is running"). THREAD START is for programs, not the command prompt.
+Its stack comes from the processor's own RAM while plenty of that is free, otherwise from the SDRAM, and its record from the SDRAM. When there is no block big enough the error is "Not enough memory for a thread", which ON ERROR SKIP catches like any other; MM.INFO(THREAD FREE) is the largest block there is.
 
 =+= THREAD EXIT
 --- keep

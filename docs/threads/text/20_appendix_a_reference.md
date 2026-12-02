@@ -22,6 +22,8 @@
 | MM.INFO(THREAD) | The running thread's number (0 the main program) |
 | MM.INFO(THREAD n) | 0 not running, 1 running or ready, 2 in PAUSE, 3 paused, 4 waiting |
 | MM.INFO(THREAD LOCK k) | The thread holding lock k (0 the main program), or -1 |
+| MM.INFO(THREAD FREE) | The largest block of memory a thread can be given, in bytes |
+| MM.INFO(STACK FREE) | The stack left before "Stack overflow", in bytes, in the main program or the thread that asks |
 
 ## The error messages
 
