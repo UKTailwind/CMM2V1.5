@@ -1374,6 +1374,17 @@ static char *StartOptions(char *p, int *n, int *size, int *slots, int *nest, int
     }
 }
 
+// makeargs makes no empty argument before a leading separator (THREAD SIZE , 48 gives "," then "48": "Syntax"), on
+// the CMM2 as on the PicoMite, whose fix this is (its LeadingEmpty, core/Thread.c): it is put back, so that the tests
+// of argc and of *argv[0] hold (argv has room: max)
+static void LeadingEmpty(char **argv, int *n, int max) {
+    int i;
+    if(*n == 0 || *n >= max || argv[0][0] != ',' || argv[0][1] != 0) return;
+    for(i = *n; i > 0; i--) argv[i] = argv[i - 1];
+    argv[0] = "";
+    (*n)++;
+}
+
 // THREAD LOCK's and THREAD WAIT's time limit, in milliseconds: as microseconds, -1 for none
 static long long TimeLimit(int argc, char **argv) {
     MMFLOAT ms;
@@ -1483,6 +1494,7 @@ void cmd_thread(void) {
         if(ThreadSliceLeft) ThreadSliceLeft = ThreadSliceLen * Turn(Cur);
     } else if((p = checkstring(cmdline, "SIZE")) != NULL) {
         getargs(&p, 5, ",");
+        LeadingEmpty(argv, &argc, 5);
         if(!(argc == 1 || argc == 3 || argc == 5)) error("Syntax");
         if(*argv[0]) StackSize = getint(argv[0], 12, 512) * 1024;   // (12: the 4.5 KB guard and 7.5 KB to run in)
         if(argc >= 3 && *argv[2]) LocalSlots = getint(argv[2], 8, MAXLOCALVARS / 2) + 1;   // (as THREAD START's LOCALS: m locals)
