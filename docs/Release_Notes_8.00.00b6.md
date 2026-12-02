@@ -31,7 +31,7 @@ Then write the firmware, and:
 OPTION DISK LOAD "A:/myoptions"
 ```
 
-A file saved under 8.00.00b5 loads into 8.00.00b6. The options now keep the colour depth of OPTION DEFAULT MODE, so they are of a newer form: keep the file saved under 8.00.00b5 for going back. The console runs at 115200 baud until the options are loaded. Save the program in memory to the SD card first: version 8 does not keep it over a reset.
+A file saved under 8.00.00b5 loads into 8.00.00b6 (and one saved under 8.00.00b2 did, on a Generation 2). The options now keep the colour depth of OPTION DEFAULT MODE, so they are of a newer form: keep the file saved under 8.00.00b5 for going back. The console runs at 115200 baud until the options are loaded. Save the program in memory to the SD card first: version 8 does not keep it over a reset.
 
 The flash library is kept and works as before, and .lib files and flash slots saved by 8.00.00b5 load: no command or function has been added, so no token has moved. The loadable programs' services have grown to version 23 (pictures): every program that ran on 8.00.00b5 runs unchanged.
 
@@ -67,9 +67,9 @@ curl.app is curl 8.23.0, the command-line tool of almost every other computer, w
 
 ### The network
 
-- **The network no longer stops under load.** A long download (curl, or the web browser's pictures) could stop the network until a restart, after anything from 400KB to tens of megabytes. When the processor selected the module, it started the bus's clock while the module's chip was still driving the data line, and now and then the chip took a command wrongly and its firmware stopped. The firmware now waits a microsecond before the clock starts, and the module's bus runs at 24MHz (20MHz on a Generation 1). On a Generation 3, eight downloads of 8MB in a row from a PC on the network, and the web browser loading six sites three times over, ran without a fault, and so did eight such downloads on a Generation 1 (see Tested).
+- **The network no longer stops under load.** A long download (curl, or the web browser's pictures) could stop the network until a restart, after anything from 400KB to tens of megabytes. When the processor selected the module, it started the bus's clock while the module's chip was still driving the data line, and now and then the chip took a command wrongly and its firmware stopped. The firmware now waits a microsecond before the clock starts, and the module's bus runs at 24MHz (20MHz on a Generation 1). On a Generation 3, eight downloads of 8MB in a row from a PC on the network, and the web browser loading six sites three times over, ran without a fault, and so did eight such downloads on a Generation 1 and on a Generation 2, and the browser on a Generation 2 (see Tested).
 - **The network keeps going while a loadable program runs.** The firmware looks after it every 5 milliseconds while the program computes, so a program that uses the network (the browser, curl) does not lose what arrives while it is busy, and the connection stays up under any program. A BASIC program's WEB interrupts still wait until the program ends.
-- **Downloads are faster:** about 1.5MB a second from a PC on the network into a program on a Generation 3, 1.3MB a second on a Generation 1.
+- **Downloads are faster:** about 1.5MB a second from a PC on the network into a program on a Generation 3, 1.3MB a second on a Generation 1. A Generation 2 with Bluetooth on as well (OPTION RADIO BOTH, its sound on a Bluetooth speaker) managed 0.35 to 0.75MB a second; it was not tried with Bluetooth off.
 
 ### Pictures
 
@@ -167,13 +167,22 @@ Every other program is the file of 8.00.00b5's zip: none has changed. zeptoforth
 - **The network under load:** eight downloads of 8MB in a row from a PC on the network, each in 5.0 to 5.4 seconds (about 1.5MB a second), the board answering pings after each.
 - **The web browser** (in DEFAULT MODE 18,16, 1024x600 in 16-bit colour): mather.host, its Colour Maximite 2 page, Wikipedia's article on the Maximite, text.npr.org, lite.cnn.com and gnu.org, each loaded in full and the network up after each: the pages done in 7.0, 8.7, 11.1, 5.7, 6.0 and 23.3 seconds, using at most 5MB of the browser's heap. On the first build of 8.00.00b6 the same six ran three times over (18 loads) with the same times.
 
-The first build of 8.00.00b6 ran curl's tests, the downloads and the browser on this board as well, with the same results. The Generation 2 has not run 8.00.00b6: it was not connected.
+The first build of 8.00.00b6 ran curl's tests, the downloads and the browser on this board as well, with the same results.
+
+**The release file on a Generation 2** (480MHz, with the plug-in Wi-Fi module and Bluetooth on: OPTION RADIO BOTH, its sound on a Bluetooth speaker; the console at 460800 baud), written over 8.00.00b2. The options file saved under 8.00.00b2 loaded back unchanged (OPTION COMPILE ON, the baud rate, the radio and the rest).
+
+- **Threads:** the 39 thread tests match with OPTION COMPILE OFF, ON and SHADOW: the first time threads have run on a Generation 2.
+- **tests/cmm2** (117 programs) gave what the Generation 3 gave, apart from the Generation 3's full colour levels (three programs), the GUI test (this board has OPTION MAXCTRLS 20) and the two that print the board's name and options. **The PicoMite tests:** the same as the Generation 3's but for the board's name. **The crash tests:** all passed.
+- **The programs:** the whole zip, fetched onto the card by curl.app itself from a PC on the network (261 files, 115MB, in about five minutes, each of the right size). Each started once from the prompt: MicroPython, Doom, ScummVM, the 386 PC (which booted FreeDOS), the C compiler (it compiled an example, which ran), the NES, Heretic, the Spectrum, the CPC, the C64, the Atari 8-bit, the Apple //e, vt100, zeptoforth, Quake, the BBC Micro, WordGrinder and sc-im started with no error; the SQL example printed its results; curl.app printed its version. The Amiga and the TRS-80 asked for the ROMs a user supplies, as their chapters say.
+- **curl's tests:** 41 of 41 passed (the board's clock set by WEB NTP first: it was months behind).
+- **The network under load:** eight downloads of 8MB in a row from a PC on the network, each in 10.5 to 22.4 seconds (0.35 to 0.75MB a second), the board answering pings after each.
+- **The web browser** (MODE 9,16): the six sites of the Generation 3's test, each loaded in full and the network up after each, the pages done in 8.1, 6.2, 16.8, 4.1, 3.8 and 6.3 seconds.
 
 ## Known problems
 
 - **STEPPER arcs (G2, G3) run faster than their feed rate** wherever they are not moving along an axis. The firmware holds the speed of the faster-moving axis to the feed rate, not the speed along the arc. Along an axis an arc goes at the feed rate; elsewhere it goes faster, up to 1.41 times the feed at 45° and about 1.11 times on average round a circle. No axis goes over its STEPPER AXIS maximum speed, but a cutter, laser or pen moves along an arc faster than programmed. Straight moves (G0, G1) are not affected. On a Generation 3, a semicircle of radius 50 mm at F3000 (50 mm/s) reached 70.3 mm/s and took 3.10 s, where a G1 line of the same length went at 49.7 mm/s and took 3.41 s. The STEPPER code is the PicoMite's, which has the same fault (PicoMite issue #161); it will be corrected there first and then here. The arc figures in Stepper_Reference.pdf (a circle of 36 G2 arcs at 73-98% of the feed) include this overspeed.
-- **The web browser is new.** It has been used on a Generation 3 with the plug-in Wi-Fi module; a Generation 2 has not run it. Some tearing of the picture remains while a page loads. Dashed and dotted borders are drawn in the wrong colour on three of their sides.
-- **Threads are new.** They have run their tests on a Generation 1 and a Generation 3, but few programs have been written for them yet. A Generation 2 has not run them.
+- **The web browser is new.** It has been used on a Generation 2 and a Generation 3 with the plug-in Wi-Fi module. Some tearing of the picture remains while a page loads. Some pages put parts over each other: gnu.org's fundraising banner of December 2026 draws its two buttons over its last lines of text. Dashed and dotted borders are drawn in the wrong colour on three of their sides.
+- **Threads are new.** They have run their tests on all three generations, but few programs have been written for them yet.
 - **Loadable programs, the C compiler's programs and MicroPython do not use threads.**
 - **A statement that takes a long time holds every thread** until it ends: a COPY of a big file, LOAD PNG, the SD card's and USB drive's transfers.
 - **No Generation 3 with the module on its board has been made yet.** Its path has run only in a test build that took a Generation 3 without the module for one with it.
