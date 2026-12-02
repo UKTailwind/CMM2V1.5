@@ -4,7 +4,7 @@ CC translates an MMBasic program to C and compiles the C. This is not OPTION COM
 
 ## What it does with your program
 
-- game.bas is read, and any #INCLUDE files are read in as MMBasic would.
+- game.bas is read, any #INCLUDE files are read in and any #DEFINE substitutions are made, as MMBasic does.
 - game.mb.c is written: the translation, in C. CC removes it afterwards unless you give it the option -k.
 - game.b.bc is written: the compiled program. Run this with RUN "game.b.bc".
 
@@ -33,6 +33,8 @@ Some things are refused with an error that names the line:
 - an array of structures whose size can change: one that is REDIMmed, or DIMmed with bounds that are not constants (the error is "an array of a TYPE needs constant bounds", at its DIM);
 - a GOSUB inside a SUB to a label in the main program;
 - RESTART, and the SAVE and RESTORE forms of a few drawing commands.
+
+FRAMEBUFFER WARPH, WARPV, AFFINE and SPAN and BLIT RESIZE are translated, but stop the program with "not available on this machine" when they run.
 
 CC also gives warnings for things that work differently, such as an EXIT with no loop around it. Read them, but a warning does not stop the compile.
 

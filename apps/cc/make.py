@@ -33,9 +33,11 @@ CC = os.path.join(SRC, 'Applications', 'CC')
 CPP = os.path.join(SRC, 'Applications', 'cpp')
 OUT = os.path.join(HERE, 'out')
 URL = 'https://github.com/UKTailwind/FUZIX'
-COMMIT = '552517b0a7c049d1277b0c0d4b5df9e05db13036'   # branch cmm2, 10 Nov 2026: a FOR ... NEXT in a single-line IF
-                                                       # (FUZIX #44), MODE n the firmware's; from pc3's 6d662a677
-SPARSE = ['Applications/CC', 'Applications/cpp', 'Applications/mmb2c', 'Library/libs/fnum.c']
+COMMIT = '07b4c5a2905b82041212962aa1a64e9cf1934c64'   # branch cmm2, 2 Dec 2026: pc3 merged in at 28e44f182 (DIM AS,
+                                                       # FORMAT$, #DEFINE, PLAY MODSAMPLE's V8 forms...), --cmm2's
+                                                       # LOOP, CHANGE and STOP, BLIT RESIZE and CREATE 2
+SPARSE = ['Applications/CC', 'Applications/cpp', 'Applications/mmb2c', '!Applications/mmb2c/tests/',
+          'Library/libs/fnum.c']                                    # (not the tests: the build needs none of them)
 
 # the passes: their sources (Makefile.common and Makefile.host's lists) and flags (the host build's: tables as big as
 # a PC's, which the CMM2's memory allows)
