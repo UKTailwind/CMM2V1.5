@@ -3162,7 +3162,6 @@ void OPTSIZE fun_info(void){
 	}
 	tp=checkstring(ep, "FILESIZE");
 	if(tp){
-		int i,j;
 		char pp[FF_MAX_LFN] = {0};
 		char q[FF_MAX_LFN]={0};
 		static DIR djd;
@@ -3171,25 +3170,10 @@ void OPTSIZE fun_info(void){
 		mymemset(&fnod,0,sizeof(FILINFO));
 		char *p = getFstring(tp);
 		if(p[strlen(p)-1]=='\\' || p[strlen(p)-1]=='/' || p[strlen(p)-1]==':')error("Invalid file specification");
-		i=strlen(p)-1;
-		while(i>0 && !(p[i] == 92 || p[i]==47))i--;
-		if(i>0){
-			memcpy(q,p,i);
-			 for(j=0;j<strlen(q);j++)if(q[j]=='\\')q[j]='/';  //allow backslash for the DOS oldies
-			i++;
-		}
-		strcpy(pp,&p[i]);
-		if((pp[0]==47 || pp[0]==92) && i==0){
-			strcpy(q,&pp[1]);
-			strcpy(pp,q);
-			q[0] = filepath[0]; q[1] = ':'; q[2] = '/'; q[3] = 0;   // (the current drive)
-		}
+		SplitPath(p, q, pp);                                        // (checked: copied unchecked before, #22)
 		if(pp[0]==0)strcpy(pp,"*");
 		if(!InitSDCard()) error((char *)FErrorMsg[20]);					// setup the SD card
-		fullpath(q);
-		strcpy(q,fullpathname);
-		if(q[strlen(q)-1]!=47)strcat(q,"/");
-		strcat(q,pp);
+		JoinPath(q, pp, q);                                         // (checked: #22)
 		ErrorCheck(0);
 //		if(strcmp(q,"/*")==0 || strcmp(q,"/A:")==0 || strcmp(q,"/a:")==0){ iret=-2; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
 		FSerror = f_stat(q, &fnod);
@@ -3220,18 +3204,9 @@ void OPTSIZE fun_info(void){
 	    		p++;
 	    	}
 	    }
-	    if (*p=='/'){ //absolute path specified
-	    	rp[0] = drv; rp[1] = ':'; rp[2] = 0;
-	    	strcat(rp,p);
-	    } else { // relative path specified
-	    	strcpy(rp,filepath); //copy the current pathname
-	        if(rp[strlen(rp)-1]!='/')  strcat(rp,"/"); //make sure the previous pathname ends in slash, will only be the case at root
-	    	strcat(rp,p); //append the new pathname
-	    }
-		strcpy(filepath,rp); //set the new pathname
-		resolve_path(filepath,rp,rp); //resolve to single absolute path
-		if(rp[1]==':' && rp[2]==0)strcat(rp,"/"); //if root append the slash
-		strcpy(filepath,rp); //store this back to the filepath variable
+	    // built, resolved and checked as CHDIR's (FileIO.c): it was the same unchecked code into filepath (#22)
+	    if(!PathResolve(p, drv, rp)) { iret = 0; return; }
+		strcpy(filepath,rp); // (for InitSDCard and f_opendir: oldfilepath is put back below)
 	    if(!InitSDCard()) { //If no disk restore the old path and return
 	    	strcpy(filepath,oldfilepath);
 	    	DriveCurrent();
@@ -3248,7 +3223,6 @@ void OPTSIZE fun_info(void){
 	}
 	tp=checkstring(ep, "EXISTS FILE");
 	if(tp){
-		int i,j;
 		char pp[FF_MAX_LFN] = {0};
 		char q[FF_MAX_LFN]={0};
 		static DIR djd;
@@ -3257,25 +3231,10 @@ void OPTSIZE fun_info(void){
 		mymemset(&fnod,0,sizeof(FILINFO));
 		char *p = getFstring(tp);
 //		if(p[strlen(p)-1]=='\\' || p[strlen(p)-1]=='/' || p[strlen(p)-1]==':')error("Invalid file specification");
-		i=strlen(p)-1;
-		while(i>0 && !(p[i] == 92 || p[i]==47))i--;
-		if(i>0){
-			memcpy(q,p,i);
-			 for(j=0;j<strlen(q);j++)if(q[j]=='\\')q[j]='/';  //allow backslash for the DOS oldies
-			i++;
-		}
-		strcpy(pp,&p[i]);
-		if((pp[0]==47 || pp[0]==92) && i==0){
-			strcpy(q,&pp[1]);
-			strcpy(pp,q);
-			q[0] = filepath[0]; q[1] = ':'; q[2] = '/'; q[3] = 0;   // (the current drive)
-		}
+		SplitPath(p, q, pp);                                        // (checked: copied unchecked before, #22)
 		if(pp[0]==0)strcpy(pp,"*");
 		if(!InitSDCard()) error((char *)FErrorMsg[20]);					// setup the SD card
-		fullpath(q);
-		strcpy(q,fullpathname);
-		if(q[strlen(q)-1]!=47)strcat(q,"/");
-		strcat(q,pp);
+		JoinPath(q, pp, q);                                         // (checked: #22)
 		ErrorCheck(0);
 //		if(strcmp(q,"/*")==0 || strcmp(q,"/A:")==0 || strcmp(q,"/a:")==0){ iret=-2; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
 		FSerror = f_stat(q, &fnod);
@@ -3296,7 +3255,6 @@ void OPTSIZE fun_info(void){
 
 	tp=checkstring(ep, "MODIFIED");
 	if(tp){
-		int i,j;
 	    char pp[FF_MAX_LFN] = {0};
 	    char q[FF_MAX_LFN]={0};
 	    static DIR djd;
@@ -3305,25 +3263,10 @@ void OPTSIZE fun_info(void){
 		mymemset(&fnod,0,sizeof(FILINFO));
 		char *p = getFstring(tp);
 		if(p[strlen(p)-1]=='\\' || p[strlen(p)-1]=='/')p[strlen(p)-1]=0;
-		i=strlen(p)-1;
-		while(i>0 && !(p[i] == 92 || p[i]==47))i--;
-		if(i>0){
-			memcpy(q,p,i);
-			 for(j=0;j<strlen(q);j++)if(q[j]=='\\')q[j]='/';  //allow backslash for the DOS oldies
-			i++;
-		}
-		strcpy(pp,&p[i]);
-		if((pp[0]==47 || pp[0]==92) && i==0){
-			strcpy(q,&pp[1]);
-			strcpy(pp,q);
-			q[0] = filepath[0]; q[1] = ':'; q[2] = '/'; q[3] = 0;   // (the current drive)
-		}
+		SplitPath(p, q, pp);                                        // (checked: copied unchecked before, #22)
 		if(pp[0]==0)strcpy(pp,"*");
 		if(!InitSDCard()) error((char *)FErrorMsg[20]);					// setup the SD card
-		fullpath(q);
-		strcpy(q,fullpathname);
-		if(q[strlen(q)-1]!=47)strcat(q,"/");
-		strcat(q,pp);
+		JoinPath(q, pp, q);                                         // (checked: #22)
 		ErrorCheck(0);
 		FSerror = f_stat(q, &fnod);
 		if(FSerror != FR_OK){ iret=-1; targ=T_STR; MMErrMsg = (char *)FErrorMsg[4]; return;}

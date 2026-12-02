@@ -379,7 +379,7 @@ static int LibLoadFiles(char *fnames[], int nfiles, uint32_t *hashout, char **te
                         uint32_t *binlenout, int *nfixout, uint32_t skiphash, char names[][FF_MAX_LFN]) {
     int i, nfix = 0, nrec = 0;
     uint32_t textlen = 0, binlen = 0, tl, bl, used = 0, h = LIB_HASH_SEED;
-    char *text, *t, fp[FF_MAX_LFN];
+    char *text, *t, fp[FF_MAX_LFN + 4];                             // (and ".bas": 4 past the end, #22)
     unsigned char *bin = NULL, *b;
     libsrc_t src = {0, NULL};
     if(!InitSDCard()) return 0;
@@ -773,7 +773,7 @@ void cmd_library(void) {
         return;
     }
     if((tp = checkstring(cmdline, "DISK SAVE"))) {
-        char fp[FF_MAX_LFN];
+        char fp[FF_MAX_LFN + 4];                                    // (and ".lib": 4 past the end, #22)
         int fnbr, len;
         if(CurrentLinePtr) error("Invalid in a program");
         if(LibMemory == NULL) error("No library to store");
@@ -789,7 +789,7 @@ void cmd_library(void) {
         return;
     }
     if((tp = checkstring(cmdline, "DISK LOAD"))) {
-        char fp[FF_MAX_LFN];
+        char fp[FF_MAX_LFN + 4];                                    // (and ".lib": 4 past the end, #22)
         unsigned char *img;
         int fnbr, len;
         if(CurrentLinePtr) error("Invalid in a program");

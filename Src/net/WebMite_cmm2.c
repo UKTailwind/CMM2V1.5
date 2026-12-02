@@ -51,24 +51,8 @@ _Static_assert(STRINGSIZE == 256, "WebMite_cmm2.h declares MQTT's buffers with t
 static void net_fullname(char *fname, char *out) {
     char pp[FF_MAX_LFN] = {0};
     char q[FF_MAX_LFN] = {0};
-    int i, j;
-    i = strlen(fname) - 1;
-    while (i > 0 && !(fname[i] == 92 || fname[i] == 47)) i--;
-    if (i > 0) {
-        memcpy(q, fname, i);
-        for (j = 0; j < strlen(q); j++) if (q[j] == '\\') q[j] = '/';
-        i++;
-    }
-    strcpy(pp, &fname[i]);
-    if ((pp[0] == 47 || pp[0] == 92) && i == 0) {
-        strcpy(q, &pp[1]);
-        strcpy(pp, q);
-        q[0] = filepath[0]; q[1] = ':'; q[2] = '/'; q[3] = 0;
-    }
-    fullpath(q);
-    strcpy(out, fullpathname);
-    if (out[strlen(out) - 1] != '/') strcat(out, "/");
-    strcat(out, pp);
+    if (!SplitPath(fname, q, pp) || !JoinPath(q, pp, out)) // (checked: a copy of the split and join that ran a long name
+        out[0] = 0;                                         // from a web request over the stack, #22)
 }
 
 static int net_stat(char *p, FILINFO *f) {

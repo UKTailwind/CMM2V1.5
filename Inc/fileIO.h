@@ -121,12 +121,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     extern char filepath[FF_MAX_LFN];
     extern char fullpathname[FF_MAX_LFN];
     extern void InitFileIO(void);
-    extern void fullpath(char *q);
+    extern int fullpath(char *q);                       // 0 if the path is too long (PathTooLong: FileIO.c)
     extern void getfullfilepath(char *p, char *q);
+    extern int PathTooLong(int name);                   // a file error for a name or path over FF_MAX_LFN - 1 characters
+    extern int SplitPath(const char *p, char *dir, char *name);  // the checked split and joins (FileIO.c, #22)
+    extern int JoinPath(char *dir, const char *name, char *out);
+    extern int JoinName(char *out, const char *dir, const char *name);
+    extern int PathResolve(char *p, char drv, char *rp);    // the absolute path, resolved and checked (CHDIR's)
     extern int LineCount;
 #define MAXFILES 2048
 typedef struct ss_flist {
-    char fn[FF_MAX_LFN];
+    char fn[FF_MAX_LFN + 1];                            // ('D' or 'F' and a name of up to FF_MAX_LFN - 1: #22)
     int fs; //file size
     int fd; //file date
     int ft; //file time

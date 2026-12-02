@@ -114,7 +114,8 @@
 
 
 #define FF_USE_LFN		2
-#define FF_MAX_LFN		127
+#define FF_MAX_LFN		128	/* CMM2: the path buffers are char[FF_MAX_LFN], so 127 characters and their zero, as FatFs's
+					   names (FF_LFN_BUF) and the manual have: 127 held 126 (#22) */
 /* The FF_USE_LFN switches the support for LFN (long file name).
 /
 /   0: Disable LFN. FF_MAX_LFN has no effect.

@@ -919,7 +919,7 @@ static void edit(char *cmdline)
     char *p = NULL;
     int y = 0, x = 0, edit_buff_size = EDIT_BUFFER_BYTES;
     int seekline = 0, seekchar = 0;
-    char filename[FF_MAX_LFN] = {0};
+    char filename[FF_MAX_LFN + 4] = {0};                    // (and ".BAS": 3 past the end, #22)
     FSIZE_t fsize = 0;
     int exists;
 

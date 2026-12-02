@@ -1107,7 +1107,7 @@ if(Option.sleep)SleepTimer=Option.sleep*1000*60;
 
 	  if(toupper(p[0])=='R' && toupper(p[1])=='U' && toupper(p[2])=='N' && (strlen(p)==3 || p[3]==' ')){
 		  char *q, *s;
-		  char fn[FF_MAX_LFN];
+		  char fn[FF_MAX_LFN + 6];                                  // the quote, a name of up to 127 and ".BAS"
 		  FRESULT fr;
 		  FILINFO fno;
 		  executerun=1;
@@ -1125,7 +1125,7 @@ if(Option.sleep)SleepTimer=Option.sleep*1000*60;
 				  char qq[FF_MAX_LFN]={0};
 				  if((s=strchr(&q[1],'\"')) != 0)*s=0;
 				  else error("Syntax");
-				  strcpy(fn,&q[1]);
+				  if(strlen(q) >= FF_MAX_LFN + 1) { PathTooLong(1); return 0; }   // (copied unchecked: #22)
 				  strcpy(fn,q);
 				  if(strchr(fn, '.') == NULL){
 					  strcat(fn, ".BAS");
@@ -1135,6 +1135,7 @@ if(Option.sleep)SleepTimer=Option.sleep*1000*60;
 				  fr = f_stat(qq, &fno); //check for the file in the current directory
 				  *s='\"';
 				  if(fr != FR_OK || (fno.fattrib & AM_DIR)){ // file was not in the current directory so insert the path
+					  if(strlen(p) + strlen((char *)Option.path) >= STRINGSIZE) { PathTooLong(0); return 0; }   // (#22)
 					  int slen=strlen(p) - (uint32_t)p + (uint32_t)&q[1];
 					  memmove(&q[1+strlen((char *)Option.path)],&q[1],slen+1);
 					  memcpy(&q[1],(char *)Option.path,strlen((char *)Option.path));

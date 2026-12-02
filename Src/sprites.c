@@ -971,7 +971,9 @@ void loadsprite(char *p){                                           // SPRITE LO
 	while(buff[0]==39)MMgetline(fnbr, (char *)buff);
 	sscanf((char *)buff, "%d,%d, %d", &width, &number, &height);
 	if(height==0)height=width;
-	if(width<1 || width>MAXSTRLEN || height<1 || number<1){		// (a line of the file is at most MAXSTRLEN characters)
+	// (a line of the file is at most MAXSTRLEN characters. The height is limited too: width * height overflowed and gave
+	// a tiny buffer, which the rows then ran past - Gerad, 7.00.00 review C9; 32767, the PicoMite's short, 1da5d48, #23)
+	if(width<1 || width>MAXSTRLEN || height<1 || height>32767 || number<1){
 		FileClose(fnbr);
 		error("Invalid sprite file");
 	}
@@ -1081,7 +1083,9 @@ void copyframetoscreen(uint8_t *s,int xstart, int xend, int ystart, int yend, in
 }
 void docompressed(char *fc,int x1, int y1, int w, int h, int8_t blank){
     if(blank==-1){
-        char tobuff[(w+1)/2], *to;              // (an odd width has a last half byte)
+        char tobuffs[256], *to;  // a row, on the stack up to 512 pixels: w comes from the data (up to 32767),
+                                 // and a 16 KB array ran off the stack (Gerad, 7.00.00 review C12; PicoMite 1da5d48, #23)
+        char *tobuff = ((w+1)/2 <= (int)sizeof(tobuffs)) ? tobuffs : (char *)GetTempMemory((w+1)/2);   // (an odd width has a last half byte)
         int ww=w;
         int xx1=x1;
         if(x1<0){
@@ -1114,7 +1118,9 @@ void docompressed(char *fc,int x1, int y1, int w, int h, int8_t blank){
             if(ww>0 && xx1<HRes)copyframetoscreen((unsigned char *)tobuff,xx1, xx1+ww-1, y, y, 0);
         }
     } else {
-        char tobuff[(w+1)/2], *to;              // (an odd width has a last half byte)
+        char tobuffs[256], *to;  // a row, on the stack up to 512 pixels: w comes from the data (up to 32767),
+                                 // and a 16 KB array ran off the stack (Gerad, 7.00.00 review C12; PicoMite 1da5d48, #23)
+        char *tobuff = ((w+1)/2 <= (int)sizeof(tobuffs)) ? tobuffs : (char *)GetTempMemory((w+1)/2);   // (an odd width has a last half byte)
         getnextnibble(&fc,1); //reset the decoder
         for(int y=y1;y<y1+h;y++){
             int x=x1;
@@ -1201,7 +1207,9 @@ int blitother(void){
         } else {
             if(blank==-1){
                  char *fc=from;
-                 char tobuff[(w+1)/2], *to;              // (an odd width has a last half byte)
+                 char tobuffs[256], *to;  // a row, on the stack up to 512 pixels: w comes from the data (up to 32767),
+                                          // and a 16 KB array ran off the stack (Gerad, 7.00.00 review C12; PicoMite 1da5d48, #23)
+                 char *tobuff = ((w+1)/2 <= (int)sizeof(tobuffs)) ? tobuffs : (char *)GetTempMemory((w+1)/2);   // (an odd width has a last half byte)
                  int ww=w;
                  int xx1=x1;
                  if(x1<0){
@@ -1235,7 +1243,9 @@ int blitother(void){
                  }
              } else {
                  char *fc=from;
-                 char tobuff[(w+1)/2], *to;              // (an odd width has a last half byte)
+                 char tobuffs[256], *to;  // a row, on the stack up to 512 pixels: w comes from the data (up to 32767),
+                                          // and a 16 KB array ran off the stack (Gerad, 7.00.00 review C12; PicoMite 1da5d48, #23)
+                 char *tobuff = ((w+1)/2 <= (int)sizeof(tobuffs)) ? tobuffs : (char *)GetTempMemory((w+1)/2);   // (an odd width has a last half byte)
                  getnextuncompressednibble(&fc,1); //reset the decoder
                  for(int y=y1;y<y1+h;y++){
                      int x=x1;

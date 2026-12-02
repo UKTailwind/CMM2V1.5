@@ -2540,6 +2540,9 @@ char *getFstring(char *p) {
     for(int i=1;i<=*p;i++)if(p[i]=='\\')p[i]='/';
     Mstrcpy(tp, getstring(p));                                      // get the string and save in a temp place
     MtoC(tp);                                                       // convert to a C style string
+    // a file name or path is at most FF_MAX_LFN - 1 characters, what the path buffers hold: this had no check at all,
+    // so names of up to 255 reached them (#22, the PicoMite's getFstring; an added ".BAS" still fits tp)
+    if(strlen(tp) >= FF_MAX_LFN) error("Filename > % characters", FF_MAX_LFN - 1);
     return tp;
 }
 

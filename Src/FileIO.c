@@ -668,7 +668,10 @@ void importfile(char *pp, char *tp, char **p, uint32_t buf, int convertdebug){
     f=strlen(fname);
 	q=&fname[strlen(fname)-4];
 	if(strcasecmp(q,".inc")!=0)error("must be a .inc file");
-	if(!(fname[1]==':' || fname[0] == 92 || fname[0]==47)) {strcpy(qq,pp);strcat(qq,fname);}
+	if(!(fname[1]==':' || fname[0] == 92 || fname[0]==47)) {
+		if(strlen(pp) + strlen(fname) >= sizeof(qq)) { PathTooLong(0); return; }   // (folder and name, unchecked: #22)
+		strcpy(qq,pp);strcat(qq,fname);
+	}
 	else strcpy(qq,fname);
 	BasicFileOpen(qq, fnbr, FA_READ);
     while(!FileEOF(fnbr)) {
@@ -1178,22 +1181,9 @@ void fun_dir(void) {
 
 
     if(argc != 0) {
-    	int i, j;
         // this must be the first call eg:  DIR$("*.*", FILE)
         p = getFstring(argv[0]);
-        i=strlen(p)-1;
-        while(i>0 && !(p[i] == 92 || p[i]==47))i--;
-        if(i>0){
-        	memcpy(q,p,i);
-             for(j=0;j<strlen(q);j++)if(q[j]=='\\')q[j]='/';  //allow backslash for the DOS oldies
-        	i++;
-        }
-        strcpy(pp,&p[i]);
-        if((pp[0]==47 || pp[0]==92) && i==0){
-        	strcpy(q,&pp[1]);
-        	strcpy(pp,q);
-        	q[0] = filepath[0]; q[1] = ':'; q[2] = '/'; q[3] = 0;   // (the current drive)
-        }
+        SplitPath(p, q, pp);                                        // (checked: copied unchecked before, #22)
 		if(pp[0]==0)strcpy(pp,"*");
 		if(!InitSDCard()) error((char *)FErrorMsg[20]);					// setup the SD card
 		fullpath(q);
@@ -1236,11 +1226,14 @@ void fun_dir(void) {
     CtoM(sret);                                                     // convert to a MMBasic style string
     targ = T_STR;
 }
+// q (FF_MAX_LFN) = the absolute path p names (MKDIR, RMDIR, COPY's destination...); "" if too long and errors do not
+// abort. p was copied into q unchecked (Gerad's review C2, #22).
 void getfullpath(char *p, char *q){
 	int j;
+    if(strlen(p) >= FF_MAX_LFN) { q[0] = 0; PathTooLong(0); return; }
     strcpy(q,p);
     for(j=0;j<strlen(q);j++)if(q[j]=='\\')q[j]='/';  //allow backslash for the DOS oldies
-    fullpath(q);
+    if(!fullpath(q)) { q[0] = 0; return; }
     strcpy(q,fullpathname);
 }
 
@@ -1258,11 +1251,16 @@ static void SplitPattern(char *p, char *dir, char *pat) {
     char d[FF_MAX_LFN] = {0};
     char *s = strrchr(p, '/');
     if(s == NULL && p[0] && p[1] == ':') s = p + 1;                 // ("C:*.BAS")
+    dir[0] = pat[0] = 0;
     if(s != NULL) {
+        if(s - p >= FF_MAX_LFN - 1 || strlen(s + 1) >= FF_MAX_LFN) { PathTooLong(0); return; }   // (unchecked: #22)
         memcpy(d, p, s - p);
         if(d[0] == 0 || (d[1] == ':' && d[2] == 0)) strcat(d, "/"); // the root, of this drive or of the one named
         strcpy(pat, s + 1);
-    } else strcpy(pat, p);
+    } else {
+        if(strlen(p) >= FF_MAX_LFN) { PathTooLong(1); return; }
+        strcpy(pat, p);
+    }
     getfullpath(d, dir);
     DrivePath(dir);
     if(pat[0] == 0) strcpy(pat, "*");
@@ -1333,13 +1331,8 @@ void cmd_copy(void){
 				MMPrintString("Copying ");
 				MMPrintString(fnod.fname);
 				PRet();
-				strcpy(a, dir);
-				if(a[strlen(a) - 1] != '/') strcat(a, "/");
-				strcat(a, fnod.fname);
-				strcpy(b, todir);
-				if(b[strlen(b) - 1] != '/') strcat(b, "/");
-				strcat(b, fnod.fname);
-				CopyOneFile(a, b, buff, 4096);
+				if(JoinName(a, dir, fnod.fname) && JoinName(b, todir, fnod.fname))   // (unchecked: a deep folder's
+					CopyOneFile(a, b, buff, 4096);                                  // long name overran them, #22)
 			}
 			FSerror = f_findnext(&djd, &fnod);
 		}
@@ -1353,8 +1346,7 @@ void cmd_copy(void){
 		getfullpath(tofile, b);
 		DrivePath(b);
 		if(!IsDir(b)) error("$ not a directory", tofile);
-		if(b[strlen(b) - 1] != '/') strcat(b, "/");
-		strcat(b, name);
+		JoinName(b, b, name);                                       // (checked: the name was up to 255, #22)
 	} else {
 		getfullfilepath(tofile, b);
 		DrivePath(b);
@@ -1426,8 +1418,13 @@ int resolve_path(char *path,char *result,char *pos)
 	if (!path[0] || (path[0] == '.' &&
 	  (!path[1] || (path[1] == '.' && !path[2])))) {
 	    pos--;
-	    if (pos != result && path[0] && path[1])
-		while (*--pos != '/');
+	    if (pos != result && path[0] && path[1]) {
+		/* "..": back to the '/' before, but never above a drive's root ("X:"): from "A:/" it ran below result,
+		   and wrote to the first '/' it met there (CHDIR ".." at the root, OPEN "../x") */
+		char *root = (result[0] && result[1] == ':') ? result + 2 : result;
+		while (pos > root && *--pos != '/');
+		if (pos < root) pos = root;
+	    }
 	}
 	else {
 	    strcpy(pos,path);
@@ -1510,18 +1507,62 @@ void DriveCurrent(void) {
     f_chdrive(filepath[0] == 'C' ? "C:" : "A:");
 }
 
-void fullpath(char *q){
+/* File names and paths. The path buffers are char[FF_MAX_LFN] (128 bytes), so a path, with its drive, may have
+   FF_MAX_LFN - 1 = 127 characters, as a name may: FatFs gives back names of up to 127 (FF_LFN_BUF), and BASIC strings
+   hold 255. Every split and join below checks before it copies. They did not (Gerad's review of the PicoMite's V7.00.00
+   code, C1, C2, C3 and C11, and issue #22): a long name, or a long current directory and a relative name, ran over the
+   stack or over filepath, fullpathname and the globals after them, and the buffers, of 127 bytes then, held a
+   127-character name from a PC but not its zero. */
+_Static_assert(FF_MAX_LFN == 128, "the messages below give 127 characters");
+
+/* A name or path too long for the path buffers: a file error like FatFs's (ErrorThrow), so where file errors do not
+   stop the program (TFTP, the file manager, FileTry) it is recorded and the caller gives up: 0 is returned. */
+int PathTooLong(int name) {
+    MMerrno = FileErrorNo(FR_INVALID_NAME);
+    FSerror = FR_INVALID_NAME;
+    MMErrMsg = name ? "Filename > 127 characters" : "Pathname > 127 characters";
+    if(OptionFileErrorAbort) error(MMErrMsg);
+    return 0;
+}
+
+/* The absolute path that p names, resolved (".." and "."), into rp (STRINGSIZE): "X:/dir/name", or "X:/" for a root.
+   p has its drive taken off already: drv is the drive, and p is absolute ("/...") or relative to the current directory
+   (filepath, on the current drive). p is taken apart. The current directory and p are checked against rp before they
+   are joined, and the resolved path against the path buffers: 0 (PathTooLong) if either does not fit. For fullpath,
+   CHDIR and MM.INFO(EXISTS DIR), which had the same unchecked 20 lines each. */
+int PathResolve(char *p, char drv, char *rp) {
+    int lead = (*p == '/') ? 2 : strlen(filepath) + 1;
+    if(lead + strlen(p) >= STRINGSIZE) return PathTooLong(0);
+    if(*p == '/') {                                                 // absolute
+        rp[0] = drv; rp[1] = ':'; rp[2] = 0;
+        strcat(rp, p);
+    } else {                                                        // relative to the current directory
+        strcpy(rp, filepath);
+        if(rp[strlen(rp) - 1] != '/') strcat(rp, "/");
+        strcat(rp, p);
+    }
+    char *t = GetTempStrMemory();                                   // (resolve_path takes its input apart)
+    strcpy(t, rp);
+    resolve_path(t, rp, rp);
+    if(rp[1] == ':' && rp[2] == 0) strcat(rp, "/");                 // a root
+    if(strlen(rp) >= FF_MAX_LFN) return PathTooLong(0);             // (resolved first: ".." may make a long path fit)
+    return 1;
+}
+
+/* fullpathname = the absolute path q names, without its drive when that is the current one. The path with its drive
+   has at most FF_MAX_LFN - 1 characters, so DrivePath can put the drive back in a path buffer. 0 if too long. */
+int fullpath(char *q){
 	char *p=GetTempStrMemory();
 	char *rp=GetTempStrMemory();
 	int i;
+	if(strlen(q) >= STRINGSIZE) return PathTooLong(0);
 	strcpy(p,q);
 	mymemset(fullpathname,0,sizeof(fullpathname));
 	strcpy(fullpathname,filepath);
     for(i=0;i<strlen(p);i++)if(p[i]=='\\')p[i]='/';  //allow backslash for the DOS oldies
     if(strcmp(p,".")==0 || strlen(p)==0){
     	memmove(fullpathname, &fullpathname[2],strlen(fullpathname));
-//    	MMPrintString("Now: ");MMPrintString(fullpathname);PRet();
-    	return; //nothing to do
+    	return 1; //nothing to do
     }
     char drv = PathDrive(p);
     if(p[1]==':'){ //modify the requested path so that if the disk is specified the pathname is absolute and starts with /
@@ -1531,21 +1572,53 @@ void fullpath(char *q){
     		p++;
     	}
     }
-    if (*p=='/'){ //absolute path specified
-    	rp[0] = drv; rp[1] = ':'; rp[2] = 0;
-    	strcat(rp,p);
-    } else { // relative path specified
-    	strcpy(rp,fullpathname); //copy the current pathname
-        if(rp[strlen(rp)-1]!='/')  strcat(rp,"/"); //make sure the previous pathname ends in slash, will only be the case at root
-    	strcat(rp,p); //append the new pathname
-    }
-	strcpy(fullpathname,rp); //set the new pathname
-	resolve_path(fullpathname,rp,rp); //resolve to single absolute path
-	if(rp[1]==':' && rp[2]==0)strcat(rp,"/"); //if root append the slash
+    if(!PathResolve(p, drv, rp)) return 0;
 	strcpy(fullpathname,rp); //store this back to the filepath variable
 	if(fullpathname[0] == filepath[0])                              // on the current drive: FatFs's current drive (InitSDCard)
 		memmove(fullpathname, &fullpathname[2],strlen(fullpathname));
-//	MMPrintString("Now: ");MMPrintString(fullpathname);PRet();
+	return 1;
+}
+
+/* p split into its directory, into dir, and its name, into name, both FF_MAX_LFN buffers, "\" taken as "/": "name",
+   "dir/name", "/name" (the root of the current drive) or "X:/dir/name". Both are checked before anything is copied:
+   0 (PathTooLong) if either is too long. It was copied unchecked in DIR$, FILES, getfullfilepath, BasicFileOpen, three
+   MM.INFO functions and the web server's names. */
+int SplitPath(const char *p, char *dir, char *name) {
+    int i = strlen(p) - 1;
+    if(i < 0) i = 0;                                                // (an empty name: it read the byte before it)
+    while(i > 0 && !(p[i] == 92 || p[i] == 47)) i--;
+    dir[0] = 0;
+    if(i > 0) {
+        if(i >= FF_MAX_LFN) return PathTooLong(0);
+        memcpy(dir, p, i);
+        dir[i] = 0;
+        for(int j = 0; j < i; j++) if(dir[j] == '\\') dir[j] = '/'; //allow backslash for the DOS oldies
+        i++;
+    }
+    if(strlen(&p[i]) >= FF_MAX_LFN) return PathTooLong(1);
+    strcpy(name, &p[i]);
+    if((name[0] == 47 || name[0] == 92) && i == 0) {                // "/name": the current drive's root
+        memmove(name, name + 1, strlen(name));
+        dir[0] = filepath[0]; dir[1] = ':'; dir[2] = '/'; dir[3] = 0;
+    }
+    return 1;
+}
+
+/* out (FF_MAX_LFN) = dir + "/" + name, checked: 0 (PathTooLong) if it does not fit. dir has its drive, or is on the
+   current drive and will have it added (DrivePath): two characters are kept for it. */
+int JoinName(char *out, const char *dir, const char *name) {
+    int n = strlen(dir), slash = (n == 0 || dir[n - 1] != '/');
+    if((dir[0] && dir[1] == ':' ? 0 : 2) + n + slash + strlen(name) >= FF_MAX_LFN) return PathTooLong(0);
+    if(out != dir) strcpy(out, dir);
+    if(slash) strcat(out, "/");
+    strcat(out, name);
+    return 1;
+}
+
+// out (FF_MAX_LFN) = the whole path of name in directory dir (SplitPath's two): fullpath(dir) joined to name
+int JoinPath(char *dir, const char *name, char *out) {
+    if(!fullpath(dir)) return 0;
+    return JoinName(out, fullpathname, name);
 }
 void cmd_chdir(void){
 	int i;
@@ -1565,17 +1638,9 @@ void cmd_chdir(void){
     		p++;
     	}
     }
-    if (*p=='/'){ //absolute path specified
-    	rp[0] = drv; rp[1] = ':'; rp[2] = 0;
-    	strcat(rp,p);
-    } else { // relative path specified
-    	strcpy(rp,filepath); //copy the current pathname
-        if(rp[strlen(rp)-1]!='/')  strcat(rp,"/"); //make sure the previous pathname ends in slash, will only be the case at root
-    	strcat(rp,p); //append the new pathname
-    }
-	strcpy(filepath,rp); //set the new pathname
-	resolve_path(filepath,rp,rp); //resolve to single absolute path
-	if(rp[1]==':' && rp[2]==0)strcat(rp,"/"); //if root append the slash
+    // resolved and checked first: the unresolved path went into filepath unchecked, a long one over the next globals
+    // (the tokeniser's pointer table among them), and the current path and p together overran rp (Gerad C3, #22)
+    if(!PathResolve(p, drv, rp)) return;
 	strcpy(filepath,rp); //store this back to the filepath variable
     if(!InitSDCard()) { //If no disk restore the old path and return
     	strcpy(filepath,oldfilepath);
@@ -1605,26 +1670,10 @@ void fun_cwd(void) {
     targ = T_STR;
 }
 
+// q (FF_MAX_LFN) = the whole path of file p, checked (SplitPath, JoinPath); "" if too long and errors do not abort
 void getfullfilepath(char *p, char *q){
-	int i,j;
     char pp[FF_MAX_LFN] = {0};
-    i=strlen(p)-1;
-    while(i>0 && !(p[i] == 92 || p[i]==47))i--;
-    if(i>0){
-    	memcpy(q,p,i);
-    	 for(j=0;j<strlen(q);j++)if(q[j]=='\\')q[j]='/';  //allow backslash for the DOS oldies
-    	i++;
-    }
-    strcpy(pp,&p[i]);
-    if((pp[0]==47 || pp[0]==92) && i==0){
-    	strcpy(q,&pp[1]);
-    	strcpy(pp,q);
-    	q[0] = filepath[0]; q[1] = ':'; q[2] = '/'; q[3] = 0;   // (the current drive)
-    }
-    fullpath(q);
-    strcpy(q,fullpathname);
-    if(q[strlen(q)-1]!=47)strcat(q,"/");
-    strcat(q,pp);
+    if(!SplitPath(p, q, pp) || !JoinPath(q, pp, q)) q[0] = 0;
 }
 
 // KILL file$, or at the prompt KILL pattern$ [, ALL]: each file the pattern matches is deleted after a Y/N, or with
@@ -1669,10 +1718,7 @@ void cmd_kill(void){
                     putConsole(k);
                 }
                 PRet();
-                if(k == 'Y') {
-                    strcpy(q, dir);
-                    if(q[strlen(q) - 1] != '/') strcat(q, "/");
-                    strcat(q, fnod.fname);
+                if(k == 'Y' && JoinName(q, dir, fnod.fname)) {      // (checked: a deep folder's long name, #22)
                     FSerror = f_unlink(q);
                     if(FSerror) f_closedir(&djd);
                     ErrorCheck(0);
@@ -2614,33 +2660,14 @@ void FileOpen(char *fname, char *fmode, char *ffnbr) {
 int BasicFileOpen(char *fname, int fnbr, int mode) {
     char pp[FF_MAX_LFN] = {0};
     char q[FF_MAX_LFN]={0};
-    char *p=fname;
-    int i,j;
     if(fnbr < 1 || fnbr > MAXOPENFILES) error("File number");
     if(FileTable[fnbr].com != 0) error("File number already open");
     if(!InitSDCard()) return false;
+        /* the name split and joined, checked, before the file number is taken: a long directory and name, or a long
+           current directory and a relative name, ran over this frame's saved registers (OPEN, LOAD, RUN, and TFTP,
+           whose client's name came in with file errors not aborting, so this returned through them: Gerad C1, #22) */
+        if(!SplitPath(fname, q, pp) || !JoinPath(q, pp, q)) return false;
     	FileTable[fnbr].fptr = GetInternalMemory(sizeof(FIL));              // allocate the file descriptor
-        i=strlen(p)-1;
-        while(i>0 && !(p[i] == 92 || p[i]==47))i--;
-        if(i>0){
-        	memcpy(q,p,i);
-             for(j=0;j<strlen(q);j++)if(q[j]=='\\')q[j]='/';  //allow backslash for the DOS oldies
-        	i++;
-        }
-        strcpy(pp,&p[i]);
-        if((pp[0]==47 || pp[0]==92) && i==0){
-        	strcpy(q,&pp[1]);
-        	strcpy(pp,q);
-        	q[0] = filepath[0]; q[1] = ':'; q[2] = '/'; q[3] = 0;   // (the current drive)
-        }
-        fullpath(q);
-//       	MMPrintString("Was: ");MMPrintString(fname);PRet();
-//       	MMPrintString("Path: ");MMPrintString(fullpathname);PRet();
-//       	MMPrintString("File: ");MMPrintString(pp);PRet();
-       	strcpy(q,fullpathname);
-       	if(fullpathname[strlen(fullpathname)-1]!='/')strcat(q,"/");
-       	strcat(q,pp);
-//       	MMPrintString("Full: ");MMPrintString(q);PRet();
        	strcpy(fullfilepathname,q);
        	DrivePath(fullfilepathname);                                // (with its drive: the program's name line keeps it)
 //       	MMPrintString(fullfilepathname);PRet();

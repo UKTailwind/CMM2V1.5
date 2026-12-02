@@ -516,7 +516,7 @@ static void SlotListAll(int ram) {
 }
 
 void cmd_flash(void) {
-    char *p, fp[FF_MAX_LFN];
+    char *p, fp[FF_MAX_LFN + 4];                                    // (and ".bmp": 4 past the end, #22)
     int slot;
     if((p = checkstring(cmdline, "LOAD IMAGE"))) {
         int width, height, len, overwrite = 0;

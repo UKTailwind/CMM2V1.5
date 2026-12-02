@@ -359,7 +359,7 @@ void execute(char *mycmd){
     	char *p=inpbuf;
 		char *q, *s;
 		ThreadMainOnly();                                           // (EXECUTE "RUN ...": as RUN)
-		char fn[FF_MAX_LFN];
+		char fn[FF_MAX_LFN + 6];                                    // the quote, a name of up to 127 and ".BAS"
 		FRESULT fr;
 		FILINFO fno;
 		char *a = commandtbl_put(p, GetCommandValue("RUN"));     // the RUN token, then the text after the word (the
@@ -371,7 +371,7 @@ void execute(char *mycmd){
 				s[1] = 0;                                           // read on past the line, and the old code wrote to NULL)
 			}
 			*s=0;
-			strcpy(fn,&q[1]);
+			if(strlen(q) >= FF_MAX_LFN + 1) { PathTooLong(1); return; }   // (copied unchecked: #22)
 			strcpy(fn,q);
 			if(strchr(fn, '.') == NULL){
 			  strcat(fn, ".BAS");
@@ -380,6 +380,7 @@ void execute(char *mycmd){
 			fr = f_stat(&fn[1], &fno); //check for the file in the current directory
 			*s='\"';
 			if(fr != FR_OK || (fno.fattrib & AM_DIR)){ // file was not in the current directory so insert the path
+			  if(strlen(p) + strlen((char *)Option.path) >= STRINGSIZE) { PathTooLong(0); return; }   // (into inpbuf: #22)
 			  int slen=strlen(p) - (uint32_t)p + (uint32_t)&q[1];
 			  memmove(&q[1+strlen((char *)Option.path)],&q[1],slen+1);
 			  memcpy(&q[1],(char *)Option.path,strlen((char *)Option.path));
@@ -783,11 +784,11 @@ void sortStrings(char **arr, int n)
 }
 
 void OPTSIZE do_listfiles(char *ccmdline){
-	int i, j, dirs, ListCnt, currentsize;
+	int i, dirs, ListCnt, currentsize;
 	uint32_t currentdate;
 	char *p, /**q,*/ extension[8];
 	int fcnt, sortorder=0;
-	char ts[FF_MAX_LFN] = {0};
+	char ts[FF_MAX_LFN + 1] = {0};                                 // ('D' or 'F' and a name of up to 127: one short before, #22)
     char pp[FF_MAX_LFN] = {0};
     char q[FF_MAX_LFN]={0};
 	s_flist *flist;
@@ -801,19 +802,7 @@ void OPTSIZE do_listfiles(char *ccmdline){
     	getargs(&ccmdline,3,",");
     	if(!(argc==1 || argc==3))error("Syntax");
     	p = getCstring(argv[0]);
-        i=strlen(p)-1;
-        while(i>0 && !(p[i] == 92 || p[i]==47))i--;
-        if(i>0){
-        	memcpy(q,p,i);
-             for(j=0;j<strlen(q);j++)if(q[j]=='\\')q[j]='/';  //allow backslash for the DOS oldies
-        	i++;
-        }
-        strcpy(pp,&p[i]);
-        if((pp[0]==47 || pp[0]==92) && i==0){
-        	strcpy(q,&pp[1]);
-        	strcpy(pp,q);
-        	q[0] = filepath[0]; q[1] = ':'; q[2] = '/'; q[3] = 0;   // (the current drive)
-        }
+        SplitPath(p, q, pp);                                        // (checked: copied unchecked before, #22)
     	if(argc==3){
     		if(checkstring(argv[2], "NAME"))sortorder=0;
     		else if(checkstring(argv[2], "TIME"))sortorder=1;

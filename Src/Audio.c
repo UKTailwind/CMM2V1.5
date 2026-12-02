@@ -1391,8 +1391,9 @@ void wavcallback(char *p){
         ForceFileClose(WAV_fnbr);
         error("Not a WAV file it can play");
     }
-    if(mywav.sampleRate>96000 || mywav.channels > 2) {
-        const char *e = mywav.channels > 2 ? "Only mono or stereo" : "Max 96KHz sample rate";
+    if(mywav.sampleRate>96000 || mywav.sampleRate == 0 || mywav.channels == 0 || mywav.channels > 2) {   // (0s: #23)
+        const char *e = (mywav.channels == 0 || mywav.channels > 2) ? "Only mono or stereo" :
+                        mywav.sampleRate == 0 ? "Not a WAV file it can play" : "Max 96KHz sample rate";
         drwav_uninit(&mywav);
         ForceFileClose(WAV_fnbr);
         error((char *)e);
@@ -1479,8 +1480,9 @@ void flaccallback(char *p){
     allocationCallbacks.onFree    = my_free;
     strncpy(WAVfilename, p, sizeof(WAVfilename) - 1);
     myflac=drflac_open((drflac_read_proc)onRead, (drflac_seek_proc)onSeek, (drflac_tell_proc)onTell, &myData, &allocationCallbacks);
-    if(myflac == NULL || myflac->sampleRate > 96000 || myflac->channels > 2) {  // (the rate was checked after the buffers were made)
-        const char *e = myflac == NULL ? "Not a FLAC file it can play" : myflac->channels > 2 ? "Only mono or stereo" : "Max 96KHz sample rate";
+    if(myflac == NULL || myflac->sampleRate > 96000 || myflac->sampleRate == 0 || myflac->channels == 0 || myflac->channels > 2) {  // (the rate was checked after the buffers were made; 0s: #23)
+        const char *e = myflac == NULL || myflac->sampleRate == 0 ? "Not a FLAC file it can play" :
+                        (myflac->channels == 0 || myflac->channels > 2) ? "Only mono or stereo" : "Max 96KHz sample rate";
         if(myflac) { drflac_close(myflac); myflac = NULL; }
         ForceFileClose(WAV_fnbr);
         error((char *)e);
@@ -2113,11 +2115,23 @@ void cmd_play(void) {
         allocationCallbacks.onMalloc  = my_malloc;
         allocationCallbacks.onRealloc = my_realloc;
         allocationCallbacks.onFree    = my_free;
-        drwav_init(&mywav,(drwav_read_proc)onRead, (drwav_seek_proc)onSeek, (drwav_tell_proc)onTell, NULL, &allocationCallbacks);
+        /* checked as PLAY WAV's: drwav_init's result was ignored, and a file of more than 2 channels filled the
+           effect buffers (1024 frames of 2 bytes a channel into EFFECT_BUFFER_SIZE) as stereo would; the file is
+           closed and the decoder freed before each error (Gerad, 7.00.00 review C5 and C6; PicoMite 1da5d48, #23) */
+        if(!drwav_init(&mywav,(drwav_read_proc)onRead, (drwav_seek_proc)onSeek, (drwav_tell_proc)onTell, NULL, &allocationCallbacks)) {
+            ForceFileClose(WAV_fnbr);
+            error("Not a WAV file it can play");
+        }
 //        PInt(mywav.channels);MMPrintString(" Channels\r\n");
 //        PInt(mywav.bitsPerSample);MMPrintString(" Bits per sample\r\n");
 //        PInt(mywav.sampleRate);MMPrintString(" Sample rate\r\n");
-        if(!(mywav.sampleRate == modfilesamplerate))error("Sample rate must be %Hz",modfilesamplerate);
+        if(mywav.channels == 0 || mywav.channels > 2 || mywav.sampleRate != modfilesamplerate) {
+            int bad = (mywav.channels == 0 || mywav.channels > 2);
+            drwav_uninit(&mywav);
+            ForceFileClose(WAV_fnbr);
+            if(bad) error("Only mono or stereo");
+            error("Sample rate must be %Hz",modfilesamplerate);
+        }
 //        if(!playing){
         	sbuff1e = ReAllocMemory(sbuff1e,EFFECT_BUFFER_SIZE);
         	sbuff2e = ReAllocMemory(sbuff2e,EFFECT_BUFFER_SIZE);
