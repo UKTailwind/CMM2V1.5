@@ -22,6 +22,9 @@ apps/quake/out/
 # Heretic (apps/heretic/make.py): frank-heretic fetched at a pinned commit, and the build
 apps/heretic/frank-heretic/
 apps/heretic/out/
+# Hexen (apps/hexen/make.py): frank-idtech1 fetched at a pinned commit, and the build
+apps/hexen/frank-idtech1/
+apps/hexen/out/
 # zeptoforth (apps/zeptoforth/make.py): the kernel fetched at a pinned commit, and the build
 apps/zeptoforth/zeptoforth/
 apps/zeptoforth/out/
