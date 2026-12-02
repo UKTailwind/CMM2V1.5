@@ -1007,6 +1007,15 @@ if(Option.sleep)SleepTimer=Option.sleep*1000*60;
 	  SlotProgramLeave();                                          // (the prompt is program memory's: a flash slot's program
 	                                                               // ends through cleanend, which does this too)
 	  ShortScroll=Option.showstatus;
+	  if(Option.showstatus && (OptionConsole & 2)) {              // the prompt is never on the status line (its row, the last),
+		  int top = ConsoleVRes() - 2 * gui_font_height;          // however the command or program left the cursor: a program's
+		  if(CurrentY > top) {                                    // newlines scroll the whole screen, and END's newline (the
+			  ShortScroll = 0;                                    // landing's, below setjmp(mark)) then put the prompt on the
+			  ScrollLCD(CurrentY - top, 1);                       // status line from the row above it. The whole screen up, the
+			  CurrentY = top;                                     // status line's row cleared with it (PrintStatus redraws it)
+			  ShortScroll = Option.showstatus;
+		  }
+	  }
 	  MMAbort = false;
       BreakKey = BREAK_KEY;
       EchoOption = true;
