@@ -649,8 +649,8 @@ void OPTSIZE SerialOpen(char *spec) {
 ///////////////////////////////// this is COM3 ////////////////////////////////////
 
 	if(com3) error("Already open");
-	if(Option.ConsolePort==3 && (Option.Console & 1 || OptionConsole & 1))error("Serial Console must be disabled");
-	ConsoleHandOver(3);
+	ConsoleHandOver(3);                                              // (OPTION CONSOLE SCREEN in the program frees it: the saved
+	                                                                 // option was tested too, so only OPTION CONSOLE SAVE did)
 	com3_buf_size = bufsize;									// extracted from the comspec above
 	com3_interrupt = interrupt;
 	com3_ilevel	= ilevel;
