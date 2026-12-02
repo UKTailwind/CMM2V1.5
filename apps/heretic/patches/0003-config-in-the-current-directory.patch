@@ -1,0 +1,15 @@
+diff --git a/src/heretic/m_config.c b/src/heretic/m_config.c
+index 901496e..62de8fc 100644
+--- a/src/heretic/m_config.c
++++ b/src/heretic/m_config.c
+@@ -29,7 +29,9 @@
+ // #include "SDL_filesystem.h"
+ 
+ char *SDL_GetPrefPath(const char *org, const char *app) {
+-    return strdup("/");
++    /* CMM2: the current directory (CHDIR "A:/heretic" keeps the settings with the game, as the saved games' heretic/saves
++       are), not the card's root */
++    return strdup("");
+ }
+ 
+ void SDL_free(void *ptr) {
