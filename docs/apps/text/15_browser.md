@@ -2,7 +2,7 @@
 
 The web browser shows web pages from the internet on the Colour Maximite 2's own screen, with their text, pictures and layout, and you follow links with the mouse as on any other computer. It is NetSurf, a browser written for small computers, with the Colour Maximite 2's screen, keyboard, mouse and network.
 
-It needs a Generation 2 or 3, the Wi-Fi module, OPTION WIFI set so that the Colour Maximite 2 has joined your network (MM.INFO(IP ADDRESS) shows whether it has), and firmware 8.00.00b6 or later.
+It needs a Generation 2 or 3, the Wi-Fi module, OPTION WIFI set so that the Colour Maximite 2 has joined your network (MM.INFO(IP ADDRESS) shows whether it has), and firmware 8.00.00b7 or later.
 
 ## Installing It
 

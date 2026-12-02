@@ -11,6 +11,7 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | MicroPython | Python, with the screen, sound and I/O pins | A:/ |
 | Doom | The classic game, with the free Freedoom game data | A:/Doom |
 | Heretic | Raven Software's game, with its shareware episode | A:/heretic |
+| Hexen | Raven Software's Hexen: Beyond Heretic, with your own game data | A:/hexen |
 | Quake | id Software's game, with its shareware episode | A:/quake |
 | ScummVM | Classic adventure games from LucasArts, Sierra and others | A:/quest |
 | NES | A Nintendo Entertainment System emulator, with two free games | A:/nes |
@@ -31,11 +32,11 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | curl | Fetches files and pages from the internet, and sends forms, over HTTP and HTTPS | A:/curl |
 | Web browser | Shows web pages from the internet, with their pictures, and follows links with the mouse | A:/browser |
 
-All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl and the web browser need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser 8.00.00b6 or later. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
+All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. Hexen has been tried only on a Generation 2. curl and the web browser need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser 8.00.00b7 or later. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
 
 ## Installing the Programs
 
-The programs are in the file CMM2_Programs_8.00.00b6.zip, which is posted with the firmware.
+The programs are in the file CMM2_Programs_8.00.00b7.zip, which is posted with the firmware.
 
 1. Update the firmware first. Some of these programs need the firmware of the same release.
 
@@ -71,7 +72,7 @@ Programs differ in how you leave them, as an emulator has to pass most keys on t
 {widths: 16,36}
 | Program | How to leave it |
 | MicroPython | machine.reset() at its prompt |
-| Doom, Heretic, Quake | Ctrl-C |
+| Doom, Heretic, Hexen, Quake | Ctrl-C |
 | ScummVM | Ctrl-C. In a game, Ctrl+Alt+Del goes back to the list of games |
 | NES | Ctrl+Alt+End, or Ctrl-C |
 | ZX Spectrum, Amstrad CPC, Commodore 64, Atari 8-bit, Apple //e, BBC Micro | Ctrl+Alt+End (F9 too on the Atari). Ctrl-C is a key of the emulated machine |

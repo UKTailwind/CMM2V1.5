@@ -1,6 +1,6 @@
 # Appendix A: Licences
 
-The programs have their own licences, which are in the licences folder of CMM2_Programs_8.00.00b6.zip. README.txt in the same zip gives each in full, with the permissions for the ROMs. Keep the licences folder with the programs if you pass them on.
+The programs have their own licences, which are in the licences folder of CMM2_Programs_8.00.00b7.zip. README.txt in the same zip gives each in full, with the permissions for the ROMs. Keep the licences folder with the programs if you pass them on.
 
 The source of each program is named in the file make.py of its folder in the firmware's repository, https://github.com/UKTailwind/CMM2V1.5, with the changes made for the Colour Maximite 2 beside it.
 
@@ -9,6 +9,7 @@ The source of each program is named in the file make.py of its folder in the fir
 | MicroPython | MicroPython, ulab and usqlite: MIT. SQLite: public domain |
 | Doom | GNU GPL version 2. Freedoom: BSD 3-Clause |
 | Heretic | GNU GPL version 2. The shareware game data is copyright Raven Software and id Software, under its own licence (LICENSE.DOC): it is not free software and may not be sold |
+| Hexen | GNU GPL version 2: rh1tech's frank-idtech1, made from Chocolate Doom. The game data is not included: Hexen is still sold, and its 4-level demo may not be passed on. |
 | Quake | GNU GPL version 2. The shareware game data is copyright id Software, under its own licence (SLICNSE.TXT): it is not free software and may not be sold |
 | ScummVM | GNU GPL version 2 or later, with parts under other licences as ScummVM's files say |
 | NES | frank-nes: GNU GPL version 3. QuickNES: GNU LGPL version 2.1 or later. Nova the Squirrel: code GNU GPL version 3 or later, graphics and levels Creative Commons BY-NC-SA 4.0. Thwaite: GNU GPL version 3 or later |
