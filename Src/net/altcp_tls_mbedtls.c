@@ -1272,6 +1272,46 @@ altcp_mbedtls_write(struct altcp_pcb *conn, const void *dataptr, u16_t len, u8_t
       return ERR_MEM;
     }
   }
+  /* CMM2: a write of more than one record. mbedtls_ssl_write takes at most one a call (MBEDTLS_SSL_OUT_CONTENT_LEN, 2 KB
+     here) and says how much it took, but this write is all or nothing: ERR_MEM tells the caller none of it went, and the
+     caller sends all of it again. Taken whole, a longer write sent its first record and returned ERR_MEM (the "either
+     everything sent or error" assumption below), so the retry sent that record twice; on the PC3, whose lwIP asserts
+     stop the kernel, it stopped (FUZIX #47). No caller here writes more than one record (WEB TCP CLIENT 1 KB at a time,
+     MQTT its 256-byte ring), but altcp_mbedtls_sndbuf may say there is room for more. So it goes a record at a time, and
+     only when TCP's send buffer has room for all of them, each with its header, IV and tag; otherwise ERR_MEM with
+     nothing written. A record TCP has not taken all of (altcp_mbedtls_bio_send then reports less, not WANT_WRITE) stays
+     in mbedTLS, which would take the next call's data for a retry of it and drop it: so the next record waits for it to
+     go, and if it cannot the write fails rather than lose or repeat data. */
+  {
+    int max = mbedtls_ssl_get_max_out_record_payload(&state->ssl_context);
+    if (max > 0 && (int)len > max) {
+      int expan = mbedtls_ssl_get_record_expansion(&state->ssl_context);
+      u32_t records = ((u32_t)len + (u32_t)max - 1) / (u32_t)max;
+      u32_t need = (u32_t)len + records * (u32_t)(expan > 0 ? expan : 0);
+      u16_t done = 0;
+      if (need > altcp_sndbuf(conn->inner_conn)) {
+        return ERR_MEM;
+      }
+      while (done < len) {
+        u16_t n = (u16_t)LWIP_MIN((u32_t)(len - done), (u32_t)max);
+        if (done && state->ssl_context.out_left) {
+          altcp_mbedtls_flush_output(state);
+          if (state->ssl_context.out_left) {
+            LWIP_DEBUGF(ALTCP_MBEDTLS_DEBUG, ("altcp_mbedtls_write: %d of %d sent, the rest has no room\n", done, len));
+            return ERR_VAL;
+          }
+        }
+        ret = mbedtls_ssl_write(&state->ssl_context, (const unsigned char *)dataptr + done, n);
+        altcp_output(conn->inner_conn);
+        if (ret != (int)n) {
+          return (done == 0 && ret == MBEDTLS_ERR_SSL_WANT_WRITE) ? ERR_MEM : ERR_VAL;
+        }
+        state->overhead_bytes_adjust -= ret;
+        done += n;
+      }
+      return ERR_OK;
+    }
+  }
   ret = mbedtls_ssl_write(&state->ssl_context, (const unsigned char *)dataptr, len);
   /* try to send data... */
   altcp_output(conn->inner_conn);
