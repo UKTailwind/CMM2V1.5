@@ -32,7 +32,7 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | curl | Fetches files and pages from the internet, and sends forms, over HTTP and HTTPS | A:/curl |
 | Web browser | Shows web pages from the internet, with their pictures, and follows links with the mouse | A:/browser |
 
-All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. Hexen has been tried only on a Generation 2. curl and the web browser need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser 8.00.00b7 or later. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
+All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl and the web browser need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser 8.00.00b7 or later. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
 
 ## Installing the Programs
 

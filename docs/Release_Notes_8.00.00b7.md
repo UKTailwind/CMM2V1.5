@@ -10,7 +10,7 @@ The same firmware file runs on the Generation 1, the Generation 2 and the Genera
 
 - **A web browser.** browser.app shows web pages on the Colour Maximite 2's own screen, with their pictures and layout, and follows links with the mouse. It is NetSurf, a browser made for small computers, and needs a Generation 2 or 3 and the Wi-Fi module. It is in the programs zip, with its own chapter in the App User Guide.
 - **curl.** curl.app is the curl of every other computer (8.23.0): it fetches files and pages over HTTP and HTTPS, and sends forms and data. It runs on every generation with the Wi-Fi module.
-- **Hexen.** hexen.app plays Hexen: Beyond Heretic from your own hexen.wad, at the game's full 35 frames a second on a Generation 2.
+- **Hexen.** hexen.app plays Hexen: Beyond Heretic from your own hexen.wad, on every generation.
 - **The Wi-Fi under load.** A long download, or a page with many pictures, could stop the network until a restart. The cause, a timing fault on the module's bus, is fixed, and the network keeps going while a loadable program runs.
 - **The network's fixes from the WebMite review:** MQTT with no connection, DNS answers that come late, the web server's large pages and split requests, telnet, WEB PING and WEB UDP.
 - **Long file names and damaged files.** A path of more than 127 characters is refused with a message, where it could overwrite memory; a damaged PNG, MOD, WAV, FLAC or sprite file is refused instead of being read wrongly.
@@ -81,7 +81,7 @@ CHDIR "A:/hexen"
 RUN "hexen.app"
 ```
 
-It takes about 9 seconds to load, then plays at the game's 35 frames a second on a Generation 2 (about 31 with its music on). It keeps its settings and saved games in an idtech1 folder beside it. The 4-level demo version of hexen.wad works too, but it may not be given out, so it is not in the zip. It has been tried on a Generation 2 only; a Generation 1 is unlikely to have the memory it needs.
+It takes about 9 seconds to load, then plays at the game's 35 frames a second on a Generation 2 (about 31 with its music on). It keeps its settings and saved games in an idtech1 folder beside it. The 4-level demo version of hexen.wad works too, but it may not be given out, so it is not in the zip. On a Generation 1 its timed demo, with the sound off, ran at 88 frames a second (110 on a Generation 2); only the demo's levels have been tried there.
 
 ### The C compiler
 
@@ -185,7 +185,7 @@ For those who build the firmware or study its source:
 - **The prompt loop** (Src/main.c): its top keeps the cursor above the status line.
 - **COM3** (Src/Serial.c): ConsoleHandOver alone decides whether the console's port may be opened; the baseline's check of the saved option is gone.
 - **THREAD SIZE** (Src/Thread.c): LeadingEmpty, the PicoMite's, puts back the empty first argument.
-- **MM.INFO(STACK FREE) and MM.INFO(THREAD FREE)** (Src/MM_Misc.c): __get_MSP() less StackFloor, and LargestFreeOnHeap(). LargestFreeOnHeap (Src/Memory.c) now stops at SbrkFloor, as GetMemoryNull does: below it newlib's arena showed as free pages, so a Generation 1's loadable program, whose room it measures, could be offered more than GetMemoryNull would give. That may be the cause of the known problem with large programs on a Generation 1 below; it has not yet been tried on one.
+- **MM.INFO(STACK FREE) and MM.INFO(THREAD FREE)** (Src/MM_Misc.c): __get_MSP() less StackFloor, and LargestFreeOnHeap(). LargestFreeOnHeap (Src/Memory.c) now stops at SbrkFloor, as GetMemoryNull does: below it newlib's arena showed as free pages, so a Generation 1's loadable program, whose room it measures, could be offered more than GetMemoryNull would give. It was not the cause of the known problem with large programs on a Generation 1 below, which a Generation 1 showed again after its test suites.
 - **The loader's services, version 23:** picture_info and picture_decode (Inc/cmm2img.h), on LOAD JPG's picojpeg and LOAD PNG's upng. picojpeg has progressive decoding (decodeNextMCUProgressive, its coefficients in a store from the pjpeg_alloc hook); upng decodes from memory (upng_new_from_bytes) with its memory from the caller (upng_alloc, upng_release), and its Huffman tables are in its block, not on the stack.
 - **The C compiler's runtime in the flash** (Src/MmbrunImage.c, made by apps/cc/make.py from the FUZIX fork's cmm2 branch, now 07b4c5a) is 108,072 bytes (94,752 before); its flash sector has 18.9KB left.
 - **The options record** is layout 6: ModeDepth, OPTION DEFAULT MODE's depth (DefaultDepth() wherever the default mode is set). LoadOptions gives an older record 8, and OPTION DISK LOAD takes a layout 5 file.
@@ -204,7 +204,7 @@ CMM2_Programs_8.00.00b7.zip is 8.00.00b5's zip with:
 - **browser (new):** browser.app, cacert.pem, res (NetSurf's pages, style sheets and settings) and fonts (eight DejaVu faces). Copy it to A:/browser. It needs a Generation 2 or 3, the Wi-Fi module and 8.00.00b7. Built from apps/browser: NetSurf and its libraries at pinned commits, with the patches in apps/browser/patches.
 - **curl (new):** curl.app and cacert.pem (Mozilla's list of certificate authorities, from curl.se). Copy it to A:/curl.
 - **hexen (new):** hexen.app. Copy it to A:/hexen with your hexen.wad. Built from apps/hexen: frank-idtech1 at a pinned commit, its Hexen alone, with the patches in apps/hexen/patches.
-- **heretic/heretic.app:** the saved games' folder is made (a patch to the game's M_MakeDirectory, which left it to the board it was written for), and the settings are kept beside the game.
+- **heretic/heretic.app:** the saved games' folder is made (a patch to the game's M_MakeDirectory, which left it to the board it was written for), and the settings are kept beside the game. Loading a saved game could also fault in the drawing of the floors: two of the game's tables were taken from memory as it was found, where the original game has them cleared. They are cleared now, in Heretic and in Hexen (found on the PicoMite, its 04972cd).
 - **micropython.app:** SQLite's memory (usqlite, from its own repository, as the firmware's SQL has it): the page cache in slots of its own, so a page no longer takes twice its size; the sorter's least memory a sixteenth of the pool, not 1MB, and its runs at most 256KB, so a large ORDER BY, GROUP BY or CREATE INDEX no longer runs out of memory; Ctrl-C stops a long statement with KeyboardInterrupt; ANALYZE is an error, where it seemed to work and did nothing.
 - **cc:** cc.app and its include folder, the translator brought up to the PC3's (see The C compiler); the runtime they need is in the firmware.
 - **vt100/vt100.app:** a character left on the row above after a scroll (issue #12), and a double-width line's right half drawn single-width over its text (issue #13), are fixed.
@@ -215,7 +215,25 @@ Every other program is the file of 8.00.00b5's zip: none has changed. zeptoforth
 
 ## Tested
 
-**8.00.00b7's release file:** TO DO before posting: the Generation 1, 2 and 3, as 8.00.00b6's file was below.
+**8.00.00b7's release file** (CMM2_MMBasic_8.00.00b7.bin), written to each board in one session (full erase, write, verify), its options saved first and loaded back after:
+
+On a **Generation 2** (480MHz, with the plug-in Wi-Fi module and Bluetooth on; the console at 460800 baud). Its options came back unchanged.
+
+- **The test suites,** in OPTION DEFAULT MODE 1,8: the 39 thread tests match with OPTION COMPILE OFF, ON and SHADOW; tests/cmm2 (117 programs) gave what this board gave that afternoon, apart from the two that print the version; the PicoMite tests the same (the AFFINE and SPAN test picks its cases at random: no wrong pixel); the crash tests all passed. The corpus (247 programs) and the PicoMite's test files (61) gave what the Generation 1 gave under 8.00.00b6, apart from what differs between the boards (their names, free memory, speeds and the size of the SDRAM) and thread8, which now runs to its end (THREAD SIZE's empty first argument, see Fixes); SP Tools 686 of 727, as before.
+- **The programs:** the files of the zip that are new or changed since 8.00.00b6's were fetched onto the card by curl.app, and every file of the zip then had its right size. Each program started once from the prompt with no error, Hexen and the web browser among them; the Amiga asked for the Kickstart a user supplies, as its chapter says.
+- **curl's tests:** 41 of 41. A first run lost the three that fetch https://example.com to the board's clock: two of the corpus's programs set the date back to early 2026, before the site's certificate, and curl's own clock test puts it right. **The network under load:** eight downloads of 8MB in a row, each in 11.5 to 23.9 seconds, with Bluetooth on.
+- **RAM FILE LOAD** from inside a running program, once from a GOSUB in a FOR in a DO and once from a SUB with LOCALs called by a FUNCTION: the program went on as it was, with its loops, its returns, its next DATA item, ON ERROR IGNORE, four OPTIONs, SETTICK, ON KEY, an open file, a sprite and the framebuffer. These are the four open items of a review of the WebMite 7.00.00 (C14 to C17), which the Colour Maximite 2 never had: its RAM FILE LOAD clears nothing.
+- **A CSUB with THREAD YIELD,** made by mmb2csub: a counting thread ran 326,328 times during it, and 220 times during the same CSUB without the yield; both totals right.
+- **STEPPER:** the Stepper reference's example of a circle of 36 arcs, and of 36 chords, measured again (see The manuals).
+
+On a **Generation 1** (400MHz, with the plug-in Wi-Fi module; the console at 115200 baud), written over 8.00.00b6. Its options came back unchanged.
+
+- **The test suites,** under the board's own options and compared byte for byte with 8.00.00b6's run on it: the thread tests match (OFF, ON and SHADOW); tests/cmm2 112 of 117 the same, the PicoMite tests 4 of 6, the corpus 235 of 245 and the test files 54 of 61; the crash tests all passed; SP Tools 686 of 727. 8.00.00b6's run had other options (DEFAULT MODE 8, MAXCTRLS 20, SD TIMING FAST): under those, every test that differed gave what it gave then, apart from the version, the keyboard's option line, the AFFINE and SPAN test's random cases, the benchmarks' times (all within 3%) and thread8 (as above).
+- **The programs:** each started once: Doom, ScummVM, the 386 PC, the C compiler and a program compiled with it, the NES, Heretic, Hexen, the Spectrum, CPC, C64, Atari, Apple //e, TRS-80 and BBC Micro, vt100, zeptoforth (its Generation 1 file), WordGrinder, sc-im, the SQL sample and curl; Quake, the Amiga and the web browser refused with "Needs a G2", as they should. Hexen's timed demo, with the sound off, ran at 88 frames a second. MicroPython, the first program started after the test suites, stopped with "Needs 3500 KB, 2744 KB free in one block"; it started after a restart (the known problem below).
+- **curl's tests:** 41 of 41 (a first run lost the same three as on the Generation 2, to the same date). **The network under load:** eight downloads of 8MB in a row, each in 4.6 to 4.7 seconds (about 1.7MB a second).
+- **RAM FILE LOAD and the THREAD YIELD CSUB:** as on the Generation 2 (the counting thread 262,283 times with the yield, 330 without).
+
+On a **Generation 3:** TO DO.
 
 **8.00.00b6's release file,** which has everything in 8.00.00b7 but the changes since (the network's review fixes, files, STEPPER, TLS, the prompt and the programs' new builds):
 
@@ -271,8 +289,10 @@ On a **Generation 2** (480MHz, with the plug-in Wi-Fi module and Bluetooth on: O
 ## Known problems
 
 - **The web browser is new.** It has been used on a Generation 2 and a Generation 3 with the plug-in Wi-Fi module. Some tearing of the picture remains while a page loads. Some pages put parts over each other: gnu.org's fundraising banner of December 2026 draws its two buttons over its last lines of text. Dashed and dotted borders are drawn in the wrong colour on three of their sides.
-- **Hexen is new,** and has been played only in its demo version on a Generation 2: saving, loading and the hubs' travel between maps have not yet been tried with a full hexen.wad.
+- **Hexen is new,** and has been played only in its demo version, on a Generation 2 and a Generation 1: saving, loading and the hubs' travel between maps have not yet been tried with a full hexen.wad.
 - **FRAMEBUFFER WARPH, WARPV, AFFINE and SPAN in a compiled program** stop it with "not available on this machine": the firmware's commands read BASIC arrays, which a compiled program does not have. The interpreter runs them as before.
+- **MM.INFO(STACK FREE) and MM.INFO(THREAD FREE) in a compiled program:** CC refuses STACK FREE, and takes THREAD FREE as MM.INFO(THREAD n) with FREE a variable, so it gives a wrong answer without an error (a compiled program has no threads). The translator's next update has both.
+- **MM.VER and MM.INFO(VERSION) in a compiled program** are 8.000003, the PicoMite version the translator follows, not the firmware's (8.000007 in the interpreter): the runtime that CC's programs use gives its own. It is to give the firmware's in the next beta.
 - **Threads are new.** They have run their tests on all three generations, but few programs have been written for them yet.
 - **Loadable programs, the C compiler's programs and MicroPython do not use threads.**
 - **A statement that takes a long time holds every thread** until it ends: a COPY of a big file, LOAD PNG, the SD card's and USB drive's transfers.
@@ -291,12 +311,12 @@ On a **Generation 2** (480MHz, with the plug-in Wi-Fi module and Bluetooth on: O
 
 ## The manuals
 
-- **The User Manual** is for 8.00.00b7. New in it: OPTION DEFAULT MODE's depth; LOAD JPG's progressive pictures; SORT's stability, speed and memory; JSON$'s limit of 64 levels; the stack's figures (Subroutines and Functions, Appendix R); THREAD EXIT and THREAD STOP in an interrupt routine; MM.INFO(STACK FREE) and MM.INFO(THREAD FREE), and where THREAD START's memory comes from; the network while a loadable program runs, and the web browser and curl (the WiFi chapter, the introduction and Appendix O); and SPI OPEN's speeds (Appendix D).
+- **The User Manual** is for 8.00.00b7. New in it: OPTION DEFAULT MODE's depth; LOAD JPG's progressive pictures; SORT's stability, speed and memory; JSON$'s limit of 64 levels; the stack's figures (Subroutines and Functions, Appendix R); THREAD EXIT and THREAD STOP in an interrupt routine; MM.INFO(STACK FREE) and MM.INFO(THREAD FREE), and where THREAD START's memory comes from; the network while a loadable program runs, and the web browser and curl (the WiFi chapter, the introduction and Appendix O); Hexen (Loadable Programs, in Using MMBasic, and Appendix O); and SPI OPEN's speeds (Appendix D).
 - **The MMBasic Threads User Manual** (before, the Colour Maximite 2 Threads User Manual) covers the PicoMite too, and has THREAD YIELD for CSUBs, THREAD EXIT in an interrupt routine, the new stack figures, and MM.INFO(STACK FREE) and MM.INFO(THREAD FREE) (How much is left, in Memory and Limits).
 - **The App User Guide:** Hexen, in the chapter now called Doom, Heretic and Hexen (with its keys, and Heretic's look and fly keys); the new chapter The Web Browser; and curl's chapter brought up to date (Ctrl-C while it prints, option files written by PRINT #, file: addresses, more error codes).
 - **Colour Maximite 2 Loadable Programs:** the services' version 23 (Pictures, in The Screen) and the network while a program runs.
 - **The C Compiler guide:** #DEFINE, the four raster commands that a compiled program cannot run, and the zip's name. The 386 PC Emulator guide is unchanged.
-- **The Stepper reference:** its arc figures are to be measured again, now that arcs keep to their feed rate.
+- **The Stepper reference:** its example of corner blending measured again, now that arcs keep to their feed rate: a circle of 36 G2 arcs, or of 36 G1 chords, runs at the full feed from the third segment to the last (it said 73 to 98% of the feed for the arcs, 80 to 97% for the chords).
 
 ## Licences
 

@@ -1,6 +1,6 @@
 # Doom, Heretic and Hexen
 
-All three are the original games. Doom and Heretic run at full speed on either generation, Hexen on a Generation 2 or 3.
+All three are the original games. They run at full speed on either generation.
 
 ## Doom
 
@@ -50,7 +50,7 @@ Hexen: Beyond Heretic is still sold, so its game data is not in the zip: copy yo
 
 It takes about 9 seconds to load, then runs at the game's 35 frames a second, a little less while its music plays. A new game starts by choosing the Fighter, the Cleric or the Mage. Its settings and saved games are kept in an idtech1 folder in the folder it is started from: Hexen also saves each hub's levels there as you move between them, so leave room on the card.
 
-It has been tried on a Generation 2. A Generation 1 is unlikely to have the memory it needs.
+It runs on a Generation 1 too: its timed demo, with the sound off, ran at 88 frames a second there and at 110 on a Generation 2. Only the demo's levels have been tried on a Generation 1, not a full hexen.wad.
 
 ## The Keys
 
