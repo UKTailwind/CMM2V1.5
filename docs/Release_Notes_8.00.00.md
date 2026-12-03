@@ -238,7 +238,13 @@ On a **Generation 1** (400MHz, with the plug-in Wi-Fi module; the console at 115
 - **curl's tests:** 41 of 41 (a first run lost the same three as on the Generation 2, to the same date). **The network under load:** eight downloads of 8MB in a row, each in 4.6 to 4.7 seconds (about 1.7MB a second).
 - **RAM FILE LOAD and the THREAD YIELD CSUB:** as on the Generation 2 (the counting thread 262,283 times with the yield, 330 without).
 
-On a **Generation 3:** TO DO.
+On a **Generation 3** (480MHz, with the plug-in Wi-Fi module, OPTION SD TIMING FAST, and the picture and sound through HDMI; the console at 115200 baud). Its options came back unchanged.
+
+- **The fade:** the Twinkle, Twinkle of PLAY SAMPLE's example, heard through HDMI, where the click was loudest: much better than under the file as first built.
+- **The test suites,** in OPTION DEFAULT MODE 1,8: the 39 thread tests match with OPTION COMPILE OFF, ON and SHADOW; tests/cmm2 (117 programs), the PicoMite tests, the corpus (247 programs) and the PicoMite's test files (61) gave exactly what this board gave that morning under the file as first built, apart from the times and speeds that programs print (all within 3%), the AFFINE and SPAN test's random cases and a Wi-Fi scan's signal strengths; the crash tests all passed; SP Tools 686 of 727, as before.
+- **The programs:** the zip's files were written on a PC to a freshly formatted card, and the board found every one the right size. Each program started once from the prompt with no error, Hexen and the web browser among them; the Amiga asked for the Kickstart a user supplies, as its chapter says.
+- **curl's tests:** 41 of 41. The check that the list of certificate authorities curl fetches from curl.se is at least 200KB was out of date: curl.se's list became 189KB that morning. **The network under load:** eight downloads of 8MB in a row, each in 3.9 to 4.0 seconds (about 2MB a second).
+- **RAM FILE LOAD and the THREAD YIELD CSUB:** as on the Generation 2 (the counting thread 340,753 times with the yield, 379 without).
 
 **8.00.00b6's release file,** which has everything in 8.00.00b7 but the changes since (the network's review fixes, files, STEPPER, TLS, the prompt and the programs' new builds):
 
