@@ -160,6 +160,7 @@ SORT is now a stable merge sort. 20,000 numbers take about 80 milliseconds (20,0
 - **Heretic's saved games** could not be saved: the game's saves folder (heretic/saves, beside the game) was never made. It is made at the start (see The programs).
 - **The console's port as COM3:** after OPTION CONSOLE SCREEN, a program's OPEN "COM3:..." still said "Serial Console must be disabled", as an old check also tested the saved option, so only OPTION CONSOLE SAVE freed the port. The manual's way now works: OPTION CONSOLE SCREEN in the program, then COM3 at any speed, and the console comes back when the program ends, at its own speed, however it ends.
 - **THREAD SIZE , 48** (the stack left out, the locals given) was "Syntax": the argument list makes no empty argument before a leading comma. It is put back, as the PicoMite does, so the first argument may be left out.
+- **A sound stopped while it was heard** ended with a click: a "tut" before each note of a tune played by PLAY SAMPLE, whose next note stops the last one in its release, and the same at PLAY STOP, at a new sound started over one playing, and at a program's end. The firmware held the DACs' last value and took it to the midpoint over 2ms; a Generation 3's HDMI sound never had even that ramp, and stepped from the last value, or went straight on into the next sound, so the click was loudest there. The sound itself now fades out over 5ms, on the DACs, HDMI and Bluetooth alike.
 
 ### What behaves differently
 
@@ -219,7 +220,7 @@ Every other program is the file of 8.00.00b5's zip: none has changed. zeptoforth
 
 ### Tested
 
-**8.00.00b7's release file** (CMM2_MMBasic_8.00.00b7.bin), written to each board in one session (full erase, write, verify), its options saved first and loaded back after:
+**8.00.00b7's release file** (CMM2_MMBasic_8.00.00b7.bin), written to each board in one session (full erase, write, verify), its options saved first and loaded back after. The Generation 2 and the Generation 1 ran the file as first built, which differs from this one only in how a sound that is stopped fades out (see Fixes); the Generation 3 ran this one:
 
 On a **Generation 2** (480MHz, with the plug-in Wi-Fi module and Bluetooth on; the console at 460800 baud). Its options came back unchanged.
 

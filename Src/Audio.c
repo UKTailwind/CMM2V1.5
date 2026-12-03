@@ -1280,14 +1280,34 @@ void cmd_tts(char *pp){
 			return;
 		}
 }
+/* StopAudio's stop of TIM4: a sound stopped while it is heard fades out first, over 5 ms, the interrupt playing on with
+   its level going to nothing (AudioFade, stm32h7xx_it.c), on the DACs, HDMI and Bluetooth alike. StopAudio's ramp took
+   the DACs' last value to the midpoint, a click as the sound was cut (a "tut" before each note of a tune by PLAY SAMPLE,
+   which stops the last note in its release), and HDMI never had it: its ring went on from the sound's last value or
+   straight into the next sound. Not when the interrupt could not run meanwhile, nor when the DACs are at rest: then
+   StopAudio's ramp, as before. In .extra, StopAudio and CloseAudio the same size as before (the I-cache) */
+extern volatile int AudioFade, AudioFadeN;                          // stm32h7xx_it.c
+static void __attribute__((section(".extra"), noinline)) AudioFadeOut(void) {
+    if(CurrentlyPlaying != P_STREAM && (TIM4->CR1 & TIM_CR1_CEN) && (TIM4->DIER & TIM_DIER_UIE) && !__get_PRIMASK() &&
+       !__get_BASEPRI() && !__get_IPSR() &&
+       (HAL_DAC_GetValue(&hdac1, DAC_LEFT) != 2000 || HAL_DAC_GetValue(&hdac1, DAC_RIGHT) != 2000)) {
+        uint32_t n = PeripheralBusSpeed / 200 / ((TIM4->PSC + 1) * (TIM4->ARR + 1));   // TIM4's ticks in 5 ms
+        if(n < 8) n = 8;
+        if(n > 2000) n = 2000;
+        AudioFade = AudioFadeN = n;
+        for(int i = 0; i < 2000 && AudioFade && (TIM4->CR1 & TIM_CR1_CEN); i++) uSec(10);   // (20 ms at most)
+    }
+    HAL_TIM_Base_Stop_IT(&htim4);
+    AudioFade = AudioFadeN = 0;
+}
 void CloseAudio(int all){
 	int was_playing=CurrentlyPlaying;
+	StopAudio();                                                    // (first: a sound heard fades while its buffers are there)
 	bcount[1] = bcount[2] = wav_filesize = 0;
 	bcounte[1] = bcounte[2] = wav_filesize = 0;
 	swingbuf = nextbuf = playreadcomplete = 0;
 	swingbufe = nextbufe = playreadcompletee = 0;
 	if(all) { WAVInterrupt = NULL; EFFECTInterrupt = NULL; EFFECTcomplete = false; }                                      // (a track change keeps it: the last track fires it)
-	StopAudio();
 	ForceFileClose(WAV_fnbr);
 	WAV_fnbr = 0;                                                   // (closed: a later close must not take the file that
 	                                                                // number goes to next, as RUN "x.app"'s did)
@@ -2397,7 +2417,7 @@ void StopAudio(void) {
 
 	DACDMAStop();                                                   // (the stream's DMA first: the ramp below writes the DACs)
 	if(CurrentlyPlaying != P_NOTHING ) {
-        HAL_TIM_Base_Stop_IT(&htim4);
+        AudioFadeOut();                                             // TIM4 stopped (a sound heard faded to the midpoint first)
         int l = HAL_DAC_GetValue(&hdac1, DAC_LEFT) - 2000, r = HAL_DAC_GetValue(&hdac1, DAC_RIGHT) - 2000;
         if(l || r) for(int i = 99; i > 0; i--) {                    // to the midpoint over about 2 ms, not a step: a click
             HAL_DAC_SetValue(&hdac1,DAC_LEFT, DAC_ALIGN_12B_R, 2000 + l * i / 100);

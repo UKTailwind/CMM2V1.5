@@ -956,10 +956,18 @@ void EXTI9_5_IRQHandler(void)
   HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_7);
 }
 
+/* StopAudio's fade (AudioFadeOut, Audio.c): a sound stopped while it is heard plays on for 5 ms, its level going from
+   full to nothing over AudioFadeN ticks, AudioFade of them left (then nothing until TIM4 stops); 0 when there is none.
+   At the end of Audio_Interrupt the DACs' values are written again at the tick's gain g (32768 for full), about the
+   midpoint (the DACs settle over microseconds: the first value, a fraction of one before, is never heard), and HDMI's
+   and Bluetooth's 16-bit pairs are taken at it. (Not at each of the interrupt's DAC writes: ITCM has no room) */
+volatile int AudioFade, AudioFadeN;
 void Audio_Interrupt(void)  {
     static int volramp = 0;
     static int32_t hl, hr;                                          // a G3's pair for HDMI (HdmiAudio.c), 16-bit, held as
     int h16 = 0;                                                    // the DACs' are; h16: this tick's source has 16 bits
+    int g = 32768;                                                  // StopAudio's fade: this tick's gain
+    if(AudioFadeN) { g = (AudioFade << 15) / AudioFadeN; if(AudioFade) AudioFade--; }
     if((CurrentlyPlaying == P_TONE || CurrentlyPlaying == P_TTS) && ++volramp >= 11) {   // PLAY VOLUME ramps (0.25 ms a step)
     	volramp = 0;
     	if(vol_left != vol_target_left || vol_right != vol_target_right) ramp_volume();
@@ -1201,13 +1209,19 @@ void Audio_Interrupt(void)  {
         	hr -= hr / 64 ? hr / 64 : (hr > 0) - (hr < 0);
         }
     }
+    if(g != 32768) {                                                // StopAudio's fade
+    	DAC_LEFT_DHR = 2000 + (((int)(DAC_LEFT_DHR & 0xFFF) - 2000) * g) / 32768;
+    	DAC_RIGHT_DHR = 2000 + (((int)(DAC_RIGHT_DHR & 0xFFF) - 2000) * g) / 32768;
+    }
     if(HdmiRate || BtRing) {                                        // a G3: the tick's pair to HDMI's ring too, the 12-bit
     	if(!h16) {                                                  // sources' (tone, SOUND, the BBC's, speech, the glide)
     		hl = ((int32_t)(DAC_LEFT_DHR & 0xFFF) - 2000) * 16;    // widened from the DACs' values
-    		hr = ((int32_t)(DAC_RIGHT_DHR & 0xFFF) - 2000) * 16;
+    		hr = ((int32_t)(DAC_RIGHT_DHR & 0xFFF) - 2000) * 16;    // (at the fade's gain: the DACs' were)
     	}
-    	if(HdmiRate) HdmiPut(hl, hr);
-    	if(BtRing) BtPut(hl, hr);                                   // and with OPTION AUDIO BLUETOOTH, to Bluetooth's
+    	int32_t pl = hl, pr = hr;
+    	if(h16 && g != 32768) { pl = hl * g / 32768; pr = hr * g / 32768; }   // StopAudio's fade
+    	if(HdmiRate) HdmiPut(pl, pr);
+    	if(BtRing) BtPut(pl, pr);                                   // and with OPTION AUDIO BLUETOOTH, to Bluetooth's
     }
 }
 
