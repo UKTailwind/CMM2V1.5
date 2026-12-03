@@ -86,7 +86,14 @@ cacert.pem goes out of date as authorities come and go. curl can fetch a new one
 RUN "A:/curl/curl.app", -o A:/curl/cacert.new https://curl.se/ca/cacert.pem
 ```
 
-then RENAME it over the old one when it has arrived. -k turns the checking off, for a site with a home-made certificate on your own network: never use it for anything that matters.
+When it has arrived without an error, put it in place of the old one. RENAME will not write over a file that is there, so the old one goes first:
+
+```
+KILL "A:/curl/cacert.pem"
+RENAME "A:/curl/cacert.new" AS "A:/curl/cacert.pem"
+```
+
+-k turns the checking off, for a site with a home-made certificate on your own network: never use it for anything that matters.
 
 ## Files on the Card: file: Addresses
 
