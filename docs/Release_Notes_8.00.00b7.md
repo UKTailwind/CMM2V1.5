@@ -2,6 +2,8 @@
 
 *2 December 2026. Compared with 8.00.00b5, the last version released (its .bin as replaced on 26 November). 8.00.00b6 was prepared but not released: what it brought is here, with what has come since.*
 
+*Updated 4 December 2026: the programs zip adds zip, unzip, gzip and tar (the zip folder), and the App User Guide has their chapter. The firmware is unchanged.*
+
 This is the seventh beta of MMBasic 8.00 for the Colour Maximite 2. Please report problems on the Back Shed forum. 7.00.00RC6 remains the last release of version 7.
 
 The same firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
@@ -11,6 +13,7 @@ The same firmware file runs on the Generation 1, the Generation 2 and the Genera
 - **A web browser.** browser.app shows web pages on the Colour Maximite 2's own screen, with their pictures and layout, and follows links with the mouse. It is NetSurf, a browser made for small computers, and needs a Generation 2 or 3 and the Wi-Fi module. It is in the programs zip, with its own chapter in the App User Guide.
 - **curl.** curl.app is the curl of every other computer (8.23.0): it fetches files and pages over HTTP and HTTPS, and sends forms and data. It runs on every generation with the Wi-Fi module.
 - **Hexen.** hexen.app plays Hexen: Beyond Heretic from your own hexen.wad, on every generation.
+- **zip, unzip, gzip and tar** (added 4 December): .zip, .gz, .tar and .tar.gz archives made and unpacked at the prompt or from a program, on every generation.
 - **The Wi-Fi under load.** A long download, or a page with many pictures, could stop the network until a restart. The cause, a timing fault on the module's bus, is fixed, and the network keeps going while a loadable program runs.
 - **The network's fixes from the WebMite review:** MQTT with no connection, DNS answers that come late, the web server's large pages and split requests, telnet, WEB PING and WEB UDP.
 - **Long file names and damaged files.** A path of more than 127 characters is refused with a message, where it could overwrite memory; a damaged PNG, MOD, WAV, FLAC or sprite file is refused instead of being read wrongly.
@@ -46,7 +49,7 @@ The flash library is kept and works as before, and .lib files and flash slots sa
 
 **Going back to 8.00.00b5:** write it as you wrote this one, and OPTION DISK LOAD the options file saved under 8.00.00b5. The web browser needs 8.00.00b7, and a CSUB that calls CSubYield needs it too.
 
-CMM2_Programs_8.00.00b7.zip holds 8.00.00b5's programs, with three new ones, the web browser (the browser folder), curl (the curl folder) and Hexen (the hexen folder), and new builds of vt100, Heretic, MicroPython and the C compiler: see The programs.
+CMM2_Programs_8.00.00b7.zip holds 8.00.00b5's programs, with new ones, the web browser (the browser folder), curl (the curl folder), Hexen (the hexen folder) and, since 4 December, zip, unzip, gzip and tar (the zip folder), and new builds of vt100, Heretic, MicroPython and the C compiler: see The programs.
 
 ## What is new
 
@@ -209,7 +212,8 @@ CMM2_Programs_8.00.00b7.zip is 8.00.00b5's zip with:
 - **micropython.app:** SQLite's memory (usqlite, from its own repository, as the firmware's SQL has it): the page cache in slots of its own, so a page no longer takes twice its size; the sorter's least memory a sixteenth of the pool, not 1MB, and its runs at most 256KB, so a large ORDER BY, GROUP BY or CREATE INDEX no longer runs out of memory; Ctrl-C stops a long statement with KeyboardInterrupt; ANALYZE is an error, where it seemed to work and did nothing.
 - **cc:** cc.app and its include folder, the translator brought up to the PC3's (see The C compiler); the runtime they need is in the firmware.
 - **vt100/vt100.app:** a character left on the row above after a scroll (issue #12), and a double-width line's right half drawn single-width over its text (issue #13), are fixed.
-- **licences:** the browser's, curl's and Hexen's licences are added.
+- **zip (new, 4 December):** zip.app, unzip.app, gzip.app and tar.app, for .zip, .gz, .tar and .tar.gz archives. Copy it to A:/zip. They are the PicoMite's programs, built from the same source, and need 7.00.00RC2 or later. They were tested on a Generation 3 with 8.00.00b7: archives made on a PC unpacked, and archives made on the board checked byte for byte on a PC. A path can have at most 127 characters, so extract an archive with very long names into a folder near the root. Built from apps/zip, with miniz 3.1.2 as released.
+- **licences:** the browser's, curl's and Hexen's licences are added, and miniz's (4 December).
 - **README.txt** for this version.
 
 Every other program is the file of 8.00.00b5's zip: none has changed. zeptoforth's console shares the terminal's code, but zeptoforth.app is still 8.00.00b5's: its saved images would have to be made again with a new one, so the terminal's two fixes reach it in a later release. micropython.app is the same build but for usqlite (above).
@@ -320,11 +324,11 @@ On a **Generation 2** (480MHz, with the plug-in Wi-Fi module and Bluetooth on: O
 
 - **The User Manual** is for 8.00.00b7. New in it: OPTION DEFAULT MODE's depth; LOAD JPG's progressive pictures; SORT's stability, speed and memory; JSON$'s limit of 64 levels; the stack's figures (Subroutines and Functions, Appendix R); THREAD EXIT and THREAD STOP in an interrupt routine; MM.INFO(STACK FREE) and MM.INFO(THREAD FREE), and where THREAD START's memory comes from; the network while a loadable program runs, and the web browser and curl (the WiFi chapter, the introduction and Appendix O); Hexen (Loadable Programs, in Using MMBasic, and Appendix O); and SPI OPEN's speeds (Appendix D).
 - **The MMBasic Threads User Manual** (before, the Colour Maximite 2 Threads User Manual) covers the PicoMite too, and has THREAD YIELD for CSUBs, THREAD EXIT in an interrupt routine, the new stack figures, and MM.INFO(STACK FREE) and MM.INFO(THREAD FREE) (How much is left, in Memory and Limits).
-- **The App User Guide:** Hexen, in the chapter now called Doom, Heretic and Hexen (with its keys, and Heretic's look and fly keys); the new chapter The Web Browser; and curl's chapter brought up to date (Ctrl-C while it prints, option files written by PRINT #, file: addresses, more error codes).
+- **The App User Guide:** Hexen, in the chapter now called Doom, Heretic and Hexen (with its keys, and Heretic's look and fly keys); the new chapter The Web Browser; and curl's chapter brought up to date (Ctrl-C while it prints, option files written by PRINT #, file: addresses, more error codes). Since 4 December: the new chapter Archives: zip, unzip, gzip and tar.
 - **Colour Maximite 2 Loadable Programs:** the services' version 23 (Pictures, in The Screen) and the network while a program runs.
 - **The C Compiler guide:** #DEFINE, the four raster commands that a compiled program cannot run, and the zip's name. The 386 PC Emulator guide is unchanged.
 - **The Stepper reference:** its example of corner blending measured again, now that arcs keep to their feed rate: a circle of 36 G2 arcs, or of 36 G1 chords, runs at the full feed from the third segment to the last (it said 73 to 98% of the feed for the arcs, 80 to 97% for the chords).
 
 ## Licences
 
-The firmware's own licence (LICENSE) is unchanged, and it adds no third-party code: the changes to picojpeg, upng, lwIP's TLS layer and the cyw43-driver are noted beside them. The new programs bring their own: the web browser NetSurf (GNU GPL version 2) with its libraries (MIT), FreeType (the FreeType licence), the DejaVu fonts (their own free licence) and nanosvg (the zlib licence); curl (the curl licence), Mbed TLS (Apache 2.0), zlib, and Mozilla's certificate list (MPL 2.0); and Hexen, frank-idtech1 and the Chocolate Doom code it is made from (GNU GPL version 2). Each is in the zip's licences folder, and the App User Guide's Appendix A lists them. The source of each is named in its folder's make.py in the firmware's repository. The licences of the WiFi and Bluetooth code in the firmware are as in 8.00.00b5's notes: BTstack's and the cyw43-driver's copy allow use "solely for personal benefit and not for any commercial purpose".
+The firmware's own licence (LICENSE) is unchanged, and it adds no third-party code: the changes to picojpeg, upng, lwIP's TLS layer and the cyw43-driver are noted beside them. The new programs bring their own: the web browser NetSurf (GNU GPL version 2) with its libraries (MIT), FreeType (the FreeType licence), the DejaVu fonts (their own free licence) and nanosvg (the zlib licence); curl (the curl licence), Mbed TLS (Apache 2.0), zlib, and Mozilla's certificate list (MPL 2.0); Hexen, frank-idtech1 and the Chocolate Doom code it is made from (GNU GPL version 2); and zip, unzip, gzip and tar (MIT), with miniz (MIT). Each is in the zip's licences folder, and the App User Guide's Appendix A lists them. The source of each is named in its folder's make.py in the firmware's repository. The licences of the WiFi and Bluetooth code in the firmware are as in 8.00.00b5's notes: BTstack's and the cyw43-driver's copy allow use "solely for personal benefit and not for any commercial purpose".
