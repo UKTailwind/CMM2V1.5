@@ -44,7 +44,7 @@ Do
 Loop
 ```
 
-DEVICE(MOUSE 2, L), R and M return the state of the left, right and middle buttons, W the scroll wheel, and D a double click. The MOUSE INTERRUPT ENABLE command calls a subroutine when a button is clicked, and MOUSE SET sets the position of the mouse. The MOUSE() function (the Colour Maximite 2's) also reads it, as channel 2. OPTION MOUSE SENSITIVITY n divides the mouse's movement by n.
+DEVICE(MOUSE 2, L), R and M return the state of the left, right and middle buttons, W the scroll wheel, and D a double click. The MOUSE INTERRUPT ENABLE command calls a subroutine when a button is clicked, and MOUSE SET sets the position of the mouse. The MOUSE() function (the Colour Maximite 2's) also reads it, as channel 2, and CONTROLLER MOUSE OPEN sets interrupts for its left and right buttons and the left button's release. While a USB mouse is connected any channel number means it, so a program written for a PS2 mouse on channel 0, or an I2C mouse on channel 3, runs with it as it is. OPTION MOUSE SENSITIVITY n divides the mouse's movement by n.
 
 A program can also display a cursor on the screen and link it to the mouse using the GUI CURSOR command, and mouse clicks can be read with the CLICK() function - see the command and function listings for the details.
 

@@ -452,7 +452,7 @@ Opens a mouse connected through the Hobbytronic USB mouse interface (see the cha
 The sensitivity of the Hobbytronic interface can be set by specifying a number between 0 and 10 for ‘sensitivity’.  0 (the default) sets it from the width of the screen; other values explicitly set the sensitivity as per the Hobbytronic documentation.
 The interface is told the size of the screen (the current write page) when it is opened, so the mouse should be opened after the MODE command.  The firmware checks for the existence of the interface on open and will throw an error if not found.  This error can be trapped with the ON ERROR command.
 Once open the interface is polled continuously in the background every 20 ms.  The I^^2^^C transfers are under interrupt control and non-blocking for the rest of the firmware.  The I^^2^^C channel is opened at 100KHz: other I^^2^^C devices (such as a Wii controller) can share it with the mouse, in which case I2C OPEN should not be used.
-Only one mouse can be open at a time.  While a USB mouse is plugged in it is the mouse, on channel 2: CONTROLLER MOUSE OPEN 2 then only sets the interrupts, which work for the USB mouse too, and the other channels give an error.
+Only one mouse can be open at a time.  While a USB or Bluetooth mouse is connected it is the mouse, on channel 2, and any ‘channel’ means it: CONTROLLER MOUSE OPEN then only sets the interrupts, which work for it too, and CONTROLLER MOUSE CLOSE removes them.  So a program written for a mouse on another channel runs with a USB mouse as it is.
 CONTROLLER MOUSE CLOSE will close the mouse on ‘channel’ (2 if it is omitted).  Also see the MOUSE() function for accessing the state of the device.
 
 =+= CONTROLLER MOUSE OPEN 0 [, LBinterrupt] [, RBinterrupt] [, sensitivity] [, LBUpinterrupt]
@@ -2050,7 +2050,7 @@ or
 MOUSE SET channel, x, y [, wheel]
 ---
 These commands act on the mouse in use, which a program reads as channel 2 (see the chapter *Keyboard, Mouse and Gamepad* and the DEVICE(MOUSE ...) function).  ‘channel’ can be 0 to 4 (eg, MM.MOUSE) and is not used: the commands act on the mouse in use.
-MOUSE INTERRUPT ENABLE sets ‘int’, a user defined subroutine that will be called whenever a button of a USB mouse is pressed or released, and when the left button is double clicked.  MOUSE INTERRUPT DISABLE disables it.  For a PS2 or I^^2^^C mouse see CONTROLLER MOUSE OPEN.
+MOUSE INTERRUPT ENABLE sets ‘int’, a user defined subroutine that will be called whenever a button of the mouse in use (a USB, Bluetooth, PS2 or I^^2^^C mouse) is pressed or released, and when the left button of a USB or Bluetooth mouse is double clicked.  MOUSE INTERRUPT DISABLE disables it.  CONTROLLER MOUSE OPEN sets separate interrupts for the left and right buttons.
 MOUSE SET sets the position that the mouse will report: ‘x’ (0 to MM.HRES-1), ‘y’ (0 to MM.VRES-1) and optionally the wheel count (-1000000 to 1000000).  The error is "No mouse" if no mouse is connected or open.
 
 === NEW

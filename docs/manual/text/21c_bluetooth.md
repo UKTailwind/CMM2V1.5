@@ -31,7 +31,7 @@ Keyboards, mice and game controllers using Bluetooth LE (also called HID over GA
 
 A few keyboards ask for a passkey while pairing. The Colour Maximite 2 then shows a six digit number on the console, for example "Bluetooth keyboard pairing: type 123456 on the keyboard being paired, then Enter", which is typed on that keyboard (not on one already connected) followed by Enter, within about 30 seconds.
 
-A connected keyboard works as a USB keyboard does: at the command prompt, in the editor and the file manager, and in a program with INKEY$ and KEYDOWN(). OPTION KEYBOARD sets its layout, and its Caps, Num and Scroll Lock lights follow the lock keys. A Bluetooth mouse, or the touchpad of a Bluetooth keyboard, moves the mouse on channel 2: DEVICE(MOUSE 2, ...), MM.MOUSE and the GUI controls' cursor follow it.
+A connected keyboard works as a USB keyboard does: at the command prompt, in the editor and the file manager, and in a program with INKEY$ and KEYDOWN(). OPTION KEYBOARD sets its layout, and its Caps, Num and Scroll Lock lights follow the lock keys. A Bluetooth mouse, or the touchpad of a Bluetooth keyboard, moves the mouse on channel 2, as a USB mouse does: DEVICE(MOUSE 2, ...), the MOUSE() function, MM.MOUSE, CONTROLLER MOUSE OPEN's and MOUSE INTERRUPT ENABLE's interrupts and the GUI controls' cursor follow it.
 
 Bluetooth Classic keyboards (the older kind, including many low cost keyboards with a built-in touchpad) do not pair by themselves. Put the keyboard into its pairing mode and search for it with BLUETOOTH SCAN, which lists it as a 'Keyboard':
 

@@ -709,8 +709,8 @@ If ‘nbr’ is omitted the returned string will extend to the end of ‘string$
 
 === MOUSE(funct [, channel])
 ---
-Returns data from a mouse opened with CONTROLLER MOUSE OPEN, the PS2 mouse set with OPTION MOUSE 0, or a USB mouse.
-‘channel’ is optional: 0 for a PS2 mouse, or 1 to 3 for a mouse on the Hobbytronic interface on that I^^2^^C channel.  It defaults to 2, which is also the channel of a USB mouse.  MM.MOUSE gives the channel of the mouse that is connected.  An error is given if no mouse is open on the channel.
+Returns data from a mouse opened with CONTROLLER MOUSE OPEN, the PS2 mouse set with OPTION MOUSE 0, or a USB or Bluetooth mouse.
+‘channel’ is optional: 0 for a PS2 mouse, or 1 to 3 for a mouse on the Hobbytronic interface on that I^^2^^C channel.  It defaults to 2, which is also the channel of a USB or Bluetooth mouse.  While one of those is connected any ‘channel’ reads it, so a program written for another channel runs with it as it is.  MM.MOUSE gives the channel of the mouse that is connected.  An error is given if no mouse is open on the channel, except that once a program has read a USB or Bluetooth mouse it goes on reading it if it is unplugged (where it was, its buttons up) until the program ends.
 ‘funct’ is a 1 letter code indicating the information to return as follows:
 {b=20 a=20 l=941 h=567}X	the X coordinate (0 to MM.HRES-1)
 {b=20 a=20 l=941 h=567}Y	the Y coordinate (0 to MM.VRES-1)
