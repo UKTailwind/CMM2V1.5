@@ -6,7 +6,7 @@
 
 *2 December 2026. Compared with 8.00.00b5, the last version released (its .bin as replaced on 26 November). 8.00.00b6 was prepared but not released: what it brought is here, with what has come since.*
 
-*Updated 4 December 2026: the programs zip adds zip, unzip, gzip and tar (the zip folder), and the App User Guide has their chapter. The firmware is unchanged.*
+*Updated 4 December 2026: the programs zip adds zip, unzip, gzip and tar (the zip folder), and the App User Guide has their chapter. Doom, Heretic, Hexen and Quake are replaced: an arrow held down to walk no longer stops when Shift is pressed to run. The firmware is unchanged.*
 
 This is the seventh beta of MMBasic 8.00 for the Colour Maximite 2. Please report problems on the Back Shed forum. 7.00.00RC6 remains the last release of version 7.
 
@@ -217,10 +217,11 @@ CMM2_Programs_8.00.00b7.zip is 8.00.00b5's zip with:
 - **cc:** cc.app and its include folder, the translator brought up to the PC3's (see The C compiler); the runtime they need is in the firmware.
 - **vt100/vt100.app:** a character left on the row above after a scroll (issue #12), and a double-width line's right half drawn single-width over its text (issue #13), are fixed.
 - **zip (new, 4 December):** zip.app, unzip.app, gzip.app and tar.app, for .zip, .gz, .tar and .tar.gz archives. Copy it to A:/zip. They are the PicoMite's programs, built from the same source, and need 7.00.00RC2 or later. They were tested on a Generation 3 with 8.00.00b7: archives made on a PC unpacked, and archives made on the board checked byte for byte on a PC. A path can have at most 127 characters, so extract an archive with very long names into a folder near the root. Built from apps/zip, with miniz 3.1.2 as released.
+- **Doom, Heretic, Hexen and Quake (replaced 4 December):** Shift changes the code a held arrow gives, and the games took that for the arrow being let go, so an arrow held down to walk stopped when Shift was pressed to run; and an arrow, Del or F key pressed with Shift already held never reached the game. Each key is now the game's key whatever Shift and Ctrl do, and in Doom the strafe keys , and . go on strafing with Shift held. Found on the PicoMite from a user's report; this is its fix. doom.app and quake.app are now built with this version's SDK, as heretic.app and hexen.app already were. Tested: the key handling on a PC, the keyboard's reports replayed through the old and the new code of all four; on a Generation 3, each game started, and Quake, Heretic and Hexen saved their settings as they ended.
 - **licences:** the browser's, curl's and Hexen's licences are added, and miniz's (4 December).
 - **README.txt** for this version.
 
-Every other program is the file of 8.00.00b5's zip: none has changed. zeptoforth's console shares the terminal's code, but zeptoforth.app is still 8.00.00b5's: its saved images would have to be made again with a new one, so the terminal's two fixes reach it in a later release. micropython.app is the same build but for usqlite (above).
+Every other program is the file of 8.00.00b5's zip: none has changed, but for doom.app and quake.app (4 December, above). zeptoforth's console shares the terminal's code, but zeptoforth.app is still 8.00.00b5's: its saved images would have to be made again with a new one, so the terminal's two fixes reach it in a later release. micropython.app is the same build but for usqlite (above).
 
 ### Tested
 
