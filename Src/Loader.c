@@ -141,8 +141,11 @@ static void ld_datetime(int t[6]) {
     t[0] = year; t[1] = month; t[2] = day; t[3] = hour; t[4] = minute; t[5] = second;
 }
 
-// a name as FatFs takes it: one with a drive kept, "/x" on the current drive, anything else after the current directory
-static void ld_path(const char *name, char *out) {
+// a name as FatFs takes it: one with a drive kept, "/x" on the current drive, anything else after the current directory.
+// 0, or -FR_INVALID_NAME if it would be longer than the 127 characters a path may have (BASIC's "Pathname > 127
+// characters"), which the services return: it was cut short there, so a program made, removed or renamed a file under
+// a shorter name (tar's long names, 3 Dec 2026)
+static int ld_path(const char *name, char *out) {
     int n;
     if(name[0] && name[1] == ':') {
         out[0] = name[0]; out[1] = ':'; out[2] = 0;
@@ -157,6 +160,7 @@ static void ld_path(const char *name, char *out) {
     n = strlen(out);
     while(*name && n < FF_MAX_LFN) { out[n++] = (*name == '\\' ? '/' : *name); name++; }
     out[n] = 0;
+    return (*name || n >= FF_MAX_LFN) ? -FR_INVALID_NAME : 0;
 }
 static int ld_fail(FRESULT r) { return r == FR_OK ? 0 : -(int)r; }
 static FIL *ld_fil(int h) { return (h >= 0 && h < LD_FILES) ? ldfile[h] : NULL; }
@@ -205,8 +209,7 @@ static int ld_open(const char *name, int mode) {
     if(f == NULL) return -FR_NOT_ENOUGH_CORE;
     if(mode & CMM2_O_READ) m |= FA_READ;
     if(mode & CMM2_O_WRITE) m |= FA_WRITE | ((mode & CMM2_O_APPEND) ? FA_OPEN_APPEND : (mode & CMM2_O_CREATE) ? FA_CREATE_ALWAYS : FA_OPEN_EXISTING);
-    ld_path(name, p);
-    if((r = f_open(f, p, m)) != FR_OK) {
+    if((r = -ld_path(name, p)) != FR_OK || (r = f_open(f, p, m)) != FR_OK) {
         FreeMemory(f);
         return -(int)r;
     }
@@ -311,11 +314,11 @@ static int ld_rtcalarm(int op, int h, int m, int s) {
     a.Alarm = RTC_ALARM_A;
     return HAL_RTC_SetAlarm(&hrtc, &a, RTC_FORMAT_BIN) == HAL_OK ? 0 : -1;
 }
-static int ld_remove(const char *name) { char p[FF_MAX_LFN + 4]; ld_path(name, p); return ld_fail(f_unlink(p)); }
+static int ld_remove(const char *name) { char p[FF_MAX_LFN + 4]; int r = ld_path(name, p); return r ? r : ld_fail(f_unlink(p)); }
 static int ld_rename(const char *from, const char *to) {
     char a[FF_MAX_LFN + 4], b[FF_MAX_LFN + 4];
-    ld_path(from, a);
-    ld_path(to, b);
+    int r = ld_path(from, a);
+    if(r || (r = ld_path(to, b))) return r;
     return ld_fail(f_rename(a, b));
 }
 // a file's or directory's details (version 5): FatFs's f_stat, which has no entry for a drive's root ("A:/")
@@ -323,8 +326,8 @@ static int ld_stat(const char *name, cmm2_stat *st) {
     char p[FF_MAX_LFN + 4];
     FILINFO fno;
     FRESULT r;
-    ld_path(name, p);
     memset(st, 0, sizeof(*st));
+    if((r = -ld_path(name, p)) != FR_OK) return -(int)r;
     if(p[0] && p[1] == ':' && (p[2] == 0 || (p[2] == '/' && p[3] == 0))) {
         DIR d;
         if((r = f_opendir(&d, p)) != FR_OK) return -(int)r;
@@ -343,7 +346,7 @@ static int ld_stat(const char *name, cmm2_stat *st) {
     st->second = (fno.ftime & 31) * 2;
     return 0;
 }
-static int ld_mkdir(const char *name) { char p[FF_MAX_LFN + 4]; ld_path(name, p); return ld_fail(f_mkdir(p)); }
+static int ld_mkdir(const char *name) { char p[FF_MAX_LFN + 4]; int r = ld_path(name, p); return r ? r : ld_fail(f_mkdir(p)); }
 static int ld_opendir(const char *path) {
     char p[FF_MAX_LFN + 4];
     FRESULT r;
@@ -352,8 +355,7 @@ static int ld_opendir(const char *path) {
     if(h == LD_DIRS) return -FR_TOO_MANY_OPEN_FILES;
     DIR *d = GetInternalMemoryNull(sizeof(DIR));
     if(d == NULL) return -FR_NOT_ENOUGH_CORE;
-    ld_path(path, p);
-    if((r = f_opendir(d, p)) != FR_OK) {
+    if((r = -ld_path(path, p)) != FR_OK || (r = f_opendir(d, p)) != FR_OK) {
         FreeMemory(d);
         return -(int)r;
     }
@@ -2303,8 +2305,7 @@ static void ld_bc(char *bc, char *text) {
 static int64_t ld_ftime(char *name) {
     char p[FF_MAX_LFN + 4];
     FILINFO fno;
-    ld_path(name, p);
-    if(f_stat(p, &fno) != FR_OK) return -1;
+    if(ld_path(name, p) || f_stat(p, &fno) != FR_OK) return -1;
     return ((int64_t)fno.fdate << 16) | fno.ftime;
 }
 
