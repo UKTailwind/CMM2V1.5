@@ -201,12 +201,14 @@ static void prof_write(void) {
 }
 #endif
 
-/* the keys: each KEYDOWN code held is turned into Quake's key when it is first seen, and the same key is released when
-   it goes; the modifiers' bits are Quake's Ctrl, Shift and Alt, as Doom's front end has them */
+/* the keys: each KEYDOWN code held is turned into Quake's key, which is pressed when it joins the set and released when
+   it leaves it; the modifiers' bits are Quake's Ctrl, Shift and Alt, as Doom's front end has them. Shift changes the
+   codes of the arrows, Del and the F keys (0xA0-0xA4, 0xB1-0xBC): they are the same keys, so an arrow stays held when
+   Shift goes down to run (as in Doom, Heretic and Hexen: a user's report on the PicoMite, 4 December 2026) */
 #define KQ 64
 extern int keyshift[256];
 static uint32_t kq[KQ];                                             // what it types with Shift held << 16 | pressed << 8 | key
-static int kqin, kqout, held[6], heldkey[6], mods, buttons;
+static int kqin, kqout, held[6], mods, buttons;                     // held: Quake's keys
 
 static void kput_as(int pressed, int key, int typed) {
     if(key == 0 || (kqin + 1) % KQ == kqout) return;
@@ -221,13 +223,14 @@ static int quakekey(int c, int m, int *typed) {
     const char *p;
     *typed = 0;
     if(c >= 1 && c <= 26 && (m & 0x22)) return 'a' + c - 1;         // a letter with Ctrl held: its control code
+    if(c >= 0xB1 && c <= 0xBC) c -= 0x20;                           // Shift+F1 to F12
     switch(c) {
-        case 0x80: return K_UPARROW;
-        case 0x81: return K_DOWNARROW;
-        case 0x82: return K_LEFTARROW;
-        case 0x83: return K_RIGHTARROW;
+        case 0x80: case 0xA4: return K_UPARROW;                     // (0xA0-0xA4: with Shift)
+        case 0x81: case 0xA1: return K_DOWNARROW;
+        case 0x82: case 0xA2: return K_LEFTARROW;
+        case 0x83: case 0xA3: return K_RIGHTARROW;
         case 0x84: return K_INS;
-        case 0x7F: return K_DEL;
+        case 0x7F: case 0xA0: return K_DEL;
         case 0x86: return K_HOME;
         case 0x87: return K_END;
         case 0x88: return K_PGUP;
@@ -246,28 +249,28 @@ static int quakekey(int c, int m, int *typed) {
 }
 
 static void keys(void) {
-    int k[7], i, j, m, typed;
+    int k[7], d[6], t[6], i, j, m;
     if(cmm2->poll()) Sys_Quit();                                    // Ctrl-C
     cmm2->keys_held(k);
     m = k[6];
+    for(j = 0; j < 6; j++) { t[j] = 0; d[j] = k[j] ? quakekey(k[j], m, &t[j]) : 0; }
     for(i = 0; i < 6; i++) {                                        // released: no longer in the set
         if(!held[i]) continue;
-        for(j = 0; j < 6 && k[j] != held[i]; j++) {}
-        if(j == 6) { kput(0, heldkey[i]); held[i] = 0; }
+        for(j = 0; j < 6 && d[j] != held[i]; j++) {}
+        if(j == 6) { kput(0, held[i]); held[i] = 0; }
     }
     if((m ^ mods) & 0x22) kput((m & 0x22) != 0, K_CTRL);            // Ctrl, either
     if((m ^ mods) & 0x88) kput((m & 0x88) != 0, K_SHIFT);           // Shift
     if((m ^ mods) & 0x11) kput((m & 0x11) != 0, K_ALT);             // Alt
     mods = m;
     for(j = 0; j < 6; j++) {                                        // pressed: new in the set
-        if(!k[j]) continue;
-        for(i = 0; i < 6 && held[i] != k[j]; i++) {}
+        if(!d[j]) continue;
+        for(i = 0; i < 6 && held[i] != d[j]; i++) {}
         if(i < 6) continue;
         for(i = 0; i < 6 && held[i]; i++) {}
         if(i == 6) break;
-        held[i] = k[j];
-        heldkey[i] = quakekey(k[j], m, &typed);
-        kput_as(1, heldkey[i], typed);
+        held[i] = d[j];
+        kput_as(1, d[j], t[j]);
     }
 }
 
