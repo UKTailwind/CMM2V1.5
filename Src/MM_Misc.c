@@ -4284,6 +4284,7 @@ void cmd_keyboard(void)
 
 // The routine of an interrupt that is due, or NULL. One signal is consumed (sources only ever add), or the scan is the
 // one an armed source with no signal of its own asks for; with neither, nothing is looked at.
+int BtMouse(void);                                                  // (a Bluetooth mouse: Src/net/bt/BTMite_cmm2.c)
 __attribute__((noinline)) char *IntScan(void) {
 	int i, v;
 	char *intaddr;
@@ -4453,7 +4454,10 @@ __attribute__((noinline)) char *IntScan(void) {
 		}
     }
 
-    if(mouse0 || mouse1 || mouse2 || mouse3){
+    if((mouse0 | mouse1 | mouse2 | mouse3) || UsbMouse || BtMouse()){   // a PS/2 or I2C mouse open, or a USB or Bluetooth
+                                                                    // mouse: theirs set channel 2's flags and MOUSE INTERRUPT's
+                                                                    // with no mouse2 (5 Dec 2026: their interrupts never ran;
+                                                                    // written so that IntScan keeps its size, nothing moving)
 		if(mouse0Interruptz !=NULL && mouse0foundz && IntMay(mouse0Interruptz)){
 			mouse0foundz=0;
 			intaddr=mouse0Interruptz;
