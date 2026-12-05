@@ -23,6 +23,7 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | Amiga 500 | An Amiga 500 emulator, with your own Kickstart and disks | A:/amiga |
 | TRS-80 | The TRS-80 Model I, III, 4 and 4P emulator sdltrs | A:/trs80 |
 | BBC Micro | The BBC Model B and BBC Master 128 emulator B-em | A:/bbc |
+| CP/M | CP/M 2.2 on RunCPM, with CP/M's tools, Microsoft BASIC and assemblers | A:/cpm |
 | 386 PC | A PC that runs FreeDOS, MS-DOS, Windows 3.1 and Windows 95 | A:/pc386 |
 | C compiler | Compiles C and MMBasic programs on the machine itself | A:/cc |
 | VT100 terminal | Makes the Colour Maximite 2 the screen and keyboard of a PicoMite or other computer | A:/vt100 |
@@ -78,6 +79,7 @@ Programs differ in how you leave them, as an emulator has to pass most keys on t
 | NES | Ctrl+Alt+End, or Ctrl-C |
 | ZX Spectrum, Amstrad CPC, Commodore 64, Atari 8-bit, Apple //e, BBC Micro | Ctrl+Alt+End (F9 too on the Atari). Ctrl-C is a key of the emulated machine |
 | TRS-80 | Ctrl+Alt+End, or F8, which asks first. Ctrl-C is a key of the TRS-80 |
+| CP/M | EXIT at its prompt, or F12 then Q. Ctrl-C is CP/M's |
 | 386 PC | Ctrl+Alt+End. See its chapter first, as this switches the PC off |
 | VT100 terminal | Shift-F12, then Quit. Ctrl-C goes to the computer at the other end |
 | WordGrinder | Ctrl+Q, which asks first if anything is not saved. Ctrl-C copies |

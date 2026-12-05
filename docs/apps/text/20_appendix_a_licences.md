@@ -21,6 +21,7 @@ The source of each program is named in the file make.py of its folder in the fir
 | Amiga 500 | pico-amiga: GNU GPL version 3. Musashi: MIT. No Kickstart, Workbench or other Amiga software comes with it |
 | TRS-80 | sdltrs: BSD 2-Clause. xtrs, which it grew from: its own licence, free to use, copy and change. The free Model 4P boot ROM built in: copyright Peter Cervasio, free to copy and use with its notice. No Tandy ROM comes with it |
 | BBC Micro | frank-micro: GNU GPL version 3, with B-em under GNU GPL version 2 or later. The ROMs are not under the GPL (see README.txt) |
+| CP/M | RunCPM: MIT. CP/M 2.2: Digital Research's, free to copy and pass on by permission of DRDOS, Inc. (2022). The other programs on drive A: their authors', named in 1STREAD.ME, as RunCPM passes them on. Its terminal has libvterm: MIT, and the Spleen fonts: BSD 2-Clause |
 | 386 PC | tiny386: BSD 3-Clause. Its devices: MIT. inih: BSD 3-Clause. fmopl: GNU LGPL version 2.1 or later. SeaBIOS and SeaVGABIOS: GNU LGPL version 3. FreeDOS: each program under its own licence, most of them the GNU GPL |
 | C compiler | The Fuzix Compiler Kit: GNU GPL version 3. The translator from MMBasic to C: the MMBasic licence |
 | VT100 terminal | libvterm: MIT. The Spleen fonts: BSD 2-Clause |
