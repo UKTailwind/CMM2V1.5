@@ -293,6 +293,7 @@ int ReadReturn(int timeout){
 /***************************************************************************************************
 change notification interrupt service routine
 ****************************************************************************************************/
+void MouseButtons(int chan, int bits);
 void MNInterrupt(void) {
 	static unsigned long long int lefttimer=0, righttimer=0;
     int d;
@@ -358,7 +359,8 @@ void MNInterrupt(void) {
                             TOUCH_DOWN = mousestruct[0].L = mouse[0] & 0b1;
                             mousestruct[0].R=(mouse[0] & 0b10)>>1;
                             mousestruct[0].C=(mouse[0] & 0b100)>>2;
-                            mousestruct[0].x0 = mouse[0] & 7;                 // the buttons' bitmap (the PicoMite's: DEVICE(MOUSE n, B))
+                            MouseButtons(0, mouse[0] & 7);                    // the buttons' bitmap (the PicoMite's: DEVICE(MOUSE n, B)),
+                                                                              // MOUSE INTERRUPT ENABLE's on a change (USBMouse.c)
                             if(mousestruct[0].type>1000) mousestruct[0].Z=0;
                             if((mouse[0] & 3) != (LastCode & 3)){
                             	if((mouse[0] & 1) && !(LastCode & 1) && (mSecTimer-lefttimer>16)){ //left button press

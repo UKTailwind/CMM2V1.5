@@ -581,10 +581,11 @@ void fun_click(void) {
  It returns with the control's reference number in case the caller wants to make some
  more adjustments.
  ********************************************************************************************/
-// the GUI controls' mouse: a USB mouse when one is plugged in (channel 2: it takes effect at once, as for GUI CURSOR
+// the GUI controls' mouse: a USB or Bluetooth mouse when one is there (channel 2: it takes effect at once, as for GUI CURSOR
 // LINK MOUSE, and no other channel can be opened while it is), else OPTION MOUSE's channel, else one the program opened
+int PointerMouse(void);                                             // (USBMouse.c)
 int GuiMouse(void){
-	if(UsbMouse) return USBMOUSE_CHANNEL;
+	if(PointerMouse()) return USBMOUSE_CHANNEL;
 	return Option.Mouse >= 0 ? Option.Mouse : MouseOpenChannel();
 }
 // the GUI's pointer, shown once there is a mouse (one plugged in after the GUI started too: check_interrupt calls this),

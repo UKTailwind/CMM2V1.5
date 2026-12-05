@@ -2081,6 +2081,7 @@ Utility routines for the external I/O commands and functions in MMBasic
 ********************************************************************************************/
 
 
+void MouseProgramEnd(void);                                         // (USBMouse.c)
 void ClearExternalIO(void) {
 	int i;
 
@@ -2096,7 +2097,8 @@ void ClearExternalIO(void) {
     i2c_disable();                                                  // close I2C
     i2c2_disable();                                                  // close I2C
     i2c3_disable();                                                  // close I2C
-    mouse0release();                                                // (OPTION MOUSE 0's mouse goes on running)
+    MouseProgramEnd();                                              // every mouse's interrupts, MOUSE INTERRUPT ENABLE's, and the
+                                                                    // PS/2 mouse's (OPTION MOUSE 0's goes on running): USBMouse.c
     IrClose();
 //    KeypadInterrupt = NULL;
     FrameInterrupt=NULL;

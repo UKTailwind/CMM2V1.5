@@ -370,6 +370,7 @@ static void init_fastcode_section(void) {
 }
 */
 
+void MouseProgramEnd(void);
 void cleanend(void){
 	int i, adjust=0;
 	WatchdogSet = false;                                            // MM.WATCHDOG: true until a program ends (RUN cleared it, so
@@ -399,7 +400,8 @@ void cleanend(void){
 		MPU_Config_nCacheable(0);                                   // keeps the mode at the prompt)
 		HAL_LTDC_SetAddress(&hltdc,  (uint32_t)PageTable[0].address, LTDC_LAYER_1);
 	}
-    mouse0release();                                                // (OPTION MOUSE 0's mouse goes on running)
+    MouseProgramEnd();                                              // every mouse's interrupts, MOUSE INTERRUPT ENABLE's, and the
+                                                                    // PS/2 mouse's (OPTION MOUSE 0's goes on running): USBMouse.c
     mouse1=0; mouse2=0; mouse3=0;
     OnKeyGOSUB=NULL;							            // set the next stmt to the interrupt location
     com1_interrupt=NULL;									// set the next stmt to the interrupt location

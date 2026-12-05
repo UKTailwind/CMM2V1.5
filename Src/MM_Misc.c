@@ -614,14 +614,16 @@ void fun_keydown(void) {
 	}
 	targ=T_INT;
 }
+int MouseReadChannel(int chan);
 void fun_mouse(void){
 	iret=-1;
 	int chan=2;
 	char *p;
 	getargs(&ep,3,",");
 	if(argc==3)chan=getint(argv[2],0,3);
-	if(chan==0 && !mouse0)MouseOptionStart();                       // (OPTION MOUSE 0's mouse started if not yet)
-	if(!((chan==3 && mouse3) || (chan==2 && (mouse2 || UsbMouse)) || (chan==1 && mouse1) || (chan==0 && mouse0) ))error("Not open");
+	chan=MouseReadChannel(chan);                                    // a USB or Bluetooth mouse is any channel, and is read after
+	                                                                // it is unplugged; else its mouse, OPTION MOUSE 0's started,
+	                                                                // or "Not open" (USBMouse.c)
 	p=argv[0];
 	if(toupper(*p)=='X')iret=mousestruct[chan].ax;
 	else if(toupper(*p)=='Y')iret=mousestruct[chan].ay;

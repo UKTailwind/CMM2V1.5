@@ -448,6 +448,8 @@ void classicproc(int chan){
 			((nunbuff[2] & 0b01100000)>>2))<<3;
 	nunstruct[chan].x0=((nunbuff[4]>>1) | (nunbuff[5]<<7)) ^ 0b111111111111111;
 }
+void MouseButtons(int chan, int bits);                              // (USBMouse.c)
+int PointerMouse(void);
 void mouseproc(int chan){
 	static int lastxclick=0,lastyclick=0,lastc[4]={0},lastz[4]={0};
     int maxW=PageTable[WritePage].xmax;
@@ -463,7 +465,8 @@ void mouseproc(int chan){
 		mousestruct[chan].L=mousebuff[4];
 		mousestruct[chan].R=mousebuff[5];
 		mousestruct[chan].C=mousebuff[6];
-		mousestruct[chan].x0 = (mousebuff[4] & 1) | ((mousebuff[5] & 1) << 1) | ((mousebuff[6] & 1) << 2);   // the buttons' bitmap
+		MouseButtons(chan, (mousebuff[4] & 1) | ((mousebuff[5] & 1) << 1) | ((mousebuff[6] & 1) << 2));   // the buttons' bitmap, and
+		                                                             // MOUSE INTERRUPT ENABLE's routine on a change (USBMouse.c)
 		if(mousebuff[9]==0xFF)mousestruct[chan].az++;
 		else if (mousebuff[9]==0x01)mousestruct[chan].az--;
 		if(lastc[chan]==0 && mousestruct[chan].R){
@@ -968,8 +971,8 @@ void cmd_mouse(char *cmd){
 	if(tp) {
 		getargs(&tp,9,",");
 		if(argc>=1 && *argv[0])nchan=getint(argv[0],0,3);
-		if(UsbMouse) {                                               // a USB mouse is channel 2: OPEN 2 only sets its interrupts
-			if(nchan != 2) error("The USB mouse is in use (channel 2)");
+		if(PointerMouse()) {                                         // a USB or Bluetooth mouse is channel 2, and any channel
+		                                                             // means it: OPEN only sets its interrupts (USBMouse.c)
 			if(argc>=3 && *argv[2]) { mouse2Interruptz = GetIntAddress(argv[2]); IntSignal(); }
 			if(argc>=5 && *argv[4]) { mouse2Interruptc = GetIntAddress(argv[4]); IntSignal(); }
 			if(argc>=9 && *argv[8]) { mouse2Interruptu = GetIntAddress(argv[8]); IntSignal(); }
@@ -1240,7 +1243,8 @@ void cmd_mouse(char *cmd){
 	if(tp) {
 		getargs(&tp,1,",");
 		if(argc==1)nchan=getint(argv[0],0,3);
-		if(nchan==2 && UsbMouse) {                                   // the USB mouse stays: its interrupts go
+		if(PointerMouse()) {                                         // a USB or Bluetooth mouse (any channel) stays: its
+		                                                             // interrupts go
 			mouse2Interruptc=NULL; mouse2Interruptz=NULL; mouse2Interruptu=NULL;
 			return;
 		}

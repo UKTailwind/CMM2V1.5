@@ -403,3 +403,61 @@ void fun_device_fn(void) {
     }
     error("Syntax");
 }
+
+/* ---- a USB or Bluetooth mouse in the Colour Maximite 2's own commands, and the program's mice let go (5 Dec 2026) ---
+   While a USB or Bluetooth mouse is the mouse in use (no other can be open beside it) any channel a program names means
+   it, as DEVICE(MOUSE n) and MOUSE INTERRUPT ENABLE n already took it (Peter): CONTROLLER MOUSE OPEN n and CLOSE n set
+   and clear channel 2's interrupts, and MOUSE(k, n) reads channel 2, so a program written for a PS/2 mouse on channel 0
+   or an I2C one on 3 runs with it as it is (MM.MOUSE still says 2). Once a program has used it, MOUSE() goes on reading
+   it if it is unplugged (where it was, its buttons up) until the program ends, as DEVICE(MOUSE) does, not "Not open".
+   They are in .extra, at the end of the code, so that nothing in bank 1 moves for them (the I-cache). */
+extern char *mouse0Interruptz, *mouse0Interruptc, *mouse0Interruptu, *mouse1Interruptz, *mouse1Interruptc,
+    *mouse1Interruptu, *mouse3Interruptz, *mouse3Interruptc, *mouse3Interruptu;
+extern volatile int mouse0foundz, mouse0foundc, mouse0leftup, mouse1foundz, mouse1foundc, mouse1leftup, mouse2foundc,
+    mouse3foundz, mouse3foundc, mouse3leftup;
+extern void mouse0release(void);
+extern int MouseOptionStart(void);
+extern int BtMouse(void);
+static volatile int PointerUsed = 0;                                // the program has used a USB or Bluetooth mouse
+
+// a USB or Bluetooth mouse is the mouse in use (and so the program has used it)
+__attribute__((section(".extra"), noinline)) int PointerMouse(void) {
+    if(UsbMouse || BtMouse()) return PointerUsed = 1;
+    return 0;
+}
+
+// MOUSE(k [, n])'s channel: 2 for a USB or Bluetooth mouse; else n if its mouse is open; else 2 if the program used one
+// that has since been unplugged (its position kept, its buttons up); else OPTION MOUSE 0's PS/2 mouse, started if it was
+// not; else "Not open"
+__attribute__((section(".extra"), noinline)) int MouseReadChannel(int chan) {
+    extern volatile int mouse0, mouse1, mouse2, mouse3;
+    if(PointerMouse()) return USBMOUSE_CHANNEL;
+    if((chan == 0 && mouse0) || (chan == 1 && mouse1) || (chan == 2 && mouse2) || (chan == 3 && mouse3)) return chan;
+    if(PointerUsed) return USBMOUSE_CHANNEL;
+    if(chan == 0 && MouseOptionStart()) return 0;
+    error("Not open");
+    return chan;
+}
+
+// a PS/2 or I2C mouse's buttons (bit 0 left, 1 right, 2 middle) from its driver, for DEVICE(MOUSE n, B): MOUSE INTERRUPT
+// ENABLE's routine is called on any change, as for a USB mouse and the PicoMite's PS/2 mouse (from the drivers' interrupts)
+__attribute__((section(".extra"), noinline)) void MouseButtons(int chan, int bits) {
+    if(mousestruct[chan].x0 != bits && MouseIntAny != NULL) { MouseIntAnyFound = 1; IntSignal(); }
+    mousestruct[chan].x0 = bits;
+}
+
+// the program's mice let go as it ends (cleanend) or the next starts (ClearExternalIO): every channel's interrupts and the
+// events they had not taken, MOUSE INTERRUPT ENABLE's, the USB or Bluetooth mouse's use, and the PS/2 mouse as before
+// (mouse0release: OPTION MOUSE 0's runs on). END and Ctrl-C had left the left-up interrupts and MOUSE INTERRUPT's set
+__attribute__((section(".extra"), noinline)) void MouseProgramEnd(void) {
+    mouse0Interruptz = mouse0Interruptc = mouse0Interruptu = NULL;
+    mouse1Interruptz = mouse1Interruptc = mouse1Interruptu = NULL;
+    mouse2Interruptz = mouse2Interruptc = mouse2Interruptu = NULL;
+    mouse3Interruptz = mouse3Interruptc = mouse3Interruptu = NULL;
+    mouse0foundz = mouse0foundc = mouse0leftup = mouse1foundz = mouse1foundc = mouse1leftup = 0;
+    mouse2foundz = mouse2foundc = mouse2leftup = mouse3foundz = mouse3foundc = mouse3leftup = 0;
+    MouseIntAny = NULL;
+    MouseIntAnyFound = 0;
+    PointerUsed = 0;
+    mouse0release();
+}
