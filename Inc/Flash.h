@@ -192,15 +192,18 @@ struct option_s {
 	// layout 6 (27 Nov 2026): OPTION DEFAULT MODE's colour depth (Peter: MODE 9,16 at the prompt and for every
 	// program, the web browser's); in a record saved before it LoadOptions sets 8
 	uint8_t ModeDepth;                  // 8 or 16 (DefaultDepth(): anything else is 8)
+	// layout 7 (6 Dec 2026): OPTION DEFAULT MODE's font (Peter: "add it to the OPTION DEFAULT MODE command as an extra
+	// parameter", for a user's font 1 in MODE 16); in a record saved before it LoadOptions sets 0
+	uint8_t ModeFont;                   // a built-in font's number, 1 to FONT_BUILTIN_NBR; anything else: the mode's own
 	uint8_t end;
 // 128
 };
 #define AUTORUN_SLOT 0x10               // Option.Autorun: 0 OFF, 1 ON (program memory's), AUTORUN_SLOT + n flash slot n's
 #define AUTORUN_NORESET 0x80            // (OPTION AUTORUN n, the PicoMite's), and AUTORUN_NORESET with NORESET (MM_Misc.c)
 #define AutorunSlot() ((Option.Autorun & 0x70) == AUTORUN_SLOT ? Option.Autorun & 0x0F : 0)
-#define OPTION_LAYOUT 6                 // Option.layout: 1 the record has the F15-F20 keys, 2 F1 and F5-F9 too, 3 SCREEN
+#define OPTION_LAYOUT 7                 // Option.layout: 1 the record has the F15-F20 keys, 2 F1 and F5-F9 too, 3 SCREEN
                                         // KEYBOARD's, 4 the WEB options, 5 OPTION RADIO's and the pairings, 6 OPTION
-                                        // DEFAULT MODE's depth (LoadOptions)
+                                        // DEFAULT MODE's depth, 7 its font (LoadOptions)
 #define DefaultDepth() (Option.ModeDepth == 16 ? 16 : 8)   // the default mode's colour depth (OPTION DEFAULT MODE n, d)
 #define RADIO_WIFI_OFF 1                // Option.Radio (the PicoMite PC3's Hardware_Includes.h)
 #define RADIO_BT_OFF 2
@@ -212,6 +215,8 @@ struct option_s {
 #define OPTION_SIZE_L4 ((__builtin_offsetof(struct option_s, Radio) + 1 + __alignof__(struct option_s) - 1) & ~(__alignof__(struct option_s) - 1))
 // and at layout 5 (8.00.00b2), which ended where ModeDepth is, with its end byte
 #define OPTION_SIZE_L5 ((__builtin_offsetof(struct option_s, ModeDepth) + 1 + __alignof__(struct option_s) - 1) & ~(__alignof__(struct option_s) - 1))
+// and at layout 6 (8.00.00b7), which ended where ModeFont is, with its end byte
+#define OPTION_SIZE_L6 ((__builtin_offsetof(struct option_s, ModeFont) + 1 + __alignof__(struct option_s) - 1) & ~(__alignof__(struct option_s) - 1))
 
 extern volatile struct option_s Option, SOption;
 extern unsigned char *CFunctionFlash;

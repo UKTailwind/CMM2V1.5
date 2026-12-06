@@ -155,6 +155,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     extern int WritePage;
     extern int ReadPage;
     extern void setmode(int mode, int colour, int bc, int force);
+    extern void DefaultModeSet(int first, int force);   // OPTION DEFAULT MODE's mode, depth and font (ltdc.c)
     extern uint32_t CLUT[256];
 	extern int PrintPixelMode;
 	extern int AutoLineWrap;

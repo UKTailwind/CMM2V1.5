@@ -546,19 +546,29 @@ static void OptionsFrom(uint32_t from) {
             Option.audio_bluetooth = 0;
             mymemset((char *)Option.bt_tlv, 0xFF, sizeof(Option.bt_tlv));
         }
-        Option.ModeDepth = 8;                                       // layout 6: the default mode 8-bit, as it always was
+        if(l < 6) Option.ModeDepth = 8;                             // layout 6: the default mode 8-bit, as it always was
+        if(l < 7) Option.ModeFont = 0;                              // layout 7: in the mode's own font, as it always was
         Option.layout = OPTION_LAYOUT;
     }
     // (the on-screen keyboard's strip, OptionVResreserved, is not set here as the PicoMite's LoadOptions sets it: the
     // CMM2 reloads the options at OPTION LIST, NEW, an error and the prompt, which brought the strip back inside a
     // running program. The keyboard keeps it: the prompt reserves it, RUN gives it up, KEYBOARD ON takes it: OSK.c)
-    if((OptionConsole & 2) && gui_font_height > 0 && PageTable[WritePage].ymax > 0)
+    if((OptionConsole & 2) && gui_font_height > 0 && PageTable[WritePage].ymax > 0) {
         Option.Height = ConsoleVRes() / gui_font_height;            // the console on the screen: its rows now (SetFont's), not as
                                                                     // saved, which may be with the on-screen keyboard's strip
+        if(gui_font_width > 0) Option.Width = PageTable[WritePage].xmax / gui_font_width;   // and its columns (FontMetrics'),
+    }                                                               // not as saved in another font: LIST wrapped at those
 }
 
+/* The saved options, over any changed in memory. Not DefaultFont: setmode keeps there the font of the mode in use (the
+   default mode's at the prompt, OPTION DEFAULT MODE's font if it has one), and the saved one is only what it was at
+   the last save. Put back, it was the font ClearProgram and ResetDisplay then set: after OPTION DEFAULT MODE's restart
+   the prompt came up in the font of the old prompt until a program had run (6 Dec 2026). 0, before the first setmode
+   (.bss), takes the saved one */
 void LoadOptions(void) {
+    char font = Option.DefaultFont;
     OptionsFrom(FLASH_SAVED_OPTION_ADDR);
+    if(font) Option.DefaultFont = font;
 }
 
 /* An update from a firmware before 7.00.00RC2, in which bank 2 held OPTION FLASH n's program in sector n, the library in
@@ -699,6 +709,7 @@ void ResetAllOptions(void) {
 	Option.audio_bluetooth = 0;
 	mymemset((char *)Option.bt_tlv, 0xFF, sizeof(Option.bt_tlv));  // no pairings (BTstack's erased TLV)
 	Option.ModeDepth = 8;                                           // (OPTION DEFAULT MODE n, 16: 16)
+	Option.ModeFont = 0;                                            // (and n, d, font: the font; 0 the mode's own)
 	mymemset((char *)Option.path,0,sizeof(Option.path));
 	mymemset((char *)Option.offsets,0,sizeof(Option.offsets));
 }

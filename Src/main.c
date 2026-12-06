@@ -611,6 +611,7 @@ if(_excep_code == RESTART_BOOT0){
 	  int consoleport=Option.ConsolePort;
 	  int sdspeed=Option.SDspeed;
 	  int mode=Option.mode;
+	  uint8_t modedepth=Option.ModeDepth, modefont=Option.ModeFont;   // (OPTION DEFAULT MODE's depth and font, with its mode)
 	  int mouse=Option.Mouse;
 	  int sensitivity=Option.Sensitivity;                         // (OPTION MOUSE's second number and its SENSITIVITY, kept with
 	  uint8_t mousespeed[4];                                        // the channel: they were reset)
@@ -627,6 +628,8 @@ if(_excep_code == RESTART_BOOT0){
 	  Option.SDspeed=sdspeed;
 	  Option.ConsolePort=consoleport;
 	  Option.mode=mode;
+	  Option.ModeDepth=modedepth;
+	  Option.ModeFont=modefont;
 	  Option.editfont=editfont;
 	  Option.Mouse=mouse;
 	  Option.Sensitivity=sensitivity;
@@ -921,7 +924,7 @@ if(setjmp(mark) != 0) {
 	  PicoTempEnd();                                                 // a program's own OPTION PICOMITE goes with it
 	  if(PicoActive && PicoFlavour() != PICO_NONE) PicoModeEnd();     // (OPTION PICOMITE: the program's mode stays, PicoMode.c; a
 	                                                                 // mode the program's own gave goes, as the option has)
-	  else setmode(Option.mode,DefaultDepth(),0,0);
+	  else DefaultModeSet(0, 0);                                      // (OPTION DEFAULT MODE's mode, depth and font: ltdc.c)
 	  WritePage=ReadPage=0;
 	  if(CurrentY<0)CurrentY=0;
 	  if(errpos){

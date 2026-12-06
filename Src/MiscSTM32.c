@@ -223,14 +223,17 @@ void printoptions(void){
 	MMPrintString((char *)BoardSignOn());                           // (the banner's: G1, G2 or G3 and the clock)
 	MMPrintString( "MMBasic " VERSION "\r\n" );
 
-	{                                                               // (",16": OPTION DEFAULT MODE's depth, Flash.h)
-	    static const struct { uint8_t m; const char *res; } dm[] = {{8, "640x480"}, {9, "1024x768"}, {10, "848x480"},
-	        {11, "1280x720"}, {12, "960x540"}, {14, "960x540"}, {15, "1280x1024"}, {16, "1920x1080"}, {18, "1024x600"},
-	        {19, "720x400"}};
+	{                                                               // (",16": OPTION DEFAULT MODE's depth; ",d,f": and its font)
+	    static const struct { uint8_t m; const char *res; } dm[] = {{1, "800x600"}, {8, "640x480"}, {9, "1024x768"},
+	        {10, "848x480"}, {11, "1280x720"}, {12, "960x540"}, {14, "960x540"}, {15, "1280x1024"}, {16, "1920x1080"},
+	        {18, "1024x600"}, {19, "720x400"}};
 	    char dms[24];
+	    int dfont = Option.ModeFont >= 1 && Option.ModeFont <= FONT_BUILTIN_NBR;
 	    for(int i = 0; i < (int)(sizeof(dm) / sizeof(dm[0])); i++)
-	        if(Option.mode == dm[i].m) {
-	            sprintf(dms, "Default mode %d%s", Option.mode, DefaultDepth() == 16 ? ",16" : "");
+	        if(Option.mode == dm[i].m && (Option.mode != 1 || DefaultDepth() == 16 || dfont)) {   // (mode 1 8-bit in its
+	            if(dfont)                                                                      // own font: the default)
+	                sprintf(dms, "Default mode %d,%d,%d", Option.mode, DefaultDepth(), Option.ModeFont);
+	            else sprintf(dms, "Default mode %d%s", Option.mode, DefaultDepth() == 16 ? ",16" : "");
 	            PO2Str(dms, dm[i].res, 3);
 	        }
 	}
@@ -1522,7 +1525,7 @@ void MIPS16 __attribute__((section(".bank2"))) OtherOptions(void) {
 	        return;
 	    }
 	    int fsize = f_size(FileTable[fnbr].fptr);
-	    if(fsize != sizeof(struct option_s) && fsize != OPTION_SIZE_L3 && fsize != OPTION_SIZE_L4 && fsize != OPTION_SIZE_L5) {   // (OPTION_SIZE_L3 to _L5: saved before the WEB options, Bluetooth's or the default mode's depth,
+	    if(fsize != sizeof(struct option_s) && fsize != OPTION_SIZE_L3 && fsize != OPTION_SIZE_L4 && fsize != OPTION_SIZE_L5 && fsize != OPTION_SIZE_L6) {   // (OPTION_SIZE_L3 to _L6: saved before the WEB options, Bluetooth's, the default mode's depth or its font,
 	        FileClose(fnbr);                                    // which LoadOptions then sets off, as for a record in flash)
 	        error("File size incorrect: not saved by OPTION DISK SAVE in this firmware");
 	    }
@@ -1819,12 +1822,17 @@ void MIPS16 __attribute__((section(".bank2"))) OtherOptions(void) {
         }
 	}
 	tp = checkstring(cmdline, "DEFAULT MODE");
-	if(tp) {                                                        // OPTION DEFAULT MODE n [, depth]: depth 8 (as always) or 16
-	    getargs(&tp, 3, ",");                                       // (27 Nov 2026, Peter), for the prompt, EDIT, FM and RUN
-	    if(argc != 1 && argc != 3) error("Syntax");
-	    if(CurrentLinePtr) error("Invalid in a program");
-	    int depth = argc == 3 ? getinteger(argv[2]) : 8;
+	if(tp) {                                                        // OPTION DEFAULT MODE n [, depth [, font]]: depth 8 (as always)
+	    getargs(&tp, 5, ",");                                       // or 16 (27 Nov 2026, Peter), for the prompt, EDIT, FM and RUN;
+	    if(argc != 1 && argc != 3 && argc != 5) error("Syntax");    // font a built-in one in place of the mode's own (6 Dec
+	    if(CurrentLinePtr) error("Invalid in a program");          // 2026, Peter: a user's font 1 in MODE 16), depth's 8 if empty
+	    int depth = argc >= 3 && *argv[2] ? getinteger(argv[2]) : 8;
 	    if(depth != 8 && depth != 16) error("Colour depth must be 8 or 16");
+	    int font = 0;
+	    if(argc == 5) {
+	        if(*argv[4] == '#') argv[4]++;                          // (the hash, as FONT takes it)
+	        font = getint(argv[4], 1, FONT_BUILTIN_NBR);
+	    }
 	    tp = argv[0];
  		if(checkstring(tp, "8")) {
             Option.mode=8;
@@ -1862,6 +1870,7 @@ void MIPS16 __attribute__((section(".bank2"))) OtherOptions(void) {
         } else error("Invalid mode");
         if(depth == 16 && (Option.mode == 15 || Option.mode == 16)) error("Mode % has 8-bit colour only", Option.mode);
         Option.ModeDepth = depth;
+        Option.ModeFont = font;
         goto saveandreset;
 	}
     extern volatile int ConsoleUartUp;

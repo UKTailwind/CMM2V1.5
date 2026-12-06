@@ -121,9 +121,9 @@ Used to set the default type for a variable which is not explicitly defined.
 If OPTION DEFAULT NONE is used then all variables must have their type explicitly defined or the error "Variable type not specified" will occur.
 When a program is run the default is set to FLOAT for compatibility with Microsoft BASIC and previous versions of MMBasic.  MM.INFO(OPTION DEFAULT) returns the current setting.
 
-=== OPTION DEFAULT MODE n [, bits]
+=== OPTION DEFAULT MODE n [, bits [, font]]
 --- P roomy
-Specifies the video mode for the command prompt, the editor and the file manager, which is also the mode a program starts in.  ‘bits’ is its colour depth, 8 (the default) or 16; modes 15 and 16 have 8 only.  A program that draws in 16-bit colour, the web browser for one, then needs no MODE command, and the monitor is not switched for every run.  ‘n’ can be:
+Specifies the video mode for the command prompt, the editor and the file manager, which is also the mode a program starts in.  ‘bits’ is its colour depth, 8 (the default) or 16; modes 15 and 16 have 8 only.  A program that draws in 16-bit colour, the web browser for one, then needs no MODE command, and the monitor is not switched for every run.  ‘font’ is one of the built-in fonts (1 to 9) to use in place of the mode's own (see MODE): at the command prompt, when a program starts and when it ends.  ‘bits’ can be left out before it, so OPTION DEFAULT MODE 16,,1 gives font 1 in mode 16.  A program's own MODE command still gives the mode's own font, and the editor and the file manager use the font of OPTION EDIT FONT.  ‘n’ can be:
 1 = 800x600, 100 x 50 characters (the default)
 8 = 640x480, 80 x 40 characters
 9 = 1024x768, 102 x 48 characters
@@ -237,7 +237,7 @@ This command can only be used in a program.  The option is not saved: it is turn
 
 === OPTION LIST
 --- keep roomy
-This will list the processor's speed and the firmware's version, the video mode in use (and the default mode, when OPTION DEFAULT MODE has set one other than mode 1), the size of the console in lines and characters, and then the settings of the permanent options that have been changed from their default setting and the current console setting.
+This will list the processor's speed and the firmware's version, the video mode in use (and the default mode, when OPTION DEFAULT MODE has set one other than mode 1 in 8-bit colour in its own font), the size of the console in lines and characters, and then the settings of the permanent options that have been changed from their default setting and the current console setting.
 
 === OPTION LOGGING ON
 or

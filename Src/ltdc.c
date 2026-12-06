@@ -300,11 +300,22 @@ void reset_CLUT(void){
 	}
 }
 
+/* OPTION DEFAULT MODE's mode, colour depth and font, as the start (first), RUN, the end of a program, EDIT, FM and
+   OPTION PICOMITE NONE in a program set it: its font, if it has one, asked of setmode as PicoMode.c asks for the
+   PicoMite's. A program's own MODE gives the mode's own font, as always (6 Dec 2026, Peter) */
+void __attribute__((section(".bank2"), noinline)) DefaultModeSet(int first, int force) {
+	ModeReqFont = Option.ModeFont >= 1 && Option.ModeFont <= FONT_BUILTIN_NBR ? ((Option.ModeFont - 1) << 4) | 1 : 0;
+	setmode(first ? -Option.mode : Option.mode, DefaultDepth(), 0, force);   // (-: the start's, no LTDC to stop yet)
+}
+
 void OPTSIZE setmode(int mode, int colour, int bc, int force){
 	static int fnt=((0 << 4) | 1);
+	static int ownfnt=((0 << 4) | 1);                                  // the mode's own font, which fnt is unless one was asked for
 	static int DisplayH=0, DisplayV=0;                                       // the physical characteristics of the display
 	int oldmode=VideoMode;
 	RCC_PLL3InitTypeDef pll;
+	int reqfont = ModeReqFont;                                       // (taken first, so that an error below leaves no font
+	ModeReqFont = 0;                                                 // asked for to the next MODE)
 	gui_fcolour = PromptFC = Option.DefaultFC;                     // (the defaults: OPTION DEFAULT COLOURS, white on black
 	gui_bcolour = PromptBC = Option.DefaultBC;                     // unless it is set; they were set back to those here)
    // turtle_init_not_done=1;
@@ -320,9 +331,8 @@ void OPTSIZE setmode(int mode, int colour, int bc, int force){
 		PicoActive = (w != 0);
 		Rgb121Palette();                                             // (the 16 colours: HDMI's in its modes, else VGA's)
 	}
-	int reqfont = ModeReqFont;
-	ModeReqFont = 0;
 	if(VideoMode==mode && VideoColour==colour && force<=0){
+		  fnt = reqfont ? reqfont : ownfnt;                         // (the default mode's font, or a program's MODE the mode's)
 		  SetFont(fnt);
 		  Option.DefaultFont = gui_font;
 		  if(bc!=VideoBackground || force<0){
@@ -567,7 +577,9 @@ void OPTSIZE setmode(int mode, int colour, int bc, int force){
 	  fnt = ((3 << 4) | 1);
 	  Option.DefaultFont = gui_font;
 	}
-	if(reqfont) fnt = reqfont;                                        // (the PicoMite's font for its mode: PicoMode.c)
+	ownfnt = fnt;
+	if(reqfont) fnt = reqfont;                                        // (the PicoMite's font for its mode: PicoMode.c, or
+	                                                                  // OPTION DEFAULT MODE's: DefaultModeSet)
 	if(ModeHs > 1){                                                   // (OPTION PICOMITE: the pixel clock divided, PicoMode.c)
 		pll.PLL3P *= ModeHs;
 		pll.PLL3Q *= ModeHs;
