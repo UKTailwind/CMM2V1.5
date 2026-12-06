@@ -216,17 +216,30 @@ static void key_in(int k, int mods) {
     }
 }
 
+static const char f12[] = "\033[24~";                   /* F12 from a terminal on the serial console (its keys come raw) */
+
+/* 1 if the keys end in the start of F12's sequence: ESC, ESC [, ESC [ 2 or ESC [ 2 4 */
+static int f12_begun(const int *got, int n) {
+    int i, j;
+    for(i = n > 4 ? n - 4 : 0; i < n; i++) {
+        if(got[i] != 27) continue;
+        for(j = 1; i + j < n && got[i + j] == f12[j]; j++) {}
+        if(i + j == n) return 1;
+    }
+    return 0;
+}
+
 /* the keys typed, from the USB keyboard and the serial console, and Ctrl-C: into CP/M's queue */
 static void keys_read(void) {
-    static const char f12[] = "\033[24~";               /* F12 from a terminal on the serial console (its keys come raw) */
     int k, mods[7], got[16], n = 0, i;
     if(cmm2->break_take()) to_cpm("\x03", 1);
     while(n < 16 && (k = key_get()) >= 0) got[n++] = k;
-    if(n && n < 16 && got[n - 1] == 27) {               /* an ESC last: the rest of a terminal's sequence may be on its
-                                                           way (5 bytes take 0.4 ms at 115200, more through a USB serial
-                                                           adapter's packets): 50 ms for it */
+    if(f12_begun(got, n)) {                             /* the rest of the sequence may be on its way (a byte every 87 us
+                                                           at 115200, so a read can come between two of them, and more
+                                                           through a USB serial adapter's packets): up to 50 ms for it,
+                                                           while what has come is still F12's start (PicoMite's fix) */
         uint64_t until = cmm2->micros() + 50000;
-        while(n < 16 && cmm2->micros() < until)
+        while(n < 16 && f12_begun(got, n) && cmm2->micros() < until)
             if((k = key_get()) >= 0) got[n++] = k;
     }
     for(i = 0; i < n; i++) {
