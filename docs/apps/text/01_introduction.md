@@ -1,6 +1,6 @@
 # Introduction
 
-Your Colour Maximite 2 can run much more than MMBasic. This guide covers the programs that come with the firmware: games, emulators, a C compiler, MicroPython, Forth, a terminal, a word processor, a spreadsheet, a web browser, curl for fetching from the internet, and zip, unzip, gzip and tar for archives. It tells you how to install each one, start it, use it and leave it.
+Your Colour Maximite 2 can run much more than MMBasic. This guide covers the programs that come with the firmware: games, emulators, a C compiler, MicroPython, Forth, a terminal, a word processor, a spreadsheet, a web browser, an internet radio that also plays podcasts, curl for fetching from the internet, and zip, unzip, gzip and tar for archives. It tells you how to install each one, start it, use it and leave it.
 
 You do not need to be a programmer to use any of them, apart from the C compiler, MicroPython and zeptoforth. If you want to write programs of this kind yourself, that is what the companion manual *Colour Maximite 2 Loadable Programs* is for.
 
@@ -33,8 +33,9 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | curl | Fetches files and pages from the internet, and sends forms, over HTTP and HTTPS | A:/curl |
 | zip, unzip, gzip, tar | Make and unpack .zip, .gz, .tar and .tar.gz archives | A:/zip |
 | Web browser | Shows web pages from the internet, with their pictures, and follows links with the mouse | A:/browser |
+| Internet Radio | Plays internet radio stations and podcasts through the Colour Maximite 2's own sound | A:/radio |
 
-All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl and the web browser need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser 8.00.00b7 or later. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
+All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
 
 ## Installing the Programs
 
@@ -87,6 +88,7 @@ Programs differ in how you leave them, as an emulator has to pass most keys on t
 | curl | It ends when it has finished. Ctrl-C stops a transfer |
 | zip, unzip, gzip, tar | They end when they have finished. Ctrl-C stops them, leaving nothing half written |
 | Web browser | Ctrl-C, or the button at the right of its bar |
+| Internet Radio | Q, or Ctrl-C |
 
 When a program ends, MMBasic tidies up after it: its files are closed, its sound is stopped, its I/O pins are released, and the video mode, font, colours and palette are put back.
 

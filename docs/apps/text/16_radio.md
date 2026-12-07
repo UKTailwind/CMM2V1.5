@@ -1,0 +1,143 @@
+# Internet Radio
+
+radio.app plays internet radio stations and podcasts through the Colour Maximite 2's own sound. It finds stations in the radio-browser directory and podcasts in Apple's, keeps your favourites, and plays a podcast's episode while it downloads it to the card.
+
+It needs the Wi-Fi module, OPTION WIFI set so that the Colour Maximite 2 has joined your network (MM.INFO(IP ADDRESS) shows whether it has), and firmware 8.00.00b7 or later. It has been run on a Generation 2 and a Generation 3.
+
+## Installing It
+
+Copy the radio folder from the programs zip to the root of the SD card, so that the card has A:/radio. It holds radio.app and cacert.pem, the list of the certificate authorities that HTTPS stations are checked against. The radio keeps its lists in the same folder, and the episodes it downloads in a folder pod inside it.
+
+## Starting It
+
+```
+RUN "A:/radio/radio.app"
+```
+
+shows its screen. Run it from any folder.
+
+A station's address after a comma plays that station at once, without the screen: what it is doing is printed at the console, and the keys in The Keys below that deal with playing still work.
+
+```
+RUN "A:/radio/radio.app", http://stream.example.com/live.mp3
+```
+
+## The Screen
+
+The radio uses MODE 7, 320x240, so the monitor shows it large, and it has 53 characters to a line. It is worked from the keyboard, or from a terminal on the serial console.
+
+- **The top line** has Stations and Podcasts, with the one you are in picked out. Tab changes between them. After it comes where you are: what a search was for, or the podcast whose episodes are listed.
+- **The list** is the favourite stations, the stations a search found, the podcasts you follow or a search found, or a podcast's episodes. The arrows move the bar, and Enter plays the line or opens the podcast.
+- **What is playing** is below the list: Playing, Buffering, Opening or Paused, then its name; the title the station sends, or how far through an episode you are; its format; and two bars, for the sound in hand and the volume.
+- **A line for messages**, which is also where you type a search.
+- **The keys** that do something where you are.
+
+What is playing goes on playing while you look through the lists, search, or read a podcast's episodes.
+
+## Stations
+
+Press S, type some words of a station's name and press Enter. The radio lists up to 20 stations from the directory, the most listened to first, each with its kind, its bit rate and its country. Enter plays the one on the bar. F keeps it as a favourite, and Esc goes back to your favourites.
+
+A plays an address that you type: a station's stream, a .m3u or .pls playlist that leads to one, or an MP3 or AAC file on a web server or on the card. F then keeps it.
+
+D drops the favourite on the bar. The favourites are in stations.txt in the radio's folder, a line each of the name, a | and the address: you can edit it.
+
+## Podcasts
+
+Tab goes to the podcasts you follow. S searches Apple's podcast directory; on a podcast it has found, F follows it and Enter lists its episodes. D drops one you follow.
+
+Enter on a podcast lists its newest 20 episodes, with their dates and lengths, and Enter on an episode plays it. The episode is downloaded to the card and played as it arrives, so it starts within a few seconds. Space pauses it, and the comma and full stop keys go back and on 30 seconds within what has arrived.
+
+If you stop an episode before its end, the radio remembers the place: the next time you play it, it goes on from there, and the download carries on from where it stopped. The episodes are kept in A:/radio/pod, about 1 MB for each minute, and the radio does not delete them: delete them from there when the card fills.
+
+## The Keys
+
+{widths: 18,34}
+| Key | What it does |
+| Up, Down, Page Up, Page Down, Home, End | Move the bar in the list |
+| Enter | Plays the station or the episode; opens the podcast |
+| Tab, Left, Right | Stations or Podcasts |
+| Esc | Back from a search's results, or from a podcast's episodes |
+| S | Searches, for stations or for podcasts |
+| A | Plays an address that you type |
+| F | Keeps the station as a favourite; follows the podcast |
+| D | Drops the favourite, or the podcast, on the bar |
+| X | Stops what is playing |
+| + and - | The volume, up and down |
+| M | Mute |
+| Space | Pauses an episode or a file |
+| , and . | Back and on 30 seconds in an episode, or in a station that keeps what it has sent |
+| B, [ and ], L | Go back in such a station (see Going Back below) |
+| F12, or Ctrl-P | Saves the screen as a picture, shotNN.bmp in the radio's folder |
+| Q, or Ctrl-C | Leaves the radio |
+
+The volume is remembered from one run to the next. It is 50 the first time.
+
+## What It Plays
+
+- **Stations** in MP3 and AAC (AAC-LC and HE-AAC), sent as a plain stream over HTTP or HTTPS, with or without titles, or as HLS, which the BBC and many others use.
+- **Podcasts** whose episodes are MP3, as nearly all are.
+- **Not** Ogg, Opus or FLAC, HLS in fragmented MP4, encrypted HLS, or anything behind a sign-in. A station in HE-AAC v2, which a few low bit rate stations use, plays in mono.
+
+About nine in ten of the directory's stations play. Most of the rest have gone, or refuse the request: the radio says which, with the web server's answer, such as "the server answered 404".
+
+**The best sound a station has.** A station on HLS often offers several bit rates. The radio takes the highest of them, and if your link proves too slow for it (the sound runs dry twice in a minute and a half) it takes the next one down, and says so. The BBC's stations are always opened this way, whichever of their entries in the directory you choose, so BBC Radio 3 plays at its best rate, 320 kbit/s in stereo, where your link allows.
+
+## Going Back: a Concert from Its Start
+
+Some stations keep what they have sent for a while, and the radio can play any of it. The BBC's stations keep about six hours. So if a concert on BBC Radio 3 began at 19:00 and you sit down at 19:30, you can hear it from its start, at the same quality as the live broadcast, whether or not the radio was on at 19:00.
+
+While the station plays, press **B** and type how far back to go: a number of minutes, such as 30, or a time of day, such as 19:00, which the radio works out from the Colour Maximite 2's clock. The line under the station's name then shows how far behind the live broadcast you are, and how much the station keeps. The station goes on from there, staying that far behind.
+
+{widths: 12,40}
+| Key | What it does |
+| B | Asks how far back to go: minutes, or a time of day |
+| , and . | Back and on 30 seconds |
+| [ and ] | Back and on five minutes |
+| L | The live broadcast again |
+
+Most other stations keep less than a minute, and plain streams keep nothing: there B says so, or goes back as far as there is. Of the directory's 76 most listened-to HLS stations, the ten that kept an hour or more were all the BBC's.
+
+To start a station already behind, give -back and the minutes after its address:
+
+```
+RUN "A:/radio/radio.app", http://stream.example.com/station.m3u8 -back 30
+```
+
+## Sound
+
+The sound comes from the audio socket, and on a Generation 3 through HDMI as well.
+
+It does not go to a Bluetooth speaker: with OPTION AUDIO BLUETOOTH set, the radio still plays from the audio socket. And a Bluetooth speaker that is set up but switched off costs the radio its Wi-Fi for several seconds in each minute, while the Colour Maximite 2 looks for the speaker: the radio goes quiet and then catches up. OPTION AUDIO DAC stops that.
+
+## Certificates and the Clock
+
+Stations over HTTPS are checked as curl checks a web site (see the curl chapter): cacert.pem must be beside radio.app, or in A:/ or A:/curl, and the Colour Maximite 2's clock must be right. With no cacert.pem to be found the radio plays without checking, and says so on the console.
+
+## If It Will Not Play
+
+{widths: 20,32}
+| What happens | What to do |
+| Buffering, again and again | The link is too slow for the station, or the Wi-Fi is weak. Try a station with a lower bit rate, and see Sound above if a Bluetooth speaker is set up |
+| Cannot play it: the server answered 403 (or 401, 404) | The station refuses, or has gone. Search for it again: the directory often has another address for it |
+| Sound is already playing | Stop MMBasic's own sound first, with PLAY STOP |
+
+## Options
+
+After the address, or in place of it, there can be:
+
+{widths: 12,40}
+| Option | What it does |
+| -vol n | The volume, 0 to 100, for this run |
+| -bw n | The highest bit rate, in bits a second, taken from an HLS station that offers several. It is 400000 unless you give it |
+| -back n | Starts a station n minutes behind its live broadcast, if it keeps that much (see Going Back) |
+| -text | Questions and answers at the console in place of the screen |
+| -k | HTTPS stations are not checked against cacert.pem |
+
+```
+RUN "A:/radio/radio.app", -vol 30
+```
+
+## Speed
+
+On a Generation 2 at 480 MHz an MP3 station takes about 7% of the processor, AAC about 9%, and HE-AAC about 15%.
