@@ -16,7 +16,9 @@ import glob, hashlib, os, subprocess, sys, zipfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FOLDER = {'quest': 'scummvm', 'Doom': 'doom'}          # zip folder -> apps/ folder, where the names differ
-EXTERNAL = {'micropython.app': "WSL ~/src/micropython, branch cmm2 (ports/cmm2): git log since the last release"}
+EXTERNAL = {'micropython.app': "WSL ~/src/micropython, branch cmm2 (ports/cmm2): git log since the last release",
+            'radio/radio.app': "the PicoMite's repository, apps/radio and apps/codecbench (make.py cmm2 -> out/cmm2/radio.app): "
+                               "git log since the last release"}
 NOTE = {'cc/cc.app': "(and FUZIX's branch cmm2, the compiler's source: its commits since the last release)"}
 SLACK = 3600                                           # seconds a commit may follow its build
 
