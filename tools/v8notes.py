@@ -4,12 +4,13 @@ newest first, their headings one level down. It is the release's Release_Notes_<
 import os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BETAS = ['8.00.00b7', '8.00.00b5', '8.00.00b4', '8.00.00b3', '8.00.00b2', '8.00.00b1']                       # newest first
+BETAS = ['8.00.00RC1', '8.00.00b7', '8.00.00b5', '8.00.00b4', '8.00.00b3', '8.00.00b2', '8.00.00b1']                       # newest first
 OUT = os.path.join(ROOT, 'docs', 'Release_Notes_8.00.00.md')
 
 parts = ['# Colour Maximite 2: MMBasic 8.00 release notes\n',
-         '*The notes of every 8.00 beta, newest first. 8.00.00b1\'s are compared with 7.00.00RC6, the last release of '
-         'version 7; each later beta\'s with the beta before it. Made by tools/v8notes.py from docs/Release_Notes_8.00.00bN.md.*\n']
+         '*The notes of every 8.00 beta and release candidate, newest first. 8.00.00b1\'s are compared with 7.00.00RC6, '
+         'the last release of version 7; each later one\'s with the one released before it. Made by tools/v8notes.py '
+         'from docs/Release_Notes_8.00.00*.md.*\n']
 for v in BETAS:
     text = open(os.path.join(ROOT, 'docs', 'Release_Notes_%s.md' % v), encoding='utf-8').read()
     lines = text.split('\n')
