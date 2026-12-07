@@ -45,8 +45,12 @@
  * 8-byte FIFO and at most 1023 frames a transfer (TSIZE). So each word, byte-reversed as above, goes as two 16-bit
  * frames, its high half first, and the wire carries the same bits; a transfer of more than SPI16_PART_WORDS words is
  * made in parts, with CS held low. SPI6's kernel clock is the D3 bus clock (120 MHz on a 480 MHz board), divided to
- * SPI_MAX_HZ at most: 7.5 MHz, so that its 8-byte FIFO lasts 8.5 us. It is polled: a D3 peripheral's DMA is the BDMA,
- * not yet done (nor tried on a V1.2 with its module fitted).
+ * SPI6_NORMAL_HZ at most (15 MHz) while the chip is in normal mode and SPI6_HS_HZ (30 MHz) once it is in high-speed
+ * mode, as SPI2 is switched (Peter, 7 Dec 2026, from the PicoMite PC3's timings; it was 7.5 MHz, a cap set for the
+ * add-on's failures of 27 Nov, which were the CS setup time, above). It is polled: a D3 peripheral's DMA is the BDMA.
+ * An ST-Link connection by STM32CubeProgrammer sets RCC APB4ENR to SYSCFGEN alone, which stops SPI6's clock under the
+ * running firmware (found on the first V1.2, 7 Dec 2026), and spi6_clock_back starts it again; the add-on's SPI2 is on
+ * APB1 and is not touched.
  */
 
 #include <stdlib.h>
@@ -81,10 +85,15 @@ static inline __attribute__((always_inline)) uint32_t __swap16x2(uint32_t a) {
 #define SPI2_NORMAL_HZ 12000000u                 // SPI2's clock at most while the chip is in normal mode (see above)
 #define SPI2_HS_HZ 24000000u                     // and once it is in high-speed mode (Peter, 28 Nov 2026)
 #define CS_SETUP_NS 1000                         // CS low this long before the clock starts (see above)
-#define SPI_MAX_HZ 12500000u                     // a G3 V1.2's SPI6's at most, polled (see above)
+#define SPI6_NORMAL_HZ 15000000u                 // a G3 V1.2's SPI6 at most while the chip is in normal mode
+#define SPI6_HS_HZ 30000000u                     // and once it is in high-speed mode (see above)
 #define SPI16_PART_WORDS 511u                    // a limited SPI's TSIZE: 1023 frames at most, two to a word
 static uint32_t spi_polled_stops;                // polled receives MASRX stopped (an interrupt held the CPU)
 static uint32_t spi2_mbr_normal, spi2_mbr_hs;    // SPI2's dividers for the chip's normal and high-speed modes
+static uint32_t spi6_mbr_normal, spi6_mbr_hs;    // and SPI6's
+static uint32_t spi6_mbr;                        // SPI6's divider now (normal or high-speed)
+static volatile uint32_t spi6_clock_restarts;    // SPI6's clock found stopped and started again (spi6_clock_back;
+                                                 // volatile: kept, for a debugger to read)
 
 uint32_t cyw43_cmm2_spi_polled_stops(void) {
     return spi_polled_stops;
@@ -103,7 +112,14 @@ typedef struct {
 static bus_data_t bus_data_instance;
 static uint32_t cpu_mhz = 480;
 
-// a G3 V1.2: SPI6, as SPI2 is set below but for the frames (16 bits) and the clock (pclk4, divided to SPI_MAX_HZ)
+// SPI6's registers: master, software NSS, half-duplex, mode 0, MSB first, 16-bit frames, divided by 2 << spi6_mbr
+static void spi6_setup(void) {
+    SPI6->CR1 = SPI_CR1_SSI;
+    SPI6->CFG1 = (spi6_mbr << SPI_CFG1_MBR_Pos) | (15u << SPI_CFG1_DSIZE_Pos);
+    SPI6->CFG2 = SPI_CFG2_AFCNTR | SPI_CFG2_SSM | SPI_CFG2_MASTER | SPI_CFG2_COMM_0 | SPI_CFG2_COMM_1;
+}
+
+// a G3 V1.2: SPI6, as SPI2 is set below but for the frames (16 bits) and the clock (pclk4, divided as above)
 static void spi6_init(void) {
     RCC->AHB4ENR |= RCC_AHB4ENR_GPIOFEN | RCC_AHB4ENR_GPIOGEN;
     RCC->D3CCIPR &= ~RCC_D3CCIPR_SPI6SEL;        // SPI6's kernel clock: pclk4, the D3 bus clock (its reset value)
@@ -119,11 +135,27 @@ static void spi6_init(void) {
     GPIOG->PUPDR = (GPIOG->PUPDR & ~((3u << 26) | (3u << 28))) | (2u << 28);
     cyw43_cmm2_pin_mode(GPIOG, 13, 2);
 
-    uint32_t mbr = 0, pclk = HAL_RCCEx_GetD3PCLK1Freq();   // the divider: 2 << mbr
-    while (mbr < 7 && (pclk >> (mbr + 1)) > SPI_MAX_HZ) mbr++;
-    SPI6->CR1 = SPI_CR1_SSI;
-    SPI6->CFG1 = (mbr << SPI_CFG1_MBR_Pos) | (15u << SPI_CFG1_DSIZE_Pos);
-    SPI6->CFG2 = SPI_CFG2_AFCNTR | SPI_CFG2_SSM | SPI_CFG2_MASTER | SPI_CFG2_COMM_0 | SPI_CFG2_COMM_1;
+    uint32_t pclk = HAL_RCCEx_GetD3PCLK1Freq();  // the divider: 2 << mbr
+    spi6_mbr_normal = spi6_mbr_hs = 0;
+    while (spi6_mbr_normal < 7 && (pclk >> (spi6_mbr_normal + 1)) > SPI6_NORMAL_HZ) spi6_mbr_normal++;
+    while (spi6_mbr_hs < 7 && (pclk >> (spi6_mbr_hs + 1)) > SPI6_HS_HZ) spi6_mbr_hs++;
+    spi6_mbr = spi6_mbr_normal;
+    spi6_setup();
+}
+
+// A G3 V1.2's SPI6 found with its clock stopped: STM32CubeProgrammer's ST-Link connection (even one that only reads)
+// sets RCC APB4ENR to SYSCFGEN alone under the running firmware, and every transfer then timed out until a restart.
+// The clock is started again and SPI6 reset and set up afresh (a transfer cut off may have left it running), so that
+// the transfer that failed can be made again. 1 if it was.
+static int spi6_clock_back(void) {
+    if (!RM2OnBoard || (RCC->APB4ENR & RCC_APB4ENR_SPI6EN)) return 0;
+    RCC->APB4ENR |= RCC_APB4ENR_SPI6EN;
+    (void)RCC->APB4ENR;
+    RCC->APB4RSTR |= RCC_APB4RSTR_SPI6RST;
+    RCC->APB4RSTR &= ~RCC_APB4RSTR_SPI6RST;
+    spi6_setup();
+    spi6_clock_restarts++;
+    return 1;
 }
 
 int cyw43_spi_init(cyw43_int_t *self) {
@@ -311,6 +343,7 @@ static int spi16_receive(SPI_TypeDef *s, uint32_t *w, uint32_t n) {
                     continue;
                 }
                 if (sr & SPI_SR_SUSP) {          // suspended with the FIFO read: go on
+                    spi_polled_stops++;
                     s->IFCR = SPI_IFCR_SUSPC;
                     s->CR1 = SPI_CR1_SSI | SPI_CR1_MASRX | SPI_CR1_SPE | SPI_CR1_CSTART;
                 }
@@ -343,7 +376,6 @@ int cyw43_spi_transfer(cyw43_int_t *self, const uint8_t *tx, size_t tx_length, u
 
     bus_data_t *bus_data = (bus_data_t *)self->bus_data;
     int ret = 0;
-    start_spi_comms(self);
     if (rx != NULL) {
         if (tx == NULL) {
             tx = rx;
@@ -353,20 +385,26 @@ int cyw43_spi_transfer(cyw43_int_t *self, const uint8_t *tx, size_t tx_length, u
         assert(!(((uintptr_t)tx) & 3));
         assert(!(((uintptr_t)rx) & 3));
         assert(!(rx_length & 3));
-
-        ret = bus_send((const uint32_t *)tx, tx_length / 4);
-        if (ret == 0) {
-            ret = bus_receive((uint32_t *)(rx + tx_length), rx_length / 4 - tx_length / 4);
-        }
-
-        memset(rx, 0, tx_length); // make sure we don't have garbage in what would have been returned data if using real SPI
-    } else if (tx != NULL) {
+    } else {
         assert(!(((uintptr_t)tx) & 3));
         assert(!(tx_length & 3));
-        ret = bus_send((const uint32_t *)tx, tx_length / 4);
     }
 
-    stop_spi_comms();
+    // the CMM2's: made a second time if a G3 V1.2's SPI6 had lost its clock (spi6_clock_back); so the command, which a
+    // read without tx has in rx, is cleared from rx only after the last try
+    for (int tries = 0;; tries++) {
+        start_spi_comms(self);
+        ret = bus_send((const uint32_t *)tx, tx_length / 4);
+        if (ret == 0 && rx != NULL) {
+            ret = bus_receive((uint32_t *)(rx + tx_length), rx_length / 4 - tx_length / 4);
+        }
+        stop_spi_comms();
+        if (ret == 0 || tries || !spi6_clock_back()) break;
+    }
+    if (rx != NULL) {
+        memset(rx, 0, tx_length); // make sure we don't have garbage in what would have been returned data if using real SPI
+    }
+
     if (ret) {
         bus_data->errors++;
     }
@@ -481,11 +519,16 @@ int write_reg_u32_swap(cyw43_int_t *self, uint32_t fn, uint32_t reg, uint32_t va
     buf[1] = SWAP32(val);
     int ret = cyw43_spi_transfer(self, (uint8_t *)buf, 8, NULL, 0);
     CYW43_VDEBUG("write_reg_u32_swap %s 0x%lx=0x%lx\n", func_name(fn), reg, val);
-    // the CMM2's: the write that sets the gSPI's mode (cyw43_ll_bus_init's, once at the chip's start), and SPI2's clock
-    // set to suit it, between transfers (the add-on module's SPI2 only)
-    if (ret == 0 && !RM2OnBoard && fn == BUS_FUNCTION && reg == SPI_BUS_CONTROL)
-        SPI2->CFG1 = (SPI2->CFG1 & ~SPI_CFG1_MBR) |
-                     (((val & HIGH_SPEED_MODE) ? spi2_mbr_hs : spi2_mbr_normal) << SPI_CFG1_MBR_Pos);
+    // the CMM2's: the write that sets the gSPI's mode (cyw43_ll_bus_init's, once at the chip's start), and the bus's
+    // clock set to suit it, between transfers (the add-on module's SPI2, a G3 V1.2's SPI6)
+    if (ret == 0 && fn == BUS_FUNCTION && reg == SPI_BUS_CONTROL) {
+        int hs = (val & HIGH_SPEED_MODE) != 0;
+        if (RM2OnBoard) {
+            spi6_mbr = hs ? spi6_mbr_hs : spi6_mbr_normal;
+            spi6_setup();
+        } else
+            SPI2->CFG1 = (SPI2->CFG1 & ~SPI_CFG1_MBR) | ((hs ? spi2_mbr_hs : spi2_mbr_normal) << SPI_CFG1_MBR_Pos);
+    }
     return ret;
 }
 
