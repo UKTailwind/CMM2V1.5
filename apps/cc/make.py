@@ -33,9 +33,9 @@ CC = os.path.join(SRC, 'Applications', 'CC')
 CPP = os.path.join(SRC, 'Applications', 'cpp')
 OUT = os.path.join(HERE, 'out')
 URL = 'https://github.com/UKTailwind/FUZIX'
-COMMIT = '07b4c5a2905b82041212962aa1a64e9cf1934c64'   # branch cmm2, 2 Dec 2026: pc3 merged in at 28e44f182 (DIM AS,
-                                                       # FORMAT$, #DEFINE, PLAY MODSAMPLE's V8 forms...), --cmm2's
-                                                       # LOOP, CHANGE and STOP, BLIT RESIZE and CREATE 2
+COMMIT = 'bc771edc529ccd5b6179d6f1ca2a74bf4f04ca6c'   # branch cmm2, 7 Dec 2026: pc3 merged in at cb566fbd9 (WEB
+                                                       # SCAN, DIM ... LENGTH m = (...), more than 1024 symbols in
+                                                       # cc1...), and MM.VER the running firmware's
 SPARSE = ['Applications/CC', 'Applications/cpp', 'Applications/mmb2c', '!Applications/mmb2c/tests/',
           'Library/libs/fnum.c']                                    # (not the tests: the build needs none of them)
 
