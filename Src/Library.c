@@ -440,6 +440,11 @@ static char *LibNextLine(char *s) {
     *d = 0;
     if(*s) s++;
     tknfilename = NULL;
+    // in capitals but for its strings, DATA and RUN's text, as the program loader and the prompt give a line to
+    // tokenise() (ProgramLineUpper, FileIO.c): a library kept its file's case, so a word a command compares as text
+    // (OPEN's "For Input", str_equal) was refused: "File access mode" from a library's OPEN f$ For Input As #1
+    for(d = inpbuf; *d == ' '; d++) {}
+    ProgramLineUpper(inpbuf, strlen(inpbuf), strncasecmp(d, "data ", 5) == 0);
     return s;
 }
 
