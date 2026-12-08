@@ -487,9 +487,12 @@ void USART1_IRQHandler(void)
   	        	com3Rx_buf[com3Rx_head]  = cc;   // store the byte in the ring buffer
   	        	com3Rx_head = (com3Rx_head + 1) % com3_buf_size;     // advance the head of the queue
   	        	if(com3Rx_head == com3Rx_tail) {                           // if the buffer has overflowed
+  	        		if(com3Rx_buf[com3Rx_tail] == com3_ichar) com3_icount--;   // (a trigger character thrown away)
   	        		com3Rx_tail = (com3Rx_tail + 1) % com3_buf_size; // throw away the oldest char
   	        	}
-  	        	if(com3_interrupt != NULL) {                            // signal on the byte that brings the buffer up to its level
+  	        	if(com3_ichar >= 0) {                                  // =c: signal when the trigger character arrives
+  	        		if((unsigned char)cc == com3_ichar) { com3_icount++; IntSignal(); }
+  	        	} else if(com3_interrupt != NULL) {                     // signal on the byte that brings the buffer up to its level
   	        		int n = com3Rx_head - com3Rx_tail;
   	        		if(n < 0) n += com3_buf_size;
   	        		if(n == com3_ilevel) IntSignal();
@@ -584,9 +587,12 @@ void USART2_IRQHandler(void)
 				com1Rx_buf[com1Rx_head]  = cc;   // store the byte in the ring buffer
 				com1Rx_head = (com1Rx_head + 1) % com1_buf_size;     // advance the head of the queue
 				if(com1Rx_head == com1Rx_tail) {                           // if the buffer has overflowed
+					if(com1Rx_buf[com1Rx_tail] == com1_ichar) com1_icount--;   // (a trigger character thrown away)
 					com1Rx_tail = (com1Rx_tail + 1) % com1_buf_size; // throw away the oldest char
 				}
-				if(com1_interrupt != NULL) {                            // signal on the byte that brings the buffer up to its level
+				if(com1_ichar >= 0) {                                  // =c: signal when the trigger character arrives
+					if((unsigned char)cc == com1_ichar) { com1_icount++; IntSignal(); }
+				} else if(com1_interrupt != NULL) {                     // signal on the byte that brings the buffer up to its level
 					int n = com1Rx_head - com1Rx_tail;
 					if(n < 0) n += com1_buf_size;
 					if(n == com1_ilevel) IntSignal();
@@ -683,9 +689,12 @@ void UART4_IRQHandler(void)
 				com2Rx_buf[com2Rx_head]  = cc;   // store the byte in the ring buffer
 				com2Rx_head = (com2Rx_head + 1) % com2_buf_size;     // advance the head of the queue
 				if(com2Rx_head == com2Rx_tail) {                           // if the buffer has overflowed
+					if(com2Rx_buf[com2Rx_tail] == com2_ichar) com2_icount--;   // (a trigger character thrown away)
 					com2Rx_tail = (com2Rx_tail + 1) % com2_buf_size; // throw away the oldest char
 				}
-				if(com2_interrupt != NULL) {                            // signal on the byte that brings the buffer up to its level
+				if(com2_ichar >= 0) {                                  // =c: signal when the trigger character arrives
+					if((unsigned char)cc == com2_ichar) { com2_icount++; IntSignal(); }
+				} else if(com2_interrupt != NULL) {                     // signal on the byte that brings the buffer up to its level
 					int n = com2Rx_head - com2Rx_tail;
 					if(n < 0) n += com2_buf_size;
 					if(n == com2_ilevel) IntSignal();

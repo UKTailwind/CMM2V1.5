@@ -142,7 +142,7 @@ or, for a GPS receiver:
 OPEN "COM8:" AS GPS
 ```
 
-A baud rate can be given but is ignored, as are 7BIT, EVEN, ODD and S2; OC, DE, INV and a transmit interrupt cannot be given. A receive buffer size, an interrupt subroutine and its trigger level are given as for COM1 and COM2 (see Appendix A). LOC(), LOF(), INPUT$ and EOF() work as for the other ports.
+A baud rate can be given but is ignored, as are 7BIT, EVEN, ODD and S2; OC, DE, INV and a transmit interrupt cannot be given. A receive buffer size, an interrupt subroutine and its trigger (a number of characters, or =n for the character with ASCII value n) are given as for COM1 and COM2 (see Appendix A). LOC(), LOF(), INPUT$ and EOF() work as for the other ports.
 
 While COM8 is open the remembered device is connected again whenever it is not connected (when the port is opened, and when the device is switched off and on again or comes back into range), and the communication carries on. When the device connects or disconnects by itself, "Bluetooth serial device connected (COM8)" or "Bluetooth serial device disconnected (COM8)" is shown at the command prompt. CLOSE closes the port but leaves the device connected; while the port is closed the device is not connected again, and a connected Bluetooth LE device no longer advertises, so BLUETOOTH SCAN does not list it.
 

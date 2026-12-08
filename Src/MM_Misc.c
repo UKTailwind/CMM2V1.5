@@ -4323,7 +4323,7 @@ __attribute__((noinline)) char *IntScan(void) {
     }
 	// interrupt routines for the serial ports
     if(com1 || com2 || com3){
-		if(com1_interrupt != NULL && SerialRxStatus(1) >= com1_ilevel && IntMay(com1_interrupt)) {// do we need to interrupt?
+		if(com1_interrupt != NULL && SerialIntDue(1) && IntMay(com1_interrupt)) {// do we need to interrupt?
 			intaddr = com1_interrupt;									// set the next stmt to the interrupt location
 			return intaddr;
 		}
@@ -4332,7 +4332,7 @@ __attribute__((noinline)) char *IntScan(void) {
 			com1_TX_complete=false;
 			return intaddr;
 		}
-		if(com2_interrupt != NULL && SerialRxStatus(2) >= com2_ilevel && IntMay(com2_interrupt)) {// do we need to interrupt?
+		if(com2_interrupt != NULL && SerialIntDue(2) && IntMay(com2_interrupt)) {// do we need to interrupt?
 			intaddr = com2_interrupt;									// set the next stmt to the interrupt location
 			return intaddr;
 		}
@@ -4341,7 +4341,7 @@ __attribute__((noinline)) char *IntScan(void) {
 			com2_TX_complete=false;
 			return intaddr;
 		}
-		if(com3_interrupt != NULL && SerialRxStatus(3) >= com3_ilevel && IntMay(com3_interrupt)) {// do we need to interrupt?
+		if(com3_interrupt != NULL && SerialIntDue(3) && IntMay(com3_interrupt)) {// do we need to interrupt?
 			intaddr = com3_interrupt;									// set the next stmt to the interrupt location
 			return intaddr;
 		}

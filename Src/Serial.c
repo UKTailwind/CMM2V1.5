@@ -74,6 +74,13 @@ int com1_buf_size;													// size of the buffer used to receive chars
 int com1_baud = 0;													// determines the baud rate
 char *com1_interrupt, *com1_TX_interrupt;												// pointer to the interrupt routine
 int com1_ilevel;													// number nbr of chars in the buffer for an interrupt
+// OPEN "COMn: baud, buf, int, =c" (the PicoMite's 7f55c45): the interrupt is due while a character c is in the receive
+// buffer (comN_ichar = c, comN_icount = how many); comN_ichar is -1 for the usual trigger, a number of characters
+// (comN_ilevel). The receive paths count c in and SerialGetchar() counts it out; a c thrown away when a buffer overflows
+// is counted out too. COM1-COM3 count in their UART's interrupt (stm32h7xx_it.c), and SerialGetchar() reads with it
+// masked. See SerialIntDue().
+int com1_ichar = -1;
+volatile int com1_icount;
 int com1_TX_complete = false;
 unsigned char *com1Rx_buf;											// pointer to the buffer for received characters
 volatile int com1Rx_head, com1Rx_tail;								// head and tail of the ring buffer for com1
@@ -91,6 +98,8 @@ int com2_buf_size;													// size of the buffer used to receive chars
 int com2_baud = 0;													// determines the baud rate
 char *com2_interrupt, *com2_TX_interrupt;												// pointer to the interrupt routine
 int com2_ilevel;													// number nbr of chars in the buffer for an interrupt
+int com2_ichar = -1;
+volatile int com2_icount;
 int com2_TX_complete = false;
 unsigned char *com2Rx_buf;											// pointer to the buffer for received characters
 volatile int com2Rx_head, com2Rx_tail;								// head and tail of the ring buffer for com2 Rx
@@ -111,6 +120,8 @@ int com3_buf_size;													// size of the buffer used to receive chars
 int com3_baud = 0;													// determines the baud rate
 char *com3_interrupt, *com3_TX_interrupt;												// pointer to the interrupt routine
 int com3_ilevel;													// number nbr of chars in the buffer for an interrupt
+int com3_ichar = -1;
+volatile int com3_icount;
 int com3_TX_complete = false;
 unsigned char *com3Rx_buf;											// pointer to the buffer for received characters
 volatile int com3Rx_head, com3Rx_tail;								// head and tail of the ring buffer for com2 Rx
@@ -143,6 +154,7 @@ void CdcGpsFeed(void) {
 	if(!p->open || p->Rx_buf == NULL) return;
 	while(gpsready == NULL && !GPSbusy && p->Rx_head != p->Rx_tail) {
 		char cc = p->Rx_buf[p->Rx_tail];
+		if((unsigned char)cc == p->ichar) p->icount--;              // (a trigger character read)
 		p->Rx_tail = (p->Rx_tail + 1) % p->buf_size;
 		*gpsbuf = cc;
 		gpsbuf++;
@@ -222,16 +234,22 @@ void tuh_cdc_rx_cb(uint8_t idx) {
 		while(tuh_cdc_read(idx, buf, sizeof(buf)) > 0);
 		return;
 	}
-	bool got = false;
+	int ichar = p->ichar;
+	bool got = false, trig = false;
 	while((count = tuh_cdc_read(idx, buf, sizeof(buf))) > 0) {
 		got = true;
 		for(uint32_t i = 0; i < count; i++) {
 			p->Rx_buf[p->Rx_head] = buf[i];
 			p->Rx_head = (p->Rx_head + 1) % p->buf_size;
-			if(p->Rx_head == p->Rx_tail) p->Rx_tail = (p->Rx_tail + 1) % p->buf_size; // full: throw away the oldest
+			if(p->Rx_head == p->Rx_tail) {                         // full: throw away the oldest
+				if(p->Rx_buf[p->Rx_tail] == ichar) p->icount--;     // (a trigger character thrown away)
+				p->Rx_tail = (p->Rx_tail + 1) % p->buf_size;
+			}
+			if(buf[i] == ichar) { p->icount++; trig = true; }
 		}
 	}
 	if(GPSchannel == idx + CDC_FIRST_COM) CdcGpsFeed();
+	else if(ichar >= 0) { if(trig && p->interrupt != NULL) IntSignal(); }   // =c: when the trigger character has arrived
 	else if(got && p->interrupt != NULL && SerialRxStatus(idx + CDC_FIRST_COM) >= p->ilevel) IntSignal();
 }
 
@@ -261,13 +279,13 @@ char *CdcInterrupt(void) {
 	for(int i = 0; i < CDC_PORTS; i++) {
 		struct s_cdccom *p = &CdcCom[i];
 		if(!p->open) continue;
-		if(p->interrupt != NULL && SerialRxStatus(i + CDC_FIRST_COM) >= p->ilevel && IntMay(p->interrupt)) return p->interrupt;
+		if(p->interrupt != NULL && SerialIntDue(i + CDC_FIRST_COM) && IntMay(p->interrupt)) return p->interrupt;
 		if(p->TX_interrupt != NULL && p->TX_complete && IntMay(p->TX_interrupt)) {
 			p->TX_complete = false;
 			return p->TX_interrupt;
 		}
 	}
-	if(BtCom.open && BtCom.interrupt != NULL && SerialRxStatus(BT_COM) >= BtCom.ilevel && IntMay(BtCom.interrupt)) return BtCom.interrupt;   // and COM8
+	if(BtCom.open && BtCom.interrupt != NULL && SerialIntDue(BT_COM) && IntMay(BtCom.interrupt)) return BtCom.interrupt;   // and COM8
 	return NULL;
 }
 
@@ -289,12 +307,18 @@ void BtPoll(void);
 // opened AS GPS. A closed port drops them. (The PicoMite's SerialBTReceive.)
 void SerialBTReceive(const uint8_t *data, int len) {
 	if(!BtCom.open || BtCom.Rx_buf == NULL) return;
+	bool trig = false;
 	for(int i = 0; i < len; i++) {
 		BtCom.Rx_buf[BtCom.Rx_head] = data[i];
 		BtCom.Rx_head = (BtCom.Rx_head + 1) % BtCom.buf_size;
-		if(BtCom.Rx_head == BtCom.Rx_tail) BtCom.Rx_tail = (BtCom.Rx_tail + 1) % BtCom.buf_size;
+		if(BtCom.Rx_head == BtCom.Rx_tail) {
+			if(BtCom.Rx_buf[BtCom.Rx_tail] == BtCom.ichar) BtCom.icount--;   // (a trigger character thrown away)
+			BtCom.Rx_tail = (BtCom.Rx_tail + 1) % BtCom.buf_size;
+		}
+		if(data[i] == BtCom.ichar) { BtCom.icount++; trig = true; }
 	}
 	if(GPSchannel == BT_COM) CdcGpsFeed();
+	else if(BtCom.ichar >= 0) { if(trig && BtCom.interrupt != NULL) IntSignal(); }   // =c: when the trigger character has arrived
 	else if(BtCom.interrupt != NULL && SerialRxStatus(BT_COM) >= BtCom.ilevel) IntSignal();
 }
 
@@ -470,7 +494,8 @@ void setupuart(UART_HandleTypeDef * huartx, USART_TypeDef  * USART_ID, int de, i
 Initialise the serial function including the timer and interrupts.
 ****************************************************************************************************/
 void OPTSIZE SerialOpen(char *spec) {
-	int baud, i, inv, oc, s2, de, parity, b7, bufsize, ilevel;
+	int baud, i, inv, oc, s2, de, parity, b7, bufsize, ilevel = 1;
+	int ichar = -1;                                                 // the interrupt's trigger: -1 ilevel characters, else the character with this value (=n)
 	char *interrupt, *TXinterrupt;
 	GPIO_InitTypeDef GPIO_InitStruct;
 
@@ -520,8 +545,12 @@ void OPTSIZE SerialOpen(char *spec) {
 		interrupt = NULL;
 
 	if(argc >= 9) {
-		ilevel = getinteger(argv[8]);								// get the buffer level for interrupt as a number
-		if(ilevel < 1 || ilevel > bufsize) error("COM specification");
+		if(*argv[8] == '=')
+			ichar = getint(argv[8] + 1, 1, 255);                    // =n: when the character with ASCII value n arrives
+		else {
+			ilevel = getinteger(argv[8]);                           // get the buffer level for interrupt as a number
+			if(ilevel < 1 || ilevel > bufsize) error("COM specification");
+		}
 	} else
 		ilevel = 1;
 
@@ -544,12 +573,14 @@ void OPTSIZE SerialOpen(char *spec) {
  		com1_buf_size = bufsize;									// extracted from the comspec above
 		com1_interrupt = interrupt;
 		com1_ilevel	= ilevel;
+		com1_ichar = ichar;
 		com1_TX_interrupt = TXinterrupt;
 		com1_TX_complete = false;
 
 		// setup for receive
 		com1Rx_buf = GetMemory(com1_buf_size);						// setup the buffer
 		com1Rx_head = com1Rx_tail = 0;
+		com1_icount = 0;
 		ExtCfg(COM1_RX_PIN, EXT_COM_RESERVED, 0);                   // reserve the pin for com use
 
 
@@ -606,12 +637,14 @@ void OPTSIZE SerialOpen(char *spec) {
  		com2_buf_size = bufsize;									// extracted from the comspec above
 		com2_interrupt = interrupt;
 		com2_ilevel	= ilevel;
+		com2_ichar = ichar;
 		com2_TX_interrupt = TXinterrupt;
 		com2_TX_complete = false;
 
 		// setup for receive
 		com2Rx_buf = GetMemory(com2_buf_size);						// setup the buffer
 		com2Rx_head = com2Rx_tail = 0;
+		com2_icount = 0;
 		ExtCfg(COM2_RX_PIN, EXT_COM_RESERVED, 0);                   // reserve the pin for com use
 
 
@@ -654,12 +687,14 @@ void OPTSIZE SerialOpen(char *spec) {
 	com3_buf_size = bufsize;									// extracted from the comspec above
 	com3_interrupt = interrupt;
 	com3_ilevel	= ilevel;
+	com3_ichar = ichar;
 	com3_TX_interrupt = TXinterrupt;
 	com3_TX_complete = false;
 
 	// setup for receive
 	com3Rx_buf = GetMemory(com3_buf_size);						// setup the buffer
 	com3Rx_head = com3Rx_tail = 0;
+	com3_icount = 0;
 
 
 	// setup for transmit
@@ -701,9 +736,11 @@ void OPTSIZE SerialOpen(char *spec) {
 		p->buf_size = bufsize;
 		p->interrupt = interrupt;
 		p->ilevel = ilevel;
+		p->ichar = ichar;
 		p->TX_interrupt = TXinterrupt;
 		p->TX_complete = false;
 		p->Rx_buf = GetMemory(bufsize);
+		p->icount = 0;
 		p->Rx_head = p->Rx_tail = 0;
 		p->baud = baud;
 		p->stop_bits = s2 ? CDC_LINE_CODING_STOP_BITS_2 : CDC_LINE_CODING_STOP_BITS_1;
@@ -714,6 +751,7 @@ void OPTSIZE SerialOpen(char *spec) {
 		xfer_result_t res;
 		const char *refused = CdcLineSetup(idx, &res);
 		p->Rx_head = p->Rx_tail = 0;                                // nothing from before it was opened
+		p->icount = 0;
 		if(refused) {                                               // undone without asking the device anything more
 			p->open = false;
 			tuh_cdc_rx_enable(idx, false);
@@ -737,9 +775,11 @@ void OPTSIZE SerialOpen(char *spec) {
 		BtCom.buf_size = bufsize;
 		BtCom.interrupt = interrupt;
 		BtCom.ilevel = ilevel;
+		BtCom.ichar = ichar;
 		BtCom.TX_interrupt = NULL;
 		BtCom.Rx_buf = GetMemory(bufsize);
 		BtCom.Rx_head = BtCom.Rx_tail = 0;
+		BtCom.icount = 0;
 		BtCom.open = true;
 		bt_serial_port_opened();
 	} else error("Invalid COM port");
@@ -967,6 +1007,7 @@ int SerialGetchar(int comnbr) {
 		if(com1Rx_head != com1Rx_tail) {                            // if the queue has something in it
 			c = com1Rx_buf[com1Rx_tail];                            // get the char
  			com1Rx_tail = (com1Rx_tail + 1) % com1_buf_size;        // and remove from the buffer
+ 			if(c == com1_ichar) com1_icount--;                      // (a trigger character read)
 		}
 	    huart2.Instance->CR1 |= USART_CR1_RXNEIE;
 	}
@@ -976,6 +1017,7 @@ int SerialGetchar(int comnbr) {
 		if(com2Rx_head != com2Rx_tail) {                            // if the queue has something in it
 			c = com2Rx_buf[com2Rx_tail];                            // get the char
  			com2Rx_tail = (com2Rx_tail + 1) % com2_buf_size;        // and remove from the buffer
+ 			if(c == com2_ichar) com2_icount--;                      // (a trigger character read)
 		}
 	    huart4.Instance->CR1 |= USART_CR1_RXNEIE;
 	}
@@ -985,6 +1027,7 @@ int SerialGetchar(int comnbr) {
 		if(com3Rx_head != com3Rx_tail) {                            // if the queue has something in it
 			c = com3Rx_buf[com3Rx_tail];                            // get the char
  			com3Rx_tail = (com3Rx_tail + 1) % com3_buf_size;        // and remove from the buffer
+ 			if(c == com3_ichar) com3_icount--;                      // (a trigger character read)
 		}
 	    huart1.Instance->CR1 |= USART_CR1_RXNEIE;
 	}
@@ -992,13 +1035,34 @@ int SerialGetchar(int comnbr) {
 		struct s_cdccom *p = &CdcCom[comnbr - CDC_FIRST_COM];
 		if(p->open && p->Rx_buf != NULL && p->Rx_head != p->Rx_tail) {
 			c = p->Rx_buf[p->Rx_tail];
+			if(c == p->ichar) p->icount--;
 			p->Rx_tail = (p->Rx_tail + 1) % p->buf_size;
 		}
 	}
 	else if(comnbr == BT_COM && BtCom.open && BtCom.Rx_buf != NULL && BtCom.Rx_head != BtCom.Rx_tail) {
 		c = BtCom.Rx_buf[BtCom.Rx_tail];
+		if(c == BtCom.ichar) BtCom.icount--;
 		BtCom.Rx_tail = (BtCom.Rx_tail + 1) % BtCom.buf_size;
 	}
 	return c;
 }
 
+/***************************************************************************************************
+Is the COM interrupt of an open port with an interrupt routine due? (the PicoMite's SerialIntDue, 7f55c45, with COM3
+and COM8.) check_interrupt asks after each signal, and again after IRETURN, so it runs again for whatever the routine
+left unread:
+  OPEN "COMn: baud, buf, int, =c"   while a character c is in the receive buffer
+  otherwise                         while the buffer holds at least the trigger level of characters
+It is in .extra, as new code is, so that nothing in bank 1 (IntScan, which calls it) moves.
+****************************************************************************************************/
+__attribute__((section(".extra"), noinline)) int SerialIntDue(int comnbr) {
+	if(comnbr == 1) return com1_ichar >= 0 ? com1_icount > 0 : SerialRxStatus(1) >= com1_ilevel;
+	if(comnbr == 2) return com2_ichar >= 0 ? com2_icount > 0 : SerialRxStatus(2) >= com2_ilevel;
+	if(comnbr == 3) return com3_ichar >= 0 ? com3_icount > 0 : SerialRxStatus(3) >= com3_ilevel;
+	if(comnbr >= CDC_FIRST_COM && comnbr < CDC_FIRST_COM + CDC_PORTS) {
+		struct s_cdccom *p = &CdcCom[comnbr - CDC_FIRST_COM];
+		return p->ichar >= 0 ? p->icount > 0 : SerialRxStatus(comnbr) >= p->ilevel;
+	}
+	if(comnbr == BT_COM) return BtCom.ichar >= 0 ? BtCom.icount > 0 : SerialRxStatus(BT_COM) >= BtCom.ilevel;
+	return 0;
+}

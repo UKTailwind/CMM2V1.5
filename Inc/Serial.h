@@ -72,6 +72,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 	extern char *com1_interrupt, *com1_TX_interrupt;												// pointer to the interrupt routine
 	extern int com1_TX_complete;
 	extern int com1_ilevel;													// number nbr of chars in the buffer for an interrupt
+	extern int com1_ichar;                                                // OPEN's =c: the trigger character, -1 none (Serial.c)
+	extern volatile int com1_icount;                                      // and how many are in the receive buffer
 	extern unsigned char *com1Rx_buf;											// pointer to the buffer for received characters
 	extern volatile int com1Rx_head, com1Rx_tail;								// head and tail of the ring buffer for com1
 	extern unsigned char *com1Tx_buf;											// pointer to the buffer for transmitted characters
@@ -91,6 +93,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 	extern char *com2_interrupt, *com2_TX_interrupt;												// pointer to the interrupt routine
 	extern int com2_TX_complete;
 	extern int com2_ilevel;													// number nbr of chars in the buffer for an interrupt
+	extern int com2_ichar;
+	extern volatile int com2_icount;
 	extern unsigned char *com2Rx_buf;											// pointer to the buffer for received characters
 	extern volatile int com2Rx_head, com2Rx_tail;								// head and tail of the ring buffer for com2 Rx
 	extern unsigned char *com2Tx_buf;											// pointer to the buffer for transmitted characters
@@ -104,6 +108,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 	extern char *com3_interrupt, *com3_TX_interrupt;												// pointer to the interrupt routine
 	extern int com3_TX_complete;
 	extern int com3_ilevel;													// number nbr of chars in the buffer for an interrupt
+	extern int com3_ichar;
+	extern volatile int com3_icount;
 	extern unsigned char *com3Rx_buf;											// pointer to the buffer for received characters
 	extern volatile int com3Rx_head, com3Rx_tail;								// head and tail of the ring buffer for com2 Rx
 	extern unsigned char *com3Tx_buf;											// pointer to the buffer for transmitted characters
@@ -120,6 +126,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 		int buf_size;														// size of the receive buffer
 		char *interrupt, *TX_interrupt;										// the interrupt routines
 		int ilevel;															// chars in the buffer for an interrupt
+		int ichar;                                                          // or OPEN's =c: the trigger character, -1 none
+		volatile int icount;                                                // and how many are in the receive buffer
 		volatile int TX_complete;
 		unsigned char *Rx_buf;												// the receive ring buffer
 		volatile int Rx_head, Rx_tail;
@@ -147,6 +155,7 @@ unsigned char SerialPutchar(int comnbr, unsigned char c);
 int SerialRxStatus(int comnbr);
 int SerialTxStatus(int comnbr);
 int SerialGetchar(int comnbr);
+int SerialIntDue(int comnbr);                                           // the port's COM interrupt is due (Serial.c)
 void setupuart(UART_HandleTypeDef  * huartx, USART_TypeDef  * USART_ID, int de, int inv,int s2,int b9,int b7, int baud);
 extern void start_console(void);
 extern void stop_console(void);

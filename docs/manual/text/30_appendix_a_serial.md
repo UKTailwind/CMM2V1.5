@@ -29,7 +29,7 @@ OPEN comspec$ AS #fnbr
 - 'baud' is the baud rate. This can be any value from 1200 (the minimum). Default is 9600.
 - 'buf' is the receive buffer size in bytes (default size is 1024). The transmit buffer is fixed at 256 bytes.
 - 'int' is a user defined subroutine which will be called when the serial port has received some data. The default is no interrupt.
-- 'int-trigger' sets the trigger condition for calling the interrupt subroutine. It is an integer and the interrupt subroutine will be called when this number of characters has arrived in the receive queue.
+- 'int-trigger' sets the trigger condition for calling the interrupt subroutine. It is an integer and the interrupt subroutine will be called when this number of characters has arrived in the receive queue. Alternatively, if it is a number from 1 to 255 prefixed with an equals sign (=), the interrupt will be triggered when the character with that ASCII value is received, for example =10 for a line feed or =13 for a carriage return.
 - 'tx-int' is a user defined subroutine which will be called when everything in the transmit buffer has been sent. The default is no interrupt.
 
 All parameters except the serial port name (COMn:) are optional. If any parameter is left out then all the following parameters must also be left out and the defaults will be used.
@@ -89,6 +89,12 @@ An example specifying everything including an interrupt, an interrupt level, inv
 OPEN "COM1:19200, 1024, ComIntLabel, 256, INV, S2" AS #5
 ```
 
+An interrupt each time a line feed (ASCII 10) is received:
+
+```
+OPEN "COM1:9600, 256, GotLine, =10" AS #1
+```
+
 ## Reading and Writing
 
 Once a serial port has been opened you can use any command or function that uses a file number to read from and write to the port. Data received by the serial port will be automatically buffered in memory by MMBasic until it is read by the program and the INPUT$() function is the most convenient way of doing that. When using the INPUT$() function the number of characters specified will be the maximum number of characters returned but it could be less if there are less characters in the receive buffer. In fact the INPUT$() function will immediately return an empty string if there are no characters available in the receive buffer.
@@ -106,6 +112,22 @@ Serial ports can be closed with the CLOSE command. This will wait for the transm
 The interrupt subroutine (if specified) will operate the same as a general interrupt on an external I/O pin.
 
 When using interrupts you need to be aware that it will take some time for MMBasic to respond to the interrupt and more characters could have arrived in the meantime, especially at high baud rates. For example, if you have specified the interrupt level as 250 characters and a buffer of 256 characters then quite easily the buffer will have overflowed by the time the interrupt subroutine can read the data. In this case the buffer should be increased to 512 characters or more.
+
+When the interrupt subroutine returns it will be called again straight away if the trigger condition is still true: if the receive buffer still holds at least 'int-trigger' characters or, with =n, if a character with that ASCII value is still waiting to be read. So a subroutine that reads one line each time it is called will be called once for each line received, even if several lines arrived together, and one that reads everything waiting will be called just once.
+
+LINE INPUT ends a line at the line feed character and ignores carriage returns, so use =10 with LINE INPUT. For a device that ends its lines with only a carriage return use =13 and read the line with INPUT$().
+
+For example, this program prints each line received on COM1:
+
+```
+OPEN "COM1:9600, 256, GotLine, =10" AS #1
+DO : LOOP
+SUB GotLine
+  LOCAL a$
+  LINE INPUT #1, a$
+  PRINT "Received: "; a$
+END SUB
+```
 
 ## Serial Data on Any Pin
 
