@@ -128,7 +128,7 @@ Every other program is the file of 8.00.00b7's zip: none has changed.
 
 ### Tested
 
-**8.00.00RC1's firmware,** written to each board in one session (full erase, write, verify), its options saved first and loaded back after. No Generation 2 was connected for this release.
+**8.00.00RC1's firmware,** written to each board in one session (full erase, write, verify), its options saved first and loaded back after.
 
 On a **Generation 3 with the Wi-Fi module on its board** (480MHz, the picture through HDMI; the console at 115200 baud). Its options came back unchanged. This is the first such board; it was compared with 8.00.00b7's runs on a Generation 3 with the plug-in module.
 
@@ -139,6 +139,13 @@ On a **Generation 3 with the Wi-Fi module on its board** (480MHz, the picture th
 - **Bluetooth** on the module on the board: BLUETOOTH SCAN found the two Bluetooth audio devices nearby.
 - **A library** with `Open f$ For Input As #9` in lower case loaded and ran.
 - **An ST-Link connection** (see the module's clock, above): one while the network was idle, and one every 1.5 seconds through a restart, each with the network carrying on.
+
+On a **Generation 2** (480MHz, with the plug-in Wi-Fi module and Bluetooth on: OPTION RADIO BOTH, its sound to a Bluetooth speaker; the console at 460800 baud), written over 8.00.00b7. Its options came back unchanged.
+
+- **The test suites,** in OPTION DEFAULT MODE 1,8, compared with 8.00.00b7's run on a Generation 2: the thread tests match (OFF, ON and SHADOW); tests/cmm2 115 of 117 the same (the other two print the version); the PicoMite tests the same (the AFFINE and SPAN test's random cases: no wrong pixel); the crash tests all passed; the corpus 236 of 247 the same, the rest only in their times (within 1.5%), a Wi-Fi scan's signal strengths and a file from the card; the test files 57 of 61 the same, the rest in their times and the version (RamImageSlotTest loaded its picture into RAM in 66ms, where it took 60); SP Tools 686 of 727.
+- **The programs:** the zip fetched onto the card by curl.app (in 184 seconds), every file the right size. Each program started once from the prompt with no error, the web browser, Hexen, CP/M and the internet radio among them; the Amiga asked for the Kickstart a user supplies.
+- **The C compiler:** as on the Generation 3, eleven of the twelve test programs gave the interpreter's output byte for byte, and the one with 1,100 names compiled and gave the right answer.
+- **curl's tests:** 41 of 41. **The network,** with Bluetooth on: nine downloads of 8MB at about 0.5MB a second, the board answering pings after each; the 1MB file sent by TFTP and read back identical.
 
 On a **Generation 1** (400MHz, with the plug-in Wi-Fi module and Bluetooth on: OPTION RADIO BOTH; OPTION COMPILE ON; the console at 115200 baud). Its options came back unchanged.
 
