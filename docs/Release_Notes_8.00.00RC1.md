@@ -2,6 +2,8 @@
 
 *7 December 2026. Compared with 8.00.00b7, the last version released.*
 
+*Updated 8 December 2026: the programs zip's cc.app is replaced: CC translates a BASIC program on a Generation 1 with Bluetooth on, where it stopped with "mmbc: out of memory". The firmware is unchanged.*
+
 This is the first release candidate of MMBasic 8.00 for the Colour Maximite 2, after seven betas. It is a full release, and it takes over from 7.00.00RC6 as the latest. Please report problems on the Back Shed forum.
 
 The same firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
@@ -73,6 +75,7 @@ CC's translator is brought up to the PicoMite computer's (PC3) again:
 - **DIM a$(n) LENGTH m = (...)** with initial values is translated; it stopped CC with "expected ')'".
 - **A program of more than 1,024 names** compiles; the compiler stopped with "narg".
 - **WEB SCAN** is accepted, but see Known problems.
+- **A Generation 1 with Bluetooth on** (cc.app of 8 December): CC translates a BASIC program there. The translator asked for 3MB in one block or stopped with "mmbc: out of memory", and with Bluetooth's 64KB taken from the heap a Generation 1 had a few hundred bytes too little. It now takes the most there is, from 3MB down to 1MB, and CC says so when a program is too big for that.
 
 The headers in cc/include go with it: copy the whole cc folder.
 
@@ -116,9 +119,9 @@ For those who build the firmware or study its source:
 
 CMM2_Programs_8.00.00RC1.zip is 8.00.00b7's zip with:
 
-- **cc:** cc.app, and cc/include's mmb_net.h, mmb_runtime.h and mmb_webs.h, the translator brought up to the PC3's (see The C compiler); the runtime they need is in the firmware. Built from apps/cc: the FUZIX fork's branch cmm2 at bc771edc5, the PC3's branch merged in.
+- **cc:** cc.app, and cc/include's mmb_net.h, mmb_runtime.h and mmb_webs.h, the translator brought up to the PC3's (see The C compiler); the runtime they need is in the firmware. Built from apps/cc: the FUZIX fork's branch cmm2 at bc771edc5, the PC3's branch merged in. **Replaced on 8 December:** cc.app alone, built from the fork's cmm2 at 41ff8dfad, for the translator's memory on a Generation 1 with Bluetooth on (see The C compiler); the headers are the same.
 - **radio (new in the zip):** radio.app, with curl's cacert.pem beside it: internet radio stations and podcasts with the Wi-Fi module (8.00.00b7's notes describe it), and its licences: dr_mp3's and the Helix AAC decoder's. 8.00.00b7's notes said that zip had it from 7 December, but the zip posted with 8.00.00b7 was not replaced: this is the first to have it.
-- **README.txt** for this version.
+- **README.txt** for this version (and for cc.app of 8 December).
 
 Every other program is the file of 8.00.00b7's zip: none has changed.
 
@@ -149,7 +152,8 @@ On a **Generation 1** (400MHz, with the plug-in Wi-Fi module and Bluetooth on: O
 - **The test suites,** under the board's own options, compared with 8.00.00b7's run on a Generation 1 with Wi-Fi only: the thread tests match (OFF, ON and SHADOW); tests/cmm2 115 of 117 the same (the other two print the options and the version); the PicoMite tests the same; the crash tests all passed; the corpus 236 of 247 the same, the rest only in their times (within 2%), a Wi-Fi scan's signal strengths and a file from the card; the test files 55 of 61 the same, three differing only in the free memory that Bluetooth takes (64KB), the rest in their times; SP Tools 686 of 727.
 - **The programs:** the zip fetched onto the card by curl.app (in 342 seconds), every file the right size. Each program started once with no error, zeptoforth with its Generation 1 file; Quake, the Amiga and the web browser refused with "Needs a G2", as they should. MicroPython, the first started after the card was filled, stopped with "Needs 3500 KB, 2674 KB free in one block", and started after a restart (the known problem below).
 - **curl's tests:** 41 of 41. **The network,** with Bluetooth on: nine downloads of 8MB at about 0.46MB a second, the board answering pings after each; the 1MB file sent by TFTP and read back identical.
-- **The C compiler:** with Bluetooth on, CC stops a BASIC program with "mmbc: out of memory", 8.00.00b7's cc.app too: see Known problems. With Bluetooth off it compiled DIM ... LENGTH's test, and the program ran right.
+- **The C compiler:** with Bluetooth on, the cc.app first posted stopped a BASIC program with "mmbc: out of memory", 8.00.00b7's cc.app too. With Bluetooth off it compiled DIM ... LENGTH's test, and the program ran right.
+- **cc.app of 8 December,** on this board: with Bluetooth on, a small program, which the cc.app first posted stopped, and one of 4,254 lines (106KB) compiled, and each gave the interpreter's output; with Bluetooth off (OPTION RADIO WEB) both compiled again, and the compiled programs gave the same output. CC as a statement in a program compiled the small one too.
 
 ## Known problems
 
@@ -158,7 +162,6 @@ On a **Generation 1** (400MHz, with the plug-in Wi-Fi module and Bluetooth on: O
 - **FRAMEBUFFER WARPH, WARPV, AFFINE and SPAN in a compiled program** stop it with "not available on this machine": the firmware's commands read BASIC arrays, which a compiled program does not have. The interpreter runs them as before.
 - **MM.INFO(STACK FREE) and MM.INFO(THREAD FREE) in a compiled program:** CC refuses STACK FREE, and takes THREAD FREE as MM.INFO(THREAD n) with FREE a variable, so it gives a wrong answer without an error (a compiled program has no threads).
 - **WEB SCAN in a compiled program** prints "Performing wifi scan" and finds nothing: a compiled program has no way to the firmware's network yet.
-- **CC on a Generation 1 with Bluetooth on** (OPTION RADIO BOTH or BLUETOOTH) cannot translate a BASIC program: it stops with "mmbc: out of memory", as the translator needs 3MB in one block and Bluetooth's 64KB leaves less. C programs compile. Turn Bluetooth off (OPTION RADIO WEB) to translate BASIC on a Generation 1.
 - **Connecting STM32CubeProgrammer to a running Generation 3 with the module on its board** stops the module's bus; the firmware starts it again, and the network carries on, but a connection made in the middle of a busy download can leave it needing a restart (two of five tries survived one).
 - **Threads are new.** They have run their tests on all three generations, but few programs have been written for them yet.
 - **Loadable programs, the C compiler's programs and MicroPython do not use threads.**
