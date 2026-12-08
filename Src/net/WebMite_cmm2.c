@@ -412,6 +412,22 @@ int WebOption(char *cmdline) {
         SoftReset();
         return 1;
     }
+    // OPTION TIMEZONE hours | OFF (the PicoMite's, its 59ffa24; Peter, 8 Dec 2026): the offset from UTC, -12 to 14 hours as
+    // WEB NTP's, in whole quarters of an hour (Nepal's 5.75), or OFF. Saved, with no restart. The loader's clock_ntp sets
+    // the clock by NTP in it (radio.app), unless it is OFF
+    tp = checkstring(cmdline, "TIMEZONE");
+    if (tp) {
+        if (CurrentLinePtr) error("Invalid in a program");
+        if (checkstring(tp, "OFF")) Option.TimeZone = TIMEZONE_OFF;
+        else {
+            MMFLOAT h = getnumber(tp);
+            if (h < -12.0 || h > 14.0) error("Invalid Time Offset");
+            if (h * 4 != floor(h * 4)) error("Time offset must be in quarter hours");
+            Option.TimeZone = (int8_t)(h * 4);
+        }
+        SaveOptions(1);
+        return 1;
+    }
     tp = checkstring(cmdline, "TFTP");
     if (tp) {
         if (CurrentLinePtr) error("Invalid in a program");
@@ -460,6 +476,13 @@ void WebOptionList(void) {
     if (Option.Telnet == 1) PO2Str("TELNET", "CONSOLE ON", 1);
     if (Option.Telnet == -1) PO2Str("TELNET", "CONSOLE ONLY", 1);
     if (Option.disabletftp == 1) PO2Str("TFTP", "OFF", 1);
+    if (Option.TimeZone != TIMEZONE_OFF) {              // (OFF is the default and is not listed; 0 is UTC)
+        static const char *const quarter[4] = {"", ".25", ".5", ".75"};
+        char tz[16];
+        int q = Option.TimeZone < 0 ? -Option.TimeZone : Option.TimeZone;
+        sprintf(tz, "%s%d%s", Option.TimeZone < 0 ? "-" : "", q / 4, quarter[q % 4]);
+        PO2Str("TIMEZONE", tz, 1);
+    }
 }
 
 // MM.INFO(TCP REQUEST n), (TCP PORT), (UDP PORT), (IP ADDRESS), (MAX CONNECTIONS), (WIFI STATUS), (TCPIP STATUS), (TELNET) and

@@ -1674,6 +1674,28 @@ static int ld_picinfo(const cmm2_picture *p, cmm2_picture_info *info) {
 }
 static int ld_picdecode(const cmm2_picture *p) { return ld_picture(p, NULL); }
 
+// the clock by NTP, in OPTION TIMEZONE's offset, as the PicoMite's clock_ntp (services 24; Peter, 8 December 2026: the
+// internet radio only makes sense if the clock is right). WEB NTP's query (MMntp.c), so the DS3231 is set too if OPTION
+// DS3231 is ON; left alone with OPTION TIMEZONE OFF. Its status lines are not printed; its error is io_error()'s
+extern void NtpSetClock(int quarters, int timeout);
+extern bool optionsuppressstatus;
+static void ld_ntpbody(void *a) { NtpSetClock(Option.TimeZone, *(int *)a); }
+static int ld_clockntp(int timeout_ms) {
+    if(Option.TimeZone == TIMEZONE_OFF) return 1;
+    int net = LoaderNetPoll();
+    if(net == 0) return -19;                                        // (-E_NODEV: no Wi-Fi, as the net_ services)
+    if(net != 2) {
+        strncpy(lderrmsg, "No network joined", sizeof(lderrmsg) - 1);
+        return -4;
+    }
+    if(timeout_ms <= 0 || timeout_ms > 100000) timeout_ms = 5000;   // (WEB NTP's limit; 0: its default)
+    bool quiet = optionsuppressstatus;
+    optionsuppressstatus = 1;
+    int r = ld_try(ld_ntpbody, &timeout_ms);
+    optionsuppressstatus = quiet;
+    return r;
+}
+
 static const struct cmm2_services ldsvc = {
     .version = CMM2IMG_API_VERSION, .size = sizeof(struct cmm2_services),
     .con_putc = ld_putc, .con_puts = ld_puts, .con_getc = ld_getc,
@@ -1712,7 +1734,7 @@ static const struct cmm2_services ldsvc = {
     .sock_connect = LoaderSockConnect, .sock_listen = LoaderSockListen, .sock_accept = LoaderSockAccept,
     .sock_send = LoaderSockSend, .sock_recv = LoaderSockRecv, .sock_state = LoaderSockState,
     .sock_close = LoaderSockClose, .led = ld_led, .gp_pin = ld_gppin,
-    .picture_info = ld_picinfo, .picture_decode = ld_picdecode,
+    .picture_info = ld_picinfo, .picture_decode = ld_picdecode, .clock_ntp = ld_clockntp,
 };
 
 /*******************************************************************************************

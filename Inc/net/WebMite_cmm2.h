@@ -130,6 +130,7 @@ extern volatile bool UDPreceive;
 void NetYield(void);                            // a WEB command's wait: the other threads run (WebMite_cmm2.c)
 void GetNTPTime(void);
 void cmd_ntp(unsigned char *tp);
+void NtpSetClock(int quarters, int timeout);       // the clock by NTP in OPTION TIMEZONE's quarters (MMntp.c)
 
 /* PING command */
 void cmd_ping(unsigned char *tp);

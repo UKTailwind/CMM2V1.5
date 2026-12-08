@@ -418,6 +418,11 @@ The command restarts the Colour Maximite 2, and can only be used at the command 
 __WITH THE WIFI MODULE ONLY__ Turns the TFTP server off or on; it is on by default whenever the WiFi is connected.  A PC's TFTP client can copy files to and from the current directory, or another drive's root if the name starts with A:/, B:/ or C:/ (see File Transfer in the chapter WiFi and Internet Functions).
 The command restarts the Colour Maximite 2, and can only be used at the command prompt.
 
+=== OPTION TIMEZONE hours | OFF
+--- P keep roomy
+__WITH THE WIFI MODULE ONLY__ The time zone for the clock when it is set from a time server: 'hours' from UTC, from -12 to 14 in whole quarters of an hour (for example 0 for UTC, 1, -3.5 or 5.75).  WEB NTP without an offset uses it, and so does a loadable program that sets the clock, such as the internet radio (radio.app).  OFF, the default, means no time zone has been given: WEB NTP without an offset then sets UTC, and such a program leaves the clock alone.  OPTION LIST shows it when it is not OFF.  This is the PicoMite's option.
+It can only be used at the command prompt.
+
 === OPTION TRACECACHE ON n
 or
 OPTION CACHE SUB name [, name ...]

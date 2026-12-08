@@ -150,15 +150,11 @@ static void ntp_close(void)
     ntp_state.ntp_pcb = NULL;
 }
 
+static void ntp_fetch(const char *IP, int timeout);
 void cmd_ntp(unsigned char *tp)
 {
     getcsargs(&tp, 5);
-    ntp_close(); // (one left by an error that ended a WEB NTP)
-    memset(&ntp_state, 0, sizeof(ntp_state));
-    ntp_bad = false;
-    NTP_T *state = &ntp_state;
     int timeout = 5000;
-    ip4_addr_t remote_addr;
     char *IP = GetTempStrMemory();
     if (argc >= 1)
     {
@@ -167,14 +163,27 @@ void cmd_ntp(unsigned char *tp)
             error("Invalid Time Offset");
         timeadjust = (time_t)(adjust * 3600.0);
     }
-    else
-        timeadjust = 0;
+    else // no offset: OPTION TIMEZONE's, UTC if it is OFF (Peter, 8 December 2026)
+        timeadjust = Option.TimeZone == TIMEZONE_OFF ? 0 : (time_t)Option.TimeZone * 900;
     if (argc >= 3 && *argv[2])
         strcpy(IP, (char *)getCstring(argv[2]));
     else
         strcpy(IP, NTP_SERVER);
     if (argc == 5)
         timeout = getint(argv[4], 0, 100000);
+    ntp_fetch(IP, timeout);
+}
+
+/* The query itself, WEB NTP's and NtpSetClock's (the loader's clock_ntp): the server's address (IP, or its name looked
+   up), the request, the wait for the answer, and the clock set from it with timeadjust's offset. (cmd_ntp split as the
+   PicoMite's 59ffa24 did, 8 Dec 2026.) */
+static void ntp_fetch(const char *IP, int timeout)
+{
+    ntp_close(); // (one left by an error that ended a WEB NTP)
+    memset(&ntp_state, 0, sizeof(ntp_state));
+    ntp_bad = false;
+    NTP_T *state = &ntp_state;
+    ip4_addr_t remote_addr;
     int dots = 0;
     for (const char *p = IP; *p; p++) if (*p == '.') dots++;
     if (dots == 3 && ip4addr_aton(IP, &remote_addr))
@@ -253,4 +262,13 @@ void cmd_ntp(unsigned char *tp)
         ntp_result(state, 0, epoch_us);
     }
     ntp_close();
+}
+
+/* The clock by NTP from the default server, quarters of an hour from UTC (OPTION TIMEZONE's): WEB NTP's query, with
+   an MMBasic error if it fails, for the caller to trap, and the status lines as optionsuppressstatus says. The
+   loader's clock_ntp service's (Src/Loader.c, under ld_try; the PicoMite's b6bc5f9; Peter, 8 December 2026). */
+void NtpSetClock(int quarters, int timeout)
+{
+    timeadjust = (time_t)quarters * 900;
+    ntp_fetch(NTP_SERVER, timeout);
 }

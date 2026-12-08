@@ -114,6 +114,8 @@ It does not go to a Bluetooth speaker: with OPTION AUDIO BLUETOOTH set, the radi
 
 Stations over HTTPS are checked as curl checks a web site (see the curl chapter): cacert.pem must be beside radio.app, or in A:/ or A:/curl, and the Colour Maximite 2's clock must be right. With no cacert.pem to be found the radio plays without checking, and says so on the console.
 
+So with firmware newer than 8.00.00RC1 the radio can set the clock from a time server as it starts. It does once you have given the time zone, in hours from UTC, with OPTION TIMEZONE at the command prompt: OPTION TIMEZONE 0 for UTC, or OPTION TIMEZONE 1 for Central European time, for example. Until then (OPTION TIMEZONE OFF, the default) it leaves the clock alone. It sets the clock even though the Colour Maximite 2 keeps its time when it is off, as that clock can be wrong; with OPTION DS3231 ON it sets the DS3231 too. A time of day for B is read from the same clock. If the time server cannot be reached the console says why, and the radio goes on. With 8.00.00RC1 or older the clock is left as it is.
+
 ## If It Will Not Play
 
 {widths: 20,32}

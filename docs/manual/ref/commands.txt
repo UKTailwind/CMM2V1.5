@@ -3295,7 +3295,7 @@ __WITH THE WIFI MODULE ONLY__ Stops the messages posted under ‘topic$’.
 
 === WEB NTP [timeoffset [, NTPserver$ [, timeout]]]
 --- keep
-__WITH THE WIFI MODULE ONLY__ Sets the clock, and the real time clock (the DS3231 too with OPTION DS3231 ON), from an NTP time server on the Internet.  ‘timeoffset’ is the time zone in hours from UTC (UTC without it).  ‘NTPserver$’ is the name or address of the server; without it a public pool of servers is used.  ‘timeout’ is the time to wait for the answer, in milliseconds (default 5000): without an answer it is an error.
+__WITH THE WIFI MODULE ONLY__ Sets the clock, and the real time clock (the DS3231 too with OPTION DS3231 ON), from an NTP time server on the Internet.  ‘timeoffset’ is the time zone in hours from UTC; without it the time zone that OPTION TIMEZONE gives is used, or UTC if that is OFF (the default).  ‘NTPserver$’ is the name or address of the server; without it a public pool of servers is used.  ‘timeout’ is the time to wait for the answer, in milliseconds (default 5000): without an answer it is an error.
 
 === WEB OPEN TCP CLIENT address$, port [, timeout]
 --- keep

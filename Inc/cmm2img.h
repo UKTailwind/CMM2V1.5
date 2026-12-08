@@ -33,7 +33,7 @@
 
 #define CMM2IMG_MAGIC        "CMM2IMG"         /* the header's first 8 bytes, its NUL included */
 #define CMM2IMG_HDR_VERSION  1
-#define CMM2IMG_API_VERSION  23                /* the services below (2: the screen and the keys held; 3: sound;
+#define CMM2IMG_API_VERSION  24                /* the services below (2: the screen and the keys held; 3: sound;
                                                   4: the mouse; 5: Ctrl-C taken, a file's details; 6: a display in
                                                   the program's memory, the DMA2D; 7: I/O; 8: the start block's
                                                   heap2, a G1's display memory lent; 9: the keyboard's own codes;
@@ -46,7 +46,7 @@
                                                   block's basic, a USER module's interpreter table (cmm2user.h);
                                                   21: rtc_alarm, the clock's daily alarm, and the network; 22: led,
                                                   gp_pin, and pin_setup's pull for an open-drain output; 23:
-                                                  picture_info and picture_decode, JPEG and PNG) */
+                                                  picture_info and picture_decode, JPEG and PNG; 24: clock_ntp) */
 #define CMM2IMG_KIND_APP     1                 /* an application: it runs, then MMBasic goes on */
 #define CMM2IMG_KIND_MODULE  2                 /* a module (7.00.00RC6, docs/SQL_Plan.md): loaded into MMBasic's heap beside the
                                                   BASIC program and kept there, its functions called by the firmware
@@ -483,6 +483,11 @@ struct cmm2_services {
     int      (*picture_info)(const cmm2_picture *p, cmm2_picture_info *info);   /* its size and kind, from its
                                                   header alone (a file's bytes are read, but none decoded) */
     int      (*picture_decode)(const cmm2_picture *p);   /* every row (or until row gives 0) through p->row */
+    /* version 24 (8 Dec 2026, the internet radio, as the PicoMite's loader): the clock set by NTP, as WEB NTP does, in
+       OPTION TIMEZONE's offset (and the DS3231 too if OPTION DS3231 is ON), without its message */
+    int      (*clock_ntp)(int timeout_ms);     /* waiting up to timeout_ms (0: 5 s) for the answer: 0 set, 1 left alone
+                                                  (OPTION TIMEZONE OFF), -4 not set, io_error() saying why (no network
+                                                  joined, no answer...), -19 no Wi-Fi here */
 };
 
 /* the start of a module's table of functions (CMM2IMG_KIND_MODULE): what the loader itself calls */

@@ -46,11 +46,14 @@ uint64_t micros(void);
 void     delay_us(uint32_t us);
 void     datetime(int t[6]);
 int      rtc_alarm(int op, int hour, int minute, int second);   /* version 21 */
+int      clock_ntp(int timeout_ms);                              /* version 24 */
 ```
 
 micros returns the microseconds since the Colour Maximite 2 started, from a hardware timer. delay_us waits that many microseconds, without looking after the USB devices. datetime fills t with MMBasic's date and time: year, month, day, hour, minute and second.
 
 rtc_alarm, from version 21 of the services, is the clock's daily alarm. op 1 sets it to go off every day at hour:minute:second (0 to 23, 0 to 59, 0 to 59) and clears its flag; op 2 asks whether it has gone off since the flag was cleared (1 or 0); op 3 clears the flag; op 0 turns the alarm off. With OPTION DS3231 ON it is the DS3231's alarm 1, otherwise the processor's own clock's. Nothing interrupts the program: it asks with op 2. It returns 0 (or op 2's answer), -1 if the DS3231 did not answer, or -3 for a wrong op or time. MMBasic's DATE$ and TIME$ set the clock (basic_cmd, below).
+
+clock_ntp, from version 24 of the services, sets the clock from a time server on the Internet, as WEB NTP does, in the hours from UTC that OPTION TIMEZONE gives; the DS3231 too if OPTION DS3231 is ON. It prints nothing. It waits up to timeout_ms for the answer (0 means 5 seconds), and returns 0 when the clock is set, 1 if it was left alone because OPTION TIMEZONE is OFF (as it is until it is set), -4 if it could not be set (io_error() says why: no network joined, no answer from the server...), or -19 if there is no Wi-Fi (no module, or no OPTION WIFI). The internet radio (radio.app) calls it as it starts. The PicoMite's loader has the same service.
 
 ## Files
 
