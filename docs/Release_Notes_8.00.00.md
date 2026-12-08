@@ -176,7 +176,6 @@ On a **Generation 1** (400MHz, with the plug-in Wi-Fi module and Bluetooth on: O
 - **The Bluetooth serial device:** a Bluetooth LE module passes on only part of a long burst at 115200 baud (the module's limit): send in pieces or more slowly.
 - **MicroPython on a Generation 1** has about 1.6MB for Python; two of the book's games can run out of memory after the examples before them in one long session (each runs after Ctrl-D).
 - **The WebMite's own example programs** have not all been tried yet.
-- **A Generation 3 can reset when its HDMI cable is unplugged,** the boards with the Wi-Fi module on them too.
 - **The mouse changes** were tried with a USB mouse on a Generation 2; a PS/2, I2C or Bluetooth mouse only by reading the code.
 - The known problems of 7.00.00RC6 remain, apart from the three SQL faults fixed in 8.00.00b1.
 
