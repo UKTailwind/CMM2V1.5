@@ -296,8 +296,6 @@ tftp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p, const ip_addr_t *addr
       break;
     }
 
-    sys_timeout(TFTP_TIMER_MSECS, tftp_tmr, NULL);
-
     /* find \0 in pbuf -> end of filename string */
     filename_end_offset = pbuf_memfind(p, &tftp_null, sizeof(tftp_null), 2);
     if ((u16_t)(filename_end_offset - 1) > sizeof(filename))
@@ -324,6 +322,15 @@ tftp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p, const ip_addr_t *addr
       send_error(addr, port, TFTP_ERROR_FILE_NOT_FOUND, "Unable to open requested file.");
       break;
     }
+
+    /* The transfer's timer, armed only once the file is open. It was armed above, before the name was looked at,
+       and a request that was then refused (a name too long or without its end, a file that could not be opened) left
+       it running: tftp_tmr does not arm it again with no file open, but each stays in lwIP's timer list for
+       TFTP_TIMER_MSECS, a second. A few refused requests in a second empty the PicoMite's pool of timers
+       (MEMP_NUM_SYS_TIMEOUT), where sys_timeout's assertion then stops the firmware (a review of the PicoMite's
+       V8.00.00RC2, T1). The CMM2's timers come from lwIP's heap (MEMP_MEM_MALLOC), so there a flood only filled that
+       for a second. CMM2 change, ahead of the PicoMite: tools/port_net.py keeps this file until the PicoMite's has it. */
+    sys_timeout(TFTP_TIMER_MSECS, tftp_tmr, NULL);
 
     LWIP_DEBUGF(TFTP_DEBUG | LWIP_DBG_STATE, ("tftp: %s request from ", (opcode == PP_HTONS(TFTP_WRQ)) ? "write" : "read"));
     ip_addr_debug_print(TFTP_DEBUG | LWIP_DBG_STATE, addr);

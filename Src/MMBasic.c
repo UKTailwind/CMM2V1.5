@@ -5059,7 +5059,7 @@ static void MIPS16 ClearRuntimeAll(int keep) {
     MMerrno = 0;                                                    // (MM.ERRNO too, as MM.ERRLINE and MM.ERRMSG$: the PicoMite's)
     FunReturnArrayCount = 0;
     InMMEND = false;
-    *MMErrMsg = 0;
+    *ErrMsgWritable() = 0;
     if(!keep) m_alloc(0);
     varcnt = keep ? Globalvarcnt : 0;
     for(i=0;i<7;i++)KeyDown[i]=0;

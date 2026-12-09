@@ -2350,7 +2350,7 @@ void cmd_ireturn(void){
     ErrorSkipDepth = SaveErrorSkipDepth;
     OptionErrorSkip = SaveOptionErrorSkip;
     if(OptionErrorSkip > 0 && OptionErrorSkip < 100000 && ExecDepth <= ErrorSkipDepth) OptionErrorSkip++;
-    strcpy(MMErrMsg, SaveMMErrMsg);
+    strcpy(ErrMsgWritable(), SaveMMErrMsg);                         // (not onto a constant: Commands.c)
     MMerrno = SaveMMerrno;
     MMerrline = SaveMMerrline;
     IntSignal();                                                    // scan once more: another interrupt may have become due meanwhile (S1c)
@@ -4400,7 +4400,7 @@ __attribute__((noinline)) void IntDispatch(char *intaddr) {
     OptionErrorSkip = 0;                                            // the interrupt SUB starts with a clean error state
     strncpy(SaveMMErrMsg, MMErrMsg, sizeof(SaveMMErrMsg) - 1);      // and the caller's is restored by IRETURN (Gerry's b14, as the PicoMite)
     SaveMMErrMsg[sizeof(SaveMMErrMsg) - 1] = 0;
-    *MMErrMsg = 0;
+    *ErrMsgWritable() = 0;
     SaveMMerrno = MMerrno;
     MMerrno = 0;
     SaveMMerrline = MMerrline;

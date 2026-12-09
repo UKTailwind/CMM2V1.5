@@ -108,6 +108,26 @@ int MMerrline=0;                                                      // MM.ERRL
 int ErrorSkipDepth=0;                                                 // the ExecuteProgram depth ON ERROR SKIP was given at
 uint64_t g_flag = 0;                                                // FLAGS, FLAG(n) and MM.FLAGS: 64 flags a program keeps (the PicoMite's)
 char *MMErrMsg = "";                                                // the error message
+/* MMErrMsg, with its text somewhere that can be written. It is a pointer here (an array on the PicoMite): to error()'s
+   buffer or a thread's after an error, but to a constant after a file error that did not stop the program (ErrorThrow:
+   OPTION FILE ERROR CONTINUE, TFTP, the file manager), after any file access at all (ErrorThrow(0): the empty string
+   that starts FErrorMsg), and at the start. Code that came from the PicoMite writes through it: "*MMErrMsg = 0" (RUN,
+   ON ERROR CLEAR, an interrupt's entry), a strcpy to put a saved message back (IRETURN, the mouse), TFTP's memcpy
+   both ways. On a constant that is a write to the flash's address: the flash ignores it but the processor's data
+   cache keeps it, so until that cache line was dropped the constant read as written. TFTP's failed opens showed it
+   (9 December 2026, testing a review of the PicoMite's TFTP server): "Could not fi", and then no message at all,
+   for "Could not find the file", and the messages after it in the table in its place. So everything that writes
+   calls this first: a constant's text (anything in the flash, 0x08000000 to 0x081FFFFF) is copied to a buffer and
+   MMErrMsg pointed there. */
+char *ErrMsgWritable(void) {
+    static char buf[STRINGSIZE];
+    if((uint32_t)MMErrMsg - 0x08000000u < 0x00200000u) {
+        strncpy(buf, MMErrMsg, sizeof(buf) - 1);
+        buf[sizeof(buf) - 1] = 0;
+        MMErrMsg = buf;
+    }
+    return MMErrMsg;
+}
 void command_print(char *cmd);
 void execute(char *mycmd);
 void cmd_null(void) {
@@ -3609,7 +3629,7 @@ void cmd_on(void) {
         }
         MMerrno = 0;                                                // clear the error flags
         MMerrline = 0;
-        *MMErrMsg = 0;
+        *ErrMsgWritable() = 0;
         if(checkstring(p, "CLEAR")) return;
         if(checkstring(p, "IGNORE")) {
             OptionErrorSkip = -1;

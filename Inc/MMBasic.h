@@ -472,6 +472,7 @@ void ProfileStart(void);
 struct s_profent *ProfileEntry(char *p);
 extern uint64_t g_flag;                        // FLAGS, FLAG(n), MM.FLAGS
 extern char *MMErrMsg;
+extern char *ErrMsgWritable(void);              // MMErrMsg, for writing through: its text moved out of a constant first (Commands.c)
 
 extern char *subfun[];                          // Table of subroutines and functions built when the program starts running
 struct s_tokentbl {                             // structure of the token table

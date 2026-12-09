@@ -37,7 +37,7 @@ static int UiTry(void (*fn)(char *), char *arg)
         mT4IntEnable(1);                                // (some of the open's failures left the controllers' tick off)
         MMerrno = errno_was;
         MMerrline = line_was;
-        strcpy(MMErrMsg, msg);
+        strcpy(ErrMsgWritable(), msg);
     }
     return ok;
 }

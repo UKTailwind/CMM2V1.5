@@ -16,6 +16,9 @@ Mechanical changes only, so that a later PicoMite's network code can be taken by
   - MMtcpserver.c, WEB TRANSMIT FILE's end-of-file test: its LittleFS half (the PicoMite's flash drive) left out, as the
     CMM2's drives are all FatFS: "(flash file && at its end) || (not flash file && f_eof)" -> f_eof
   - lwipopts.h: its "extern char MMErrMsg[];" left out (the CMM2's is a char *; the line is not used there)
+  - MMErrMsg -> ErrMsgWritable(): the PicoMite's is an array, which its code writes to and copies whole; the CMM2's is
+    a pointer, often to a constant, and ErrMsgWritable() (Src/Commands.c) gives it with its text in a buffer
+  - a file the CMM2 has changed ahead of the PicoMite (AHEAD, below) is kept as it is until the PicoMite has the change
   - the WEB commands' waits: each poll followed by NetYield(), so that a program's other threads run meanwhile
     (tools/net_yield.py, docs/Threads_Plan.md Stage 4b)
 Everything else the PicoMite's own headers and core give these files comes from Inc/net/WebMite_cmm2.h, which
@@ -43,13 +46,24 @@ os.makedirs(dst, exist_ok=True)
 files = [os.path.join('net', f) for f in sorted(os.listdir(os.path.join(pico, 'net')))
          if f.endswith('.c') or f == 'WiFi.h']
 files += [os.path.join('third_party_mod', 'mqtt.c'), os.path.join('third_party_mod', 'tftp.c')]
-REWRITES = [('SaveOptions()', 'SaveOptions(1)'), ('SoftReset(SOFT_RESET)', 'SoftReset()'), ('routinechecks()', 'routinechecks(0)')]
+REWRITES = [('SaveOptions()', 'SaveOptions(1)'), ('SoftReset(SOFT_RESET)', 'SoftReset()'), ('routinechecks()', 'routinechecks(0)'),
+            ('MMErrMsg', 'ErrMsgWritable()')]
+# Files the CMM2 has changed ahead of the PicoMite: file -> text that only the changed one has. The CMM2's is kept, not
+# copied over, until the PicoMite's has that text too. If the PicoMite makes the change in other words, compare the two
+# by hand and take the entry out.
+AHEAD = {'tftp.c': 'armed only once the file is open',     # the transfer's timer (the RC2 review's T1; 9 Dec 2026)
+         'MMntp.c': 'ZoneSession'}                         # WEB NTP sets UTC (Src/Clock.c, 9 Dec 2026)
 LFS_EOF = re.compile(r'\(\(filesource\[fn\] == FLASHFILE\) && \(lfs_file_tell\(&lfs, FileTable\[fn\]\.lfsptr\) == '
                      r'lfs_file_size\(&lfs, FileTable\[fn\]\.lfsptr\)\)\) \|\|\s*'
                      r'\(\(filesource\[fn\] != FLASHFILE\) && (f_eof\(FileTable\[fn\]\.fptr\))\)')
 for f in files:
     t = rd(os.path.join(pico, f))
     n = []
+    mark = AHEAD.get(os.path.basename(f))
+    have = os.path.join(dst, os.path.basename(f))
+    if mark and mark not in t and os.path.exists(have) and mark in rd(have):
+        print(f, "KEPT AS IT IS: the CMM2's is ahead of the PicoMite's (no '%s' there)" % mark)
+        continue
     t, k = LFS_EOF.subn(lambda m: m.group(1), t)
     if k:
         n.append('LittleFS end-of-file test x%d' % k)

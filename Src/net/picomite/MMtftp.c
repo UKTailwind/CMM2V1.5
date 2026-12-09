@@ -46,10 +46,10 @@ static void __attribute__((noinline)) tftp_guard_enter(tftp_guard_t *g)
     g->abort = OptionFileErrorAbort;
     g->fserror = FSerror;
     g->errnum = MMerrno;
-    memcpy(g->msg, MMErrMsg, MAXERRMSG);
+    memcpy(g->msg, ErrMsgWritable(), MAXERRMSG);
     OptionFileErrorAbort = 0;
     MMerrno = 0; // so a failure reports its own message, not the foreground's
-    *MMErrMsg = 0;
+    *ErrMsgWritable() = 0;
 }
 
 static void __attribute__((noinline)) tftp_guard_leave(tftp_guard_t *g)
@@ -58,7 +58,7 @@ static void __attribute__((noinline)) tftp_guard_leave(tftp_guard_t *g)
     OptionFileErrorAbort = g->abort;
     FSerror = g->fserror;
     MMerrno = g->errnum;
-    memcpy(MMErrMsg, g->msg, MAXERRMSG);
+    memcpy(ErrMsgWritable(), g->msg, MAXERRMSG);
 }
 
 void *tftp_open(const char *fname, const char *fmode, u8_t write)
@@ -125,7 +125,7 @@ void *tftp_open(const char *fname, const char *fmode, u8_t write)
     if (handle == NULL && !optionsuppressstatus)
     {
         MMPrintString("TFTP error: ");
-        MMPrintString(*MMErrMsg ? MMErrMsg : "cannot open the file");
+        MMPrintString(*ErrMsgWritable() ? ErrMsgWritable() : "cannot open the file");
         PRet();
     }
     tftp_guard_leave(&g);
