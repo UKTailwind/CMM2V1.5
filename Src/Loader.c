@@ -137,9 +137,16 @@ static void ld_delay(uint32_t us) {                                 // (not uSec
     uint64_t end = MicrosNow() + us;                                // TIM16's wrap at 50000)
     while(MicrosNow() < end) {}
 }
+// the date and time as DATE$ and TIME$ give them: local time (Clock.c). Read from the clock now: the counters are
+// what the last TIME$, file or status line left there, which in a program can be long ago
 static void ld_datetime(int t[6]) {
+    RtcGetTime();
     t[0] = year; t[1] = month; t[2] = day; t[3] = hour; t[4] = minute; t[5] = second;
 }
+// version 26: the clock itself, UTC, and the zone that makes datetime's local time from it
+static long long ld_clockutc(void) { return ClockUTC(); }
+static int ld_clockzone(char *tz, int size) { return ClockZone(tz, size); }
+static long long ld_clocktoutc(long long local) { return ZoneToUTC(local); }
 
 // a name as FatFs takes it: one with a drive kept, "/x" on the current drive, anything else after the current directory.
 // 0, or -FR_INVALID_NAME if it would be longer than the 127 characters a path may have (BASIC's "Pathname > 127
@@ -275,11 +282,17 @@ static int ld_sync(int h) { FIL *f = ld_fil(h); return f ? ld_fail(f_sync(f)) : 
 // version 19: the file ends at its position. A map of its clusters stays right for what is left of it
 static int ld_truncate(int h) { FIL *f = ld_fil(h); return f ? ld_fail(f_truncate(f)) : -FR_INVALID_OBJECT; }
 /* the clock's daily alarm (version 21), for MicroPython's ds3231 module: the DS3231's alarm 1 (OPTION DS3231 ON), as
-   a PC3's ds3231.py sets it, else the H743 RTC's alarm A (MMBasic uses neither). Polled through its flag. */
+   a PC3's ds3231.py sets it, else the H743 RTC's alarm A (MMBasic uses neither). Polled through its flag. The time is
+   local, as datetime's, and both clocks hold UTC (Clock.c), so it is set at that time less the zone's offset as it is
+   now: an alarm set before daylight saving changes comes an hour out after it, until it is set again. */
 extern RTC_HandleTypeDef hrtc;
 static uint8_t ld_bcd(int d) { return (uint8_t)(((d / 10) << 4) | (d % 10)); }
 static int ld_rtcalarm(int op, int h, int m, int s) {
     if(op < 0 || op > 3 || (op == 1 && (h < 0 || h > 23 || m < 0 || m > 59 || s < 0 || s > 59))) return -3;
+    if(op == 1 && ZoneInUse()) {
+        int at = ((h * 3600 + m * 60 + s - ZoneOffset(ClockUTC())) % 86400 + 86400) % 86400;
+        h = at / 3600; m = at % 3600 / 60; s = at % 60;
+    }
     if(Option.RTCinstalled) {
         uint8_t c[4];
         if(op == 1) {
@@ -1674,12 +1687,13 @@ static int ld_picinfo(const cmm2_picture *p, cmm2_picture_info *info) {
 }
 static int ld_picdecode(const cmm2_picture *p) { return ld_picture(p, NULL); }
 
-// the clock by NTP, in OPTION TIMEZONE's offset, as the PicoMite's clock_ntp (services 24; Peter, 8 December 2026: the
-// internet radio only makes sense if the clock is right). WEB NTP's query (MMntp.c), so the DS3231 is set too if OPTION
-// DS3231 is ON; left alone with OPTION TIMEZONE OFF. Its status lines are not printed; its error is io_error()'s
-extern void NtpSetClock(int quarters, int timeout);
+// the clock by NTP, as the PicoMite's clock_ntp (services 24; Peter, 8 December 2026: the internet radio only makes
+// sense if the clock is right). WEB NTP's query (MMntp.c): the clock set to UTC, the DS3231 too if OPTION DS3231 is ON,
+// and datetime then gives it in OPTION TIMEZONE's zone; left alone with OPTION TIMEZONE OFF. Its status lines are not
+// printed; its error is io_error()'s
+extern void NtpSetClock(int timeout);
 extern bool optionsuppressstatus;
-static void ld_ntpbody(void *a) { NtpSetClock(Option.TimeZone, *(int *)a); }
+static void ld_ntpbody(void *a) { NtpSetClock(*(int *)a); }
 static int ld_clockntp(int timeout_ms) {
     if(Option.TimeZone == TIMEZONE_OFF) return 1;
     int net = LoaderNetPoll();
@@ -1750,6 +1764,7 @@ static const struct cmm2_services ldsvc = {
     .sock_send = LoaderSockSend, .sock_recv = LoaderSockRecv, .sock_state = LoaderSockState,
     .sock_close = LoaderSockClose, .led = ld_led, .gp_pin = ld_gppin,
     .picture_info = ld_picinfo, .picture_decode = ld_picdecode, .clock_ntp = ld_clockntp, .touch = ld_touch,
+    .clock_utc = ld_clockutc, .clock_zone = ld_clockzone, .clock_to_utc = ld_clocktoutc,
 };
 
 /*******************************************************************************************

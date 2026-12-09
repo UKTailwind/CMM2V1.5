@@ -284,6 +284,7 @@ struct option_s {
 	unsigned char ModeDepth;            // OPTION DEFAULT MODE's colour depth, 8 or 16 (Flash.h, layout 6)
 	unsigned char ModeFont;             // and its font, 0 the mode's own (Flash.h, layout 7)
 	signed char TimeZone;               // OPTION TIMEZONE, quarters of an hour from UTC (Flash.h, layout 8)
+	unsigned char DST[4];               // and its daylight saving rule (Flash.h, layout 9)
 	unsigned char end;
 // 128
 };

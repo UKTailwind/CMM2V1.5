@@ -44,7 +44,7 @@ The alloc and release services give blocks of MMBasic's heap instead, outside th
 
 ## Time
 
-time() and gettimeofday() read MMBasic's clock (DATE$ and TIME$) the first time, and add the microseconds since, so that they never go back. localtime() and strftime() work, with no time zone: the clock's time is taken as local. clock_gettime(CLOCK_MONOTONIC), clock() and times() count the microseconds since the computer started, and nanosleep() waits as usleep() does. For timing, the micros service is simplest: a 64-bit count of microseconds since the computer started.
+time() and gettimeofday() read MMBasic's clock the first time, and add the microseconds since, so that they never go back. With services version 26 or later they are UTC, as C expects, and localtime(), mktime() and strftime() are in the time zone that OPTION TIMEZONE sets, with its daylight saving: the program's start-up puts the zone in the environment as TZ, where the C library reads it. A file's time from stat() is UTC too, so localtime() of it is the date that FILES shows. On older firmware there is no zone: time() is DATE$ and TIME$ as they stand, and local time is the same. clock_gettime(CLOCK_MONOTONIC), clock() and times() count the microseconds since the computer started, and nanosleep() waits as usleep() does. For timing, the micros service is simplest: a 64-bit count of microseconds since the computer started.
 
 ```
 uint64_t t0 = cmm2->micros();

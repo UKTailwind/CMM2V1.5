@@ -133,7 +133,7 @@ The WEB NTP command sets the clock from a time server on the Internet, which als
 WEB NTP [timeoffset [, NTPserver$ [, timeout]]]
 ```
 
-'timeoffset' is the time zone, in hours from UTC. Without it the time zone that OPTION TIMEZONE gives is used, so a Colour Maximite 2 can be told its time zone once; if OPTION TIMEZONE is OFF, as it is until it is set, the clock is set to UTC. 'NTPserver$' is the name or address of the time server; without it a public pool of servers is used. For example, in Los Angeles:
+The clock is set to UTC, and TIME$ and DATE$ show the local time of the zone given once with OPTION TIMEZONE, daylight saving included (OPTION TIMEZONE 1, EU for example: see the Options). With OPTION TIMEZONE set the Colour Maximite 2 also does this by itself each time the WiFi connects at power up. If OPTION TIMEZONE is OFF, as it is until it is set, local time is UTC. 'timeoffset' is a time zone in hours from UTC that is used in place of OPTION TIMEZONE's until the next restart, as programs written before OPTION TIMEZONE give it. 'NTPserver$' is the name or address of the time server; without it a public pool of servers is used. For example, in Los Angeles:
 
 ```
 > WEB NTP -8

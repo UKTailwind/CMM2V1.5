@@ -36,7 +36,13 @@ static volatile bool ntp_bad = false; // an invalid answer came (ntp_recv): repo
 #define NTP_DELTA 2208988800 // seconds between 1 Jan 1900 and 1 Jan 1970
 #define NTP_TEST_TIME (30 * 1000)
 #define NTP_RESEND_TIME (10 * 1000)
-volatile time_t timeadjust = 0;
+/* WEB NTP's own offset, seconds from UTC: the session's zone once the answer has come (ZoneSession, Src/Clock.c), in
+   OPTION TIMEZONE's place until a restart, so that a program's WEB NTP 1 still makes TIME$ UTC + 1. NTP_ZONE_OPTION:
+   WEB NTP without an offset, which goes back to OPTION TIMEZONE's. NTP_ZONE_KEEP: NtpSetClock, which leaves the zone
+   as it is. The clock itself is always set to UTC (Peter, 9 December 2026: the clock in UTC) */
+#define NTP_ZONE_OPTION 0x7FFFFFFF // (ZONE_NONE)
+#define NTP_ZONE_KEEP 0x7FFFFFFE
+static int ntp_zone = NTP_ZONE_KEEP;
 // The reply's receive and transmit timestamps (16 bytes from offset 32: seconds since 1900 and a 32-bit fraction
 // each), and when the request went out and the reply came in on the uptime clock
 volatile uint8_t ntp_stamps[16] = {0};
@@ -55,8 +61,12 @@ static void ntp_result(NTP_T *state, int status, int64_t epoch_us)
 {
     if (status == 0)
     {
-        epoch_us += (int64_t)timeadjust * 1000000;
+        if (ntp_zone != NTP_ZONE_KEEP)
+            ZoneSession = ntp_zone;
+        set_time_epoch_us(epoch_us); // UTC, milliseconds and all
+        // the status line: the local time, as TIME$ and DATE$ now give it
         time_t secs = (time_t)(epoch_us / 1000000);
+        secs += ZoneOffset((long long)secs);
         time_t *result = &secs;
         struct tm *utc = gmtime(result);
         char buff[STRINGSIZE] = {0};
@@ -64,12 +74,6 @@ static void ntp_result(NTP_T *state, int status, int64_t epoch_us)
                 utc->tm_hour, utc->tm_min, utc->tm_sec);
         if (!optionsuppressstatus)
             MMPrintString(buff);
-        //        mT4IntEnable(0);
-        day_of_week = utc->tm_wday;
-        if (day_of_week == 0)
-            day_of_week = 7;
-        //        mT4IntEnable(1);
-        set_time_epoch_us(epoch_us); // milliseconds and all
         clocktimer = RTC_REREAD_MS; // OPTION RTC AUTO: the RTC's time does not replace this one for a day
     }
 }
@@ -161,10 +165,10 @@ void cmd_ntp(unsigned char *tp)
         MMFLOAT adjust = getnumber(argv[0]);
         if (adjust < -12.0 || adjust > 14.0)
             error("Invalid Time Offset");
-        timeadjust = (time_t)(adjust * 3600.0);
+        ntp_zone = (int)(adjust * 3600.0); // the zone until a restart, in OPTION TIMEZONE's place
     }
-    else // no offset: OPTION TIMEZONE's, UTC if it is OFF (Peter, 8 December 2026)
-        timeadjust = Option.TimeZone == TIMEZONE_OFF ? 0 : (time_t)Option.TimeZone * 900;
+    else // no offset: OPTION TIMEZONE's zone, UTC if it is OFF
+        ntp_zone = NTP_ZONE_OPTION;
     if (argc >= 3 && *argv[2])
         strcpy(IP, (char *)getCstring(argv[2]));
     else
@@ -175,8 +179,8 @@ void cmd_ntp(unsigned char *tp)
 }
 
 /* The query itself, WEB NTP's and NtpSetClock's (the loader's clock_ntp): the server's address (IP, or its name looked
-   up), the request, the wait for the answer, and the clock set from it with timeadjust's offset. (cmd_ntp split as the
-   PicoMite's 59ffa24 did, 8 Dec 2026.) */
+   up), the request, the wait for the answer, and the clock set from it, in UTC. (cmd_ntp split as the PicoMite's
+   59ffa24 did, 8 Dec 2026.) */
 static void ntp_fetch(const char *IP, int timeout)
 {
     ntp_close(); // (one left by an error that ended a WEB NTP)
@@ -264,11 +268,12 @@ static void ntp_fetch(const char *IP, int timeout)
     ntp_close();
 }
 
-/* The clock by NTP from the default server, quarters of an hour from UTC (OPTION TIMEZONE's): WEB NTP's query, with
-   an MMBasic error if it fails, for the caller to trap, and the status lines as optionsuppressstatus says. The
-   loader's clock_ntp service's (Src/Loader.c, under ld_try; the PicoMite's b6bc5f9; Peter, 8 December 2026). */
-void NtpSetClock(int quarters, int timeout)
+/* The clock by NTP from the default server, in UTC, the zone left as it is: WEB NTP's query, with an MMBasic error if
+   it fails, for the caller to trap, and the status lines as optionsuppressstatus says. The loader's clock_ntp
+   service's (Src/Loader.c, under ld_try; the PicoMite's b6bc5f9; Peter, 8 December 2026) and the start-up's
+   (ClockBootNTP, Src/Clock.c). */
+void NtpSetClock(int timeout)
 {
-    timeadjust = (time_t)quarters * 900;
+    ntp_zone = NTP_ZONE_KEEP;
     ntp_fetch(NTP_SERVER, timeout);
 }

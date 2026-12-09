@@ -34,8 +34,12 @@ static long long days_from_civil(int y, int m, int d) {   // (Howard Hinnant's)
 
 long long picomite_mbedtls_time(long long *tp) {
     int t[6];
-    cmm2->datetime(t);                          // year, month, day, hour, minute, second
-    long long s = days_from_civil(t[0], t[1], t[2]) * 86400LL + t[3] * 3600 + t[4] * 60 + t[5];
+    long long s;
+    if (cmm2->version >= 26) s = cmm2->clock_utc();   // the clock itself, UTC: what a certificate's dates are in
+    else {                                      // (a firmware before the clock was UTC: DATE$ and TIME$ as they stand)
+        cmm2->datetime(t);                      // year, month, day, hour, minute, second
+        s = days_from_civil(t[0], t[1], t[2]) * 86400LL + t[3] * 3600 + t[4] * 60 + t[5];
+    }
     if (tp) {
         *tp = s;
     }

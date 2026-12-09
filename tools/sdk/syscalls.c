@@ -447,6 +447,7 @@ int _stat(const char *name, struct stat *st) {
     st->st_mode = s.is_dir ? S_IFDIR | 0755 : S_IFREG | 0644;
     st->st_size = s.size;
     st->st_mtime = (time_t)days(s.year, s.month, s.day) * 86400 + s.hour * 3600 + s.minute * 60 + s.second;
+    if(cmm2->version >= 26) st->st_mtime = (time_t)cmm2->clock_to_utc(st->st_mtime);   /* (a file's date is local time) */
     return 0;
 }
 
@@ -515,10 +516,26 @@ int closedir(DIR *d) {
     return r < 0 ? fail(fr_errno(r)) : 0;
 }
 
-/* The time: MMBasic's clock (DATE$ and TIME$) read at the first call, and the microseconds since then added to it, so
-   that it never goes back. It was the clock's seconds with micros' fraction, read together each time: their seconds
-   do not turn together, so it went back up to a second whenever the clock's turned first, and a program timing by it
-   (PDCurses: its keys, clicks and cursor's blink) waited a second too long or not at all (12 Nov 2026). */
+/* The time zone (services 26, 9 Dec 2026). The firmware's clock is UTC, and DATE$ and TIME$ are local time: UTC with
+   OPTION TIMEZONE's offset and daylight saving rule. So time() is UTC, as C has it and as a certificate's dates need,
+   and localtime(), mktime() and strftime() are the zone's: crt0.c's start calls this, which puts the zone in the
+   environment as TZ, where newlib's tzset() reads it the first time one of them is called. Weak, as a program may
+   have an environment of its own (TZ is then not set, and local time is UTC). On a firmware before 26 nothing is
+   set, and time() is DATE$ and TIME$ as they stand, as it always was. */
+static char cmm2_tz[3 + 48] = "TZ=";
+static char *cmm2_env[2];
+__attribute__((weak)) char **environ = cmm2_env;
+void cmm2_time_init(void) {
+    if(cmm2->version < 26) return;
+    cmm2->clock_zone(cmm2_tz + 3, (int)sizeof(cmm2_tz) - 3);
+    cmm2_env[0] = cmm2_tz;
+}
+
+/* The time: MMBasic's clock read at the first call (UTC; DATE$ and TIME$ on a firmware before services 26), and the
+   microseconds since then added to it, so that it never goes back. It was the clock's seconds with micros' fraction,
+   read together each time: their seconds do not turn together, so it went back up to a second whenever the clock's
+   turned first, and a program timing by it (PDCurses: its keys, clicks and cursor's blink) waited a second too long or
+   not at all (12 Nov 2026). */
 int _gettimeofday(struct timeval *tv, void *tz) {
     static time_t base_s;
     static uint64_t base_us;
@@ -526,9 +543,12 @@ int _gettimeofday(struct timeval *tv, void *tz) {
     uint64_t now = cmm2->micros(), e;
     (void)tz;
     if(!set) {
-        int t[6];
-        cmm2->datetime(t);
-        base_s = (time_t)days(t[0], t[1], t[2]) * 86400 + t[3] * 3600 + t[4] * 60 + t[5];
+        if(cmm2->version >= 26) base_s = (time_t)cmm2->clock_utc();
+        else {
+            int t[6];
+            cmm2->datetime(t);
+            base_s = (time_t)days(t[0], t[1], t[2]) * 86400 + t[3] * 3600 + t[4] * 60 + t[5];
+        }
         base_us = now;
         set = 1;
     }

@@ -72,6 +72,7 @@ The services in the order of the table (struct cmm2_services, in Inc/cmm2img.h),
 | 21 | `int sock_close(int h)` | 22 | `int led(int v)` |
 | 22 | `int gp_pin(int gp)` | 23 | `int picture_info(p, *info)` |
 | 23 | `int picture_decode(p)` | 24 | `int clock_ntp(int timeout_ms)` |
-| 25 | `int touch(int t[3])` | | |
+| 25 | `int touch(int t[3])` | 26 | `long long clock_utc(void)` |
+| 26 | `int clock_zone(char *tz, int size)` | 26 | `long long clock_to_utc(long long local)` |
 
 The console, the clock, files, directories, the system, the FM synthesiser, MMBasic's statements and the network are in the chapter The Services; the screen, drawing and pictures in The Screen; the keys and mouse in The Keyboard and Mouse; audio and music in Sound and Music; and the I/O services and the LED in The I/O Pins. Inc/cmm2img.h has the full declarations, with a comment on each.

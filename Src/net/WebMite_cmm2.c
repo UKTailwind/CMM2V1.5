@@ -80,35 +80,23 @@ int SDCardConfigured(void) {
 }
 
 /* ---- time ---- */
-// the PicoMite's (core/MM_Misc.c), then the CMM2's date and time from it, and its RTC
+// WEB NTP's time, UTC (the PicoMite's, core/MM_Misc.c): the CMM2's clock set to it, which holds UTC (Src/Clock.c: the
+// H743's RTC, and the DS3231 with OPTION DS3231 ON, or the next copy from it put the old time back), then the
+// PicoMite's uptime offset to the microsecond
 void set_time_epoch_us(int64_t epoch_us) {
+    ClockSetUTC(epoch_us / 1000000, 1);
     const uint64_t now = time_us_64();
     const uint32_t sub = (uint32_t)(epoch_us % 1000000);
     TimeSubSecondUs = (uint32_t)((now % 1000000 + 1000000 - sub) % 1000000); // so that (now - phase) % 1000000 == sub
     TimeOffsetToUptime = epoch_us / 1000000 - (int64_t)((now - TimeSubSecondUs) / 1000000);
-    time_t secs = (time_t)(epoch_us / 1000000);
-    struct tm *t = gmtime(&secs);
-    mT4IntEnable(0);
-    second = t->tm_sec; minute = t->tm_min; hour = t->tm_hour;
-    day = t->tm_mday; month = t->tm_mon + 1; year = t->tm_year + 1900;
-    day_of_week = t->tm_wday ? t->tm_wday : 7;
-    milliseconds = (int)(epoch_us / 1000 % 1000);
-    mT4IntEnable(1);
-    update_clock();
-    DS3231_PutClock();                          // OPTION DS3231 ON: the DS3231 too, or the next copy from it (at RUN, at the
-}                                               // prompt, hourly: MM_Misc.c's copy_clock) put the old time back
+}
 
-// the PicoMite's uptime offset from the CMM2's date and time (its RTC), so that mbedTLS's time is the real one
-static void time_from_clock(void) {
-    struct tm t;
-    memset(&t, 0, sizeof(t));
-    mT4IntEnable(0);
-    t.tm_sec = second; t.tm_min = minute; t.tm_hour = hour;
-    t.tm_mday = day; t.tm_mon = month - 1; t.tm_year = year - 1900;
-    mT4IntEnable(1);
-    int64_t epoch = (int64_t)mktime(&t);        // (newlib's time zone is UTC unless set: the clock is taken as UTC)
+// the PicoMite's uptime offset from the CMM2's clock, so that mbedTLS's time is the real one, in UTC: whenever the
+// clock is set (ClockSetUTC: TIME$ =, DATE$ =, a GPS), and at the WiFi's start. (It was set at the WiFi's start alone,
+// from the date and time as they stood, so TLS did not see a clock set later.)
+void NetClockSet(long long utc) {
     TimeSubSecondUs = 0;
-    TimeOffsetToUptime = epoch - (int64_t)(time_us_64() / 1000000);
+    TimeOffsetToUptime = (int64_t)utc - (int64_t)(time_us_64() / 1000000);
 }
 
 /* ---- the network block ---- */
@@ -192,7 +180,7 @@ void WebStart(void) {
     if (!wifi && !bt) return;
     if (wifi && NetBlock == NULL) return;
     if (bt) BtHeapInit(BtBlock, BT_BLOCK_SIZE);         // (its heap, before cyw43_arch_init sets BTstack up)
-    time_from_clock();
+    NetClockSet(ClockUTC());
     if (cyw43_arch_init_with_country(wifi_country_to_cyw43(Option.wifi_country_code)) != 0) return;
     cyw43_state.trace_flags |= CYW43_TRACE_ASYNC_EV;    // (the chip's events to the radio's log: cyw43_driver_cmm2.c)
     if (wifi) {
@@ -412,22 +400,7 @@ int WebOption(char *cmdline) {
         SoftReset();
         return 1;
     }
-    // OPTION TIMEZONE hours | OFF (the PicoMite's, its 59ffa24; Peter, 8 Dec 2026): the offset from UTC, -12 to 14 hours as
-    // WEB NTP's, in whole quarters of an hour (Nepal's 5.75), or OFF. Saved, with no restart. The loader's clock_ntp sets
-    // the clock by NTP in it (radio.app), unless it is OFF
-    tp = checkstring(cmdline, "TIMEZONE");
-    if (tp) {
-        if (CurrentLinePtr) error("Invalid in a program");
-        if (checkstring(tp, "OFF")) Option.TimeZone = TIMEZONE_OFF;
-        else {
-            MMFLOAT h = getnumber(tp);
-            if (h < -12.0 || h > 14.0) error("Invalid Time Offset");
-            if (h * 4 != floor(h * 4)) error("Time offset must be in quarter hours");
-            Option.TimeZone = (int8_t)(h * 4);
-        }
-        SaveOptions(1);
-        return 1;
-    }
+    // (OPTION TIMEZONE is Src/Clock.c's, ClockOption: a board without WiFi has it too)
     tp = checkstring(cmdline, "TFTP");
     if (tp) {
         if (CurrentLinePtr) error("Invalid in a program");
@@ -476,13 +449,7 @@ void WebOptionList(void) {
     if (Option.Telnet == 1) PO2Str("TELNET", "CONSOLE ON", 1);
     if (Option.Telnet == -1) PO2Str("TELNET", "CONSOLE ONLY", 1);
     if (Option.disabletftp == 1) PO2Str("TFTP", "OFF", 1);
-    if (Option.TimeZone != TIMEZONE_OFF) {              // (OFF is the default and is not listed; 0 is UTC)
-        static const char *const quarter[4] = {"", ".25", ".5", ".75"};
-        char tz[16];
-        int q = Option.TimeZone < 0 ? -Option.TimeZone : Option.TimeZone;
-        sprintf(tz, "%s%d%s", Option.TimeZone < 0 ? "-" : "", q / 4, quarter[q % 4]);
-        PO2Str("TIMEZONE", tz, 1);
-    }
+    ClockOptionList();                                  // OPTION TIMEZONE (Src/Clock.c)
 }
 
 // MM.INFO(TCP REQUEST n), (TCP PORT), (UDP PORT), (IP ADDRESS), (MAX CONNECTIONS), (WIFI STATUS), (TCPIP STATUS), (TELNET) and

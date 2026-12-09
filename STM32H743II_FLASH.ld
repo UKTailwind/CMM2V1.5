@@ -166,6 +166,8 @@ SECTIONS
     *OSK.o(.text .text* .rodata .rodata*)                /* the on-screen keyboard (the PicoMite's: OSK.c); the 1 mS tick */
     *OSK.c.obj(.text .text* .rodata .rodata*)            /* reads only its osk_state, which is in RAM (27 Oct 2026: for its
                                                             room UiMouse.c, EDIT's and FM's mouse, went back to bank 1) */
+    *Clock.o(.text .text* .rodata .rodata*)              /* the clock in UTC, OPTION TIMEZONE (9 Dec 2026): foreground */
+    *Clock.c.obj(.text .text* .rodata .rodata*)
     *Loader.o(.text .text* .rodata .rodata*)             /* loadable programs (G2): RUN "x.app" and its services */
     *Loader.c.obj(.text .text* .rodata .rodata*)
     *OPL.o(.text .text* .rodata .rodata*)                /* PLAY OPL: refilled in checkWAVinput, between statements */

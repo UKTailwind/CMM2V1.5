@@ -597,6 +597,7 @@ void GPS_parse(char *nmea) {
             tm->tm_min = minute;
             tm->tm_sec = seconds;
             time_t timestamp = timegm(tm);
+            if(localGPSvalid) ClockGPS((long long)timestamp);      // the clock from it, UTC, with OPTION TIMEZONE set (Clock.c)
             timestamp += GPSadjust;
             tm = gmtime(&timestamp);
             i = tm->tm_hour;

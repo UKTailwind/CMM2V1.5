@@ -130,7 +130,7 @@ extern volatile bool UDPreceive;
 void NetYield(void);                            // a WEB command's wait: the other threads run (WebMite_cmm2.c)
 void GetNTPTime(void);
 void cmd_ntp(unsigned char *tp);
-void NtpSetClock(int quarters, int timeout);       // the clock by NTP in OPTION TIMEZONE's quarters (MMntp.c)
+void NtpSetClock(int timeout);                     // the clock by NTP, in UTC (MMntp.c)
 
 /* PING command */
 void cmd_ping(unsigned char *tp);
@@ -291,6 +291,7 @@ extern volatile int ConsoleRxBufHead, ConsoleRxBufTail;
 int ExistsFile(char *p);
 int FileSize(char *p);
 void set_time_epoch_us(int64_t epoch_us);
+void NetClockSet(long long utc);                   // mbedTLS's time, from the clock when it is set (Src/Clock.c)
 extern int clocktimer;                          // (OPTION RTC AUTO's day; the CMM2 keeps its own RTC: Src/net/WebMite_cmm2.c)
 #define RTC_REREAD_MS (24 * 3600 * 1000)
 

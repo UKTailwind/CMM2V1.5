@@ -156,7 +156,9 @@ void cmd_i2c3(char *i2c) {
 /*
  * *Initialize RTC and set the Time and Date
 */
-void RtcGetTime(void){
+// the H743's RTC as it stands, which is UTC (Clock.c), into t: its date and time, tm_wday the RTC's own day of the
+// week, 1 (Monday) to 7; and milliseconds
+void RtcRead(struct tm *t){
 	RTC_TimeTypeDef sTime;
 	RTC_DateTypeDef sDate;
 	int localsecs;
@@ -183,13 +185,30 @@ void RtcGetTime(void){
 			milliseconds=1000-((sTime.SubSeconds*1000)/sTime.SecondFraction);
 		} while(localsecs==sTime.Seconds);
 	}
-	second = sTime.Seconds;
-	minute = sTime.Minutes;
-	hour = sTime.Hours;
-	day = sDate.Date;
-	month = sDate.Month;
-	year = sDate.Year+2000;
-	day_of_week=sDate.WeekDay;
+	memset(t, 0, sizeof(*t));
+	t->tm_sec = sTime.Seconds;
+	t->tm_min = sTime.Minutes;
+	t->tm_hour = sTime.Hours;
+	t->tm_mday = sDate.Date;
+	t->tm_mon = sDate.Month - 1;
+	t->tm_year = sDate.Year + 100;
+	t->tm_wday = sDate.WeekDay;
+}
+
+// the date and time counters (hour to year, day_of_week 1 to 7) from the clock, as local time: the clock's UTC with
+// OPTION TIMEZONE's offset and daylight saving rule, or a WEB NTP offset's (ZoneLocal, Clock.c). With no zone in use,
+// as it always was, they are the clock's own
+void RtcGetTime(void){
+	struct tm t;
+	RtcRead(&t);
+	if(ZoneInUse()) ZoneLocal(&t);
+	second = t.tm_sec;
+	minute = t.tm_min;
+	hour = t.tm_hour;
+	day = t.tm_mday;
+	month = t.tm_mon + 1;
+	year = t.tm_year + 1900;
+	day_of_week = t.tm_wday ? t.tm_wday : 7;
 }
 
 // enable the I2C1 module - master mode

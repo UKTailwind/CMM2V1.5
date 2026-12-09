@@ -1525,7 +1525,7 @@ void MIPS16 __attribute__((section(".bank2"))) OtherOptions(void) {
 	        return;
 	    }
 	    int fsize = f_size(FileTable[fnbr].fptr);
-	    if(fsize != sizeof(struct option_s) && fsize != OPTION_SIZE_L3 && fsize != OPTION_SIZE_L4 && fsize != OPTION_SIZE_L5 && fsize != OPTION_SIZE_L6 && fsize != OPTION_SIZE_L7) {   // (OPTION_SIZE_L3 to _L6: saved before the WEB options, Bluetooth's, the default mode's depth or its font,
+	    if(fsize != sizeof(struct option_s) && fsize != OPTION_SIZE_L3 && fsize != OPTION_SIZE_L4 && fsize != OPTION_SIZE_L5 && fsize != OPTION_SIZE_L6 && fsize != OPTION_SIZE_L7 && fsize != OPTION_SIZE_L8) {   // (OPTION_SIZE_L3 to _L6: saved before the WEB options, Bluetooth's, the default mode's depth or its font,
 	        FileClose(fnbr);                                    // which LoadOptions then sets off, as for a record in flash)
 	        error("File size incorrect: not saved by OPTION DISK SAVE in this firmware");
 	    }

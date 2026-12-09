@@ -549,6 +549,7 @@ static void OptionsFrom(uint32_t from) {
         if(l < 6) Option.ModeDepth = 8;                             // layout 6: the default mode 8-bit, as it always was
         if(l < 7) Option.ModeFont = 0;                              // layout 7: in the mode's own font, as it always was
         if(l < 8) Option.TimeZone = TIMEZONE_OFF;                   // layout 8: OPTION TIMEZONE, OFF until it is set
+        if(l < 9) mymemset((char *)Option.DST, 0, sizeof(Option.DST));   // layout 9: its daylight saving rule, none
         Option.layout = OPTION_LAYOUT;
     }
     // (the on-screen keyboard's strip, OptionVResreserved, is not set here as the PicoMite's LoadOptions sets it: the
@@ -711,7 +712,8 @@ void ResetAllOptions(void) {
 	mymemset((char *)Option.bt_tlv, 0xFF, sizeof(Option.bt_tlv));  // no pairings (BTstack's erased TLV)
 	Option.ModeDepth = 8;                                           // (OPTION DEFAULT MODE n, 16: 16)
 	Option.ModeFont = 0;                                            // (and n, d, font: the font; 0 the mode's own)
-	Option.TimeZone = TIMEZONE_OFF;                                 // (OPTION TIMEZONE OFF: the clock left alone)
+	Option.TimeZone = TIMEZONE_OFF;                                 // (OPTION TIMEZONE OFF: the clock left alone,
+	mymemset((char *)Option.DST, 0, sizeof(Option.DST));           // and no daylight saving rule)
 	mymemset((char *)Option.path,0,sizeof(Option.path));
 	mymemset((char *)Option.offsets,0,sizeof(Option.offsets));
 }

@@ -969,6 +969,7 @@ if(setjmp(mark) != 0) {
 	}
 	{ extern void WebStart(void); WebStart(); }                      // OPTION WIFI: the radio up and the network joined, after the
 	                                                                // banner and before AUTORUN, as the PicoMite (Src/net)
+	ClockBootNTP();                                                 // and, with OPTION TIMEZONE set, the clock by NTP (Clock.c)
 	_excep_cause = CAUSE_NOTHING;
 	if(AutorunSlot() && _excep_code != RESTART_NOAUTORUN) {          // OPTION AUTORUN n: flash slot n's program (the PicoMite's)
 	  strcpy(inpbuf,"FLASH RUN ");
@@ -5061,12 +5062,9 @@ static void __attribute__((section(".bank2"))) CountBoot(void) {
 }
 
 // the first start's questions: the keyboard if it is not known (askkeyboard), the time and date if the RTC lost them
-// (asktime: its battery flat or out; with OPTION DS3231 ON, the DS3231's too: ClockStart, MM_Misc.c). Not after a
+// (asktime: its battery flat or out; with OPTION DS3231 ON, the DS3231's too: ClockStart, Clock.c). Not after a
 // reflash, which leaves both alone (Peter, 4 Nov 2026). The time and date typed go into both clocks
 void firstinit(int asktime, int askkeyboard){
-	struct tm  *tm;
-	struct tm tma;
-	tm=&tma;
 	  int loop, redo, c;
 	  int dd=01, mm=0, yy=24, h=0, m=0, s=0, keyboard = Option.USBKeyboard;
 	  //prompt for various settings
@@ -5145,13 +5143,7 @@ void firstinit(int asktime, int askkeyboard){
 	    	  loop=0;
 	    	  s+=(c-48);
 	      }
-		  mT4IntEnable(0);       										// disable the timer interrupt to prevent any conflicts while updating
-		  hour = h;
-		  minute = m;
-		  second = s;
 		  SecondsTimer = 0;
-		  update_clock();
-	      mT4IntEnable(1);       										// enable interrupt
 	      do {
 	    	  redo=0;
 		      MMPrintString("\r\nEnter date DD/MM/YY ? ");
@@ -5228,23 +5220,7 @@ void firstinit(int asktime, int askkeyboard){
 	          else
 	              {MMPrintString(" !Date is invalid"); redo=1;}
 	      } while(redo);
-			mT4IntEnable(0);       										// disable the timer interrupt to prevent any conflicts while updating
-			day = dd;
-			month = mm;
-			year = yy;
-		    tm->tm_year = year - 1900;
-		    tm->tm_mon = month - 1;
-		    tm->tm_mday = day;
-		    tm->tm_hour = hour;
-		    tm->tm_min = minute;
-		    tm->tm_sec = second;
-		    time_t timestamp = timegm(tm); /* See README.md if your system lacks timegm(). */
-		    tm=gmtime(&timestamp);
-		    day_of_week=tm->tm_wday;
-		    if(day_of_week==0)day_of_week=7;
-			update_clock();
-			mT4IntEnable(1);       										// enable interrupt
-			DS3231_PutClock();                                          // OPTION DS3231 ON: the DS3231 too (else the restart undid it)
+			ClockSetLocal(yy, mm, dd, h, m, s);                         // both clocks (the DS3231 with OPTION DS3231 ON), as local time: Clock.c
 		keepclock:
 			Option.USBKeyboard=keyboard;
 		    SaveOptions(0);

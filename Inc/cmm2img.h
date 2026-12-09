@@ -33,7 +33,7 @@
 
 #define CMM2IMG_MAGIC        "CMM2IMG"         /* the header's first 8 bytes, its NUL included */
 #define CMM2IMG_HDR_VERSION  1
-#define CMM2IMG_API_VERSION  25                /* the services below (2: the screen and the keys held; 3: sound;
+#define CMM2IMG_API_VERSION  26                /* the services below (2: the screen and the keys held; 3: sound;
                                                   4: the mouse; 5: Ctrl-C taken, a file's details; 6: a display in
                                                   the program's memory, the DMA2D; 7: I/O; 8: the start block's
                                                   heap2, a G1's display memory lent; 9: the keyboard's own codes;
@@ -47,7 +47,8 @@
                                                   21: rtc_alarm, the clock's daily alarm, and the network; 22: led,
                                                   gp_pin, and pin_setup's pull for an open-drain output; 23:
                                                   picture_info and picture_decode, JPEG and PNG; 24: clock_ntp;
-                                                  25: touch, a USB touch screen) */
+                                                  25: touch, a USB touch screen; 26: clock_utc, clock_zone and
+                                                  clock_to_utc, the clock in UTC) */
 #define CMM2IMG_KIND_APP     1                 /* an application: it runs, then MMBasic goes on */
 #define CMM2IMG_KIND_MODULE  2                 /* a module (7.00.00RC6, docs/SQL_Plan.md): loaded into MMBasic's heap beside the
                                                   BASIC program and kept there, its functions called by the firmware
@@ -495,6 +496,18 @@ struct cmm2_services {
                                                   and y in the pixels of the mode the screen is in (as TOUCH(X) and
                                                   TOUCH(Y) give them), and 1 while it is touched (x and y are -1 when
                                                   it is not); 0 if there is none (t -1, -1, 0) */
+    /* version 26 (9 Dec 2026, the clock in UTC: Src/Clock.c). The clock holds UTC, and datetime's date and time are
+       local: UTC with OPTION TIMEZONE's offset and daylight saving rule (the same thing while no zone is set). The C
+       library's time() is clock_utc's and its localtime() the zone's (tools/sdk/syscalls.c) */
+    long long (*clock_utc)(void);              /* the clock: seconds since 1 January 1970, UTC. A certificate's dates
+                                                  are checked against this */
+    int      (*clock_zone)(char *tz, int size);   /* the seconds to add to UTC for the local time now, daylight saving
+                                                  included. With tz not NULL (size 48 or more): the zone as a POSIX TZ
+                                                  string for tzset(), "LCL-1LDT,M3.5.0/2,M10.5.0/3" for OPTION
+                                                  TIMEZONE 1, EU; "UTC0" with no zone */
+    long long (*clock_to_utc)(long long local);   /* a local date and time (seconds since 1 January 1970, as if it
+                                                  were UTC: a file's date from file_stat) as UTC, by the zone's rule
+                                                  for that date */
 };
 
 /* the start of a module's table of functions (CMM2IMG_KIND_MODULE): what the loader itself calls */

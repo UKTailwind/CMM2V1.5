@@ -14,6 +14,7 @@ extern void (*__preinit_array_start[])(void), (*__preinit_array_end[])(void);
 extern void (*__init_array_start[])(void), (*__init_array_end[])(void);
 extern void (*__fini_array_start[])(void), (*__fini_array_end[])(void);
 extern void cmm2_mem_bind(void);
+extern void cmm2_time_init(void);
 
 #ifdef CMM2_MODULE
 /* a module (build.py --module, CMM2IMG_KIND_MODULE): the loader calls _start(start) once, on the module's stack with its
@@ -90,6 +91,7 @@ const void *_start(cmm2img_start *s) {
     cmm2 = s->svc;
     cmm2_start = s;
     cmm2_mem_bind();
+    cmm2_time_init();                           /* (the time zone, for localtime: syscalls.c) */
     for(f = __preinit_array_start; f < __preinit_array_end; f++) (*f)();
     for(f = __init_array_start; f < __init_array_end; f++) (*f)();
     return module_main();                       /* (its destructors never run: it goes with the heap) */
@@ -101,6 +103,7 @@ int _start(cmm2img_start *s) {
     cmm2 = s->svc;
     cmm2_start = s;
     cmm2_mem_bind();
+    cmm2_time_init();                           /* (the time zone, for localtime: syscalls.c) */
     for(f = __preinit_array_start; f < __preinit_array_end; f++) (*f)();
     for(f = __init_array_start; f < __init_array_end; f++) (*f)();
     r = main(s->argc, s->argv);

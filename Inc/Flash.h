@@ -199,15 +199,20 @@ struct option_s {
 	// (Nepal's 5.75 is 23), TIMEZONE_OFF for none, the default (Peter, 8 Dec 2026). The loader's clock_ntp sets the
 	// clock by NTP in it (radio.app), and WEB NTP without an offset uses it
 	int8_t TimeZone;
+	// layout 9 (9 Dec 2026, the clock in UTC: Src/Clock.c): OPTION TIMEZONE's daylight saving rule, when it starts
+	// and when it ends, 16 bits each, low byte first (Clock.c's DST_ bits: month, week, day, hour); 0: none. In a
+	// record saved before it LoadOptions sets none
+	uint8_t DST[4];
 	uint8_t end;
 // 128
 };
 #define AUTORUN_SLOT 0x10               // Option.Autorun: 0 OFF, 1 ON (program memory's), AUTORUN_SLOT + n flash slot n's
 #define AUTORUN_NORESET 0x80            // (OPTION AUTORUN n, the PicoMite's), and AUTORUN_NORESET with NORESET (MM_Misc.c)
 #define AutorunSlot() ((Option.Autorun & 0x70) == AUTORUN_SLOT ? Option.Autorun & 0x0F : 0)
-#define OPTION_LAYOUT 8                 // Option.layout: 1 the record has the F15-F20 keys, 2 F1 and F5-F9 too, 3 SCREEN
+#define OPTION_LAYOUT 9                 // Option.layout: 1 the record has the F15-F20 keys, 2 F1 and F5-F9 too, 3 SCREEN
                                         // KEYBOARD's, 4 the WEB options, 5 OPTION RADIO's and the pairings, 6 OPTION
-                                        // DEFAULT MODE's depth, 7 its font, 8 OPTION TIMEZONE (LoadOptions)
+                                        // DEFAULT MODE's depth, 7 its font, 8 OPTION TIMEZONE, 9 its daylight saving
+                                        // rule (LoadOptions)
 #define DefaultDepth() (Option.ModeDepth == 16 ? 16 : 8)   // the default mode's colour depth (OPTION DEFAULT MODE n, d)
 #define RADIO_WIFI_OFF 1                // Option.Radio (the PicoMite PC3's Hardware_Includes.h)
 #define RADIO_BT_OFF 2
@@ -223,6 +228,8 @@ struct option_s {
 #define OPTION_SIZE_L6 ((__builtin_offsetof(struct option_s, ModeFont) + 1 + __alignof__(struct option_s) - 1) & ~(__alignof__(struct option_s) - 1))
 // and at layout 7 (8.00.00RC1), which ended where TimeZone is, with its end byte
 #define OPTION_SIZE_L7 ((__builtin_offsetof(struct option_s, TimeZone) + 1 + __alignof__(struct option_s) - 1) & ~(__alignof__(struct option_s) - 1))
+// and at layout 8 (never released: OPTION TIMEZONE without its rule), which ended where DST is, with its end byte
+#define OPTION_SIZE_L8 ((__builtin_offsetof(struct option_s, DST) + 1 + __alignof__(struct option_s) - 1) & ~(__alignof__(struct option_s) - 1))
 #define TIMEZONE_OFF (-128)             // Option.TimeZone: OPTION TIMEZONE OFF
 
 extern volatile struct option_s Option, SOption;

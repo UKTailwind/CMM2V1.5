@@ -175,11 +175,12 @@ The format is:     `A:/dir1/dir2`.  See also MM.INFO(DIRECTORY), which always en
 --- keep
 Returns the current date based on MMBasic’s internal clock as a string in the form "DD-MM-YYYY".   For example, "28-07-2012".
 The internal clock/calendar will keep track of the time and date including leap years.  To set the date use the command DATE$ =.
+This is the local date: with OPTION TIMEZONE set, the clock's UTC with that zone's offset and daylight saving.
 
 === DATETIME$(n)
 ---
 Returns the date and time corresponding to the epoch number ‘n’ (number of seconds that have elapsed since midnight GMT on January 1, 1970), from -2147483648 to 2147483647 (13 December 1901 to 19 January 2038). 
-The format of the returned string is “dd-mm-yyyy hh:mm:ss”. Use the text NOW to get the current datetime string, ie,  DATETIME$(NOW)
+The format of the returned string is “dd-mm-yyyy hh:mm:ss”. Use the text NOW to get the current datetime string, ie,  DATETIME$(NOW), which is local time as DATE$ and TIME$ are, and UTC to get it in UTC whatever OPTION TIMEZONE is, ie,  DATETIME$(UTC).  A variable named NOW or UTC cannot be used as ‘n’.
 
 === DAY$(date$)
 ---
@@ -299,7 +300,7 @@ The # is optional.  Also see the OPEN, INPUT and LINE INPUT commands and the INP
 === EPOCH(DATETIME$)
 ---
 Returns the epoch number (number of seconds that have elapsed since midnight GMT on January 1, 1970) for the supplied DATETIME$ string. 
-The format for DATETIME$ is “dd-mm-yyyy hh:mm:ss”, “dd-mm-yy hh:mm:ss”,  or “yyyy-mm-dd hh:mm:ss”,. Use NOW to get the epoch number for the current date and time, i.e. PRINT EPOCH(NOW)
+The format for DATETIME$ is “dd-mm-yyyy hh:mm:ss”, “dd-mm-yy hh:mm:ss”,  or “yyyy-mm-dd hh:mm:ss”,. Use NOW to get the epoch number for the current date and time, i.e. PRINT EPOCH(NOW).  This is the number for the local date and time, so that DATETIME$(EPOCH(NOW)) is the same as DATETIME$(NOW).  Use UTC to get the true number of seconds since 1 January 1970 in UTC (Unix time) whatever OPTION TIMEZONE is, i.e. PRINT EPOCH(UTC); with OPTION TIMEZONE OFF, or 0 with no rule, the two are the same.
 
 === EVAL( string$ )
 ---
@@ -1143,6 +1144,7 @@ This is described in full in the file *TILEMAP_User_Manual.pdf* (see Appendix O)
 Returns the current time based on MMBasic's internal clock as a string in the form "HH:MM:SS" in 24 hour notation.   For example, "14:30:00".
 If OPTION MILLISECONDS ON has been used this function will return the time including milliseconds as a decimal fraction of the seconds.  For example: "14:35:06.239".
 To set the current time use the command TIME$ = .
+This is local time: with OPTION TIMEZONE set, the clock's UTC with that zone's offset and daylight saving.
 
 === TIMER
 ---

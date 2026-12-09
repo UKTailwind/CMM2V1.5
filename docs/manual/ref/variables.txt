@@ -239,6 +239,7 @@ The current setting of one of the options that affect how a program runs.  ‘op
 {l=720}LEGACY: "On" or "Off"
 {l=720}MOUSE: the channel set by OPTION MOUSE (a number), or -1 when none is set
 {l=720}PROFILING: "On" or "Off"
+{l=720}TIMEZONE: the time zone as OPTION TIMEZONE takes it, "9.5, AU" or "1, EU" for example, or "OFF" (MM.INFO(TIMEZONE) gives the hours in force now as a number)
 {l=720}USBKEYBOARD: the layout of the USB keyboard: "UK", "US", "DE", "FR", "ES", "BE" or "IT", or "Disabled" (OPTION USBKEYBOARD DISABLE)
 {l=720}WIDTH: the console's number of columns (a number)
 {l=720}Y_AXIS: "UP" or "DOWN"
@@ -342,6 +343,10 @@ MM.INFO(THREAD) is the number of the thread that runs it: 0 in the main program,
 MM.INFO(THREAD n) is the state of thread 'n': 0 not running, 1 running or ready to run, 2 in a PAUSE, 3 paused by THREAD PAUSE, 4 waiting (for a lock, a thread, a flag, the next frame or the network). MM.INFO(THREAD 0) is 1.
 MM.INFO(THREAD LOCK k) is the thread that holds lock 'k' (0 the main program), or -1 if it is free.
 MM.INFO(THREAD FREE) is the largest block of memory, in bytes, that a thread can be given: its record always comes from the heap in the SDRAM, and its stack too when the heap in the processor's RAM has too little to spare (see THREAD START).  A thread of the defaults needs 20KB for its stack and about 6KB for its record; more LOCALS or NEST make the record bigger.
+
+=+= MM.INFO(TIMEZONE)
+--- keep
+The hours that local time is ahead of UTC at this moment (negative when it is behind): OPTION TIMEZONE's offset, with its daylight saving hour when that is in force, or the offset of a WEB NTP command that gave one.  0 with OPTION TIMEZONE OFF.
 
 =+= MM.INFO(TILE HEIGHT)
 --- keep

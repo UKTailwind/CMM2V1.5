@@ -584,7 +584,8 @@ void fun_datetime(void){
 		struct tm  *tm;
 		struct tm tma;
 		tm=&tma;
-	    time_t timestamp = getint(ep, -2147483648LL, 2147483647LL);    // (0x80000000 was +2147483648: every number was refused) /* See README.md if your system lacks timegm(). */
+	    // DATETIME$(UTC): the clock's own time, without OPTION TIMEZONE's offset (Clock.c)
+	    time_t timestamp = checkstring(ep, "UTC") ? (time_t)ClockUTC() : getint(ep, -2147483648LL, 2147483647LL);    // (0x80000000 was +2147483648: every number was refused) /* See README.md if your system lacks timegm(). */
 	    tm=gmtime(&timestamp);
 	    IntToStrPad(sret, tm->tm_mday, '0', 2, 10);
 	    sret[2] = '-'; IntToStrPad(sret + 3, tm->tm_mon+1, '0', 2, 10);
@@ -812,6 +813,11 @@ void fun_epoch(void){
 	struct tm tma;
 	tm=&tma;
 	int d, m, y, h, min, s;
+	if(checkstring(ep, "UTC")) {                                    // EPOCH(UTC): the clock itself, true Unix time (Clock.c);
+		iret = ClockUTC();                                          // EPOCH(NOW) is the local time's, so that
+		targ = T_INT;                                               // DATETIME$(EPOCH(NOW)) is DATE$ and TIME$
+		return;
+	}
 	if(!checkstring(ep, "NOW"))
 	{
 		arg = getCstring(ep);
@@ -2150,118 +2156,14 @@ void fun_LLen(void) {
 }
 #endif
 
-// OPTION DS3231 ON: the DS3231's time and date (BCD, its registers 0 to 6) sensible: 24-hour, every field in range and
-// a year from 2018, as MX_RTC_Init's test of the H743's RTC (main.c). A DS3231 that lost power starts again at 00:00:00
-// on 01/01/00, which fails, as do the 0xFF bytes of one that did not answer
-__attribute__((section(".extra"), noinline)) static int ClockSensible(uint8_t *c){
-	int s = ((c[0] & 0x70)>>4)*10 + (c[0] & 0x0f), m = ((c[1] & 0x70)>>4)*10 + (c[1] & 0x0f);
-	int h = ((c[2] & 0x30)>>4)*10 + (c[2] & 0x0f), d = ((c[4] & 0x30)>>4)*10 + (c[4] & 0x0f);
-	int mo = ((c[5] & 0x10)>>4)*10 + (c[5] & 0x0f), y = ((c[6] & 0xf0)>>4)*10 + (c[6] & 0x0f);
-	return !(c[2] & 0x40) && s < 60 && m < 60 && h < 24 && c[3] >= 1 && c[3] <= 7 &&
-	       d >= 1 && d <= 31 && mo >= 1 && mo <= 12 && y >= 18 && y <= 99;
-}
-
-// the DS3231's time into the H743's RTC: at every RUN and line typed at the prompt (PrepareProgram), hourly (Timers.c)
-// and at the start-up (ClockStart). 1 if it was copied; 0 if not: OPTION DS3231 OFF, or no sensible time in the DS3231
-// (ClockSensible), which is kept out of the H743's RTC; -1 if the DS3231 did not answer
-int copy_clock(void){
-	if(Option.RTCinstalled==0)return 0;
-	uint8_t c[7];
-	if(DS3231_RD_Reg(0,c,7))return -1;
-	if(!ClockSensible(c))return 0;
-	hour=((c[2] & 0x30)>>4)*10 + (c[2] & 0x0f);
-	minute=((c[1] & 0x70)>>4)*10 + (c[1] & 0x0f);
-	second=((c[0] & 0x70)>>4)*10 + (c[0] & 0x0f);
-	year=((c[6] & 0xf0)>>4)*10 + (c[6] & 0x0f) + 2000;             // (in full, as RtcGetTime leaves it: update_clock takes 2000
-	month=((c[5] & 0x10)>>4)*10 + (c[5] & 0x0f);                    // off, so TIME$ = after this set the H743's RTC to 2074)
-	day=((c[4] & 0x30)>>4)*10 + (c[4] & 0x0f);
-	day_of_week=c[3];
-	RTC_TimeTypeDef sTime;
-	RTC_DateTypeDef sDate;
-	sTime.Hours = hour;
-	sTime.Minutes = minute;
-	sTime.Seconds = second;
-	sTime.DayLightSaving = RTC_DAYLIGHTSAVING_NONE;
-	sTime.StoreOperation = RTC_STOREOPERATION_RESET;
-	if (HAL_RTC_SetTime(&hrtc, &sTime, RTC_FORMAT_BIN) != HAL_OK)
-	{
-		error("RTC hardware error");
-	}
-	sDate.WeekDay = day_of_week;
-	sDate.Month = month;
-	sDate.Date = day;
-	sDate.Year = year-2000;
-
-	if (HAL_RTC_SetDate(&hrtc, &sDate, RTC_FORMAT_BIN) != HAL_OK)
-	{
-		error("RTC hardware error");
-	}
-	return 1;
-}
-
-// the DS3231 set from the date and time counters (hour to year, the year in full, day_of_week 1 to 7) with OPTION
-// DS3231 ON, where the whole time is set: the start-up's question (firstinit, main.c), the H743's RTC's time at the
-// start-up (ClockStart) and WEB NTP (set_time_epoch_us). TIME$ and DATE$ set their own part (cmd_time, cmd_date)
-__attribute__((section(".extra"), noinline)) void DS3231_PutClock(void){
-	if(Option.RTCinstalled==0)return;
-	uint8_t c[7];
-	c[0]=((second/10)<<4) + (second % 10);
-	c[1]=((minute/10)<<4) + (minute % 10);
-	c[2]=((hour/10)<<4) + (hour % 10);
-	c[3]=day_of_week;
-	c[4]=((day/10)<<4) + (day % 10);
-	c[5]=((month/10)<<4) + (month % 10);
-	c[6]=(((year-2000)/10)<<4) + ((year-2000) % 10);
-	DS3231_WR_Reg(0,c,7);
-}
-
-// the start-up's check of the two clocks with OPTION DS3231 ON (main.c, before MM.STARTUP and AUTORUN). lost: the
-// H743's RTC had no sensible time (MX_RTC_Init set it to 2000). A sensible time in either clock goes into the other,
-// the DS3231's first (it has its own battery). 1 if neither had one: the time is then asked for (firstinit sets both)
-__attribute__((section(".extra"), noinline)) int ClockStart(int lost){
-	if(Option.RTCinstalled==0)return lost;
-	int r = copy_clock();
-	if(r > 0)return 0;                                              // the DS3231's time: the H743's RTC set from it
-	if(r < 0 || lost)return lost;                                   // no DS3231 answered (the H743's RTC alone), or neither had a time
-	RtcGetTime();                                                   // the H743's RTC kept its time and the DS3231 lost its:
-	DS3231_PutClock();                                              // the DS3231 set from it
-	return 0;
-}
-
-
-
-void update_clock(void){
-	RTC_TimeTypeDef sTime;
-	RTC_DateTypeDef sDate;
-	sTime.Hours = hour;
-	sTime.Minutes = minute;
-	sTime.Seconds = second;
-	sTime.DayLightSaving = RTC_DAYLIGHTSAVING_NONE;
-	sTime.StoreOperation = RTC_STOREOPERATION_RESET;
-	if (HAL_RTC_SetTime(&hrtc, &sTime, RTC_FORMAT_BIN) != HAL_OK)
-	{
-		error("RTC hardware error");
-	}
-	sDate.WeekDay = day_of_week;
-	sDate.Month = month;
-	sDate.Date = day;
-	sDate.Year = year-2000;
-
-	if (HAL_RTC_SetDate(&hrtc, &sDate, RTC_FORMAT_BIN) != HAL_OK)
-	{
-		error("RTC hardware error");
-	}
-}
-
+// (the clock: the H743's RTC and the DS3231, UTC inside and local time through OPTION TIMEZONE, is Clock.c's:
+// copy_clock, ClockStart, ClockSetLocal and the rest)
 
 // this is invoked as a command (ie, date$ = "6/7/2010")
 // search through the line looking for the equals sign and step over it,
 // evaluate the rest of the command, split it up and save in the system counters
 void cmd_date(void) {
 	char *arg;
-	struct tm  *tm;
-	struct tm tma;
-	tm=&tma;
 	int dd, mm, yy;
 	while(*cmdline && tokenfunction(*cmdline) != op_equal) cmdline++;
 	if(!*cmdline) error("Syntax");
@@ -2302,55 +2204,19 @@ void cmd_date(void) {
 	        error("Year is not valid");
 	    }
 
-		RtcGetTime();                                               // the time of day as it is now: update_clock writes it back with
-		                                                            // the new date (the counters do not tick, so it went back to their
-		                                                            // last reading)
-		mT4IntEnable(0);       										// disable the timer interrupt to prevent any conflicts while updating
-		day = dd;
-		month = mm;
-		year = yy;
-	    tm->tm_year = year - 1900;
-	    tm->tm_mon = month - 1;
-	    tm->tm_mday = day;
-	    tm->tm_hour = hour;
-	    tm->tm_min = minute;
-	    tm->tm_sec = second;
-	    time_t timestamp = timegm(tm); /* See README.md if your system lacks timegm(). */
-	    tm=gmtime(&timestamp);
-	    day_of_week=tm->tm_wday;
-	    if(day_of_week==0)day_of_week=7;
-		update_clock();
-		mT4IntEnable(1);       										// enable interrupt
-		if(Option.RTCinstalled){
-			uint8_t c[4];
-			c[0]=day_of_week;
-			c[1]=((day/10)<<4) + (day % 10);
-			c[2]=((month/10)<<4) + (month % 10);
-			c[3]=(((year-2000)/10)<<4) + ((year-2000) % 10);
-			DS3231_WR_Reg(3,c,4);
-		}
+		RtcGetTime();                                               // the time of day as it is now, which goes back with the new date
+		ClockSetLocal(yy, mm, dd, hour, minute, second);            // (local time: Clock.c; the DS3231 too with OPTION DS3231 ON)
 	}
 }
 
 // this is invoked as a function
 void fun_date(void) {
-	uint8_t c[3];
     sret = GetTempStrMemory();                                    // this will last for the life of the command
-	if(Option.RTCinstalled==0){
-		RtcGetTime();									// disable the timer interrupt to prevent any conflicts while updating
-		IntToStrPad(sret, day, '0', 2, 10);
-		sret[2] = '-'; IntToStrPad(sret + 3, month, '0', 2, 10);
-		sret[5] = '-'; IntToStr(sret + 6, year, 10);
-	} else {
-		DS3231_RD_Reg(4,c,3);
-		year=((c[2] & 0xf0)>>4)*10 + (c[2] & 0x0f) + 2000;          // (in full: copy_clock)
-		month=((c[1] & 0x10)>>4)*10 + (c[1] & 0x0f);
-		day=((c[0] & 0x30)>>4)*10 + (c[0] & 0x0f);
-		IntToStrPad(sret, hour, '0', 2, 10);
-		IntToStrPad(sret, day, '0', 2, 10);
-		sret[2] = '-'; IntToStrPad(sret + 3, month, '0', 2, 10);
-		sret[5] = '-'; IntToStr(sret + 6, year, 10);
-	}
+	if(Option.RTCinstalled==0) RtcGetTime();                        // the local date (Clock.c),
+	else DS3231GetTime();                                           // from the DS3231 itself with OPTION DS3231 ON
+	IntToStrPad(sret, day, '0', 2, 10);
+	sret[2] = '-'; IntToStrPad(sret + 3, month, '0', 2, 10);
+	sret[5] = '-'; IntToStr(sret + 6, year, 10);
 	CtoM(sret);
     targ = T_STR;
 }
@@ -2425,57 +2291,17 @@ void cmd_time(void) {
 			if(argc >= 3) m = atoi(argv[2]);
 			if(argc == 5) s = atoi(argv[4]);
 			if(h < 0 || h > 23 || m < 0 || m > 59 || s < 0 || s > 59) error("Invalid time");
-			RtcGetTime();                                           // the date as it is now, which update_clock writes back (cmd_date)
-			mT4IntEnable(0);       										// disable the timer interrupt to prevent any conflicts while updating
-			hour = h;
-			minute = m;
-			second = s;
+			RtcGetTime();                                           // the date as it is now, which goes back with the new time
 			SecondsTimer = 0;
-			update_clock();
-	    	mT4IntEnable(1);       										// enable interrupt
+			ClockSetLocal(year, month, day, h, m, s);               // (local time: Clock.c; the DS3231 too with OPTION DS3231 ON)
 	    }
 	} else {
-		struct tm  *tm;
-		struct tm tma;
-		tm=&tma;
-		offset=getinteger(cmdline);
-		RtcGetTime();									// disable the timer interrupt to prevent any conflicts while updating
-		tm->tm_year = year - 1900;
-		tm->tm_mon = month - 1;
-		tm->tm_mday = day;
-		tm->tm_hour = hour;
-		tm->tm_min = minute;
-		tm->tm_sec = second;
-	    time_t timestamp = timegm(tm); /* See README.md if your system lacks timegm(). */
-	    timestamp+=offset;
-	    tm=gmtime(&timestamp);
-	    if(tm->tm_year + 1900 < 2000 || tm->tm_year + 1900 > 2099) error("Invalid time");
-		mT4IntEnable(0);       										// disable the timer interrupt to prevent any conflicts while updating
-		hour = tm->tm_hour;
-		minute = tm->tm_min;
-		second = tm->tm_sec;
-		day = tm->tm_mday;                                          // (across midnight the date changes too)
-		month = tm->tm_mon + 1;
-		year = tm->tm_year + 1900;
-		day_of_week = (tm->tm_wday == 0 ? 7 : tm->tm_wday);
+		long long utc;
+		offset=getinteger(cmdline);                                 // TIME$ = n: the clock moved by n seconds (across midnight
+		utc = ClockUTC() + offset;                                  // the date changes too); 2000 to 2099 is what it holds
+		if(utc < 946684800LL || utc > 4102444799LL) error("Invalid time");
 		SecondsTimer = 0;
-		update_clock();
-    	mT4IntEnable(1);       										// enable interrupt
-		if(Option.RTCinstalled){
-			uint8_t c[4];
-			c[0]=day_of_week;
-			c[1]=((day/10)<<4) + (day % 10);
-			c[2]=((month/10)<<4) + (month % 10);
-			c[3]=(((year-2000)/10)<<4) + ((year-2000) % 10);
-			DS3231_WR_Reg(3,c,4);
-		}
-	}
-	if(Option.RTCinstalled){
-		uint8_t c[3];
-		c[0]=((second/10)<<4) + (second % 10);
-		c[1]=((minute/10)<<4) + (minute % 10);
-		c[2]=((hour/10)<<4) + (hour % 10);
-		DS3231_WR_Reg(0,c,3);
+		ClockSetUTC(utc, -1);
 	}
 }
 
@@ -2484,25 +2310,15 @@ void cmd_time(void) {
 
 // this is invoked as a function
 void fun_time(void) {
-	uint8_t c[3];
 	sret = GetTempStrMemory();									// this will last for the life of the command
-    if(Option.fulltime || Option.RTCinstalled==0){
-		RtcGetTime();									// disable the timer interrupt to prevent any conflicts while updating
-		IntToStrPad(sret, hour, '0', 2, 10);
-		sret[2] = ':'; IntToStrPad(sret + 3, minute, '0', 2, 10);
-		sret[5] = ':'; IntToStrPad(sret + 6, second, '0', 2, 10);
-	    if(Option.fulltime){
-	    	sret[8] = '.'; IntToStrPad(sret + 9, milliseconds, '0', 3, 10);
-	    }
-    } else {
-		DS3231_RD_Reg(0,c,3);
-		hour=((c[2] & 0x30)>>4)*10 + (c[2] & 0x0f);
-		minute=((c[1] & 0x70)>>4)*10 + (c[1] & 0x0f);
-		second=((c[0] & 0x70)>>4)*10 + (c[0] & 0x0f);
-		IntToStrPad(sret, hour, '0', 2, 10);
-		sret[2] = ':'; IntToStrPad(sret + 3, minute, '0', 2, 10);
-		sret[5] = ':'; IntToStrPad(sret + 6, second, '0', 2, 10);
-    }
+	if(Option.fulltime || Option.RTCinstalled==0) RtcGetTime();     // the local time (Clock.c),
+	else DS3231GetTime();                                           // from the DS3231 itself with OPTION DS3231 ON
+	IntToStrPad(sret, hour, '0', 2, 10);
+	sret[2] = ':'; IntToStrPad(sret + 3, minute, '0', 2, 10);
+	sret[5] = ':'; IntToStrPad(sret + 6, second, '0', 2, 10);
+	if(Option.fulltime){
+		sret[8] = '.'; IntToStrPad(sret + 9, milliseconds, '0', 3, 10);
+	}
 	CtoM(sret);
     targ = T_STR;
 }
@@ -2581,6 +2397,7 @@ void OPTSIZE cmd_option(void) {
 	char *tp;
 	extern int WebOption(char *cmdline);                            // OPTION WIFI, TCP SERVER PORT, UDP SERVER PORT, TELNET
 	if(WebOption(cmdline)) return;                                  // CONSOLE, TFTP, WEB MESSAGES (Src/net/WebMite_cmm2.c)
+	if(ClockOption(cmdline)) return;                                // OPTION TIMEZONE (Clock.c)
 
 	tp = checkstring(cmdline, "LOCAL VARIABLES");                  // the PicoMite's local region size: a no-op here, where the
 	if(tp) {                                                        // region is larger than any it sets (Peter, 17 Oct)
@@ -3286,7 +3103,9 @@ void OPTSIZE fun_info(void){
 	}
 	tp=checkstring(ep, "OPTION");
 	if(tp){
-		if(checkstring(tp, "ANGLE")){
+		if(checkstring(tp, "TIMEZONE")){                            // as OPTION TIMEZONE takes it, "9.5, AU", or OFF (Clock.c)
+			ClockOptionText(sret);
+		} else if(checkstring(tp, "ANGLE")){
 			if(optionangle==1.0)strcpy(sret,"RADIANS");
 			else strcpy(sret,"DEGREES");
 		} else if(checkstring(tp, "Y_AXIS")){
@@ -3440,6 +3259,9 @@ void OPTSIZE fun_info(void){
 	} else if(checkstring(ep, "RTC")){
 	    iret = Option.RTCinstalled;
 		rettype='I';
+	} else if(checkstring(ep, "TIMEZONE")){                        // the hours from UTC in force now, daylight saving
+	    fret = ZoneHours();                                         // included (Clock.c); 0 with OPTION TIMEZONE OFF
+		rettype='N';
 	} else if(checkstring(ep, "LINES")){
 	    iret = LineCount;
 		rettype='I';
