@@ -33,7 +33,7 @@
 
 #define CMM2IMG_MAGIC        "CMM2IMG"         /* the header's first 8 bytes, its NUL included */
 #define CMM2IMG_HDR_VERSION  1
-#define CMM2IMG_API_VERSION  24                /* the services below (2: the screen and the keys held; 3: sound;
+#define CMM2IMG_API_VERSION  25                /* the services below (2: the screen and the keys held; 3: sound;
                                                   4: the mouse; 5: Ctrl-C taken, a file's details; 6: a display in
                                                   the program's memory, the DMA2D; 7: I/O; 8: the start block's
                                                   heap2, a G1's display memory lent; 9: the keyboard's own codes;
@@ -46,7 +46,8 @@
                                                   block's basic, a USER module's interpreter table (cmm2user.h);
                                                   21: rtc_alarm, the clock's daily alarm, and the network; 22: led,
                                                   gp_pin, and pin_setup's pull for an open-drain output; 23:
-                                                  picture_info and picture_decode, JPEG and PNG; 24: clock_ntp) */
+                                                  picture_info and picture_decode, JPEG and PNG; 24: clock_ntp;
+                                                  25: touch, a USB touch screen) */
 #define CMM2IMG_KIND_APP     1                 /* an application: it runs, then MMBasic goes on */
 #define CMM2IMG_KIND_MODULE  2                 /* a module (7.00.00RC6, docs/SQL_Plan.md): loaded into MMBasic's heap beside the
                                                   BASIC program and kept there, its functions called by the firmware
@@ -488,6 +489,12 @@ struct cmm2_services {
     int      (*clock_ntp)(int timeout_ms);     /* waiting up to timeout_ms (0: 5 s) for the answer: 0 set, 1 left alone
                                                   (OPTION TIMEZONE OFF), -4 not set, io_error() saying why (no network
                                                   joined, no answer...), -19 no Wi-Fi here */
+    /* version 25 (8 Dec 2026, the internet radio worked without a keyboard, as the PicoMite's loader): a USB touch
+       screen */
+    int      (*touch)(int t[3]);               /* 1 if a USB touch screen is plugged in, with t: its first contact's x
+                                                  and y in the pixels of the mode the screen is in (as TOUCH(X) and
+                                                  TOUCH(Y) give them), and 1 while it is touched (x and y are -1 when
+                                                  it is not); 0 if there is none (t -1, -1, 0) */
 };
 
 /* the start of a module's table of functions (CMM2IMG_KIND_MODULE): what the loader itself calls */

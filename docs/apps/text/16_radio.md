@@ -24,9 +24,9 @@ RUN "A:/radio/radio.app", http://stream.example.com/live.mp3
 
 ## The Screen
 
-The radio uses MODE 7, 320x240, so the monitor shows it large, and it has 53 characters to a line. It is worked from the keyboard, or from a terminal on the serial console.
+The radio uses MODE 7, 320x240, so the monitor shows it large, and it has 53 characters to a line. It is worked from the keyboard, from a terminal on the serial console, or by touching it (see With a Touch Screen below).
 
-- **The top line** has Stations and Podcasts, with the one you are in picked out. Tab changes between them. After it comes where you are: what a search was for, or the podcast whose episodes are listed.
+- **The top line** has Stations and Podcasts, with the one you are in picked out. Tab changes between them. After it comes where you are: what a search was for, or the podcast whose episodes are listed. The time of day is at its right, or --:-- if the clock has not been set.
 - **The list** is the favourite stations, the stations a search found, the podcasts you follow or a search found, or a podcast's episodes. The arrows move the bar, and Enter plays the line or opens the podcast.
 - **What is playing** is below the list: Playing, Buffering, Opening or Paused, then its name; the title the station sends, or how far through an episode you are; its format; and two bars, for the sound in hand and the volume.
 - **A line for messages**, which is also where you type a search.
@@ -72,6 +72,36 @@ If you stop an episode before its end, the radio remembers the place: the next t
 | Q, or Ctrl-C | Leaves the radio |
 
 The volume is remembered from one run to the next. It is 50 the first time.
+
+## With a Touch Screen
+
+With firmware newer than 8.00.00RC1 the radio looks for a USB touch screen as it starts, and if one is plugged in it lays its screen out for a finger: the list's lines are taller (7 of them, where a keyboard has 11), and two rows of buttons take the place of the two lines of keys. Everything can then be done by touch, and the keys still work as well. A touch screen plugged in after the radio has started is found too.
+
+{widths: 18,34}
+| Touch | What it does |
+| Stations or Podcasts, in the top line | Changes to it |
+| A line of the list | Chooses it. Touching the chosen line plays it, or opens the podcast |
+| A finger drawn up or down the list | Moves the list. A mark at the right shows where you are in a long one |
+| The volume's bar | Sets the volume there; a finger drawn along it follows |
+| A button | Does what its key does |
+
+The top row of buttons changes with the list on the screen, and the bottom row is always the same. A button that would do nothing now is dim. The volume's buttons, Up and Down repeat while they are held.
+
+{widths: 18,34}
+| List | Top row |
+| Favourite stations | Play, Search, Address, Keep, Drop, Up, Down |
+| Stations found | Play, Keep, Search, Close, Up, Down |
+| Podcasts followed | Open, Search, Drop, Up, Down |
+| Podcasts found | Open, Follow, Search, Close, Up, Down |
+| A podcast's episodes | Play, Pause, -30 s, +30 s, Close, Up, Down |
+
+The bottom row is Stop, Vol -, Vol +, Mute, Rewind, Live and Quit. Rewind is the B key and Live the L key (see Going Back); Close is Esc; Keep is F and Drop is D.
+
+Search, Address and Rewind ask for something to be typed, and a keyboard then comes up on the screen in place of what is playing and the buttons, with what you type in a line above it. It has the letters; **123** changes it to the figures and signs, and **abc** back; **Sh** gives one capital, or the other sign on a key. **Bsp** deletes a character, and goes on deleting while it is held; **Clr** clears the line. **Ent** finishes, and **Cancel** gives up. A key acts as your finger leaves it, and not at all if your finger has slid off it first. Rewind's keyboard starts on its figures, for a time such as 19:00.
+
+If you press S, A or B on a real keyboard instead, the keyboard on the screen stays away and you type in the line for messages, as without a touch screen. Touching the screen while you type brings it up.
+
+-keys (see Options) gives the keyboard's screen, with its longer list, even though there is a touch screen.
 
 ## What It Plays
 
@@ -123,6 +153,9 @@ So with firmware newer than 8.00.00RC1 the radio can set the clock from a time s
 | Buffering, again and again | The link is too slow for the station, or the Wi-Fi is weak. Try a station with a lower bit rate, and see Sound above if a Bluetooth speaker is set up |
 | Cannot play it: the server answered 403 (or 401, 404) | The station refuses, or has gone. Search for it again: the directory often has another address for it |
 | Sound is already playing | Stop MMBasic's own sound first, with PLAY STOP |
+| Clock not set, so HTTPS will fail, and --:-- for the time | The clock has never been set. Set it with DATE$ and TIME$, or give a time zone with OPTION TIMEZONE so that the radio sets it by NTP (see Certificates and the Clock) |
+| The search failed: mbedTLS: The certificate validity starts in the future | The same: the clock is wrong |
+| The search failed: the server answered 502 (or 503) | The directory of stations is not answering. Try again in a minute: your favourites still play |
 
 ## Options
 
@@ -134,6 +167,7 @@ After the address, or in place of it, there can be:
 | -bw n | The highest bit rate, in bits a second, taken from an HLS station that offers several. It is 400000 unless you give it |
 | -back n | Starts a station n minutes behind its live broadcast, if it keeps that much (see Going Back) |
 | -text | Questions and answers at the console in place of the screen |
+| -keys | The screen as it is for a keyboard, though there is a touch screen |
 | -k | HTTPS stations are not checked against cacert.pem |
 
 ```

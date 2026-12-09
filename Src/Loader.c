@@ -1696,6 +1696,21 @@ static int ld_clockntp(int timeout_ms) {
     return r;
 }
 
+// a USB touch screen (services 25; Peter, 8 December 2026: the internet radio worked without a keyboard, as the
+// PicoMite's touch): its first contact, which USBTouch.c has scaled to the mode the screen is in. 1 with t (x, y,
+// touched), 0 if there is no touch screen. The CMM2 has no other kind
+static int ld_touch(int t[3]) {
+    t[0] = t[1] = -1;
+    t[2] = 0;
+    if(!usb_touch_present) return 0;
+    if(usb_touch_active) {
+        t[0] = usb_touch_x;
+        t[1] = usb_touch_y;
+        t[2] = 1;
+    }
+    return 1;
+}
+
 static const struct cmm2_services ldsvc = {
     .version = CMM2IMG_API_VERSION, .size = sizeof(struct cmm2_services),
     .con_putc = ld_putc, .con_puts = ld_puts, .con_getc = ld_getc,
@@ -1734,7 +1749,7 @@ static const struct cmm2_services ldsvc = {
     .sock_connect = LoaderSockConnect, .sock_listen = LoaderSockListen, .sock_accept = LoaderSockAccept,
     .sock_send = LoaderSockSend, .sock_recv = LoaderSockRecv, .sock_state = LoaderSockState,
     .sock_close = LoaderSockClose, .led = ld_led, .gp_pin = ld_gppin,
-    .picture_info = ld_picinfo, .picture_decode = ld_picdecode, .clock_ntp = ld_clockntp,
+    .picture_info = ld_picinfo, .picture_decode = ld_picdecode, .clock_ntp = ld_clockntp, .touch = ld_touch,
 };
 
 /*******************************************************************************************

@@ -82,12 +82,15 @@ keys_raw gives the USB keyboard's last report as the keyboard sent it, before MM
 
 It returns the number of keys held. With no keyboard, the report is all zero.
 
-## The Mouse
+## The Mouse and a Touch Screen
 
 ```
 int  mouse(int m[4]);                                    /* version 4 */
 void mouse_set(int x, int y);                            /* version 4 */
+int  touch(int t[3]);                                    /* version 25 */
 ```
+
+touch, from version 25 of the services, reads a USB touch screen. It returns 1 if one is plugged in and fills t with its first contact's position in the pixels of the mode the screen is in, x then y, as TOUCH(X) and TOUCH(Y) give them, and 1 while the screen is touched; x and y are -1 when it is not. It returns 0, with t -1, -1 and 0, if there is no touch screen. A program reads it a few tens of times a second and looks for the change from untouched to touched itself; the internet radio takes the screen as let go after two readings without a touch.
 
 mouse reads the mouse that MMBasic is using (as MM.MOUSE chooses it: a USB mouse, a PS/2 mouse or an I2C mouse adapter). It returns 1 and fills m with its position in the screen's pixels, x then y, its buttons (1 left, 2 right, 4 middle, added together) and the count of its wheel; or 0, with m all zero, if there is no mouse. The firmware keeps the position within the screen, and video_mode centres it. mouse_set moves it. A program draws its own pointer.
 
