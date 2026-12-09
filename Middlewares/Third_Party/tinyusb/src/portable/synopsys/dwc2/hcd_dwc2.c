@@ -117,6 +117,8 @@ typedef struct {
                            // be composed of multiple channel_xfer_start() (retry with NAK/NYET)
   uint16_t fifo_bytes;     // bytes written/read from/to FIFO (may not be transferred on USB bus).
   uint8_t  retry_disabled; // 1: channel was disabled to throttle a split retry (NAK in / XactErr out); re-arm on its halt
+  uint8_t  dterr_count;    // CMM2: data toggle errors in a row on a slave-mode IN (handle_channel_in_slave)
+  uint8_t  dup_accept;     // CMM2: 1 the PID is to be turned over at the retry, 2 the packet that then comes is a repeat: dropped
   volatile bool aborting;  // periodic DMA abort waiting for the channel's automatic halt
 } hcd_xfer_t;
 
@@ -1139,6 +1141,15 @@ static void handle_rxflvl_irq(uint8_t rhport) {
       TU_ASSERT(xfer->ep_id < CFG_TUH_DWC2_ENDPOINT_MAX,);
       hcd_endpoint_t* edpt = &_hcd_data.edpt[xfer->ep_id];
 
+      if (xfer->dup_accept == 2) {
+        // CMM2: the repeat of a packet already taken (see handle_channel_in_slave's data toggle error): not data
+        xfer->dup_accept = 0;
+        for (uint16_t count = 0; count < byte_count; count += sizeof(uint32_t)) {
+          (void) dwc2->fifo[0][0];
+        }
+        break;
+      }
+
       if (byte_count > 0) {
         tu_hwfifo_read(dwc2->fifo[0], edpt->buffer + xfer->xferred_bytes, byte_count, NULL);
         xfer->xferred_bytes += byte_count;
@@ -1230,6 +1241,7 @@ static bool handle_channel_in_slave(dwc2_regs_t* dwc2, uint8_t ch_id, uint32_t h
         edpt->hcchar_bm.ep_type != HCCHAR_EPTYPE_ISOCHRONOUS) {
       edpt->next_pid = hctsiz.pid; // save pid (already toggled)
     }
+    xfer->dterr_count = 0;
 
     const uint16_t remain_packets = hctsiz.packet_count;
     if (hcsplt.split_en && remain_packets && xfer->fifo_bytes == edpt->hcchar_bm.ep_size) {
@@ -1265,6 +1277,22 @@ static bool handle_channel_in_slave(dwc2_regs_t* dwc2, uint8_t ch_id, uint32_t h
     }
 
     channel_disable(dwc2, channel);
+  } else if (hcint & HCINT_DATATOGGLE_ERR) {
+    /* CMM2, 9 Dec 2026 (a USB GPS, a u-blox 7, whose data stopped a few seconds after OPEN). The device sent the PID
+       the host did not expect: by the PIDs kept right below, the repeat of a packet whose ACK it missed. The core
+       throws it away, and was seen not to ACK it, so the device sends it again for ever. The interrupt was masked here
+       after the first one, so the second left the channel enabled with nothing queued: no more data until the port
+       was closed and opened. Now it stays unmasked: the transfer is tried again, and after three in a row the PID is
+       turned over at the retry (the halt, below) so that the repeat is taken, which the receive FIFO's handler drops
+       as the repeat it is; the device then moves on. Tested before NAK and ACK, as one cause is handled a pass. */
+    xfer->err_count = 0;
+    if (++xfer->dterr_count >= 3) {
+      xfer->dterr_count = 0;
+      xfer->dup_accept = 1;
+    }
+    hcsplt.split_compl = 0; // restart with start-split
+    channel->hcsplt = hcsplt.value;
+    channel_disable(dwc2, channel);
   } else if (hcint & HCINT_NYET) {
     // restart complete split
     hcsplt.split_compl = 1;
@@ -1277,6 +1305,10 @@ static bool handle_channel_in_slave(dwc2_regs_t* dwc2, uint8_t ch_id, uint32_t h
       hcsplt.split_compl = 0; // restart with start-split
       channel->hcsplt = hcsplt.value;
     }
+    // CMM2: a NAK is the device answering, so the errors before it are not three in a row (as Linux's dwc2: its NAK
+    // handler clears the error count of a control or bulk transfer). They added up over a transfer's whole life, so
+    // an endpoint that mostly NAKs failed on three errors however far apart.
+    xfer->err_count = 0;
 
     channel_disable(dwc2, channel);
   } else if (hcint & HCINT_ACK) {
@@ -1312,15 +1344,25 @@ static bool handle_channel_in_slave(dwc2_regs_t* dwc2, uint8_t ch_id, uint32_t h
     } else if (xfer->closing == 1) {
       is_done = true;
     } else {
-      // got here due to NAK or NYET
+      // got here due to NAK or NYET (CMM2: or a data toggle error)
+      if (xfer->dup_accept == 1) {
+        // CMM2: three data toggle errors in a row: the other PID, to take the repeat the device keeps sending
+        dwc2_channel_tsize_t ts = {.value = channel->hctsiz};
+        ts.pid ^= 0x02u;
+        channel->hctsiz = ts.value;
+        xfer->dup_accept = 2;
+      }
       channel_xfer_in_retry(dwc2, ch_id, hcint);
     }
-  } else if (hcint & HCINT_DATATOGGLE_ERR) {
-    channel->hcintmsk &= ~HCINT_DATATOGGLE_ERR;
-    xfer->err_count = 0;
-    hcsplt.split_compl = 0; // restart with start-split
-    channel->hcsplt = hcsplt.value;
-    channel_disable(dwc2, channel);
+    /* CMM2, 9 Dec 2026: a transfer that ends without its transfer-complete (three transaction errors, a STALL, a
+       babble) keeps the PID the channel reached, as one that completes does. channel_xfer_start() had already set
+       next_pid to what it would be after every packet asked for, so a transfer that failed with nothing received
+       turned the expected PID over while the device's stayed: half the time the next packet was then a data toggle
+       error, thrown away, and the endpoint stopped (above). Each failure of the u-blox's bulk IN did it. */
+    if (is_done && edpt->hcchar_bm.ep_num != 0 && edpt->hcchar_bm.ep_type != HCCHAR_EPTYPE_ISOCHRONOUS) {
+      const dwc2_channel_tsize_t now = {.value = channel->hctsiz};
+      edpt->next_pid = now.pid;
+    }
   } else {
     // nothing to do
   }

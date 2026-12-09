@@ -17,6 +17,7 @@
 
 #include "host/usbh.h"
 #include "host/usbh_pvt.h"
+#include "host/hcd.h"                    // (CMM2: hcd_edpt_clear_stall, for a stalled bulk IN)
 
 #include "cdc_host.h"
 #include "serial/ftdi_sio.h"
@@ -698,6 +699,36 @@ void cdch_close(uint8_t daddr) {
   }
 }
 
+/* CMM2, 9 Dec 2026: a bulk IN that the device answered with STALL (a u-blox 7 GPS did, about once in a minute or two
+   of sending) was left as it was, and the port received nothing more until it was closed and opened. A host clears
+   the halt and goes on: CLEAR_FEATURE(ENDPOINT_HALT) to the endpoint, which puts the device's data toggle back to
+   DATA0, then the host's own to match (hcd_edpt_clear_stall) and the IN armed again. If the request cannot be sent
+   (the control pipe in use) or fails, the IN is armed as it is: another STALL comes back here. */
+static void cdch_rx_halt_cleared(tuh_xfer_t *xfer) {
+  cdch_interface_t *p_cdc = get_itf((uint8_t)xfer->user_data);
+  if (p_cdc == NULL || !p_cdc->mounted) {
+    return;
+  }
+  if (xfer->result == XFER_RESULT_SUCCESS) {
+    (void)hcd_edpt_clear_stall(usbh_get_rhport(p_cdc->daddr), p_cdc->daddr, p_cdc->stream.rx.ep_addr);
+  }
+  cdch_rx_arm(p_cdc);
+}
+
+static void cdch_rx_clear_halt(cdch_interface_t *p_cdc, uint8_t idx) {
+  tusb_control_request_t const request = {
+      .bmRequestType_bit = {.recipient = TUSB_REQ_RCPT_ENDPOINT, .type = TUSB_REQ_TYPE_STANDARD, .direction = TUSB_DIR_OUT},
+      .bRequest = TUSB_REQ_CLEAR_FEATURE,
+      .wValue = tu_htole16(TUSB_REQ_FEATURE_EDPT_HALT),
+      .wIndex = tu_htole16(p_cdc->stream.rx.ep_addr),
+      .wLength = 0};
+  tuh_xfer_t xfer = {.daddr = p_cdc->daddr, .ep_addr = 0, .setup = &request, .buffer = NULL,
+                     .complete_cb = cdch_rx_halt_cleared, .user_data = idx};
+  if (!tuh_control_xfer(&xfer)) {
+    cdch_rx_arm(p_cdc);
+  }
+}
+
 bool cdch_xfer_cb(uint8_t daddr, uint8_t ep_addr, xfer_result_t event, uint32_t xferred_bytes) {
   // TODO handle stall response, retry failed transfer ...
   if (event != XFER_RESULT_SUCCESS) {
@@ -707,13 +738,18 @@ bool cdch_xfer_cb(uint8_t daddr, uint8_t ep_addr, xfer_result_t event, uint32_t 
        this endpoint's: SIE_STATUS.RX_TIMEOUT is shared with the interrupt
        endpoints the controller polls in the background (a keyboard behind
        the hub), and hcd_rp2040 charges it to whatever transfer holds EPX -
-       nearly always a CDC IN waiting on an idle device. A STALL is left
-       alone: re-arming a halted endpoint would only stall again. */
-    if (event == XFER_RESULT_FAILED) {
+       nearly always a CDC IN waiting on an idle device. A STALL was left
+       alone, as re-arming a halted endpoint would only stall again: the
+       CMM2 clears the halt first (cdch_rx_clear_halt, above). */
+    if (event == XFER_RESULT_FAILED || event == XFER_RESULT_STALLED) {
       uint8_t const fidx = get_idx_by_ep_addr(daddr, ep_addr);
       cdch_interface_t *p_fcdc = (fidx < CFG_TUH_CDC) ? get_itf(fidx) : NULL;
       if (p_fcdc != NULL && ep_addr == p_fcdc->stream.rx.ep_addr) {
-        cdch_rx_arm(p_fcdc);
+        if (event == XFER_RESULT_STALLED) {
+          cdch_rx_clear_halt(p_fcdc, fidx);
+        } else {
+          cdch_rx_arm(p_fcdc);
+        }
       }
     }
     return false;

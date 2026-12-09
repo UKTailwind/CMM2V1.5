@@ -56,6 +56,34 @@ disconnect, slave-mode periodic scheduling).
   the same in master 65537b155 (25 Oct 2026), with a NULL check added to
   `usbh_driver_set_config_complete()`: at the next update take theirs and drop
   this one.
+- `src/portable/synopsys/dwc2/hcd_dwc2.c`, slave-mode IN
+  (`handle_channel_in_slave`, `handle_rxflvl_irq`; 9 Dec 2026). A u-blox 7 USB
+  GPS on COM4 stopped sending a few seconds after every OPEN. It answers nothing
+  for about 2 ms in every 11.6, which the core counts as transaction errors, and
+  three things then went wrong:
+  - A transfer that ended without its transfer-complete (three transaction
+    errors, a STALL, a babble) left `next_pid` at the value
+    `channel_xfer_start()` had predicted for a transfer that completes. With
+    nothing received, the host's expected PID turned over and the device's did
+    not, so half the time the next packet was a data toggle error and was thrown
+    away. Now the PID the channel reached is saved at the halt that ends any
+    transfer.
+  - The data toggle error's handler masked the interrupt after the first one,
+    so a second left the channel enabled with nothing queued: no more data
+    until CLOSE and OPEN. It is no longer masked. The transfer is tried again,
+    and after three in a row the PID is turned over at the retry so that the
+    repeat the device keeps sending is taken, and dropped as a repeat. It is
+    also tested before NAK and ACK, as one cause is handled a pass.
+  - A NAK clears the transaction error count, as Linux's dwc2 does: the errors
+    added up over a transfer's whole life, so an endpoint that mostly NAKs
+    failed on three errors however far apart.
+  Not upstream. The PicoMite's `hcd_rp2040.c` already gives the toggle back
+  after a failed transfer (its own patch).
+- `src/class/cdc/cdc_host.c`: a bulk IN answered with STALL is recovered
+  (`cdch_rx_clear_halt`, 9 Dec 2026): CLEAR_FEATURE(ENDPOINT_HALT) to the
+  endpoint, `hcd_edpt_clear_stall()` for the host's toggle, then the IN armed
+  again. It was left alone, so the port received nothing more. The PicoMite's
+  `cdc_host.patch` still leaves it alone: to be fixed there with the clock work.
 
 ## The low-speed patch
 
