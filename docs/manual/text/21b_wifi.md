@@ -127,7 +127,7 @@ A file goes into, or comes from, the current directory. A name can start with a 
 
 ## Getting the Time
 
-The WEB NTP command sets the clock from a time server on the Internet, which also shows that the Internet can be reached:
+The WEB NTP command sets the clock from a time server on the Internet, which also shows that the Internet can be reached (the chapter *Time and Date* describes the clock, time zones and daylight saving in full):
 
 ```
 WEB NTP [timeoffset [, NTPserver$ [, timeout]]]

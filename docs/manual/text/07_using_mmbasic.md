@@ -219,7 +219,7 @@ Saved variables are cleared by the NEW and VAR CLEAR commands, by a firmware upg
 
 ## Timing
 
-You can get the current date and time using the DATE$ and TIME$ functions and you can set them by assigning the new date and time to them. The Colour Maximite 2 has a battery backed clock so it will not lose the time even when powered off. If you find that the time drifts while the power is off you can use the OPTION RTC CALIBRATE command to correct for any inaccuracies.
+You can get the current date and time using the DATE$ and TIME$ functions and you can set them by assigning the new date and time to them. The Colour Maximite 2 has a battery backed clock so it will not lose the time even when powered off. If you find that the time drifts while the power is off you can use the OPTION RTC CALIBRATE command to correct for any inaccuracies. Time zones, daylight saving and setting the clock from the Internet or a GPS receiver are described in the chapter *Time and Date*.
 
 You can freeze program execution for a number of milliseconds using PAUSE. MMBasic also maintains an internal stopwatch function (the TIMER function) which counts up in milliseconds. You can reset this timer to zero or any other number by assigning a value to the TIMER.
 

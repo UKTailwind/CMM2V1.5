@@ -1,0 +1,210 @@
+# Time and Date
+
+
+MMBasic keeps the time and date in a clock that runs whether a program is using it or not. A program reads it with TIME$ and DATE$, and it can be set by hand, from a time server on the Internet or from a GPS receiver. Given a time zone, MMBasic also looks after daylight saving.
+
+A program that only reads TIME$ and DATE$, on a computer whose clock was set by hand, needs nothing in this chapter beyond the first two sections. Until a time zone is set with OPTION TIMEZONE the clock simply holds what was last put into it.
+
+## Reading the Time and Date
+
+{widths: 28,72}
+| Function | Returns |
+|---|---|
+| TIME$ | The time as "HH:MM:SS" in 24 hour notation, for example "14:30:00". With OPTION MILLISECONDS ON it includes the milliseconds: "14:30:00.239". |
+| DATE$ | The date as "DD-MM-YYYY", for example "28-07-2026". |
+| DATETIME$(NOW) | Both in one string, "DD-MM-YYYY HH:MM:SS". |
+| DAY$(NOW) | The day of the week, "Monday" to "Sunday". |
+| EPOCH(NOW) | The date and time as a number: the seconds since midnight on 1 January 1970. |
+
+All of these give local time: the time on the wall where you are. The date and time of a file on the SD card (shown by FILES), the names given to screen captures and the time on the status line are local time too.
+
+EPOCH and DATETIME$ convert between the string and the number, so the difference between two times is a subtraction, and a time some seconds on is an addition:
+
+```
+start = EPOCH(NOW)
+...
+PRINT "That took"; EPOCH(NOW) - start; " seconds"
+PRINT "One week from now is "; DATETIME$(EPOCH(NOW) + 7 * 86400)
+```
+
+For timing short intervals use TIMER, which counts milliseconds and does not depend on the clock.
+
+## Setting the Clock by Hand
+
+The time and date are set by assigning to TIME$ and DATE$:
+
+```
+TIME$ = "14:30:00"
+DATE$ = "28-07-2026"
+```
+
+The minutes and seconds may be left out ("14:30" or "14"), and the year may be two digits. The clock holds the years 2000 to 2099.
+
+A number rather than a string moves the clock by that many seconds, which is the easy way to correct one that is a little out. TIME$ = -3 puts it back three seconds, and the date changes with it if that crosses midnight.
+
+The time and date given are local time.
+
+## The Clocks of the Colour Maximite 2
+
+The clock is part of the processor and is kept running by the coin cell on the motherboard while the power is off (see Backup Battery in the chapter *Hardware Features*). If it gains or loses, OPTION RTC CALIBRATE corrects its rate.
+
+A Generation 2 or 3 can also have a DS3231 real time clock, which is far more accurate. It is turned on with OPTION DS3231 ON (see the chapter *Colour Maximite 2 Generation 2*). MMBasic then keeps the two clocks together: TIME$ and DATE$ are read from the DS3231, and whatever sets the clock sets both.
+
+When the power is applied MMBasic checks the clock. If the battery has been out, or is flat, the clock has lost the time, and MMBasic asks for the time and date at the console before it does anything else. With a DS3231 it asks only when both clocks have lost them.
+
+## Time Zones
+
+Inside the computer the clock keeps UTC, the world's reference time (the time at Greenwich, without daylight saving). The time zone, set with OPTION TIMEZONE, says how far local time is from UTC, and MMBasic adds it each time the clock is read:
+
+```
+OPTION TIMEZONE hours [, rule]
+OPTION TIMEZONE OFF
+```
+
+'hours' is your standard (winter) time's distance from UTC, from -12 to 14 in steps of a quarter of an hour: 0 for the United Kingdom, 1 for central Europe, -5 for New York, 5.75 for Nepal. 'rule' is the daylight saving rule, described in the next section. The option is saved, and OPTION LIST shows it.
+
+OFF is how the option starts. With OFF, or with 0 and no rule, local time and UTC are the same thing and the clock is simply what was last put into it, as it was before this option existed. Nothing needs to be set for a program that only wants the time of day from a clock set by hand.
+
+There are three reasons to set a time zone:
+
+- Daylight saving then changes by itself.
+- The clock can be set from sources that know UTC exactly, a time server or a GPS receiver, and still show local time.
+- Secure connections over the Internet (HTTPS) check a web site's certificate against the date and time in UTC, so they need the clock to know what UTC is.
+
+With a zone set, MMBasic also keeps the clock right by itself where it can: from a time server when the WiFi connects at power up, and from a GPS receiver while one is open. With OPTION TIMEZONE OFF it never sets the clock itself.
+
+## Daylight Saving
+
+The daylight saving rule says when the clocks go forward an hour and when they go back. Four rules are built in:
+
+{widths: 12,44,44}
+| Rule | Daylight saving starts | And ends |
+|---|---|---|
+| EU | The last Sunday of March | The last Sunday of October |
+| US | The second Sunday of March | The first Sunday of November |
+| AU | The first Sunday of October | The first Sunday of April |
+| NZ | The last Sunday of September | The first Sunday of April |
+
+EU is the rule of the United Kingdom and Ireland as well as the rest of Europe, and US is also Canada's. For example:
+
+```
+OPTION TIMEZONE 0, EU      ' the United Kingdom, Ireland, Portugal
+OPTION TIMEZONE 1, EU      ' most of western Europe
+OPTION TIMEZONE -5, US     ' New York, Toronto
+OPTION TIMEZONE -8, US     ' Los Angeles, Vancouver
+OPTION TIMEZONE 9.5, AU    ' Adelaide
+OPTION TIMEZONE 10, AU     ' Sydney, Melbourne, Hobart
+OPTION TIMEZONE 12, NZ     ' New Zealand
+```
+
+A place with no daylight saving has no rule:
+
+```
+OPTION TIMEZONE 8          ' Perth, and China
+OPTION TIMEZONE 9.5        ' Darwin
+OPTION TIMEZONE 10         ' Brisbane
+OPTION TIMEZONE -7         ' Arizona
+```
+
+Anywhere else can write its rule out, in the form that Linux uses. It is a string of two parts, when daylight saving starts and when it ends, each "Mm.w.d": the month, the week of the month (5 means the last) and the day of the week (0 is Sunday). The change is taken to be at 2 o'clock unless "/hour" follows. So the EU's rule for central Europe, written out, is "M3.5.0,M10.5.0/3", and Lebanon's, the last Sundays of March and October at midnight, is:
+
+```
+OPTION TIMEZONE 2, "M3.5.0/0,M10.5.0/0"
+```
+
+On the day of the change nothing is altered inside the computer. The clock goes on keeping UTC, and TIME$ reads an hour different from one second to the next.
+
+Three things to know:
+
+- The rule always adds one hour. A place that changes by half an hour (Lord Howe Island) cannot be described.
+- A rule tied to a religious calendar, as Morocco's is, cannot be written this way.
+- When a government changes its rule, or gives daylight saving up, type the option again with the new rule or with none.
+
+When a clock goes forward an hour, an hour of local time does not exist, and when it goes back an hour comes twice. If the clock is set by hand to a time in the missing hour, MMBasic takes it as an hour later; a time in the repeated hour is taken as the first of the two.
+
+## Setting the Clock from the Internet
+
+With the WiFi module (see the chapter *WiFi and Internet Functions*) the WEB NTP command sets the clock from a time server:
+
+```
+> WEB NTP
+ntp address 162.159.200.123
+got ntp response: 09/12/2026 12:52:28
+```
+
+The clock is set to UTC and the time printed, and returned by TIME$ from then on, is local time by OPTION TIMEZONE. With a time zone set this also happens by itself each time the WiFi connects at power up, so a computer with WiFi and a time zone never needs its clock set.
+
+WEB NTP can be followed by a time offset in hours, as programs written before OPTION TIMEZONE give it. That offset is then used as the time zone, in place of OPTION TIMEZONE's and with no daylight saving, until the computer is restarted. It is better to set OPTION TIMEZONE once and use WEB NTP alone.
+
+## Setting the Clock from a GPS Receiver
+
+A GPS receiver knows UTC to a fraction of a second. When one is opened with OPEN comspec$ AS GPS and a time zone is set, MMBasic sets the clock from it: at the receiver's first valid fix, and then once an hour if the clock has drifted by two seconds or more. Nothing has to be written in the program.
+
+The time zone offset that can be given to OPEN ... AS GPS is something else. It moves only what the functions GPS(TIME) and GPS(DATE) return, and has no effect on the clock.
+
+## UTC in a Program
+
+A program that logs data, or talks to other computers, often wants UTC rather than local time, because UTC never jumps and means the same everywhere.
+
+{widths: 34,66}
+| Function | Returns |
+|---|---|
+| EPOCH(UTC) | The seconds since midnight UTC on 1 January 1970: "Unix time", as other computers count it. |
+| DATETIME$(UTC) | The date and time in UTC, as "DD-MM-YYYY HH:MM:SS". |
+| MM.INFO(TIMEZONE) | How many hours local time is ahead of UTC at this moment, daylight saving included (negative when it is behind). |
+| MM.INFO$(OPTION TIMEZONE) | The option as it was typed, "1, EU" for example, or "OFF". |
+
+EPOCH(NOW) is the number for the local date and time, so that DATETIME$(EPOCH(NOW)) is the same as DATETIME$(NOW). The two numbers differ by the zone:
+
+```
+PRINT EPOCH(NOW) - EPOCH(UTC)          ' 3600 in central Europe in winter, 7200 in summer
+PRINT MM.INFO(TIMEZONE)                ' 1 in winter, 2 in summer
+```
+
+A variable in a program should not be named NOW or UTC: inside EPOCH( ) and DATETIME$( ) those words mean the clock.
+
+## Changing the Time Zone in a Program
+
+OPTION TIMEZONE can be used in a program, for a clock that travels. This subroutine sets one of Australia's five combinations of zone and daylight saving, and could be called when a button is pressed:
+
+```
+SUB SetZone n
+  SELECT CASE n
+    CASE 0 : OPTION TIMEZONE 8            ' Western Australia
+    CASE 1 : OPTION TIMEZONE 9.5          ' Northern Territory
+    CASE 2 : OPTION TIMEZONE 9.5, AU      ' South Australia
+    CASE 3 : OPTION TIMEZONE 10           ' Queensland
+    CASE 4 : OPTION TIMEZONE 10, AU       ' New South Wales, Victoria, Tasmania
+  END SELECT
+END SUB
+```
+
+The time shown changes at once, and the zone is saved, so it is still set after the power has been off. The saved options are only written when the zone really changes, which takes about a second; a program that sets the same zone every time it starts loses nothing.
+
+## When the Time Zone Is Set or Changed
+
+The first time a zone is given, the clock holds whatever was typed into it: local time. MMBasic keeps the time shown as it is and moves the clock inside to UTC. So if the time was right before OPTION TIMEZONE it is right after it.
+
+From then on the clock holds UTC, as it also does once a time server or a GPS receiver has set it. Giving a different zone then changes the time shown, as it does on any computer or telephone: the clock is right, and you have said that you are somewhere else.
+
+A firmware update puts every option back to its default, OPTION TIMEZONE included, and the time shown becomes UTC. Type the option again and the right time comes back; the clock does not need setting.
+
+## Programs That Read the Clock Chip Themselves
+
+A program that reads the DS3231's registers directly, rather than through TIME$ and DATE$, reads UTC once a time zone is set. That includes the day of the week, which near midnight is not the local day (DAY$(NOW) gives that), and the alarm registers: an alarm set in the chip goes off at that time in UTC. With OPTION TIMEZONE OFF nothing is different.
+
+## Summary
+
+{widths: 36,64}
+| To | Use |
+|---|---|
+| Read the local time and date | TIME$, DATE$, DATETIME$(NOW), DAY$(NOW), EPOCH(NOW) |
+| Set the clock by hand, in local time | TIME$ = and DATE$ = |
+| Move the clock by a few seconds | TIME$ = seconds |
+| Say where you are | OPTION TIMEZONE hours [, rule] |
+| Set the clock from the Internet | WEB NTP, or nothing: it happens at power up when a zone is set |
+| Set the clock from a GPS receiver | OPEN comspec$ AS GPS, with a zone set |
+| Read UTC | EPOCH(UTC), DATETIME$(UTC) |
+| Find the offset in force | MM.INFO(TIMEZONE) |
+| Read the option | MM.INFO$(OPTION TIMEZONE) |
+| Correct the clock's rate | OPTION RTC CALIBRATE |
