@@ -27,6 +27,8 @@ typedef int RTC_HandleTypeDef;
 #define RTC_BKP_DR3 3
 int HAL_RTC_SetTime(RTC_HandleTypeDef *h, RTC_TimeTypeDef *t, int f);
 int HAL_RTC_SetDate(RTC_HandleTypeDef *h, RTC_DateTypeDef *t, int f);
+int HAL_RTCEx_SetSynchroShift(RTC_HandleTypeDef *h, int add, int sub);
+#define RTC_SHIFTADD1S_SET 1
 uint32_t HAL_RTCEx_BKUPRead(RTC_HandleTypeDef *h, int r);
 void HAL_RTCEx_BKUPWrite(RTC_HandleTypeDef *h, int r, uint32_t v);
 void error(char *msg, ...);

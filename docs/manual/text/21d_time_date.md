@@ -48,7 +48,7 @@ The time and date given are local time.
 
 The clock is part of the processor and is kept running by the coin cell on the motherboard while the power is off (see Backup Battery in the chapter *Hardware Features*). If it gains or loses, OPTION RTC CALIBRATE corrects its rate.
 
-A Generation 2 or 3 can also have a DS3231 real time clock, which is far more accurate. It is turned on with OPTION DS3231 ON (see the chapter *Colour Maximite 2 Generation 2*). MMBasic then keeps the two clocks together: TIME$ and DATE$ are read from the DS3231, and whatever sets the clock sets both.
+A Generation 2 or 3 can also have a DS3231 real time clock, which is far more accurate. It is turned on with OPTION DS3231 ON (see the chapter *Colour Maximite 2 Generation 2*). MMBasic then keeps the two clocks together: TIME$ and DATE$ are read from the DS3231, and whatever sets the clock sets both. Their seconds change within a few thousandths of a second of each other, and once an hour the processor's clock is brought back to the DS3231's.
 
 When the power is applied MMBasic checks the clock. If the battery has been out, or is flat, the clock has lost the time, and MMBasic asks for the time and date at the console before it does anything else. With a DS3231 it asks only when both clocks have lost them.
 
@@ -138,9 +138,29 @@ WEB NTP can be followed by a time offset in hours, as programs written before OP
 
 ## Setting the Clock from a GPS Receiver
 
-A GPS receiver knows UTC to a fraction of a second. When one is opened with OPEN comspec$ AS GPS and a time zone is set, MMBasic sets the clock from it: at the receiver's first valid fix, and then once an hour if the clock has drifted by two seconds or more. Nothing has to be written in the program.
+A GPS receiver knows UTC to a fraction of a second. When one is opened with OPEN comspec$ AS GPS and a time zone is set, MMBasic sets the clock from it: at the receiver's first valid fix, and then once an hour if the clock has drifted by a tenth of a second or more. Nothing has to be written in the program.
+
+A time server is the more exact of the two (see How Accurate the Clock Is, below). So for a day after WEB NTP has set the clock, a GPS receiver corrects it only if it is a second or more out.
 
 The time zone offset that can be given to OPEN ... AS GPS is something else. It moves only what the functions GPS(TIME) and GPS(DATE) return, and has no effect on the clock.
+
+## How Accurate the Clock Is
+
+The clock counts fractions of a second as well as seconds, and whatever sets it sets the fraction too. OPTION MILLISECONDS ON adds the milliseconds to TIME$, which shows it.
+
+| Set by | The clock is then right to about |
+|---|---|
+| WEB NTP | A few hundredths of a second. The time server's answer is corrected for the time it took to arrive. |
+| A GPS receiver | A tenth of a second, and always on the slow side. |
+| TIME$ = "HH:MM:SS" | As well as Enter was pressed: that second starts as the command runs. |
+
+A GPS receiver sends the time as text a little after the moment it belongs to. MMBasic allows for how long the text took to arrive, but it cannot know how long the receiver spent working the fix out. That is usually about a tenth of a second and much the same every time, so a clock set by GPS runs steadily that much slow. (The receiver's own time is far better than this, but only its 1PPS output carries it, and MMBasic does not use that.)
+
+To set the clock by hand to better than a second, type the command with a time a few seconds ahead and press Enter as that second arrives.
+
+Moving the clock does not disturb the fraction. TIME$ = seconds moves it by exactly that many seconds, DATE$ = leaves the time of day as it was, and setting or changing the time zone moves only the hours.
+
+Between settings the clock drifts with its crystal, typically by a second or two a day.
 
 ## UTC in a Program
 

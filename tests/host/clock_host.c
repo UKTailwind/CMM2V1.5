@@ -3,7 +3,9 @@
 //   gcc -std=c99 -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -Wall -Wno-unused-parameter -Iclock_stub clock_host.c -lm -o /tmp/clock_host && /tmp/clock_host
 // It checks: each preset rule (EU, US, AU, NZ) and several written out, every half hour from 2024 to 2040, against
 // zoneinfo's zone; local time back to UTC; the TZ string a loadable program is given, read by glibc; OPTION TIMEZONE's
-// errors and listing; and what the clock does when a zone is set, changed and typed under. "n checks, 0 failed" at
+// errors and listing; what the clock does when a zone is set, changed and typed under; and, with both clocks
+// simulated as running ones, that the fraction of the second is kept: NTP's and a GPS's time, a move by whole
+// seconds, the DS3231 written as the second starts and read back by watching for its second. "n checks, 0 failed" at
 // its end. (A zone whose government changes its rules will show here as wrong: check zoneinfo's own rule first,
 // tail -1 /usr/share/zoneinfo/<zone>.)
 #include "../../Src/Clock.c"
@@ -33,17 +35,43 @@ volatile int WIFIconnected;
 bool optionsuppressstatus;
 uint32_t DefinedSubFunMem;
 
-static struct tm rtc;                   // the simulated RTC
+/* The simulated clocks. Time passes only as now_us is moved on, and by 10 us at each MicrosNow, 5 at each RtcRead and
+   200 at each read of the DS3231. The H743's RTC: rtc is the calendar as it was last written, which was the time at
+   rtc_at, and rtc_shift what SHIFTR has put on since. (The second it reads ahead after a shift, which I2C.c's RtcRead
+   takes off, is not simulated: this RtcRead gives the time the RTC keeps.) The DS3231: ds_secs, the second written,
+   at ds_at; it gives whole seconds, and is there only with ds_present */
+static struct tm rtc;
+static uint64_t now_us = 1, rtc_at, ds_at;
+static long long rtc_shift, ds_secs;
+static int ds_present, ds_writes;
+int RtcSubTicks;
+volatile int CopyClockDue;
 static uint32_t bkp;
 static jmp_buf errjmp;
 static char lasterr[128], lastlist[128];
 static int saves;
 
 int HAL_RTC_SetTime(RTC_HandleTypeDef *h, RTC_TimeTypeDef *t, int f) { rtc.tm_hour = t->Hours; rtc.tm_min = t->Minutes; rtc.tm_sec = t->Seconds; return 0; }
-int HAL_RTC_SetDate(RTC_HandleTypeDef *h, RTC_DateTypeDef *t, int f) { rtc.tm_wday = t->WeekDay; rtc.tm_mon = t->Month - 1; rtc.tm_mday = t->Date; rtc.tm_year = t->Year + 100; return 0; }
+int HAL_RTC_SetDate(RTC_HandleTypeDef *h, RTC_DateTypeDef *t, int f) {
+    rtc.tm_wday = t->WeekDay; rtc.tm_mon = t->Month - 1; rtc.tm_mday = t->Date; rtc.tm_year = t->Year + 100;
+    rtc_at = now_us; rtc_shift = 0;                                 // (writing the calendar starts the second afresh)
+    return 0;
+}
+int HAL_RTCEx_SetSynchroShift(RTC_HandleTypeDef *h, int add, int sub) { rtc_shift += (add ? 1000000 : 0) - (long long)sub * 1000000 / 4096; return 0; }
 uint32_t HAL_RTCEx_BKUPRead(RTC_HandleTypeDef *h, int r) { return bkp; }
 void HAL_RTCEx_BKUPWrite(RTC_HandleTypeDef *h, int r, uint32_t v) { bkp = v; }
-void RtcRead(struct tm *t) { *t = rtc; }
+time_t timegm(const struct tm *tm);
+static long long rtc_us(void) { return (long long)timegm(&rtc) * 1000000 + rtc_shift + (long long)(now_us - rtc_at); }
+void RtcRead(struct tm *t) {
+    long long us;
+    time_t s;
+    now_us += 5;
+    us = rtc_us();
+    s = (time_t)(us / 1000000);
+    gmtime_r(&s, t);
+    if(t->tm_wday == 0) t->tm_wday = 7;                             // (the RTC's own: 1 Monday to 7)
+    RtcSubTicks = (int)(us % 1000000 * 4096 / 1000000);
+}
 void RtcGetTime(void) {
     struct tm t;
     RtcRead(&t);
@@ -51,12 +79,35 @@ void RtcGetTime(void) {
     second = t.tm_sec; minute = t.tm_min; hour = t.tm_hour; day = t.tm_mday; month = t.tm_mon + 1; year = t.tm_year + 1900;
     day_of_week = t.tm_wday ? t.tm_wday : 7;
 }
-uint8_t DS3231_WR_Reg(uint16_t reg, uint8_t *buf, uint8_t len) { return 0; }
-uint8_t DS3231_RD_Reg(uint16_t reg, uint8_t *buf, uint8_t len) { return 1; }
+static int unbcd(uint8_t c) { return (c >> 4) * 10 + (c & 15); }
+static uint8_t bcd(int d) { return (uint8_t)(((d / 10) << 4) | (d % 10)); }
+uint8_t DS3231_WR_Reg(uint16_t reg, uint8_t *buf, uint8_t len) {
+    struct tm t;
+    if(!ds_present) return 1;
+    if(reg != 0 || len != 7) return 0;
+    memset(&t, 0, sizeof(t));
+    t.tm_sec = unbcd(buf[0]); t.tm_min = unbcd(buf[1]); t.tm_hour = unbcd(buf[2]);
+    t.tm_mday = unbcd(buf[4]); t.tm_mon = unbcd(buf[5]) - 1; t.tm_year = unbcd(buf[6]) + 100;
+    ds_secs = (long long)timegm(&t); ds_at = now_us; ds_writes++;   // (its second starts as it is written)
+    return 0;
+}
+uint8_t DS3231_RD_Reg(uint16_t reg, uint8_t *buf, uint8_t len) {
+    uint8_t c[7];
+    struct tm t;
+    time_t s;
+    int i;
+    if(!ds_present) { memset(buf, 0xFF, len); return 1; }
+    now_us += 200;
+    s = (time_t)(ds_secs + (long long)((now_us - ds_at) / 1000000));
+    gmtime_r(&s, &t);
+    c[0] = bcd(t.tm_sec); c[1] = bcd(t.tm_min); c[2] = bcd(t.tm_hour); c[3] = t.tm_wday ? t.tm_wday : 7;
+    c[4] = bcd(t.tm_mday); c[5] = bcd(t.tm_mon + 1); c[6] = bcd(t.tm_year - 100);
+    for(i = 0; i < len && reg + i < 7; i++) buf[i] = c[reg + i];
+    return 0;
+}
 void NetClockSet(long long utc) {}
 void NtpSetClock(int timeout) {}
-static uint64_t now_us = 1;
-uint64_t MicrosNow(void) { return now_us; }
+uint64_t MicrosNow(void) { now_us += 10; return now_us; }
 void error(char *msg, ...) { strcpy(lasterr, msg); longjmp(errjmp, 1); }
 void MMPrintString(char *s) { fputs(s, stdout); }
 void SaveOptions(int c) { saves++; }
@@ -146,7 +197,27 @@ static void rtc_set(int y, int mo, int d, int h, int mi, int s) {
     rtc.tm_year = y - 1900; rtc.tm_mon = mo - 1; rtc.tm_mday = d; rtc.tm_hour = h; rtc.tm_min = mi; rtc.tm_sec = s;
     e = timegm(&rtc);
     rtc.tm_wday = (int)((e / 86400 + 3) % 7) + 1;                   // (the RTC's own: 1 Monday to 7)
+    rtc_at = now_us; rtc_shift = 0;
 }
+
+// the real time, UTC in microseconds: world0 and the time passed; how far the two clocks are from it (ahead is +: the
+// DS3231's as its second's start stands); and a GPS's RMC sentence, whose fix was late + age microseconds ago and
+// which began to arrive age ago (late: what the receiver took over it)
+static long long world0;
+static long long truth(void) { return world0 + (long long)now_us; }
+static long long rtc_err(void) { return rtc_us() - truth(); }
+static long long ds_err(void) { return ds_secs * 1000000 + (long long)(now_us - ds_at) - truth(); }
+static void gps(long long late, unsigned age) {
+    const long long t = truth() - late - age;
+    ClockGPS(t / 1000000, (int)(t % 1000000 / 1000), age);
+}
+static void gps2(long long late, unsigned age) { gps(late, age); now_us += 1000000; gps(late, age); }
+// the routine checks between statements, one every step microseconds, for ms milliseconds
+static void run(int ms, int step) {
+    const uint64_t end = now_us + (uint64_t)ms * 1000;
+    while(now_us < end) { now_us += step; ClockService(); }
+}
+static long long absll(long long v) { return v < 0 ? -v : v; }
 static const char *shown(void) {
     static char b[40];
     RtcGetTime();
@@ -216,11 +287,11 @@ int main(void) {
     CHECK(!strcmp(shown(), "01-07-2026 13:00:00 d3") && rtc.tm_hour == 12, "zone changed: %s", shown());
     option("TIMEZONE OFF");
     CHECK(!strcmp(shown(), "01-07-2026 12:00:00 d3") && rtc.tm_hour == 12, "zone off: %s", shown());
-    ClockSetLocal(2026, 7, 1, 14, 30, 0);                           // typed with no zone: a local time again
+    ClockSetLocal(2026, 7, 1, 14, 30, 0, 0);                         // typed with no zone: a local time again
     CHECK(!ClockIsUTC() && rtc.tm_hour == 14, "typed with no zone: RTC hour %d", rtc.tm_hour);
     option("TIMEZONE 10, AU");                                      // (July: Sydney's winter, UTC+10)
     CHECK(!strcmp(shown(), "01-07-2026 14:30:00 d3") && rtc.tm_hour == 4 && ClockIsUTC(), "zone given again: %s, RTC hour %d", shown(), rtc.tm_hour);
-    ClockSetLocal(2026, 12, 25, 8, 0, 0);                           // TIME$ = with a zone: Sydney's summer, UTC+11
+    ClockSetLocal(2026, 12, 25, 8, 0, 0, 0);                         // TIME$ = with a zone: Sydney's summer, UTC+11
     CHECK(rtc.tm_mday == 24 && rtc.tm_hour == 21 && rtc.tm_wday == 4 && !strcmp(shown(), "25-12-2026 08:00:00 d5"), "typed in Sydney: %s, RTC day %d hour %d wday %d", shown(), rtc.tm_mday, rtc.tm_hour, rtc.tm_wday);
 
     // the start-up: a zone and a clock not marked (8 December's firmware: WEB NTP set the zone's time)
@@ -238,7 +309,7 @@ int main(void) {
     CHECK(!strcmp(shown(), "09-06-2026 14:00:00 d2"), "NTP's time in Berlin: %s", shown());
     ZoneSession = -8 * 3600;
     CHECK(!strcmp(shown(), "09-06-2026 04:00:00 d2") && rtc_epoch() == 1781006400LL, "WEB NTP -8: %s", shown());
-    ClockSetLocal(2026, 6, 9, 5, 0, 0);
+    ClockSetLocal(2026, 6, 9, 5, 0, 0, 0);
     CHECK(rtc_epoch() == 1781006400LL + 3600, "typed under WEB NTP -8: %lld", rtc_epoch());
     ZoneSession = ZONE_NONE;
     ClockSetUTC(100, -1);
@@ -246,42 +317,134 @@ int main(void) {
     ClockSetUTC(5000000000LL, -1);
     CHECK(rtc.tm_year == 199 && rtc.tm_mon == 11 && rtc.tm_mday == 31 && rtc.tm_hour == 23, "after 2099 not held at 2099");
 
+    /* ---- the fraction of the second (a forum reader, 9 December 2026). The real time is 12:00:00 UTC on 9 December
+       2026 as this starts ---- */
+    option("TIMEZONE 0"); Option.RTCinstalled = 0; ds_present = 0;
+    world0 = 1796817600000000LL - (long long)now_us;
+    { int k; long long worst = 0;
+      for(k = 0; k < 40; k++) {                                     // NTP's time, at 40 points in the second
+          now_us += 137911;
+          ClockNTP(truth());
+          if(absll(rtc_err()) > worst) worst = absll(rtc_err());
+      }
+      CHECK(worst <= 300, "NTP's time went in %lld us out", worst); }
+    now_us += 400000;
+    { long long e = rtc_err();
+      ClockMove(3600, -1);                                          // TIME$ = 3600
+      CHECK(absll(rtc_err() - e - 3600000000LL) <= 300, "TIME$ = n lost the fraction: %lld us", rtc_err() - e - 3600000000LL);
+      ClockMove(-3600, -1);
+      CHECK(absll(rtc_err() - e) <= 600, "TIME$ = -n lost the fraction: %lld us", rtc_err() - e);
+      RtcGetTime();                                                 // DATE$ = the same date: the time of day, with its fraction
+      ClockSetLocal(year, month, day, hour, minute, second, RtcSubTicks * 15625 / 64);
+      CHECK(absll(rtc_err() - e) <= 900, "DATE$ = lost the fraction: %lld us", rtc_err() - e);
+      bkp = 0; Option.TimeZone = TIMEZONE_OFF; e = rtc_err();
+      option("TIMEZONE 2");                                         // a zone given to a clock that held a local time: moved 2 hours
+      CHECK(absll(rtc_err() - e + 7200000000LL) <= 300, "the move to UTC lost the fraction: %lld us", rtc_err() - e + 7200000000LL);
+      option("TIMEZONE 0"); ClockNTP(truth()); }
+
+    // with a DS3231: written at once, and again as the H743's second starts
+    Option.RTCinstalled = 1; ds_present = 1; ds_writes = 0;
+    now_us += 430000;
+    ClockNTP(truth());
+    CHECK(ds_writes == 1 && DsWriteDue && absll(rtc_err()) <= 300, "set with a DS3231: %d writes, due %d, %lld us", ds_writes, DsWriteDue, rtc_err());
+    ClockCheck();                                                   // (a RUN meanwhile: the H743 is not put back to the DS3231's)
+    CHECK(absll(rtc_err()) <= 300, "the check before the DS3231 was written again moved the clock: %lld us", rtc_err());
+    run(1100, 2000);
+    CHECK(ds_writes == 2 && !DsWriteDue && absll(ds_err()) <= 3500, "the DS3231's second: %d writes, %lld us out", ds_writes, ds_err());
+    now_us += 990500 - (truth() % 1000000);                         // the check that comes 9.5 ms before the second waits for it
+    ClockNTP(truth() + 400000); DsHunt = 0;
+    now_us += (uint64_t)((590500 - truth() % 1000000 + 1000000) % 1000000);
+    ClockService();
+    CHECK(ds_writes == 4 && absll(ds_err() - 400000) <= 600, "the DS3231 written at the second's start: %d writes, %lld us out", ds_writes, ds_err() - 400000);
+    ClockNTP(truth()); run(1100, 2000);
+
+    // the DS3231's time back into the H743's RTC: the H743 0.3 s ahead, and the hour's watch for the DS3231's second
+    { uint64_t at;
+      rtc_shift += 300000;
+      ClockCheck();                                                 // (within the DS3231's second and a quarter: left)
+      CHECK(absll(rtc_err() - 300000) <= 300 && !DsHunt, "a clock 0.3 s ahead was copied over: %lld us", rtc_err());
+      CopyClockDue = 1; run(1200, 2000);
+      CHECK(!DsHunt && absll(rtc_err() - ds_err()) <= 3500, "the watch left the H743 %lld us from the DS3231", rtc_err() - ds_err());
+      at = rtc_at;
+      CopyClockDue = 1; run(1200, 2000);                            // and again: within 8 ms, so not written
+      CHECK(!DsHunt && rtc_at == at, "a clock already right was written again");
+      rtc_shift -= 200000;
+      CopyClockDue = 1; run(1200, 5000);                            // checks 5 ms apart find it too
+      CHECK(!DsHunt && absll(rtc_err() - ds_err()) <= 3500, "the watch at 5 ms left the H743 %lld us from the DS3231", rtc_err() - ds_err());
+      rtc_shift -= 200000; at = rtc_at;
+      CopyClockDue = 1; run(9000, 7000);                            // 7 ms apart: never two reads close enough, the clock left
+      CHECK(DsHunt && rtc_at == at, "the watch set the clock from reads 7 ms apart");
+      run(2000, 7000);
+      CHECK(!DsHunt && rtc_at == at, "the watch did not give up after 10 s");
+      rtc_shift += 5000000;                                         // 5 s out, at a RUN: the DS3231's seconds in, and the watch
+      ClockCheck();
+      CHECK(DsHunt && rtc_err() - ds_err() <= 0 && rtc_err() - ds_err() > -1001000, "a clock 5 s out after the check: %lld us", rtc_err() - ds_err());
+      run(1200, 2000);
+      CHECK(!DsHunt && absll(rtc_err() - ds_err()) <= 3500, "and after the watch: %lld us", rtc_err() - ds_err());
+      rtc_shift -= 3300000;                                         // the start-up
+      CHECK(ClockStart(0) == 0 && DsHunt, "the start-up did not start the watch");
+      run(1200, 2000);
+      CHECK(!DsHunt && absll(rtc_err() - ds_err()) <= 3500, "after the start-up's watch: %lld us", rtc_err() - ds_err());
+      ds_present = 0;                                               // a DS3231 that stops answering ends the watch
+      CopyClockDue = 1; run(10, 2000);
+      CHECK(!DsHunt, "the watch went on without a DS3231");
+      Option.RTCinstalled = 0; }
+
     // a GPS's time: never with OPTION TIMEZONE OFF, nor a date before 2026 (a receiver whose week number has rolled
     // over), nor from sentences that arrive all at once (what a USB device held while its port was closed); at the
-    // first fix that arrives a second after the one before it, then hourly, when the clock is 2 seconds or more out
-#define GPS2(u) do { ClockGPS((u) - 1); now_us += 1000000; ClockGPS(u); now_us += 1000000; } while(0)
-    option("TIMEZONE OFF"); rtc_set(2026, 12, 9, 10, 0, 0); bkp = 0;
-    GPS2(1796817600LL);                                             // 9 December 2026 12:00:00 UTC
-    CHECK(rtc.tm_hour == 10 && !ClockIsUTC(), "a GPS set the clock with no zone");
+    // first fix that arrives a second after the one before it, then hourly, when the clock is 0.1 s or more out, or a
+    // second or more for a day after NTP set it. The receiver here takes 150 ms over a fix, so the clock ends 150 ms late
+    ClockNTP(truth()); NtpAt = 0;
+    option("TIMEZONE OFF"); rtc_shift += 5000000; bkp = 0;
+    gps2(150000, 0);
+    CHECK(absll(rtc_err() - 5000000) <= 600 && !ClockIsUTC(), "a GPS set the clock with no zone");
     option("TIMEZONE 0, EU"); bkp = 0;
-    GPS2(1167652800LL);                                             // 1 January 2007
-    CHECK(rtc.tm_hour == 10 && rtc.tm_year == 126, "a GPS's date of 2007 set the clock");
+    now_us += 1000000;
+    ClockGPS(1167652800LL, 0, 0); now_us += 1000000; ClockGPS(1167652801LL, 0, 0);     // 1 January 2007
+    CHECK(absll(rtc_err() - 5000000) <= 600, "a GPS's date of 2007 set the clock");
     now_us += 5000000;
-    ClockGPS(1796817500LL); now_us += 1000;                         // three old sentences a millisecond apart,
-    ClockGPS(1796817501LL); now_us += 1000;                         // a second on in their own time each
-    ClockGPS(1796817502LL);
-    CHECK(rtc.tm_hour == 10, "sentences that came all at once set the clock: %s", shown());
+    { long long t = truth() / 1000000 - 100;
+      ClockGPS(t, 0, 0); now_us += 1000;                            // three old sentences a millisecond apart,
+      ClockGPS(t + 1, 0, 0); now_us += 1000;                        // a second on in their own time each
+      ClockGPS(t + 2, 0, 0); }
+    CHECK(absll(rtc_err() - 5000000) <= 600, "sentences that came all at once set the clock: %lld", rtc_err());
     now_us += 1000000;
-    ClockGPS(1796817599LL);                                         // the first live one: 97 seconds on from the last, 1 s later
-    CHECK(rtc.tm_hour == 10, "the first sentence after a backlog set the clock: %s", shown());
+    gps(150000, 0);                                                 // the first live one: 98 seconds on from the last, 1 s later
+    CHECK(absll(rtc_err() - 5000000) <= 600, "the first sentence after a backlog set the clock: %lld", rtc_err());
     now_us += 1000000;
-    ClockGPS(1796817600LL);                                         // and the next, a second on in both: the clock is set
-    CHECK(rtc.tm_hour == 12 && rtc.tm_min == 0 && ClockIsUTC(), "the first live fix did not set the clock: %s", shown());
-    now_us += 1000000;
-    GPS2(1796817700LL);                                             // within the hour: left
-    CHECK(rtc_epoch() == 1796817600LL, "a second fix within the hour set the clock");
-    now_us += 3600000001ull;
-    GPS2(1796817601LL);                                             // an hour on, a second out: left
-    CHECK(rtc_epoch() == 1796817600LL, "a clock a second out was set");
-    now_us += 3600000001ull;
-    GPS2(1796817602LL);                                             // and 2 seconds out: set
-    CHECK(rtc_epoch() == 1796817602LL, "a clock 2 seconds out was not set");
+    gps(150000, 0);                                                 // and the next, a second on in both: the clock is set
+    CHECK(absll(rtc_err() + 150000) <= 1500 && ClockIsUTC(), "the first live fix: the clock %lld us out", rtc_err());
+    rtc_shift += 3000000; now_us += 1000000;
+    gps2(150000, 0);                                                // within the hour: left
+    CHECK(absll(rtc_err() - 2850000) <= 1500, "a second fix within the hour set the clock");
+    rtc_shift -= 3000000 - 60000; now_us += 3600000001ull;
+    gps2(150000, 0);                                                // an hour on, 60 ms from the GPS's time: left
+    CHECK(absll(rtc_err() + 90000) <= 1500, "a clock 60 ms from the GPS's time was set: %lld", rtc_err());
+    rtc_shift += 80000; now_us += 3600000001ull;
+    gps2(150000, 250000);                                           // and 140 ms from it: set, from a sentence parsed 250 ms late
+    CHECK(absll(rtc_err() + 150000) <= 1500, "a clock 140 ms from the GPS's time: %lld us out", rtc_err());
+    rtc_shift += 400000; now_us += 3600000001ull;
+    gps2(150000, 900000);                                           // sentences parsed 0.9 s late are passed over,
+    CHECK(absll(rtc_err() - 250000) <= 1500, "a sentence held 0.9 s set the clock: %lld", rtc_err());
+    now_us += 1000000; gps(150000, 900000); now_us += 1000000;
+    gps(150000, 3000);                                              // and the next prompt one is used (the hour was not spent)
+    CHECK(absll(rtc_err() + 150000) <= 1500, "the sentence after the held ones: %lld us out", rtc_err());
+    ClockNTP(truth());                                              // NTP: for a day a GPS leaves the clock unless a second out
+    now_us += 3600000001ull; rtc_shift += 600000;
+    gps2(150000, 0);
+    CHECK(absll(rtc_err() - 600000) <= 1500, "a GPS moved NTP's time: %lld", rtc_err());
+    now_us += 3600000001ull; rtc_shift += 600000;
+    gps2(150000, 0);
+    CHECK(absll(rtc_err() + 150000) <= 1500, "NTP's time 1.2 s out was left: %lld", rtc_err());
+    rtc_shift += 500000; now_us += 86400000000ull;
+    gps2(150000, 0);                                                // and after the day, as before
+    CHECK(absll(rtc_err() + 150000) <= 1500, "a day after NTP: %lld", rtc_err());
     option("TIMEZONE 1, EU");
 
     // the hour that daylight saving skips (Berlin, 29 March 2026, 02:30 does not exist) and the one that comes twice
-    ClockSetLocal(2026, 3, 29, 2, 30, 0);
+    ClockSetLocal(2026, 3, 29, 2, 30, 0, 0);
     CHECK(!strcmp(shown(), "29-03-2026 03:30:00 d7"), "the skipped hour: %s", shown());
-    ClockSetLocal(2026, 10, 25, 2, 30, 0);
+    ClockSetLocal(2026, 10, 25, 2, 30, 0, 0);
     CHECK(!strcmp(shown(), "25-10-2026 02:30:00 d7") && rtc.tm_hour == 0, "the hour that comes twice: %s, RTC hour %d", shown(), rtc.tm_hour);
 
     // the loader's TZ string with a WEB NTP offset, and with no zone

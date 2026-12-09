@@ -164,6 +164,7 @@ void CdcGpsFeed(void) {
 			gpscount = 0;
 			if(gpscurrent) { gpscurrent = 0; gpsbuf = gpsbuf1; gpsready = gpsbuf2; }
 			else { gpscurrent = 1; gpsbuf = gpsbuf2; gpsready = gpsbuf1; }
+			GPSlineTick = (unsigned int)mSecTimer;                  // (when the line was finished: processgps)
 		}
 	}
 }

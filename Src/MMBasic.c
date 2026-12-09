@@ -754,7 +754,7 @@ void MIPS16 PrepareProgram(int ErrAbort) {
     if(!NameBuilt) NameIndexBuild(NbrFuncts, ErrAbort);
     SymBindInit();                                                  // the symbols' bindings, empty (Symbols.c)
     IfTableBuild();                                                 // the IF/ELSEIF/ELSE/ENDIF jump table (Commands.c)
-    copy_clock();
+    ClockCheck();                                                   // (OPTION DS3231 ON: the two clocks still together, Clock.c)
     if(ErrAbort) RBPrepare();                                       // OPTION COMPILE: the stream's stamp checked, and the program compiled
 }                                                                   // if it changed (Stream.c: RUN, CHAIN, FLASH/RAM RUN, the library)
 

@@ -150,7 +150,7 @@ This command can only be run from the command line.
 or
 OPTION DS3231 OFF
 --- P keep roomy
-__GENERATION 2 ONLY__ Enables and disables the use of the optional DS3231 real time clock (see High Accuracy Real Time Clock in the chapter Colour Maximite 2 Generation 2) for providing the time and date.  If OPTION MILLISECONDS is ON the processor's internal clock is always used for the time.  Like the processor's clock it keeps UTC when OPTION TIMEZONE is set, so a program that reads its registers itself then reads UTC: the time, the date and the day of the week are all UTC's (near midnight the day of the week is not the local one, which DAY$(NOW) gives), and an alarm set in its alarm registers goes off at that time in UTC.
+__GENERATION 2 ONLY__ Enables and disables the use of the optional DS3231 real time clock (see High Accuracy Real Time Clock in the chapter Colour Maximite 2 Generation 2) for providing the time and date.  If OPTION MILLISECONDS is ON the processor's internal clock is always used for the time.  The two clocks are kept in step: their seconds change within a few thousandths of a second of each other, whatever sets the clock sets both, and the processor's clock is brought back to the DS3231's at power up and once an hour.  Like the processor's clock it keeps UTC when OPTION TIMEZONE is set, so a program that reads its registers itself then reads UTC: the time, the date and the day of the week are all UTC's (near midnight the day of the week is not the local one, which DAY$(NOW) gives), and an alarm set in its alarm registers goes off at that time in UTC.
 On a Generation 1 this command gives the error "DS3231 not available on this H/W".
 This command will cause a reboot.  This setting is kept through a firmware upgrade.
 

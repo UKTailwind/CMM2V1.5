@@ -473,13 +473,13 @@ void USART1_IRQHandler(void)
   	                   gpscurrent=0;
   	                   gpscount=0;
   	                   gpsbuf=gpsbuf1;
-  	                   gpsready=gpsbuf2;
+  	                   gpsready=gpsbuf2; GPSlineTick=(unsigned int)mSecTimer;
   	               } else {
   	                   *gpsbuf=0;
   	                   gpscurrent=1;
   	                   gpscount=0;
   	                   gpsbuf=gpsbuf2;
-  	                   gpsready=gpsbuf1;
+  	                   gpsready=gpsbuf1; GPSlineTick=(unsigned int)mSecTimer;
 
   	               }
   	            }
@@ -574,13 +574,13 @@ void USART2_IRQHandler(void)
 					   gpscurrent=0;
 					   gpscount=0;
 					   gpsbuf=gpsbuf1;
-					   gpsready=gpsbuf2;
+					   gpsready=gpsbuf2; GPSlineTick=(unsigned int)mSecTimer;
 				   } else {
 					   *gpsbuf=0;
 					   gpscurrent=1;
 					   gpscount=0;
 					   gpsbuf=gpsbuf2;
-					   gpsready=gpsbuf1;
+					   gpsready=gpsbuf1; GPSlineTick=(unsigned int)mSecTimer;
 				   }
 				}
 			} else {
@@ -675,13 +675,13 @@ void UART4_IRQHandler(void)
 					   gpscurrent=0;
 					   gpscount=0;
 					   gpsbuf=gpsbuf1;
-					   gpsready=gpsbuf2;
+					   gpsready=gpsbuf2; GPSlineTick=(unsigned int)mSecTimer;
 				   } else {
 					   *gpsbuf=0;
 					   gpscurrent=1;
 					   gpscount=0;
 					   gpsbuf=gpsbuf2;
-					   gpsready=gpsbuf1;
+					   gpsready=gpsbuf1; GPSlineTick=(unsigned int)mSecTimer;
 
 				   }
 				}

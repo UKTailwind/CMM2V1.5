@@ -109,6 +109,9 @@ volatile char gpsbuf1[128];
 volatile char gpsbuf2[128];
 volatile char *gpsbuf;
 volatile char *gpsready;
+volatile unsigned int GPSlineTick;                                  // mSecTimer (its low half) when the line in gpsready was finished:
+                                                                    // set with gpsready, by the UARTs' interrupts and CdcGpsFeed
+static unsigned int GPSage;                                         // microseconds since the line being parsed began to arrive
 volatile char gpscount;
 volatile int gpscurrent;
 int gpsmonitor;
@@ -418,8 +421,19 @@ void processgps(void){
     }
     if(GPSbusy) return;
     if(gpsready !=NULL){
-        char *line = (char *)gpsready;
+        extern UART_HandleTypeDef huart1, huart2, huart4;           // (COM3, COM1 and COM2: Serial.c)
+        char *line;
+        unsigned int tick;
+        int baud = GPSchannel == 1 ? (int)huart2.Init.BaudRate : GPSchannel == 2 ? (int)huart4.Init.BaudRate : GPSchannel == 3 ? (int)huart1.Init.BaudRate : 0;
+        __disable_irq();                                            // (the line and its time are set together by an interrupt)
+        line = (char *)gpsready;
+        tick = GPSlineTick;
         gpsready=NULL;
+        __enable_irq();
+        // how long ago the line began to arrive, for the clock (ClockGPS): since it was finished, and on a UART the
+        // time its characters took, 10 bits each. (A USB or Bluetooth receiver's line comes all at once)
+        GPSage = ((unsigned int)mSecTimer - tick) * 1000;
+        if(baud >= 1200) GPSage += (unsigned int)(strlen(line) * 10000000u / (unsigned int)baud);
         GPSbusy = true;
         GPS_parse(line);
         GPSTimer=0;
@@ -597,7 +611,7 @@ void GPS_parse(char *nmea) {
             tm->tm_min = minute;
             tm->tm_sec = seconds;
             time_t timestamp = timegm(tm);
-            if(localGPSvalid) ClockGPS((long long)timestamp);      // the clock from it, UTC, with OPTION TIMEZONE set (Clock.c)
+            if(localGPSvalid) ClockGPS((long long)timestamp, milliseconds, GPSage);    // the clock from it, UTC, with OPTION TIMEZONE set (Clock.c)
             timestamp += GPSadjust;
             tm = gmtime(&timestamp);
             i = tm->tm_hour;

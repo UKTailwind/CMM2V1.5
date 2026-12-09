@@ -84,8 +84,8 @@ int SDCardConfigured(void) {
 // H743's RTC, and the DS3231 with OPTION DS3231 ON, or the next copy from it put the old time back), then the
 // PicoMite's uptime offset to the microsecond
 void set_time_epoch_us(int64_t epoch_us) {
-    ClockSetUTC(epoch_us / 1000000, 1);
     const uint64_t now = time_us_64();
+    ClockNTP(epoch_us);                                             // (to the RTC's 4096th of a second: it was the whole second)
     const uint32_t sub = (uint32_t)(epoch_us % 1000000);
     TimeSubSecondUs = (uint32_t)((now % 1000000 + 1000000 - sub) % 1000000); // so that (now - phase) % 1000000 == sub
     TimeOffsetToUptime = epoch_us / 1000000 - (int64_t)((now - TimeSubSecondUs) / 1000000);

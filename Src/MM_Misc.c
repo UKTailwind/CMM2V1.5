@@ -2205,7 +2205,8 @@ void cmd_date(void) {
 	    }
 
 		RtcGetTime();                                               // the time of day as it is now, which goes back with the new date
-		ClockSetLocal(yy, mm, dd, hour, minute, second);            // (local time: Clock.c; the DS3231 too with OPTION DS3231 ON)
+		ClockSetLocal(yy, mm, dd, hour, minute, second, RtcSubTicks * 15625 / 64);  // (local time: Clock.c; the DS3231 too with OPTION
+		                                                            // DS3231 ON; the fraction of the second kept, in microseconds)
 	}
 }
 
@@ -2293,7 +2294,7 @@ void cmd_time(void) {
 			if(h < 0 || h > 23 || m < 0 || m > 59 || s < 0 || s > 59) error("Invalid time");
 			RtcGetTime();                                           // the date as it is now, which goes back with the new time
 			SecondsTimer = 0;
-			ClockSetLocal(year, month, day, h, m, s);               // (local time: Clock.c; the DS3231 too with OPTION DS3231 ON)
+			ClockSetLocal(year, month, day, h, m, s, 0);            // (local time: Clock.c; the DS3231 too with OPTION DS3231 ON)
 	    }
 	} else {
 		long long utc;
@@ -2301,7 +2302,7 @@ void cmd_time(void) {
 		utc = ClockUTC() + offset;                                  // the date changes too); 2000 to 2099 is what it holds
 		if(utc < 946684800LL || utc > 4102444799LL) error("Invalid time");
 		SecondsTimer = 0;
-		ClockSetUTC(utc, -1);
+		ClockMove(offset, -1);                                      // (the fraction of the second kept)
 	}
 }
 

@@ -87,6 +87,8 @@ extern volatile char *gpsbuf;
 extern volatile char gpscount;
 extern volatile int gpscurrent;
 extern volatile char *gpsready;
+extern volatile unsigned long long int mSecTimer;                   // (Timers.c: for the interrupts that set the next)
+extern volatile unsigned int GPSlineTick;                           // mSecTimer (its low half) when the line in gpsready was finished
 extern int GPSbusy;
 extern int gpsmonitor;
 extern MMFLOAT GPSlatitude;

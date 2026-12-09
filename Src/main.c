@@ -1000,7 +1000,7 @@ if(setjmp(mark) != 0) {
 	  mymemset(inpbuf,0,STRINGSIZE);
 	}
 }
-copy_clock();
+ClockCheck();
 if(Option.sleep)SleepTimer=Option.sleep*1000*60;
   /* USER CODE END 2 */
  
@@ -3321,7 +3321,7 @@ void routinechecks(int all){
 		if(all){
 			CheckSDCard();
 			extern volatile int CopyClockDue;
-			if(CopyClockDue){ CopyClockDue = 0; copy_clock(); }      // (the hour's DS3231 copy, between statements: Timers.c)
+			if(CopyClockDue || Option.RTCinstalled) ClockService();  // (the DS3231 kept in step, between statements: Clock.c)
 			if(Option.MaxCtrls || osk_state)ProcessTouch();          // (the on-screen keyboard's taps too: OSK.c)
 			if(GPSchannel)processgps();
 			if(!LoaderActive) { WebPoll(); BtPoll(); }              // the network and Bluetooth (Src/net): only from the full checks, which
@@ -5220,7 +5220,7 @@ void firstinit(int asktime, int askkeyboard){
 	          else
 	              {MMPrintString(" !Date is invalid"); redo=1;}
 	      } while(redo);
-			ClockSetLocal(yy, mm, dd, h, m, s);                         // both clocks (the DS3231 with OPTION DS3231 ON), as local time: Clock.c
+			ClockSetLocal(yy, mm, dd, h, m, s, 0);                      // both clocks (the DS3231 with OPTION DS3231 ON), as local time: Clock.c
 		keepclock:
 			Option.USBKeyboard=keyboard;
 		    SaveOptions(0);

@@ -168,15 +168,22 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 	extern MMFLOAT ZoneHours(void);                                 // MM.INFO(TIMEZONE)
 	extern long long ClockUTC(void);                                // the clock: seconds since 1970, UTC
 	extern void ClockSetUTC(long long utc, int state);              // both clocks set; state 1 it now holds UTC, 0 a local time, -1 as it was
-	extern void ClockSetLocal(int y, int mo, int d, int h, int mi, int s);   // set to a local date and time (TIME$ =, DATE$ =)
+	extern void ClockSetLocal(int y, int mo, int d, int h, int mi, int s, int us);   // set to a local date and time (TIME$ =, DATE$ =)
+	extern long long ClockMicros(void);                             // the clock: microseconds since 1970, UTC
+	extern void ClockSetMicros(long long us, int state);            // both clocks set, to the fraction of the second
+	extern void ClockMove(long long secs, int state);               // the clock moved by whole seconds, its fraction kept
+	extern void ClockNTP(long long us);                             // WEB NTP's time into the clock
+	extern void ClockCheck(void);                                   // the H743's RTC against the DS3231 (RUN, the prompt)
+	extern void ClockService(void);                                 // the DS3231's part of the routine checks
+	extern int RtcSubTicks;                                         // how far into its second RtcRead found the RTC, in 4096ths
 	extern void DS3231GetTime(void);                                // the counters from the DS3231, as local time (OPTION DS3231 ON)
-	extern void ClockGPS(long long utc);                            // a GPS fix's time into the clock, with a zone set
+	extern void ClockGPS(long long utc, int ms, unsigned int age);  // a GPS fix's time into the clock, with a zone set
 	extern void ClockBootNTP(void);                                 // NTP at the start-up, with a zone set
 	extern int ClockOption(char *cmdline);                          // OPTION TIMEZONE
 	extern void ClockOptionList(void);
 	extern void ClockOptionText(char *tz);                          // the option as typed, or OFF: MM.INFO(OPTION TIMEZONE)
 	extern int ClockZone(char *tz, int size);                       // the loader's clock_zone
-	extern int copy_clock(void);                                    // 1 copied, 0 not (no sensible time), -1 no DS3231 answered
+	extern int copy_clock(void);                                    // the DS3231's whole seconds in: 1 copied, 0 not (no sensible time), -1 no DS3231 answered
 	extern int ClockStart(int lost);                                // the start-up's check of the clocks: 1 to ask for the time
 	extern MMFLOAT optionangle;
 	extern int optiony;

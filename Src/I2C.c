@@ -157,11 +157,16 @@ void cmd_i2c3(char *i2c) {
  * *Initialize RTC and set the Time and Date
 */
 // the H743's RTC as it stands, which is UTC (Clock.c), into t: its date and time, tm_wday the RTC's own day of the
-// week, 1 (Monday) to 7; and milliseconds
+// week, 1 (Monday) to 7; milliseconds; and RtcSubTicks, how far into the second it is in the RTC's own 4096ths.
+// The fraction is the synchronous prescaler's count, which runs down from 4095. After the clock has been set to a
+// fraction of a second (Clock.c's RtcSet shifts it) the count starts above 4095 and the calendar is a second ahead
+// until it has run down to there, so the second is taken back off here (RM0433: "SS can be larger than PREDIV_S only
+// after a shift operation. In that case, the correct time/date is one second less than as indicated")
+int RtcSubTicks;
 void RtcRead(struct tm *t){
 	RTC_TimeTypeDef sTime;
 	RTC_DateTypeDef sDate;
-	int localsecs;
+	int localsecs, ticks;
 	if (HAL_RTC_GetTime(&hrtc, &sTime, RTC_FORMAT_BIN) != HAL_OK)
 	{
 		error("RTC hardware error");
@@ -171,7 +176,6 @@ void RtcRead(struct tm *t){
 	{
 		error("RTC hardware error");
 	}
-	milliseconds=1000-((sTime.SubSeconds*1000)/sTime.SecondFraction);
 	if(sTime.SubSeconds<5){
 		do {
 			if (HAL_RTC_GetTime(&hrtc, &sTime, RTC_FORMAT_BIN) != HAL_OK)
@@ -182,7 +186,6 @@ void RtcRead(struct tm *t){
 			{
 				error("RTC hardware error");
 			}
-			milliseconds=1000-((sTime.SubSeconds*1000)/sTime.SecondFraction);
 		} while(localsecs==sTime.Seconds);
 	}
 	memset(t, 0, sizeof(*t));
@@ -193,6 +196,17 @@ void RtcRead(struct tm *t){
 	t->tm_mon = sDate.Month - 1;
 	t->tm_year = sDate.Year + 100;
 	t->tm_wday = sDate.WeekDay;
+	ticks = (int)sTime.SecondFraction - (int)sTime.SubSeconds;      // (it was 1000 - SubSeconds * 1000 / 4095: 1 to 1000)
+	if(ticks < 0) {                                                 // within a second of a shift: see above
+		extern time_t timegm(const struct tm *tm);
+		time_t s = timegm(t) - 1;
+		gmtime_r(&s, t);
+		if(t->tm_wday == 0) t->tm_wday = 7;
+		ticks += (int)sTime.SecondFraction + 1;
+		if(ticks < 0) ticks = 0;
+	}
+	RtcSubTicks = ticks;
+	milliseconds = ticks * 1000 / ((int)sTime.SecondFraction + 1);
 }
 
 // the date and time counters (hour to year, day_of_week 1 to 7) from the clock, as local time: the clock's UTC with
