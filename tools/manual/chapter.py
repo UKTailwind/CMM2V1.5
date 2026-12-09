@@ -13,7 +13,9 @@ the file's text, in the PicoMite manual's own formats, so running it again after
     - item              a bullet (the manual's list: numbering 5); a line indented by two spaces goes on with it
     ```                 code, a line a paragraph: Courier New, indented 540, no spacing (**bold** for what is typed)
     | a | b |           a table: the first row is the header (shaded); "{widths: 10,40}" on the line before sets the
-                        columns in parts of the text width
+                        columns in parts of the text width, and "{widths: 10,40 keep}" also keeps this table as
+                        --keep keeps them all: its header with its first row and on each page, each row whole (for a
+                        table whose header would be left alone at the foot of a page)
     ![](pdf:P:N){width=12}   a picture: image xref N of page P of the b14 PDF (or a path), width in cm, centred
     >> a<TAB>b          an indented line with tab-separated columns (a list such as the shortcut keys)
     !TODO text          a highlighted [MANUAL TODO] note: something still to check
@@ -169,7 +171,8 @@ class Writer:
         p.add_run().add_picture(blob, width=Cm(width))
         self.after_block = True
 
-    def table(self, rows, widths):
+    def table(self, rows, widths, keep=False):
+        keep = keep or KEEP
         n = len(rows[0])
         widths = widths or [1] * n
         tw = [int(TEXT_WIDTH * w / sum(widths)) for w in widths]
@@ -184,7 +187,7 @@ class Writer:
                 p.paragraph_format.space_before = Pt(2)
                 p.paragraph_format.space_after = Pt(2)
                 self.runs(p, cell.strip())
-                if KEEP and r == 0:
+                if keep and r == 0:
                     p.paragraph_format.keep_with_next = True
                 if r == 0:
                     for run in p.runs:
@@ -194,7 +197,7 @@ class Writer:
                     shd.set(qn('w:color'), 'auto')
                     shd.set(qn('w:fill'), 'D9D9D9')
                     tc._tc.get_or_add_tcPr().append(shd)
-        if KEEP:
+        if keep:
             for r, row in enumerate(t.rows):
                 pr = row._tr.get_or_add_trPr()
                 pr.append(OxmlElement('w:cantSplit'))
@@ -209,7 +212,7 @@ def parse(path, w):
     title = lines[0][2:].strip() if lines[0].startswith('# ') else None
     if not title:
         sys.exit('%s: the first line must be "# Chapter heading"' % path)
-    i, para, widths = 1, [], None
+    i, para, widths, keeptable = 1, [], None, False
 
     def flush():
         if para:
@@ -231,7 +234,8 @@ def parse(path, w):
             continue
         if s.startswith('{widths:'):
             flush()
-            widths = [float(x) for x in s[8:-1].split(',')]
+            keeptable = s[:-1].rstrip().endswith(' keep')       # ("{widths: 36,64 keep}")
+            widths = [float(x) for x in re.sub(r'\s*keep\s*$', '', s[8:-1]).split(',')]
         elif s.startswith('|'):
             flush()
             rows = []
@@ -240,8 +244,8 @@ def parse(path, w):
                 if not all(re.match(r'^\s*:?-+:?\s*$', c) for c in cells):
                     rows.append([c.replace('\\|', '|') for c in cells])
                 i += 1
-            w.table(rows, widths)
-            widths = None
+            w.table(rows, widths, keeptable)
+            widths, keeptable = None, False
             continue
         elif s.startswith('### '):
             flush()

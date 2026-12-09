@@ -179,8 +179,8 @@ A program that logs data, or talks to other computers, often wants UTC rather th
 EPOCH(NOW) is the number for the local date and time, so that DATETIME$(EPOCH(NOW)) is the same as DATETIME$(NOW). The two numbers differ by the zone:
 
 ```
-PRINT EPOCH(NOW) - EPOCH(UTC)          ' 3600 in central Europe in winter, 7200 in summer
-PRINT MM.INFO(TIMEZONE)                ' 1 in winter, 2 in summer
+PRINT EPOCH(NOW) - EPOCH(UTC)   ' Berlin: 3600, or 7200 in summer
+PRINT MM.INFO(TIMEZONE)         ' Berlin: 1, or 2 in summer
 ```
 
 A variable in a program should not be named NOW or UTC: inside EPOCH( ) and DATETIME$( ) those words mean the clock.
@@ -192,11 +192,11 @@ OPTION TIMEZONE can be used in a program, for a clock that travels. This subrout
 ```
 SUB SetZone n
   SELECT CASE n
-    CASE 0 : OPTION TIMEZONE 8            ' Western Australia
-    CASE 1 : OPTION TIMEZONE 9.5          ' Northern Territory
-    CASE 2 : OPTION TIMEZONE 9.5, AU      ' South Australia
-    CASE 3 : OPTION TIMEZONE 10           ' Queensland
-    CASE 4 : OPTION TIMEZONE 10, AU       ' New South Wales, Victoria, Tasmania
+    CASE 0 : OPTION TIMEZONE 8         ' Western Australia
+    CASE 1 : OPTION TIMEZONE 9.5       ' Northern Territory
+    CASE 2 : OPTION TIMEZONE 9.5, AU   ' South Australia
+    CASE 3 : OPTION TIMEZONE 10        ' Queensland
+    CASE 4 : OPTION TIMEZONE 10, AU    ' NSW, ACT, Victoria, Tasmania
   END SELECT
 END SUB
 ```
@@ -217,7 +217,7 @@ A program that reads the DS3231's registers directly, rather than through TIME$ 
 
 ## Summary
 
-{widths: 36,64}
+{widths: 36,64 keep}
 | To | Use |
 |---|---|
 | Read the local time and date | TIME$, DATE$, DATETIME$(NOW), DAY$(NOW), EPOCH(NOW) |
