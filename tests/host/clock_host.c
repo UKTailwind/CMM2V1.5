@@ -330,10 +330,14 @@ int main(void) {
       CHECK(worst <= 300, "NTP's time went in %lld us out", worst); }
     now_us += 400000;
     { long long e = rtc_err();
-      ClockMove(3600, -1);                                          // TIME$ = 3600
-      CHECK(absll(rtc_err() - e - 3600000000LL) <= 300, "TIME$ = n lost the fraction: %lld us", rtc_err() - e - 3600000000LL);
+      ClockMove(3600, -1);                                          // a move by whole seconds, as a zone's
+      CHECK(absll(rtc_err() - e - 3600000000LL) <= 300, "a move of an hour lost the fraction: %lld us", rtc_err() - e - 3600000000LL);
       ClockMove(-3600, -1);
-      CHECK(absll(rtc_err() - e) <= 600, "TIME$ = -n lost the fraction: %lld us", rtc_err() - e);
+      CHECK(absll(rtc_err() - e) <= 600, "a move back lost the fraction: %lld us", rtc_err() - e);
+      { long long u = ClockUTC();                                   // TIME$ = 0: the second kept, and started afresh
+        ClockSetUTC(u, -1);
+        CHECK(rtc_us() / 1000000 == u && rtc_us() % 1000000 < 400, "TIME$ = 0: second %lld, %lld us into it", rtc_us() / 1000000 - u, rtc_us() % 1000000);
+        ClockNTP(truth()); e = rtc_err(); }
       RtcGetTime();                                                 // DATE$ = the same date: the time of day, with its fraction
       ClockSetLocal(year, month, day, hour, minute, second, RtcSubTicks * 15625 / 64);
       CHECK(absll(rtc_err() - e) <= 900, "DATE$ = lost the fraction: %lld us", rtc_err() - e);

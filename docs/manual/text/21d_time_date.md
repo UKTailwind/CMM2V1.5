@@ -42,6 +42,8 @@ The minutes and seconds may be left out ("14:30" or "14"), and the year may be t
 
 A number rather than a string moves the clock by that many seconds, which is the easy way to correct one that is a little out. TIME$ = -3 puts it back three seconds, and the date changes with it if that crosses midnight.
 
+Either form starts the new second as the command runs. So TIME$ = 0 changes nothing but that: it keeps the second the clock is in and starts it again, which lines the clock up with a pulse from outside, such as a GPS receiver's once-a-second output.
+
 The time and date given are local time.
 
 ## The Clocks of the Colour Maximite 2
@@ -152,13 +154,13 @@ The clock counts fractions of a second as well as seconds, and whatever sets it 
 |---|---|
 | WEB NTP | A few hundredths of a second. The time server's answer is corrected for the time it took to arrive. |
 | A GPS receiver | A tenth of a second, and always on the slow side. |
-| TIME$ = "HH:MM:SS" | As well as Enter was pressed: that second starts as the command runs. |
+| TIME$ = "HH:MM:SS" or TIME$ = seconds | As well as Enter was pressed: that second starts as the command runs. |
 
 A GPS receiver sends the time as text a little after the moment it belongs to. MMBasic allows for how long the text took to arrive, but it cannot know how long the receiver spent working the fix out. That is usually about a tenth of a second and much the same every time, so a clock set by GPS runs steadily that much slow. (The receiver's own time is far better than this, but only its 1PPS output carries it, and MMBasic does not use that.)
 
 To set the clock by hand to better than a second, type the command with a time a few seconds ahead and press Enter as that second arrives.
 
-Moving the clock does not disturb the fraction. TIME$ = seconds moves it by exactly that many seconds, DATE$ = leaves the time of day as it was, and setting or changing the time zone moves only the hours.
+DATE$ = does not disturb the fraction of the second: it leaves the time of day as it was. Nor does setting or changing the time zone, which moves only the hours.
 
 Between settings the clock drifts with its crystal, typically by a second or two a day.
 

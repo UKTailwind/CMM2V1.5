@@ -3157,7 +3157,7 @@ or
 TIME$ = sec
 --- keep
 Sets the time of the internal clock.  MM and SS are optional and will default to zero if not specified.  For example TIME$ = "14:30" will set the clock to 14:30 with zero seconds.
-TIME$ = sec, where ‘sec’ is a number rather than a string, adds ‘sec’ seconds to the current time (or subtracts them when it is negative), which makes it easy to fine tune the clock; the date changes too if the adjustment crosses midnight.
+TIME$ = sec, where ‘sec’ is a number rather than a string, adds ‘sec’ seconds to the current time (or subtracts them when it is negative), which makes it easy to fine tune the clock; the date changes too if the adjustment crosses midnight.  Every form of the command starts the new second as it runs (the milliseconds of OPTION MILLISECONDS at zero), so TIME$ = 0 keeps the second the clock is in and starts it again: use it to line the clock up with a pulse from outside, such as a GPS receiver's once-a-second output.
 The clock is the battery backed real time clock of the processor, or the DS3231 of a Generation 2 with OPTION DS3231 ON, so the time is kept while the power is off (see Backup Battery in the chapter *Hardware Features*).  The time is "00:00:00" when the clock is first powered.
 The time given is local time: with OPTION TIMEZONE set the clock itself is put to UTC, by that zone and its daylight saving rule.
 

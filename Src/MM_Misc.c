@@ -2302,7 +2302,10 @@ void cmd_time(void) {
 		utc = ClockUTC() + offset;                                  // the date changes too); 2000 to 2099 is what it holds
 		if(utc < 946684800LL || utc > 4102444799LL) error("Invalid time");
 		SecondsTimer = 0;
-		ClockMove(offset, -1);                                      // (the fraction of the second kept)
+		ClockSetUTC(utc, -1);                                       // the new second starts now, as TIME$ = "hh:mm:ss"'s does:
+		                                                            // TIME$ = 0 at a pulse from outside lines the clock up
+		                                                            // with it (the PicoMite's 4a506b0). For some hours of 9
+		                                                            // December 2026 the fraction was kept here
 	}
 }
 

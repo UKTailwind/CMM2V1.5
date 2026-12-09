@@ -21,7 +21,8 @@
    The fraction of the second is kept (a forum reader, 9 December 2026: a clock set at an arbitrary point within the
    running second is up to a second out). The H743's RTC counts 4096ths of a second and can be shifted by them, so
    NTP's time goes in to a quarter of a millisecond (RtcSet) and a GPS's as near as its sentence allows (ClockGPS),
-   and moving the clock by whole seconds or to another zone keeps the fraction it had. A DS3231 cannot be shifted: its
+   and DATE$ = or a move to another zone keeps the fraction it had (TIME$ =, a string or a number of seconds, starts
+   the second as the command runs, as it always did and as the PicoMite's does). A DS3231 cannot be shifted: its
    second starts when its seconds are written. So it is written twice, at once (TIME$ reads it) and again as the
    H743's next second starts; and its time is brought back into the H743's RTC by watching for its second to change,
    a read a millisecond for up to a second, from the routine checks between statements (ClockService), not by copying
@@ -288,8 +289,8 @@ void ClockSetLocal(int y, int mo, int d, int h, int mi, int s, int us) {
     ClockSetMicros(ZoneToUTC((long long)timegm(&t)) * 1000000 + us, ZoneSession != ZONE_NONE || Option.TimeZone != TIMEZONE_OFF);
 }
 
-// the clock moved by secs seconds, the fraction of the second kept: TIME$ = n, and the moves to UTC of a clock that
-// held a local time (ClockOption, ClockStart)
+// the clock moved by secs seconds, the fraction of the second kept: the moves to UTC of a clock that held a local time
+// (ClockOption, ClockStart). Not TIME$ = n, which starts the second afresh as TIME$ = "hh:mm:ss" does (cmd_time)
 void ClockMove(long long secs, int state) {
     const uint64_t at = MicrosNow();
     if(secs) ClockSetAt(ClockMicros() + secs * 1000000, at, state);
