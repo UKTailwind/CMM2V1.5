@@ -178,12 +178,13 @@ On a **Generation 1** (400MHz, with the plug-in Wi-Fi module and Bluetooth on: O
 
 **On a PC:** tests/host/clock_host.c, 129 checks, none failed: the four built-in rules and several written out against the Linux time zone database, every half hour from 2024 to 2040; the option's errors and listing; daylight saving by hand; and, with the clocks simulated, the time server's and a GPS receiver's time, the GPS receiver's three looks and the hour it leaves a time server's time alone.
 
-**Not tried on a board with this firmware file:** a GPS receiver (none was connected: its rules were run on the PC, and the USB serial fix on a Generation 3 with a u-blox 7 on 9 December); the internet radio by touch (no touch screen was connected: it started on all three boards with its keyboard's screen); the start that waits for the time server after the clock has lost its time; and a COM port's character interrupt, which was run on a Generation 2 on 8 December (21 of 21).
+**The internet radio by touch** was worked by hand, with a USB touch screen, by Peter Mather. No touch screen was connected for the runs above, where it started on all three boards with its keyboard's screen.
+
+**Not tried on a board with this firmware file:** a GPS receiver (none was connected: its rules were run on the PC, and the USB serial fix on a Generation 3 with a u-blox 7 on 9 December); the start that waits for the time server after the clock has lost its time; and a COM port's character interrupt, which was run on a Generation 2 on 8 December (21 of 21).
 
 ### Known problems
 
 - **After OPTION DISK LOAD's restart the WiFi sometimes does not join** ("failed to connect"), seen twice in five on a Generation 1 straight after the firmware was written. WEB CONNECT, or the next restart, joins.
-- **The internet radio's touch screen** has been worked by hand on the PicoMite, whose radio.app this is; on a Colour Maximite 2 it has not yet been tried with a touch screen on this firmware.
 - **A GPS receiver setting the clock** follows rules changed on 10 December (three looks, an hour after a time server): they were tested on a PC, not yet with a receiver on a board.
 - **TFTP with Bluetooth on** is slow on a Generation 1 (about 10KB a second), as the two share the radio; OPTION RADIO WEB while a large file is sent gives about 150KB a second.
 - **The web browser is new.** It has been used on a Generation 2 and a Generation 3. Some tearing of the picture remains while a page loads. Some pages put parts over each other. Dashed and dotted borders are drawn in the wrong colour on three of their sides.
