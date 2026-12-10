@@ -158,14 +158,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 	extern int BootCount;                                           // MM.INFO(BOOT COUNT): this start's number (main.c)
 	// the clock (Clock.c): UTC inside, local time through OPTION TIMEZONE and its daylight saving rule
 	#include <time.h>
-	#define ZONE_NONE 0x7FFFFFFF
-	extern int ZoneSession;                                         // a WEB NTP offset's seconds from UTC, until a restart; ZONE_NONE: OPTION TIMEZONE's
-	#define ZoneInUse() (ZoneSession != ZONE_NONE || (Option.TimeZone != TIMEZONE_OFF && (Option.TimeZone || Option.DST[0] || Option.DST[1])))
+	#define CLOCK_DST                                               // the daylight saving rule: every CMM2 has it (a PicoMite build may not)
+	#include "Zone.h"                                               // the zone: OPTION TIMEZONE and its rule (Zone.c, the same file as the PicoMite's)
 	extern void RtcRead(struct tm *t);                              // the H743's RTC as it stands, UTC (I2C.c)
-	extern void ZoneLocal(struct tm *t);                            // a UTC date and time as the local one
-	extern int ZoneOffset(long long utc);                           // the seconds to add to UTC for the local time then
-	extern long long ZoneToUTC(long long local);                    // a local time (seconds, as if UTC) as UTC
-	extern MMFLOAT ZoneHours(void);                                 // MM.INFO(TIMEZONE)
 	extern long long ClockUTC(void);                                // the clock: seconds since 1970, UTC
 	extern void ClockSetUTC(long long utc, int state);              // both clocks set; state 1 it now holds UTC, 0 a local time, -1 as it was
 	extern void ClockSetLocal(int y, int mo, int d, int h, int mi, int s, int us);   // set to a local date and time (TIME$ =, DATE$ =)
@@ -179,10 +174,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 	extern void DS3231GetTime(void);                                // the counters from the DS3231, as local time (OPTION DS3231 ON)
 	extern void ClockGPS(long long utc, int ms, unsigned int age);  // a GPS fix's time into the clock, with a zone set
 	extern void ClockBootNTP(void);                                 // NTP at the start-up, with a zone set
-	extern int ClockOption(char *cmdline);                          // OPTION TIMEZONE
 	extern void ClockOptionList(void);
-	extern void ClockOptionText(char *tz);                          // the option as typed, or OFF: MM.INFO(OPTION TIMEZONE)
-	extern int ClockZone(char *tz, int size);                       // the loader's clock_zone
 	extern int copy_clock(void);                                    // the DS3231's whole seconds in: 1 copied, 0 not (no sensible time), -1 no DS3231 answered
 	extern int ClockStart(int lost);                                // the start-up's check of the clocks: 1 to ask for the time
 	extern MMFLOAT optionangle;

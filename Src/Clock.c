@@ -4,8 +4,12 @@
    One clock, in UTC: the H743's RTC, and the DS3231 with OPTION DS3231 ON, both hold UTC. OPTION TIMEZONE is the only
    offset: its hours from UTC, with an optional daylight saving rule, are added when the time is read (RtcGetTime,
    I2C.c), so TIME$, DATE$, DATETIME$(NOW), EPOCH(NOW), DAY$(NOW), the status line and the files' dates are local time.
-   TIME$ =, DATE$ = and the start-up's question take local time. WEB NTP and a GPS set UTC, with no offset. TLS and
-   the loadable programs get UTC (NetClockSet, the loader's clock_utc).
+   TIME$ =, DATE$ = and the start-up's question take local time. WEB NTP and a GPS set UTC, and take no offset of
+   their own (10 December 2026, as the PicoMite: a value in the place of either's is an error that names OPTION
+   TIMEZONE). TLS and the loadable programs get UTC (NetClockSet, the loader's clock_utc).
+
+   The zone itself, its rule's dates, the option's reading and listing, and the TZ string for the loadable programs,
+   is Zone.c, which is the same file in the PicoMite's repository. What is here is the CMM2's own: the two clocks.
 
    With OPTION TIMEZONE OFF, the default, or 0 with no rule, local time and UTC are the same thing and nothing here
    runs when the time is read: the clock is what was last put into it, as it always was.
@@ -14,7 +18,7 @@
    whether the clock holds UTC. It does once NTP or a GPS has set it, or the time was typed with a zone set. It does
    not when the time was typed with OPTION TIMEZONE OFF, or by a firmware before this: the clock is then the local
    time of a zone nobody has named. OPTION TIMEZONE given then keeps the time shown and moves the clock to UTC
-   (ClockOption); given when the clock holds UTC, it leaves the clock alone and the time shown moves to the new zone.
+   (ZoneApply); given when the clock holds UTC, it leaves the clock alone and the time shown moves to the new zone.
    The options are erased by a firmware update and the backup register is not, so the zone typed again after one
    brings the right time back.
 
@@ -46,95 +50,17 @@ extern void NetClockSet(long long utc);                             // (Src/net/
 #define CLOCK_MIN 946684800LL           // 1 January 2000 and 31 December 2099 23:59:59: what the RTC and the DS3231 hold
 #define CLOCK_MAX 4102444799LL
 
-// a daylight saving rule's two halves (Option.DST): the month (1 to 12), the week of it (1 to 4, 5 the last), the day
-// of the week (0 Sunday) and the hour (0 to 31), as POSIX's Mm.w.d/h; DST_UTC if the hour is UTC's (the EU's rule), else it is
-// the local time in force until then (standard time at the start, daylight time at the end)
-#define DSTR(m, w, d, h) ((m) | (w) << 4 | (d) << 7 | (h) << 10)
-#define DST_UTC 0x8000
-#define DstStart() ((unsigned)(Option.DST[0] | Option.DST[1] << 8))
-#define DstEnd()   ((unsigned)(Option.DST[2] | Option.DST[3] << 8))
-static const struct { const char *name; uint16_t start, end; } ZoneRules[] = {
-    {"EU", DSTR(3, 5, 0, 1) | DST_UTC, DSTR(10, 5, 0, 1) | DST_UTC},    // last Sunday of March to last Sunday of October, 01:00 UTC
-    {"US", DSTR(3, 2, 0, 2), DSTR(11, 1, 0, 2)},                        // second Sunday of March to first Sunday of November
-    {"AU", DSTR(10, 1, 0, 2), DSTR(4, 1, 0, 3)},                        // first Sunday of October to first Sunday of April
-    {"NZ", DSTR(9, 5, 0, 2), DSTR(4, 1, 0, 3)},                         // last Sunday of September to first Sunday of April
-};
-#define NRULES ((int)(sizeof(ZoneRules) / sizeof(ZoneRules[0])))
-
-int ZoneSession = ZONE_NONE;            // WEB NTP offset: its seconds from UTC, in OPTION TIMEZONE's place until a restart
-
 #define RTC_TICKS 4096                  // the RTC's fraction of a second (MX_RTC_Init's SynchPrediv is 4095): RtcSubTicks
 extern int RtcSubTicks;                 // how far into its second RtcRead found the RTC (I2C.c)
 long long ClockLastMove;                // how far the clock was last moved when it was set, in microseconds (for a test
                                         // to read: the second of two WEB NTPs moves it by the network's error alone)
-static uint64_t NtpAt;                  // MicrosNow() when NTP last set the clock (0: it has not)
+static uint64_t NtpAt;                  // MicrosNow() when NTP last set the clock (0: it has not, or the clock has been set
+                                        // by something else since: typed, a GPS, the DS3231 copied in)
+static int ClockLost;                   // the start-up found no time in either clock (ClockStart): NTP is then waited for
 static int DsWriteDue;                  // the DS3231 is to be written again as the H743's next second starts
 static int DsHunt;                      // the DS3231's second is being watched for its change: 1 started, 2 a read made
 static uint64_t HuntLast, HuntEnd;      // when it was last read, and when the watch gives up
 static uint8_t HuntSec;                 // its seconds register at that read
-
-/* ---- the zone ---- */
-// a rule's moment in the year y, in UTC. std: the zone's standard time, seconds from UTC
-static long long RuleUTC(unsigned r, int y, int std, int end) {
-    static const uint8_t len[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    int mo = r & 15, wk = (r >> 4) & 7, dw = (r >> 7) & 7, hr = (r >> 10) & 31, days, wd, d;
-    struct tm t;
-    long long first, at;
-    memset(&t, 0, sizeof(t));
-    t.tm_year = y - 1900; t.tm_mon = mo - 1; t.tm_mday = 1;
-    first = (long long)timegm(&t);                                  // the 1st of the month
-    wd = (int)((first / 86400 + 4) % 7);                            // its day of the week (1 January 1970 was a Thursday)
-    days = len[mo - 1] + (mo == 2 && y % 4 == 0 && (y % 100 != 0 || y % 400 == 0));
-    d = 1 + (dw - wd + 7) % 7 + (wk - 1) * 7;                       // the wk'th such day of the month,
-    if(d > days) d -= 7;                                            // or its last
-    at = first + (long long)(d - 1) * 86400 + hr * 3600;
-    if(r & DST_UTC) return at;
-    return at - std - (end ? 3600 : 0);
-}
-
-// 1 if OPTION TIMEZONE's rule has daylight saving in force at utc
-static int ZoneDaylight(long long utc, int std) {
-    struct tm t;
-    time_t s = (time_t)(utc + std);
-    long long a, b;
-    gmtime_r(&s, &t);                                               // (the year, in the zone's standard time)
-    a = RuleUTC(DstStart(), t.tm_year + 1900, std, 0);
-    b = RuleUTC(DstEnd(), t.tm_year + 1900, std, 1);
-    return a < b ? (utc >= a && utc < b) : (utc >= a || utc < b);  // (the southern hemisphere's runs over the new year)
-}
-
-// the seconds to add to UTC for the local time at utc: WEB NTP offset's, else OPTION TIMEZONE's with its rule
-int ZoneOffset(long long utc) {
-    int std;
-    if(ZoneSession != ZONE_NONE) return ZoneSession;
-    if(Option.TimeZone == TIMEZONE_OFF) return 0;
-    std = Option.TimeZone * 900;
-    if(DstStart() && DstEnd() && ZoneDaylight(utc, std)) std += 3600;
-    return std;
-}
-
-// a local time (in seconds, as if it were UTC) as UTC. The hour that daylight saving skips is taken as standard time,
-// and the hour that comes twice as its first time round
-long long ZoneToUTC(long long local) {
-    int std;
-    if(ZoneSession != ZONE_NONE) return local - ZoneSession;
-    if(Option.TimeZone == TIMEZONE_OFF) return local;
-    std = Option.TimeZone * 900;
-    if(DstStart() && DstEnd() && ZoneDaylight(local - std - 3600, std)) return local - std - 3600;
-    return local - std;
-}
-
-// t, a UTC date and time, as the local one (RtcGetTime's, when a zone is in use)
-void ZoneLocal(struct tm *t) {
-    time_t s = timegm(t);
-    s += ZoneOffset((long long)s);
-    gmtime_r(&s, t);
-}
-
-// MM.INFO(TIMEZONE): the hours from UTC in force now, daylight saving included
-MMFLOAT ZoneHours(void) {
-    return (MMFLOAT)ZoneOffset(ClockUTC()) / 3600.0;
-}
 
 /* ---- the two clocks ---- */
 static int ClockIsUTC(void) {
@@ -264,18 +190,18 @@ static void ClockSetAt(long long us, uint64_t at, int state) {
     }
     if(state >= 0) ClockMark(state);
     NetClockSet(us / 1000000);
+    NtpAt = 0;                                                      // (the time is no longer NTP's: ClockNTP sets it after this)
 }
 void ClockSetMicros(long long us, int state) { ClockSetAt(us, MicrosNow(), state); }
 
 // the clock set to utc, seconds since 1970, which starts now
 void ClockSetUTC(long long utc, int state) { ClockSetAt(utc * 1000000, MicrosNow(), state); }
 
-// WEB NTP's time (set_time_epoch_us, Src/net/WebMite_cmm2.c). A GPS then leaves the clock alone for a day unless it is
-// a second out (ClockGPS)
+// WEB NTP's time (set_time_epoch_us, Src/net/WebMite_cmm2.c). A GPS then leaves the clock alone for an hour (ClockGPS)
 void ClockNTP(long long us) {
     const uint64_t at = MicrosNow();
-    NtpAt = at ? at : 1;
     ClockSetAt(us, at, 1);
+    NtpAt = at ? at : 1;
 }
 
 // the clock set to a local date and time: TIME$ =, DATE$ = and the start-up's question. With a zone set it is that
@@ -286,11 +212,11 @@ void ClockSetLocal(int y, int mo, int d, int h, int mi, int s, int us) {
     memset(&t, 0, sizeof(t));
     t.tm_year = y - 1900; t.tm_mon = mo - 1; t.tm_mday = d;
     t.tm_hour = h; t.tm_min = mi; t.tm_sec = s;
-    ClockSetMicros(ZoneToUTC((long long)timegm(&t)) * 1000000 + us, ZoneSession != ZONE_NONE || Option.TimeZone != TIMEZONE_OFF);
+    ClockSetMicros(ZoneToUTC((long long)timegm(&t)) * 1000000 + us, Option.TimeZone != TIMEZONE_OFF);
 }
 
 // the clock moved by secs seconds, the fraction of the second kept: the moves to UTC of a clock that held a local time
-// (ClockOption, ClockStart). Not TIME$ = n, which starts the second afresh as TIME$ = "hh:mm:ss" does (cmd_time)
+// (ZoneApply, ClockStart). Not TIME$ = n, which starts the second afresh as TIME$ = "hh:mm:ss" does (cmd_time)
 void ClockMove(long long secs, int state) {
     const uint64_t at = MicrosNow();
     if(secs) ClockSetAt(ClockMicros() + secs * 1000000, at, state);
@@ -329,6 +255,7 @@ int copy_clock(void) {
     if(!DS3231Read(&t, &r)) return r;
     RtcWrite(&t);
     NetClockSet((long long)timegm(&t));
+    NtpAt = 0;                                                      // (the DS3231's time now, not NTP's)
     HuntStart();
     return 1;
 }
@@ -421,49 +348,71 @@ int ClockStart(int lost) {
         const long long utc = ClockUTC();
         ClockMove(ZoneToUTC(utc) - utc, 1);
     }
+    ClockLost = lost;
     return lost;
 }
 
-// a GPS's time (UTC, from a valid RMC sentence: GPS.c) into the clock, with a zone set (with OPTION TIMEZONE OFF the
-// firmware never sets the clock itself): at the first fix and then hourly. utc and ms: the sentence's time. age: the
-// microseconds since the sentence began to arrive (processgps), so the time now is the sentence's and that. The clock
-// is then late by what the receiver took to work out the fix and start sending it, which only its 1PPS pin would
-// tell: 0.1 to 0.4 s as a rule, and much the same each time. So NTP's time is the better one, and for a day after
-// NTP has set the clock a GPS sets it only if it is a second or more out; otherwise if it is 0.1 s or more out.
-// (It was 2 seconds, and the clock was set to the whole second when the sentence was parsed.) A sentence that waited
-// over 0.8 s to be parsed is passed over for the next: its age is known only to the millisecond tick, but a program
-// that held it that long may have held the USB up too.
-// Not a date before 2026: a receiver whose week number has rolled over.
-// Only from sentences that are arriving as they are made: one whose time is as far on from the last one's as the
-// time between their arrivals, within a second (half a second to ten seconds apart). What a USB serial device held
-// while its port was closed comes in at OPEN all at once, old sentences marked valid among them, and would have set
-// the clock back by however long the port had been closed
+/* A GPS's time (UTC, from a valid RMC sentence: GPS.c) into the clock, with a zone set (with OPTION TIMEZONE OFF the
+   firmware never sets the clock itself). utc and ms: the sentence's time. age: the microseconds since the sentence
+   began to arrive (processgps), so the time now is the sentence's and that. The clock is then late by what the
+   receiver took to work out the fix and start sending it, which only its 1PPS pin would tell: 0.1 to 0.4 s as a
+   rule, and much the same each time. So NTP's time is the better one.
+
+   When it is looked at (10 December 2026, as the PicoMite's, where it was measured: a receiver that has just started
+   gave UTC 2 seconds ahead for the first eight minutes of its fix, marked valid throughout. Until it has the leap
+   second count, which the satellites send once in 12.5 minutes, it uses the one it was built with, and nothing in the
+   sentence says so):
+   - when the receiver's sentences start coming (the first live one, or the first after a gap: a receiver opened or
+     plugged in again), again a quarter of an hour later, which puts right a clock that the first look set 2 seconds
+     wrong, and then hourly;
+   - never for an hour after NTP has set the clock (it was a day, and a GPS a second or more out still set it: that
+     receiver put NTP's right time 2 seconds wrong). An hour suits the H743's 32 kHz crystal: it drifts by less in
+     that time, 0.07 s, than a GPS's own lateness. A time typed, or the DS3231's copied in, ends NTP's hour;
+   - the clock is set if it is 0.1 s or more out.
+
+   A sentence that waited over 0.8 s to be parsed is passed over for the next: its age is known only to the
+   millisecond tick, but a program that held it that long may have held the USB up too.
+   Not a date before 2026: a receiver whose week number has rolled over.
+   Only from sentences that are arriving as they are made: one whose time is as far on from the last one's as the
+   time between their arrivals, within a second (half a second to ten seconds apart). What a USB serial device held
+   while its port was closed comes in at OPEN all at once, old sentences marked valid among them, and would have set
+   the clock back by however long the port had been closed */
 void ClockGPS(long long utc, int ms, unsigned int age) {
     static uint64_t next, lastus;
     static long long lastutc;
+    static int first = 1;               // the receiver's sentences have just started: the next look is a quarter of an hour on
     const uint64_t now = MicrosNow(), came = now - age;
     const long long gap = (long long)(came - lastus), step = utc - lastutc;
     const int live = lastus != 0 && gap >= 500000 && gap <= 10000000 && step * 1000000 - gap <= 1000000 && gap - step * 1000000 <= 1000000;
-    long long us, d, limit;
+    long long us, d;
     lastus = came;
     lastutc = utc;
-    if(!live || age > 800000) return;
+    if(!live) { first = 1; next = 0; return; }
+    if(age > 800000) return;
     if(Option.TimeZone == TIMEZONE_OFF || utc < 1767225600LL || utc > CLOCK_MAX) return;
+    if(NtpAt && now - NtpAt < 3600000000ull) return;                // NTP's hour
     if(next && now < next) return;
-    next = now + 3600000000ull;
+    next = now + (first ? 900000000ull : 3600000000ull);
+    first = 0;
     us = utc * 1000000 + ms * 1000 + age;                           // the time at now
     d = us - ClockMicros() + (long long)(MicrosNow() - now);
-    limit = NtpAt && now - NtpAt < 86400000000ull ? 1000000 : 100000;
-    if(d >= limit || d <= -limit) ClockSetAt(us, now, 1);
+    if(d >= 100000 || d <= -100000) ClockSetAt(us, now, 1);
     else if(!ClockIsUTC()) ClockMark(1);
 }
 
-// NTP at the start-up, once the WiFi has joined, with a zone set (OPTION TIMEZONE OFF, the default: the firmware never
-// sets the clock itself). As the PicoMite's BootNTP: its status lines are not printed; a failure is, in one line, and
-// the start-up goes on (error() is trapped as the loader's ld_try traps it)
+/* NTP at the start-up, once the WiFi has joined, with a zone set (OPTION TIMEZONE OFF, the default: the firmware never
+   sets the clock itself).
+   The start-up waits for the answer only when the clock had no time (ClockStart: the battery flat or out, and no
+   DS3231 with one), whatever was then typed at the question: anything that uses TLS needs the date right. As the
+   PicoMite's BootNTP: its status lines are not printed; a failure is, in one line, and the start-up goes on (error()
+   is trapped as the loader's ld_try traps it).
+   When the clock has a time, as it nearly always has, the request is sent and the start-up goes on (10 December 2026,
+   as the PicoMite: a board on a network with no internet took 5 seconds longer to start). The clock is corrected when
+   the answer comes (NtpService, from the routine checks), and nothing is said if none does */
 void ClockBootNTP(void) {
     extern volatile int WIFIconnected;
     extern void NtpSetClock(int timeout);
+    extern void NtpStart(void);
     extern bool optionsuppressstatus;
     extern uint32_t DefinedSubFunMem;
     jmp_buf save;
@@ -473,6 +422,7 @@ void ClockBootNTP(void) {
     char *msg = MMErrMsg;
     volatile int failed = 0;
     if(!WIFIconnected || Option.TimeZone == TIMEZONE_OFF) return;
+    if(!ClockLost) { NtpStart(); return; }
     memcpy(save, ErrNext, sizeof(jmp_buf));
     OptionErrorSkip = 1;
     DefinedSubFunMem = 0;
@@ -493,153 +443,25 @@ void ClockBootNTP(void) {
 }
 
 /* ---- OPTION TIMEZONE ---- */
-// one half of a rule written out, Mm.w.d[/h] (h 2 if it is not given, as POSIX; up to 31, as Egypt's /24 and Israel's
-// /26 run into the next day)
-static unsigned RulePart(char **pp) {
-    char *p = *pp;
-    int m, w, d, h = 2;
-    while(*p == ' ') p++;
-    if(toupper((unsigned char)*p) != 'M') error("Invalid daylight saving rule");
-    m = (int)strtol(p + 1, &p, 10);
-    if(*p != '.') error("Invalid daylight saving rule");
-    w = (int)strtol(p + 1, &p, 10);
-    if(*p != '.') error("Invalid daylight saving rule");
-    d = (int)strtol(p + 1, &p, 10);
-    if(*p == '/') h = (int)strtol(p + 1, &p, 10);
-    while(*p == ' ') p++;
-    if(m < 1 || m > 12 || w < 1 || w > 5 || d < 0 || d > 6 || h < 0 || h > 31) error("Invalid daylight saving rule");
-    *pp = p;
-    return (unsigned)DSTR(m, w, d, h);
-}
-
-/* OPTION TIMEZONE hours [, rule] | OFF: the standard (winter) time's offset from UTC, -12 to 14 hours in whole quarters
-   (Nepal's 5.75), and the daylight saving rule, which adds an hour between its two dates: EU, US, AU or NZ, or written
-   out as Linux's TZ has it, "M3.5.0,M10.5.0" (month.week.day, with /hour if it is not 2). Saved, with no restart. With
-   OFF the firmware never sets the clock itself (no NTP at the start-up, none from a GPS or radio.app). 1 if the
-   command was this one.
-   In a program too (a forum reader, 9 Dec 2026: a clock in a vehicle that crosses Australia's zones, set by two
-   buttons): it is saved like any option, and SaveOptions writes the flash only when the setting has changed, so a
-   program that gives the same zone at every start costs nothing.
+/* OPTION TIMEZONE's values, read and checked by Zone.c (ZoneOption), put into the option and saved, with no restart.
+   With OFF the firmware never sets the clock itself (no NTP at the start-up, none from a GPS or radio.app).
+   SaveOptions writes the flash only when the setting has changed, so a program that gives the same zone at every
+   start costs nothing.
    A clock that does not hold UTC (see the top) is moved so that the time shown stays as it was; one that does is left,
-   and the time shown moves to the new zone. A WEB NTP offset's zone ends here. */
-int ClockOption(char *cmdline) {
-    char *tp = checkstring(cmdline, "TIMEZONE");
-    int zone = TIMEZONE_OFF, i;
-    unsigned a = 0, b = 0;
-    long long utc, shown;
-    if(!tp) return 0;
-    if(!checkstring(tp, "OFF")) {
-        getargs(&tp, 3, ",");
-        MMFLOAT h;
-        if(argc != 1 && argc != 3) error("Syntax");
-        h = getnumber(argv[0]);
-        if(h < -12.0 || h > 14.0) error("Invalid Time Offset");
-        if(h * 4 != floor(h * 4)) error("Time offset must be in quarter hours");
-        zone = (int)(h * 4);
-        if(argc == 3) {
-            for(i = 0; i < NRULES; i++) {
-                char *e = checkstring(argv[2], (char *)ZoneRules[i].name);
-                if(e && !*e) break;
-            }
-            if(i < NRULES) { a = ZoneRules[i].start; b = ZoneRules[i].end; }
-            else {
-                char *p = getCstring(argv[2]);
-                a = RulePart(&p);
-                if(*p++ != ',') error("Invalid daylight saving rule");
-                b = RulePart(&p);
-                if(*p) error("Invalid daylight saving rule");
-            }
-        }
-    }
-    utc = ClockUTC();
-    shown = utc + ZoneOffset(utc);
+   and the time shown moves to the new zone */
+void ZoneApply(int zone, unsigned a, unsigned b) {
+    const long long utc = ClockUTC(), shown = utc + ZoneOffset(utc);
     Option.TimeZone = (int8_t)zone;
     Option.DST[0] = a & 0xFF; Option.DST[1] = a >> 8;
     Option.DST[2] = b & 0xFF; Option.DST[3] = b >> 8;
-    ZoneSession = ZONE_NONE;
     if(!ClockIsUTC()) ClockMove(ZoneToUTC(shown) - utc, zone != TIMEZONE_OFF);  // (the fraction of the second kept)
     SaveOptions(1);
-    return 1;
-}
-
-// a rule's half written out, as RulePart reads it
-static char *RuleText(char *s, unsigned r) {
-    s += sprintf(s, "M%d.%d.%d", (int)(r & 15), (int)((r >> 4) & 7), (int)((r >> 7) & 7));
-    if(((r >> 10) & 31) != 2) s += sprintf(s, "/%d", (int)((r >> 10) & 31));
-    return s;
-}
-
-// the option as it is typed, for OPTION LIST and MM.INFO(OPTION TIMEZONE): "1, EU", "9.5", "2, \"M3.5.0/0,M10.5.0/0\"",
-// or "OFF". tz holds 48 characters
-void ClockOptionText(char *tz) {
-    static const char *const quarter[4] = {"", ".25", ".5", ".75"};
-    char *s = tz;
-    int q = Option.TimeZone < 0 ? -Option.TimeZone : Option.TimeZone, i;
-    unsigned a = DstStart(), b = DstEnd();
-    if(Option.TimeZone == TIMEZONE_OFF) { strcpy(tz, "OFF"); return; }
-    s += sprintf(s, "%s%d%s", Option.TimeZone < 0 ? "-" : "", q / 4, quarter[q % 4]);
-    if(a && b) {
-        for(i = 0; i < NRULES && !(ZoneRules[i].start == a && ZoneRules[i].end == b); i++);
-        if(i < NRULES) sprintf(s, ", %s", ZoneRules[i].name);
-        else {
-            s += sprintf(s, ", \"");
-            s = RuleText(s, a);
-            *s++ = ',';
-            s = RuleText(s, b);
-            strcpy(s, "\"");
-        }
-    }
 }
 
 // OPTION LIST's line (OFF is the default and is not listed; 0 is UTC)
 void ClockOptionList(void) {
     char tz[48];
     if(Option.TimeZone == TIMEZONE_OFF) return;
-    ClockOptionText(tz);
+    ZoneOptionText(tz);
     PO2Str("TIMEZONE", tz, 1);
-}
-
-/* ---- for the loadable programs (Loader.c's clock_zone, services 26) ---- */
-// h:mm:ss as POSIX's TZ takes an offset or a time, without what is zero at its end
-static char *TzTime(char *s, int secs) {
-    if(secs < 0) { *s++ = '-'; secs = -secs; }
-    s += sprintf(s, "%d", secs / 3600);
-    if(secs % 3600) s += sprintf(s, ":%02d", secs % 3600 / 60);
-    if(secs % 60) s += sprintf(s, ":%02d", secs % 60);
-    return s;
-}
-
-// a rule's half for TZ: ,Mm.w.d/time, the time being the local time in force until then. A rule in UTC (the EU's) is
-// put into the zone's. A time before midnight is given as midnight, as not every C library reads a negative one:
-// Greenland's (-2, EU: 23:00 on the Saturday), where a loadable program's local time is an hour out for that hour.
-// TIME$ and DATE$ are right there (ZoneOffset)
-static char *TzRule(char *s, unsigned r, int std, int end) {
-    int at = (int)((r >> 10) & 31) * 3600;
-    if(r & DST_UTC) at += std + (end ? 3600 : 0);
-    if(at < 0) at = 0;
-    s += sprintf(s, ",M%d.%d.%d/", (int)(r & 15), (int)((r >> 4) & 7), (int)((r >> 7) & 7));
-    return TzTime(s, at);
-}
-
-// the seconds to add to UTC for the local time now; and in tz, if it is not NULL, the zone as a POSIX TZ string for the
-// C library's tzset(): "LCL-1LDT,M3.5.0/2,M10.5.0/3" for OPTION TIMEZONE 1, EU (TZ's offset is west of UTC), "UTC0"
-// with none. size is at least 48
-int ClockZone(char *tz, int size) {
-    char b[64], *s = b;
-    int std = ZoneSession != ZONE_NONE ? ZoneSession : Option.TimeZone == TIMEZONE_OFF ? 0 : Option.TimeZone * 900;
-    if(tz && size > 0) {
-        if(std == 0 && !(ZoneSession == ZONE_NONE && Option.TimeZone != TIMEZONE_OFF && DstStart() && DstEnd())) strcpy(b, "UTC0");
-        else {
-            strcpy(s, "LCL"); s += 3;
-            s = TzTime(s, -std);
-            if(ZoneSession == ZONE_NONE && DstStart() && DstEnd()) {
-                strcpy(s, "LDT"); s += 3;
-                s = TzRule(s, DstStart(), std, 0);
-                s = TzRule(s, DstEnd(), std, 1);
-            }
-        }
-        strncpy(tz, b, size - 1);
-        tz[size - 1] = 0;
-    }
-    return ZoneOffset(ClockUTC());
 }

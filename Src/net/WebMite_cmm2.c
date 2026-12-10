@@ -281,6 +281,7 @@ void WebPoll(void) {
     if (busy || NetHold || !(WIFIconnected || WebScanActive)) return;
     busy = 1;
     ProcessWeb(1);
+    NtpService();                                       // (the start-up's NTP, if its answer is still awaited: MMntp.c)
     web_log_link();
     busy = 0;
 }
@@ -400,7 +401,7 @@ int WebOption(char *cmdline) {
         SoftReset();
         return 1;
     }
-    // (OPTION TIMEZONE is Src/Clock.c's, ClockOption: a board without WiFi has it too)
+    // (OPTION TIMEZONE is Src/Zone.c's, ZoneOption: a board without WiFi has it too)
     tp = checkstring(cmdline, "TFTP");
     if (tp) {
         if (CurrentLinePtr) error("Invalid in a program");

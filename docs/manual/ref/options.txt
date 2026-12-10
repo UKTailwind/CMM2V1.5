@@ -431,6 +431,7 @@ The time zone (see the chapter *Time and Date*).  The clock itself keeps UTC, an
 {l=720}`OPTION TIMEZONE 12, NZ` for New Zealand
 {l=720}`OPTION TIMEZONE 9.5` for Darwin: no daylight saving
 {l=720}`OPTION TIMEZONE 2, "M3.5.0/0,M10.5.0/0"` for Lebanon: the last Sundays of March and October, at midnight
+Without a rule the hour is never changed automatically.  Where there is daylight saving and it is to be changed by hand, give the zone with no rule and add an hour to it for the summer: OPTION TIMEZONE 1 in winter and OPTION TIMEZONE 2 in summer.  The time shown moves at once and the clock does not need setting.
 TIME$ = and DATE$ = take local time.  WEB NTP and a GPS receiver set the clock to UTC, whatever the zone.  With a zone set the firmware also keeps the clock right by itself: from a time server when the WiFi connects at power up, and from a GPS receiver while one is open (OPEN comspec$ AS GPS).  A loadable program such as the internet radio (radio.app) sets it too.
 OFF, the default, means that no zone has been given: local time and UTC are then the same thing, the clock holds whatever was last put into it, and the firmware never sets it by itself.
 When a zone is first given to a clock that was set by hand, the time shown stays as it was.  After that the clock holds UTC, as it does once a time server or a GPS has set it, and a different zone changes the time shown.  A firmware update resets this option; giving it again brings the right time back.

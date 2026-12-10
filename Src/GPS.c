@@ -132,7 +132,6 @@ int GPSsatellites=0;
 MMFLOAT GPSaltitude=0;
 MMFLOAT GPSgeoid=0;
 int GPSfix=0;  
-int GPSadjust=0;
 void GPS_parse(char *nmea);
 #define EPOCH_ADJUSTMENT_DAYS	719468L
 /* year to which the adjustment was made */
@@ -597,7 +596,7 @@ void GPS_parse(char *nmea) {
             day = fulldate / 10000;
             month = (fulldate % 10000) / 100;
             year = (fulldate % 100);
-            GPSut[0] = day;                         // (UT: GPStime and GPSdate are moved by the offset)
+            GPSut[0] = day;                         // (UT: GPStime and GPSdate are local time)
             GPSut[1] = month;
             GPSut[2] = year + 2000;
             GPSut[3] = hour;
@@ -612,7 +611,9 @@ void GPS_parse(char *nmea) {
             tm->tm_sec = seconds;
             time_t timestamp = timegm(tm);
             if(localGPSvalid) ClockGPS((long long)timestamp, milliseconds, GPSage);    // the clock from it, UTC, with OPTION TIMEZONE set (Clock.c)
-            timestamp += GPSadjust;
+            // GPS(TIME) and GPS(DATE): local time by OPTION TIMEZONE, its daylight saving included, so that they agree
+            // with TIME$ and DATE$ (10 Dec 2026, as the PicoMite's; it was UTC and OPEN ... AS GPS's own offset)
+            timestamp += ZoneOffset((long long)timestamp);
             tm = gmtime(&timestamp);
             i = tm->tm_hour;
             GPStime[1] = (i / 10) + 48;

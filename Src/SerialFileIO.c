@@ -95,12 +95,12 @@ void cmd_open(void) {
         }
         if(!(mem_equal(fname, "COM", 3) && fname[3] >= '1' && fname[3] <= '0' + MAXCOMPORTS && fname[4] == ':'))  error("Invalid COM port");
         if(checkword(argv[2], "GPS")){                             // (AS g, a file number: the PicoMite's #107)
-            MMFLOAT timeadjust=0.0;
-            if(argc >= 5)timeadjust=getnumber(argv[4]);
-            if(timeadjust<-12.0 || timeadjust>14.0)error("Invalid Time Offset");
+            // OPEN comspec AS GPS [, , monitor]. The place after GPS was a time offset: it is kept, empty, so that the
+            // monitor is where it was, and a value in it is an error that names OPTION TIMEZONE, which GPS(TIME) and
+            // GPS(DATE) now follow (10 Dec 2026, as the PicoMite's)
+            if(argc >= 5 && *argv[4]) error("Time offset not allowed: use OPTION TIMEZONE");
             gpsmonitor=0;
             if(argc==7)gpsmonitor=getint(argv[6],0,1);
-            GPSadjust=(int)(timeadjust*3600.0);
 		// check that it is a serial port that we are opening
             SerialOpen(fname);
             fnbr = FindFreeFileNbr();
@@ -145,7 +145,6 @@ void cmd_close(void) {
             GPSsatellites=0;
             GPSaltitude=0;
             GPSfix=0;
-            GPSadjust=0;
             gpsmonitor=0;
         } else {
 		if(*argv[i] == '#') argv[i]++;

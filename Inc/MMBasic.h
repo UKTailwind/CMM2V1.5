@@ -128,6 +128,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define V_LOCAL             0x1000                    // create a local variable
 #define V_EMPTY_OK          0x2000                    // allow an empty array variable.  ie, var()
 #define V_FUNCT             0x4000                    // we are defining the name of a function
+#define V_QUIET             0x8000                    // with V_NOFIND_NULL: a null pointer too, and no error, if the name is a
+                                                      // variable's but not as it is written (another type's, or an array's)
 
 // these flags are used in the last argument in expression()
 #define E_NOERROR           true

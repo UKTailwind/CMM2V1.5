@@ -1,3 +1,4 @@
+#pragma once
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -14,9 +15,6 @@ typedef double MMFLOAT;
 struct option_s { int8_t TimeZone; uint8_t DST[4]; uint8_t RTCinstalled; };
 extern struct option_s Option;
 #define TIMEZONE_OFF (-128)
-#define ZONE_NONE 0x7FFFFFFF
-extern int ZoneSession;
-#define ZoneInUse() (ZoneSession != ZONE_NONE || (Option.TimeZone != TIMEZONE_OFF && (Option.TimeZone || Option.DST[0] || Option.DST[1])))
 typedef struct { int Hours, Minutes, Seconds, DayLightSaving, StoreOperation; } RTC_TimeTypeDef;
 typedef struct { int WeekDay, Month, Date, Year; } RTC_DateTypeDef;
 typedef int RTC_HandleTypeDef;
@@ -49,6 +47,5 @@ void RtcGetTime(void);
 extern volatile int second, minute, hour, day, month, year, day_of_week;
 long long ClockUTC(void);
 void ClockSetUTC(long long utc, int state);
-int ZoneOffset(long long utc);
-long long ZoneToUTC(long long local);
-void ZoneLocal(struct tm *t);
+#define CLOCK_DST
+#include "Zone.h"

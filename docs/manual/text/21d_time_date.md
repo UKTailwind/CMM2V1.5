@@ -1,7 +1,7 @@
 # Time and Date
 
 
-MMBasic keeps the time and date in a clock that runs whether a program is using it or not. A program reads it with TIME$ and DATE$, and it can be set by hand, from a time server on the Internet or from a GPS receiver. Given a time zone, MMBasic also looks after daylight saving.
+MMBasic keeps the time and date in a clock that runs whether a program is using it or not. A program reads it with TIME$ and DATE$, and it can be set by hand, from a time server on the Internet or from a GPS receiver. Given a time zone, MMBasic also looks after daylight saving, if you ask it to.
 
 A program that only reads TIME$ and DATE$, on a computer whose clock was set by hand, needs nothing in this chapter beyond the first two sections. Until a time zone is set with OPTION TIMEZONE the clock simply holds what was last put into it.
 
@@ -69,7 +69,7 @@ OFF is how the option starts. With OFF, or with 0 and no rule, local time and UT
 
 There are three reasons to set a time zone:
 
-- Daylight saving then changes by itself.
+- Daylight saving can then change by itself. It does so only when the option is given a rule, as the next section describes: with none, MMBasic never changes the hour.
 - The clock can be set from sources that know UTC exactly, a time server or a GPS receiver, and still show local time.
 - Secure connections over the Internet (HTTPS) check a web site's certificate against the date and time in UTC, so they need the clock to know what UTC is.
 
@@ -124,6 +124,27 @@ Three things to know:
 
 When a clock goes forward an hour, an hour of local time does not exist, and when it goes back an hour comes twice. If the clock is set by hand to a time in the missing hour, MMBasic takes it as an hour later; a time in the repeated hour is taken as the first of the two.
 
+## Daylight Saving by Hand
+
+The rule is optional, and MMBasic changes the hour only when it has been given one. If you live where the clocks change but would rather change this one yourself, give the zone and no rule:
+
+```
+OPTION TIMEZONE 1          ' central Europe: the hour is left to you
+```
+
+TIME$ then stays on standard (winter) time until you say otherwise. When your clocks go forward, give the zone an hour further on; when they go back, give the standard one again:
+
+```
+OPTION TIMEZONE 2          ' in spring: summer time
+OPTION TIMEZONE 1          ' in autumn: standard time
+```
+
+The time shown moves by the hour at once, and the clock does not need setting: inside it holds UTC, and only its distance from UTC has changed. A time server and a GPS receiver go on setting the clock as before, because they set UTC, which daylight saving does not touch. A program can make the change too, when a button is pressed for example (see Changing the Time Zone in a Program, below).
+
+To stop the automatic change on a computer that has a rule, type the option again without it. OPTION LIST shows which it is: "OPTION TIMEZONE 1, EU" with a rule, "OPTION TIMEZONE 1" with none.
+
+Leaving the option OFF also means that nothing changes by itself, but then MMBasic does not know how far local time is from UTC: a time server would set the clock to UTC, and secure connections would check certificates against the wrong hour. A zone with no rule is the better choice.
+
 ## Setting the Clock from the Internet
 
 With the WiFi module (see the chapter *WiFi and Internet Functions*) the WEB NTP command sets the clock from a time server:
@@ -134,17 +155,29 @@ ntp address 162.159.200.123
 got ntp response: 09/12/2026 12:52:28
 ```
 
-The clock is set to UTC and the time printed, and returned by TIME$ from then on, is local time by OPTION TIMEZONE. With a time zone set this also happens by itself each time the WiFi connects at power up, so a computer with WiFi and a time zone never needs its clock set.
+The clock is set to UTC and the time printed, and returned by TIME$ from then on, is local time by OPTION TIMEZONE. With a time zone set this also happens by itself each time the WiFi connects at power up, so a computer with WiFi and a time zone never needs its clock set. Power up does not wait for the time server: the clock is corrected a moment later, when the answer arrives, and nothing is said if none does. Only when the clock has lost its time does MMBasic wait for the answer, for up to five seconds, so that a program started by AUTORUN finds the date right.
 
-WEB NTP can be followed by a time offset in hours, as programs written before OPTION TIMEZONE give it. That offset is then used as the time zone, in place of OPTION TIMEZONE's and with no daylight saving, until the computer is restarted. It is better to set OPTION TIMEZONE once and use WEB NTP alone.
+WEB NTP takes no time offset: the time zone is OPTION TIMEZONE's. Programs written before that option gave one, as in WEB NTP 10, and that is now the error "Time offset not allowed: use OPTION TIMEZONE". Take the offset out and set the zone once with OPTION TIMEZONE, at the prompt or in the program. The offset's place is still there, left empty, when a time server is named:
+
+```
+WEB NTP , "pool.ntp.org"
+```
 
 ## Setting the Clock from a GPS Receiver
 
-A GPS receiver knows UTC to a fraction of a second. When one is opened with OPEN comspec$ AS GPS and a time zone is set, MMBasic sets the clock from it: at the receiver's first valid fix, and then once an hour if the clock has drifted by a tenth of a second or more. Nothing has to be written in the program.
+A GPS receiver knows UTC to a fraction of a second. When one is opened with OPEN comspec$ AS GPS and a time zone is set, MMBasic sets the clock from it whenever it finds the clock a tenth of a second or more out. It looks when the receiver's fixes start to arrive, again a quarter of an hour later, and then once an hour. Nothing has to be written in the program.
 
-A time server is the more exact of the two (see How Accurate the Clock Is, below). So for a day after WEB NTP has set the clock, a GPS receiver corrects it only if it is a second or more out.
+The second look is there because a receiver that has just been switched on can give a time a second or two wrong for its first quarter of an hour, while reporting its fix as valid: the satellites have not yet told it how many leap seconds there have been. A clock set wrong by the first look is put right by the second.
 
-The time zone offset that can be given to OPEN ... AS GPS is something else. It moves only what the functions GPS(TIME) and GPS(DATE) return, and has no effect on the clock.
+A time server is the more exact of the two (see How Accurate the Clock Is, below). So for an hour after WEB NTP has set the clock, a GPS receiver does not set it.
+
+The functions GPS(TIME) and GPS(DATE) return the receiver's own time and date, as local time by OPTION TIMEZONE with its daylight saving, so they agree with TIME$ and DATE$. With OPTION TIMEZONE OFF they are UTC.
+
+OPEN ... AS GPS takes no time offset. Programs written before OPTION TIMEZONE gave one, as in OPEN "COM1:9600" AS GPS, 10, and that is now the error "Time offset not allowed: use OPTION TIMEZONE". Take the offset out and set the zone with OPTION TIMEZONE. Its place is still there, left empty, when the receiver's sentences are to be shown on the console:
+
+```
+OPEN "COM1:9600" AS GPS, , 1
+```
 
 ## How Accurate the Clock Is
 
@@ -183,7 +216,7 @@ PRINT EPOCH(NOW) - EPOCH(UTC)   ' Berlin: 3600, or 7200 in summer
 PRINT MM.INFO(TIMEZONE)         ' Berlin: 1, or 2 in summer
 ```
 
-A variable in a program should not be named NOW or UTC: inside EPOCH( ) and DATETIME$( ) those words mean the clock.
+It is best not to name a variable NOW or UTC. Inside DATETIME$( ) the word NOW always means the clock. UTC means the clock only when the program has no numeric variable called utc: if it has one, DATETIME$(UTC) converts the number that the variable holds. A string utc$ is not in the way, so utc$ = DATETIME$(UTC) does what it says.
 
 ## Changing the Time Zone in a Program
 
@@ -224,6 +257,7 @@ A program that reads the DS3231's registers directly, rather than through TIME$ 
 | Set the clock by hand, in local time | TIME$ = and DATE$ = |
 | Move the clock by a few seconds | TIME$ = seconds |
 | Say where you are | OPTION TIMEZONE hours [, rule] |
+| Change daylight saving by hand | OPTION TIMEZONE hours, with no rule, and an hour more in summer |
 | Set the clock from the Internet | WEB NTP, or nothing: it happens at power up when a zone is set |
 | Set the clock from a GPS receiver | OPEN comspec$ AS GPS, with a zone set |
 | Read UTC | EPOCH(UTC), DATETIME$(UTC) |

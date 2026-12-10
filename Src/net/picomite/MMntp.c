@@ -36,13 +36,12 @@ static volatile bool ntp_bad = false; // an invalid answer came (ntp_recv): repo
 #define NTP_DELTA 2208988800 // seconds between 1 Jan 1900 and 1 Jan 1970
 #define NTP_TEST_TIME (30 * 1000)
 #define NTP_RESEND_TIME (10 * 1000)
-/* WEB NTP's own offset, seconds from UTC: the session's zone once the answer has come (ZoneSession, Src/Clock.c), in
-   OPTION TIMEZONE's place until a restart, so that a program's WEB NTP 1 still makes TIME$ UTC + 1. NTP_ZONE_OPTION:
-   WEB NTP without an offset, which goes back to OPTION TIMEZONE's. NTP_ZONE_KEEP: NtpSetClock, which leaves the zone
-   as it is. The clock itself is always set to UTC (Peter, 9 December 2026: the clock in UTC) */
-#define NTP_ZONE_OPTION 0x7FFFFFFF // (ZONE_NONE)
-#define NTP_ZONE_KEEP 0x7FFFFFFE
-static int ntp_zone = NTP_ZONE_KEEP;
+/* The clock is always set to UTC (Peter, 9 December 2026: the clock in UTC), and WEB NTP takes no offset of its own
+   (10 December 2026: OPTION TIMEZONE is the zone; a value in the offset's place is an error that says so).
+   ntp_bg: the query that nothing waits for (NtpStart, NtpService: the start-up's, when the clock has a time). 0 none,
+   1 its lookup is out, 2 its request is. It is given up, with nothing said, at ntp_bg_end on the uptime clock */
+static int ntp_bg = 0;
+static uint64_t ntp_bg_end;
 // The reply's receive and transmit timestamps (16 bytes from offset 32: seconds since 1900 and a 32-bit fraction
 // each), and when the request went out and the reply came in on the uptime clock
 volatile uint8_t ntp_stamps[16] = {0};
@@ -61,8 +60,6 @@ static void ntp_result(NTP_T *state, int status, int64_t epoch_us)
 {
     if (status == 0)
     {
-        if (ntp_zone != NTP_ZONE_KEEP)
-            ZoneSession = ntp_zone;
         set_time_epoch_us(epoch_us); // UTC, milliseconds and all
         // the status line: the local time, as TIME$ and DATE$ now give it
         time_t secs = (time_t)(epoch_us / 1000000);
@@ -109,6 +106,7 @@ static void ntp_request(NTP_T *state)
 /* The lookup WEB NTP is waiting for (0: none) and its answer (1 found, -1 not): each lookup passes its own number,
    so a late answer, after WEB NTP gave up waiting, changes nothing (H8) */
 static uint32_t ntp_dns_wait = 0;
+static uint32_t ntp_dns_count = 0; // the last lookup's number
 static int ntp_dns_result = 0;
 static ip_addr_t ntp_dns_addr;
 static void ntp_dns_found(const char *hostname, const ip_addr_t *ipaddr, void *arg)
@@ -154,27 +152,44 @@ static void ntp_close(void)
     ntp_state.ntp_pcb = NULL;
 }
 
+// The answer has come: the clock set from its timestamps, and the pcb removed
+static void ntp_finish(NTP_T *state)
+{
+    const int64_t server_rx = ntp_stamp_us(ntp_stamps), server_tx = ntp_stamp_us(ntp_stamps + 8);
+    if (server_tx)
+    {
+        // RFC 4330: the reply took half the round trip less the time the server held the request; then add the
+        // time since it arrived
+        int64_t back = ((int64_t)(ntp_recv_us - ntp_sent_us) - (server_tx - server_rx)) / 2;
+        if (back < 0)
+            back = 0;
+        const int64_t epoch_us = server_tx - (int64_t)NTP_DELTA * 1000000 + back + (int64_t)(time_us_64() - ntp_recv_us);
+        ntp_result(state, 0, epoch_us);
+    }
+    ntp_close();
+}
+
 static void ntp_fetch(const char *IP, int timeout);
+/* WEB NTP [, server [, timeout]]. The first place was a time offset: it is kept, empty, so that WEB NTP , server$ reads
+   as it did, and a value in it is an error that names OPTION TIMEZONE, which is the zone now (as the PicoMite's) */
 void cmd_ntp(unsigned char *tp)
 {
     getcsargs(&tp, 5);
     int timeout = 5000;
     char *IP = GetTempStrMemory();
-    if (argc >= 1)
-    {
-        MMFLOAT adjust = getnumber(argv[0]);
-        if (adjust < -12.0 || adjust > 14.0)
-            error("Invalid Time Offset");
-        ntp_zone = (int)(adjust * 3600.0); // the zone until a restart, in OPTION TIMEZONE's place
-    }
-    else // no offset: OPTION TIMEZONE's zone, UTC if it is OFF
-        ntp_zone = NTP_ZONE_OPTION;
-    if (argc >= 3 && *argv[2])
-        strcpy(IP, (char *)getCstring(argv[2]));
+    // A line that begins with the comma has no first argument: makeargs gives the comma itself as argv[0], and the
+    // server and the timeout are then one place down (found by the PicoMite's, 10 Dec 2026: the server was taken
+    // for the offset)
+    const int lead = argc > 0 && *argv[0] == ',';
+    const int si = 2 - lead, ti = 4 - lead;
+    if (argc >= 1 && !lead && *argv[0])
+        error("Time offset not allowed: use OPTION TIMEZONE");
+    if (si < argc && *argv[si])
+        strcpy(IP, (char *)getCstring(argv[si]));
     else
         strcpy(IP, NTP_SERVER);
-    if (argc == 5)
-        timeout = getint(argv[4], 0, 100000);
+    if (ti < argc && *argv[ti])
+        timeout = getint(argv[ti], 0, 100000);
     ntp_fetch(IP, timeout);
 }
 
@@ -183,6 +198,7 @@ void cmd_ntp(unsigned char *tp)
    59ffa24 did, 8 Dec 2026.) */
 static void ntp_fetch(const char *IP, int timeout)
 {
+    ntp_bg = 0;  // (the start-up's query, if it is still out, gives way to this one)
     ntp_close(); // (one left by an error that ended a WEB NTP)
     memset(&ntp_state, 0, sizeof(ntp_state));
     ntp_bad = false;
@@ -196,12 +212,11 @@ static void ntp_fetch(const char *IP, int timeout)
     }
     else
     {
-        static uint32_t count = 0;
-        if (++count == 0)
-            count = 1; // (0 means no lookup)
-        ntp_dns_wait = count;
+        if (++ntp_dns_count == 0)
+            ntp_dns_count = 1; // (0 means no lookup)
+        ntp_dns_wait = ntp_dns_count;
         ntp_dns_result = 0;
-        int err = dns_gethostbyname(IP, &remote_addr, ntp_dns_found, (void *)(uintptr_t)count);
+        int err = dns_gethostbyname(IP, &remote_addr, ntp_dns_found, (void *)(uintptr_t)ntp_dns_count);
         if (err == ERR_OK)
         { // answered from the cache: no callback comes
             ntp_dns_wait = 0;
@@ -254,18 +269,7 @@ static void ntp_fetch(const char *IP, int timeout)
         }
         web_async_check_error();
     }
-    const int64_t server_rx = ntp_stamp_us(ntp_stamps), server_tx = ntp_stamp_us(ntp_stamps + 8);
-    if (server_tx)
-    {
-        // RFC 4330: the reply took half the round trip less the time the server held the request; then add the
-        // time since it arrived
-        int64_t back = ((int64_t)(ntp_recv_us - ntp_sent_us) - (server_tx - server_rx)) / 2;
-        if (back < 0)
-            back = 0;
-        const int64_t epoch_us = server_tx - (int64_t)NTP_DELTA * 1000000 + back + (int64_t)(time_us_64() - ntp_recv_us);
-        ntp_result(state, 0, epoch_us);
-    }
-    ntp_close();
+    ntp_finish(state);
 }
 
 /* The clock by NTP from the default server, in UTC, the zone left as it is: WEB NTP's query, with an MMBasic error if
@@ -274,6 +278,83 @@ static void ntp_fetch(const char *IP, int timeout)
    (ClockBootNTP, Src/Clock.c). */
 void NtpSetClock(int timeout)
 {
-    ntp_zone = NTP_ZONE_KEEP;
     ntp_fetch(NTP_SERVER, timeout);
+}
+
+/* The clock by NTP from the default server with nothing waiting for it: the start-up's, when the clock already has a
+   time (ClockBootNTP, Src/Clock.c; 10 December 2026, as the PicoMite's). The lookup or the request goes out here and
+   the start-up goes on. NtpService, from the routine checks (WebPoll), sends the request once the lookup has
+   answered and sets the clock when the server has. After 5 seconds, or on anything that fails, it is given up and
+   nothing is said: nothing here raises an MMBasic error, as it runs in the middle of whatever the program is doing.
+   A WEB NTP given meanwhile takes its place (ntp_fetch). */
+static void ntp_bg_send(void)
+{
+    memset((void *)ntp_stamps, 0, sizeof(ntp_stamps));
+    ntp_state.ntp_pcb = udp_new_ip_type(IPADDR_TYPE_ANY);
+    if (!ntp_state.ntp_pcb)
+    {
+        ntp_bg = 0;
+        return;
+    }
+    udp_recv(ntp_state.ntp_pcb, ntp_recv, &ntp_state);
+    ntp_request(&ntp_state);
+    ntp_bg = 2;
+}
+
+void NtpStart(void)
+{
+    ip4_addr_t remote_addr;
+    ntp_bg = 0;
+    ntp_close();
+    memset(&ntp_state, 0, sizeof(ntp_state));
+    ntp_bad = false;
+    if (++ntp_dns_count == 0)
+        ntp_dns_count = 1;
+    ntp_dns_wait = ntp_dns_count;
+    ntp_dns_result = 0;
+    ntp_bg_end = time_us_64() + 5000000;
+    int err = dns_gethostbyname(NTP_SERVER, &remote_addr, ntp_dns_found, (void *)(uintptr_t)ntp_dns_count);
+    if (err == ERR_OK)
+    { // answered from the cache: no callback comes
+        ntp_dns_wait = 0;
+        ntp_state.ntp_server_address = remote_addr;
+        ntp_bg_send();
+    }
+    else if (err == ERR_INPROGRESS)
+        ntp_bg = 1;
+    else
+        ntp_dns_wait = 0;
+}
+
+void NtpService(void)
+{
+    if (!ntp_bg)
+        return;
+    if (ntp_bad || time_us_64() > ntp_bg_end)
+    {
+        ntp_bg = 0;
+        ntp_dns_wait = 0; // (from here on a lookup's answer is late)
+        ntp_close();
+        return;
+    }
+    if (ntp_bg == 1)
+    {
+        if (ntp_dns_wait)
+            return;
+        if (ntp_dns_result != 1)
+        {
+            ntp_bg = 0;
+            return;
+        }
+        ntp_state.ntp_server_address = ntp_dns_addr;
+        ntp_bg_send();
+        return;
+    }
+    if (!ntp_state.complete)
+        return;
+    ntp_bg = 0;
+    const bool quiet = optionsuppressstatus;
+    optionsuppressstatus = 1; // (no "got ntp response" in the middle of a program's output)
+    ntp_finish(&ntp_state);
+    optionsuppressstatus = quiet;
 }

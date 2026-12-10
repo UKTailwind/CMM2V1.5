@@ -3701,7 +3701,10 @@ void ITCM_CODE *findvar(char *p, int action) {
     for(n = 0; n < MAXDIM && !DimIsEnd(vr->dimtbl[n]); n++);        // the dimensions must match
     if(dnbr == -1) {
         if(n == 0) error("Array dimensions");
-    } else if(n != dnbr) error("Array dimensions");
+    } else if(n != dnbr) {
+        if(action & V_QUIET) return NULL;                           // (DATETIME$(UTC): an array is not the bare name's)
+        error("Array dimensions");
+    }
     if(dnbr == -1 || DimIsScalar(vr->dimtbl[0])) {                  // a plain variable, or an empty array
         if(dnbr == -1 || (vr->type & (T_PTR | T_STR))) return vr->val.s;
         if(vr->type & T_INT) return &(vr->val.i);
@@ -3946,10 +3949,16 @@ findvar_found:
         if(dnbr == -1) {
             if(i == 0) error("Array dimensions");
         } else {
-            if(i != dnbr) error("Array dimensions");
+            if(i != dnbr) {
+                if(action & V_QUIET) return NULL;                   // (V_QUIET: an array is not the bare name's)
+                error("Array dimensions");
+            }
         }
 
         if(vtype == 0 ? !(VREC(vindex)->type & (DefaultType | T_IMPLIED)) : !(VREC(vindex)->type & vtype)) {
+            // V_QUIET (DATETIME$(UTC), 10 Dec 2026): utc$ or utc% is not the variable that a bare "utc" names, so
+            // the caller is told there is none, where utc$ = DATETIME$(UTC) stopped with the error below
+            if(action & V_QUIET) return NULL;
             if(symp != NULL) {                                      // (bound: its name is read only for the message)
                 int sl;
                 const char *sp = SymSpelling(symp, &sl);

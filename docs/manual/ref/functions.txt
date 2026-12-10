@@ -180,7 +180,7 @@ This is the local date: with OPTION TIMEZONE set, the clock's UTC with that zone
 === DATETIME$(n)
 ---
 Returns the date and time corresponding to the epoch number ‘n’ (number of seconds that have elapsed since midnight GMT on January 1, 1970), from -2147483648 to 2147483647 (13 December 1901 to 19 January 2038). 
-The format of the returned string is “dd-mm-yyyy hh:mm:ss”. Use the text NOW to get the current datetime string, ie,  DATETIME$(NOW), which is local time as DATE$ and TIME$ are, and UTC to get it in UTC whatever OPTION TIMEZONE is, ie,  DATETIME$(UTC).  A variable named NOW or UTC cannot be used as ‘n’.
+The format of the returned string is “dd-mm-yyyy hh:mm:ss”. Use the text NOW to get the current datetime string, ie,  DATETIME$(NOW), which is local time as DATE$ and TIME$ are, and UTC to get it in UTC whatever OPTION TIMEZONE is, ie,  DATETIME$(UTC).  A variable named NOW cannot be used as ‘n’.  UTC means the clock only when the program has no numeric variable called utc: if it has one, the number it holds is converted (a string utc$ is not in the way).
 
 === DAY$(date$)
 ---
@@ -373,7 +373,7 @@ Returns the current altitude in metres (if the receiver sends the GGA sentence).
 
 =+= GPS(DATE)
 --- keep
-Returns the normal date string corrected for local time, e.g. "12-01-2020".
+Returns the date of the last fix as the local date: UTC with OPTION TIMEZONE's offset and daylight saving (UTC itself if it is OFF), e.g. "12-01-2020".
 
 =+= GPS(DOP)
 --- keep
@@ -413,7 +413,7 @@ Returns the ground speed in knots as a floating point number.
 
 =+= GPS(TIME)
 --- keep
-Returns the normal time string corrected for local time, e.g. "12:09:33".
+Returns the time of the last fix as local time: UTC with OPTION TIMEZONE's offset and daylight saving (UTC itself if it is OFF), e.g. "12:09:33".
 
 =+= GPS(TRACK)
 --- keep

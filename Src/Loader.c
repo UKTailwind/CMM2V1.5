@@ -145,7 +145,7 @@ static void ld_datetime(int t[6]) {
 }
 // version 26: the clock itself, UTC, and the zone that makes datetime's local time from it
 static long long ld_clockutc(void) { return ClockUTC(); }
-static int ld_clockzone(char *tz, int size) { return ClockZone(tz, size); }
+static int ld_clockzone(char *tz, int size) { return ZoneTZ(tz, size); }
 static long long ld_clocktoutc(long long local) { return ZoneToUTC(local); }
 
 // a name as FatFs takes it: one with a drive kept, "/x" on the current drive, anything else after the current directory.

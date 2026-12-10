@@ -130,13 +130,13 @@ A file goes into, or comes from, the current directory. A name can start with a 
 The WEB NTP command sets the clock from a time server on the Internet, which also shows that the Internet can be reached (the chapter *Time and Date* describes the clock, time zones and daylight saving in full):
 
 ```
-WEB NTP [timeoffset [, NTPserver$ [, timeout]]]
+WEB NTP [, NTPserver$ [, timeout]]
 ```
 
-The clock is set to UTC, and TIME$ and DATE$ show the local time of the zone given once with OPTION TIMEZONE, daylight saving included (OPTION TIMEZONE 1, EU for example: see the Options). With OPTION TIMEZONE set the Colour Maximite 2 also does this by itself each time the WiFi connects at power up. If OPTION TIMEZONE is OFF, as it is until it is set, local time is UTC. 'timeoffset' is a time zone in hours from UTC that is used in place of OPTION TIMEZONE's until the next restart, as programs written before OPTION TIMEZONE give it. 'NTPserver$' is the name or address of the time server; without it a public pool of servers is used. For example, in Los Angeles:
+The clock is set to UTC, and TIME$ and DATE$ show the local time of the zone given once with OPTION TIMEZONE, daylight saving included (OPTION TIMEZONE 1, EU for example: see the Options). With OPTION TIMEZONE set the Colour Maximite 2 also does this by itself each time the WiFi connects at power up. If OPTION TIMEZONE is OFF, as it is until it is set, local time is UTC. 'NTPserver$' is the name or address of the time server; without it a public pool of servers is used. The comma before it marks the place where programs written before OPTION TIMEZONE gave a time offset: a value there is now the error "Time offset not allowed: use OPTION TIMEZONE". For example, in Los Angeles, with OPTION TIMEZONE -8, US set:
 
 ```
-> WEB NTP -8
+> WEB NTP
 ntp address 45.138.55.60
 got ntp response: 15/11/2026 06:38:31
 ```
@@ -145,8 +145,8 @@ The time also goes into the real time clock. If the Internet cannot be reached W
 
 ```
 ON ERROR SKIP 3
-WEB NTP -8
-IF MM.ERRNO THEN WEB NTP -8
+WEB NTP
+IF MM.ERRNO THEN WEB NTP
 IF MM.ERRNO THEN PRINT "Failure to connect to the Internet" : CPU RESTART
 ```
 

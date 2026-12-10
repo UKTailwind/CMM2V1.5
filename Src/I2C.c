@@ -210,7 +210,7 @@ void RtcRead(struct tm *t){
 }
 
 // the date and time counters (hour to year, day_of_week 1 to 7) from the clock, as local time: the clock's UTC with
-// OPTION TIMEZONE's offset and daylight saving rule, or a WEB NTP offset's (ZoneLocal, Clock.c). With no zone in use,
+// OPTION TIMEZONE's offset and daylight saving rule (ZoneLocal, Zone.c). With no zone in use,
 // as it always was, they are the clock's own
 void RtcGetTime(void){
 	struct tm t;

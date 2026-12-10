@@ -1,6 +1,7 @@
-// clock_host.c: Src/Clock.c (the clock in UTC, OPTION TIMEZONE and its daylight saving rules) run on a PC against the
-// system's time zone database, with the firmware's side stubbed (clock_stub/). On Linux or WSL, from tests/host:
-//   gcc -std=c99 -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -Wall -Wno-unused-parameter -Iclock_stub clock_host.c -lm -o /tmp/clock_host && /tmp/clock_host
+// clock_host.c: Src/Zone.c (OPTION TIMEZONE and its daylight saving rules: the file the PicoMite shares) and Src/Clock.c
+// (the CMM2's clock in UTC) run on a PC against the system's time zone database, with the firmware's side stubbed
+// (clock_stub/). On Linux or WSL, from tests/host:
+//   gcc -std=c99 -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -Wall -Wno-unused-parameter -Iclock_stub -I../../Inc clock_host.c -lm -o /tmp/clock_host && /tmp/clock_host
 // It checks: each preset rule (EU, US, AU, NZ) and several written out, every half hour from 2024 to 2040, against
 // zoneinfo's zone; local time back to UTC; the TZ string a loadable program is given, read by glibc; OPTION TIMEZONE's
 // errors and listing; what the clock does when a zone is set, changed and typed under; and, with both clocks
@@ -8,6 +9,7 @@
 // seconds, the DS3231 written as the second starts and read back by watching for its second. "n checks, 0 failed" at
 // its end. (A zone whose government changes its rules will show here as wrong: check zoneinfo's own rule first,
 // tail -1 /usr/share/zoneinfo/<zone>.)
+#include "../../Src/Zone.c"
 #include "../../Src/Clock.c"
 
 
@@ -107,6 +109,7 @@ uint8_t DS3231_RD_Reg(uint16_t reg, uint8_t *buf, uint8_t len) {
 }
 void NetClockSet(long long utc) {}
 void NtpSetClock(int timeout) {}
+void NtpStart(void) {}
 uint64_t MicrosNow(void) { now_us += 10; return now_us; }
 void error(char *msg, ...) { strcpy(lasterr, msg); longjmp(errjmp, 1); }
 void MMPrintString(char *s) { fputs(s, stdout); }
@@ -145,13 +148,13 @@ char *getCstring(char *p) {
 static int fails, checks;
 #define CHECK(c, ...) do { checks++; if(!(c)) { fails++; printf("FAIL: " __VA_ARGS__); printf("\n"); } } while(0)
 
-// OPTION <text> through ClockOption; 0, or 1 with lasterr
+// OPTION <text> through ZoneOption; 0, or 1 with lasterr
 static int option(const char *text) {
     char b[128];
     strcpy(b, text);
     lasterr[0] = 0;
     if(setjmp(errjmp)) return 1;
-    if(!ClockOption(b)) { strcpy(lasterr, "not taken"); return 1; }
+    if(!ZoneOption(b)) { strcpy(lasterr, "not taken"); return 1; }
     return 0;
 }
 static const char *listed(void) { lastlist[0] = 0; ClockOptionList(); return lastlist; }
@@ -159,14 +162,13 @@ static const char *listed(void) { lastlist[0] = 0; ClockOptionList(); return las
 static long gmtoff_at(time_t t) { struct tm l; localtime_r(&t, &l); return l.tm_gmtoff; }
 
 // OPTION TIMEZONE opt against the zoneinfo zone, hour by hour and around each change, 2024 to 2040; then the TZ
-// string ClockZone gives, read by glibc, against the same
+// string ZoneTZ gives, read by glibc, against the same
 static long long zone_from = 1704067200LL;                          // 1 Jan 2024
 static int zone_tz = 1;
 static void zone(const char *opt, const char *iana) {
     char cmd[96], tz[64];
     int bad = 0, n = 0;
     long long t;
-    ZoneSession = ZONE_NONE;
     bkp = CLOCKTAG | CLOCK_UTC;
     sprintf(cmd, "TIMEZONE %s", opt);
     if(option(cmd)) { CHECK(0, "%s: %s", cmd, lasterr); return; }
@@ -182,7 +184,7 @@ static void zone(const char *opt, const char *iana) {
     }
     CHECK(bad == 0, "OPTION TIMEZONE %s against %s: %d of %d wrong", opt, iana, bad, n);
     rtc.tm_year = 126; rtc.tm_mon = 6; rtc.tm_mday = 1; rtc.tm_hour = 12; rtc.tm_min = rtc.tm_sec = 0;
-    ClockZone(tz, sizeof(tz));
+    ZoneTZ(tz, sizeof(tz));
     setenv("TZ", tz, 1); tzset();
     bad = 0;
     for(t = zone_from; t < 2208988800LL && zone_tz; t += 1800)
@@ -267,18 +269,18 @@ int main(void) {
     CHECK(!option("TIMEZONE 2, \"M3.5.5/0,M10.5.0/1\"") && !strcmp(listed(), "OPTION TIMEZONE 2, \"M3.5.5/0,M10.5.0/1\""), "written out: %s", listed());
     CHECK(!option("TIMEZONE OFF") && !*listed(), "OFF listed: %s", listed());
     CHECK(!option("TIMEZONE 0") && !strcmp(listed(), "OPTION TIMEZONE 0"), "0: %s", listed());
-    CHECK(!ClockOption("WIFI x"), "another option taken");
+    CHECK(!ZoneOption("WIFI x"), "another option taken");
     { char tz[48];                                                 // in a program too, and as MM.INFO(OPTION TIMEZONE) gives it
       CurrentLinePtr = "x";
       CHECK(!option("TIMEZONE 9.5, AU"), "refused in a program: %s", lasterr);
       CurrentLinePtr = NULL;
-      ClockOptionText(tz); CHECK(!strcmp(tz, "9.5, AU"), "the option's text: %s", tz);
-      option("TIMEZONE 2, \"M3.5.0/0,M10.5.0/0\""); ClockOptionText(tz); CHECK(!strcmp(tz, "2, \"M3.5.0/0,M10.5.0/0\""), "the option's text: %s", tz);
-      option("TIMEZONE OFF"); ClockOptionText(tz); CHECK(!strcmp(tz, "OFF"), "the option's text: %s", tz);
+      ZoneOptionText(tz); CHECK(!strcmp(tz, "9.5, AU"), "the option's text: %s", tz);
+      option("TIMEZONE 2, \"M3.5.0/0,M10.5.0/0\""); ZoneOptionText(tz); CHECK(!strcmp(tz, "2, \"M3.5.0/0,M10.5.0/0\""), "the option's text: %s", tz);
+      option("TIMEZONE OFF"); ZoneOptionText(tz); CHECK(!strcmp(tz, "OFF"), "the option's text: %s", tz);
       option("TIMEZONE 0"); }
 
     // the clock's state. A clock from an older firmware (local time, 14:00 in Berlin's summer), no zone:
-    Option.TimeZone = TIMEZONE_OFF; memset(Option.DST, 0, 4); ZoneSession = ZONE_NONE; bkp = 0;
+    Option.TimeZone = TIMEZONE_OFF; memset(Option.DST, 0, 4); bkp = 0;
     rtc_set(2026, 7, 1, 14, 0, 0);
     CHECK(!strcmp(shown(), "01-07-2026 14:00:00 d3"), "before a zone: %s", shown());
     option("TIMEZONE 1, EU");                                       // the time shown stays, the clock moves to UTC
@@ -303,15 +305,22 @@ int main(void) {
     Option.TimeZone = TIMEZONE_OFF; bkp = 0; rtc_set(2026, 12, 9, 10, 0, 0);
     CHECK(ClockStart(0) == 0 && rtc.tm_hour == 10 && !ClockIsUTC(), "start-up with no zone touched the clock");
 
-    // WEB NTP offset: the session's zone, the clock in UTC; TIME$ = n; the year's ends
+    // NTP's time, the clock in UTC; the year's ends
     option("TIMEZONE 1, EU");
     ClockSetUTC(1781006400LL, 1);                                   // 9 June 2026 12:00:00 UTC
     CHECK(!strcmp(shown(), "09-06-2026 14:00:00 d2"), "NTP's time in Berlin: %s", shown());
-    ZoneSession = -8 * 3600;
-    CHECK(!strcmp(shown(), "09-06-2026 04:00:00 d2") && rtc_epoch() == 1781006400LL, "WEB NTP -8: %s", shown());
-    ClockSetLocal(2026, 6, 9, 5, 0, 0, 0);
-    CHECK(rtc_epoch() == 1781006400LL + 3600, "typed under WEB NTP -8: %lld", rtc_epoch());
-    ZoneSession = ZONE_NONE;
+
+    // daylight saving by hand (Peter, 10 December 2026: a user where there is daylight saving may not want the firmware
+    // to change the hour). The zone given without a rule takes the rule off, and the time then never moves by itself;
+    // the hour is put on by giving the zone an hour further on, which moves the time shown and leaves the clock alone
+    { char tz[48];
+      CHECK(!option("TIMEZONE 1") && !DstStart() && !DstEnd(), "the rule not taken off by a zone given without one");
+      CHECK(ZoneOffset(1781006400LL) == 3600 && ZoneOffset(1765281600LL) == 3600, "no rule, and summer is not winter: %d, %d", ZoneOffset(1781006400LL), ZoneOffset(1765281600LL));
+      CHECK(!strcmp(shown(), "09-06-2026 13:00:00 d2") && rtc_epoch() == 1781006400LL, "the rule taken off: %s", shown());
+      ZoneOptionText(tz); CHECK(!strcmp(tz, "1") && !strcmp(listed(), "OPTION TIMEZONE 1"), "listed with no rule: %s", tz);
+      CHECK(!option("TIMEZONE 2") && !strcmp(shown(), "09-06-2026 14:00:00 d2") && rtc_epoch() == 1781006400LL, "the hour put on by hand: %s", shown());
+      ZoneTZ(tz, sizeof(tz)); CHECK(!strcmp(tz, "LCL-2"), "TZ with the hour put on by hand: %s", tz);
+      option("TIMEZONE 1, EU"); }
     ClockSetUTC(100, -1);
     CHECK(rtc.tm_year == 100 && rtc.tm_mon == 0 && rtc.tm_mday == 1 && rtc.tm_hour == 0, "before 2000 not held at 2000");
     ClockSetUTC(5000000000LL, -1);
@@ -396,8 +405,9 @@ int main(void) {
 
     // a GPS's time: never with OPTION TIMEZONE OFF, nor a date before 2026 (a receiver whose week number has rolled
     // over), nor from sentences that arrive all at once (what a USB device held while its port was closed); at the
-    // first fix that arrives a second after the one before it, then hourly, when the clock is 0.1 s or more out, or a
-    // second or more for a day after NTP set it. The receiver here takes 150 ms over a fix, so the clock ends 150 ms late
+    // first fix that arrives a second after the one before it, a quarter of an hour after that and then hourly, when
+    // the clock is 0.1 s or more out, and never for an hour after NTP set it. The receiver here takes 150 ms over a
+    // fix, so the clock ends 150 ms late. (Each gps2 after a gap of an hour is a receiver starting again.)
     ClockNTP(truth()); NtpAt = 0;
     option("TIMEZONE OFF"); rtc_shift += 5000000; bkp = 0;
     gps2(150000, 0);
@@ -433,16 +443,33 @@ int main(void) {
     now_us += 1000000; gps(150000, 900000); now_us += 1000000;
     gps(150000, 3000);                                              // and the next prompt one is used (the hour was not spent)
     CHECK(absll(rtc_err() + 150000) <= 1500, "the sentence after the held ones: %lld us out", rtc_err());
-    ClockNTP(truth());                                              // NTP: for a day a GPS leaves the clock unless a second out
-    now_us += 3600000001ull; rtc_shift += 600000;
+    // NTP: for an hour a GPS leaves the clock alone, however far out it finds it (a receiver that has just started
+    // gives UTC 2 seconds wrong, with its fix marked valid: the PicoMite's measurement, 10 December 2026)
+    ClockNTP(truth());
+    now_us += 1800000000ull; rtc_shift += 2000000;
     gps2(150000, 0);
-    CHECK(absll(rtc_err() - 600000) <= 1500, "a GPS moved NTP's time: %lld", rtc_err());
-    now_us += 3600000001ull; rtc_shift += 600000;
+    CHECK(absll(rtc_err() - 2000000) <= 1500, "a GPS moved NTP's time within its hour: %lld", rtc_err());
+    now_us += 1800000001ull;
+    gps2(150000, 0);                                                // the hour over: set, as before
+    CHECK(absll(rtc_err() + 150000) <= 1500, "after NTP's hour: %lld", rtc_err());
+    // the second look, a quarter of an hour after the receiver's first, then hourly: the sentences a second apart
+    { int i;
+      rtc_shift += 2000000;                                         // (as if that first fix had been 2 s wrong)
+      for(i = 0; i < 890; i++) { now_us += 1000000; gps(150000, 0); }
+      CHECK(absll(rtc_err() - 1850000) <= 3000, "a look before the quarter of an hour was up: %lld", rtc_err());
+      for(i = 0; i < 20; i++) { now_us += 1000000; gps(150000, 0); }
+      CHECK(absll(rtc_err() + 150000) <= 1500, "the look a quarter of an hour after the first: %lld", rtc_err());
+      rtc_shift += 500000;
+      for(i = 0; i < 3500; i++) { now_us += 1000000; gps(150000, 0); }
+      CHECK(absll(rtc_err() - 350000) <= 3000, "a third look within the hour of the second: %lld", rtc_err());
+      for(i = 0; i < 200; i++) { now_us += 1000000; gps(150000, 0); }
+      CHECK(absll(rtc_err() + 150000) <= 1500, "the hourly look: %lld", rtc_err()); }
+    // a time typed ends NTP's hour
+    ClockNTP(truth());
+    ClockSetMicros(truth() + 3000000, -1);
+    now_us += 60000000;
     gps2(150000, 0);
-    CHECK(absll(rtc_err() + 150000) <= 1500, "NTP's time 1.2 s out was left: %lld", rtc_err());
-    rtc_shift += 500000; now_us += 86400000000ull;
-    gps2(150000, 0);                                                // and after the day, as before
-    CHECK(absll(rtc_err() + 150000) <= 1500, "a day after NTP: %lld", rtc_err());
+    CHECK(absll(rtc_err() + 150000) <= 1500, "a typed time did not end NTP's hour: %lld", rtc_err());
     option("TIMEZONE 1, EU");
 
     // the hour that daylight saving skips (Berlin, 29 March 2026, 02:30 does not exist) and the one that comes twice
@@ -451,11 +478,11 @@ int main(void) {
     ClockSetLocal(2026, 10, 25, 2, 30, 0, 0);
     CHECK(!strcmp(shown(), "25-10-2026 02:30:00 d7") && rtc.tm_hour == 0, "the hour that comes twice: %s, RTC hour %d", shown(), rtc.tm_hour);
 
-    // the loader's TZ string with a WEB NTP offset, and with no zone
+    // the loader's TZ string with no rule, and with no zone
     { char tz[64];
-      ZoneSession = 19800; ClockZone(tz, sizeof(tz)); CHECK(!strcmp(tz, "LCL-5:30"), "session TZ: %s", tz);
-      ZoneSession = ZONE_NONE; option("TIMEZONE OFF"); CHECK(ClockZone(tz, sizeof(tz)) == 0 && !strcmp(tz, "UTC0"), "no zone TZ: %s", tz);
-      option("TIMEZONE -3.5"); ClockZone(tz, sizeof(tz)); CHECK(!strcmp(tz, "LCL3:30"), "TZ -3.5: %s", tz); }
+      option("TIMEZONE 5.5"); ZoneTZ(tz, sizeof(tz)); CHECK(!strcmp(tz, "LCL-5:30"), "TZ 5.5: %s", tz);
+      option("TIMEZONE OFF"); CHECK(ZoneTZ(tz, sizeof(tz)) == 0 && !strcmp(tz, "UTC0"), "no zone TZ: %s", tz);
+      option("TIMEZONE -3.5"); ZoneTZ(tz, sizeof(tz)); CHECK(!strcmp(tz, "LCL3:30"), "TZ -3.5: %s", tz); }
 
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;

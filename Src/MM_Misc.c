@@ -584,8 +584,18 @@ void fun_datetime(void){
 		struct tm  *tm;
 		struct tm tma;
 		tm=&tma;
-	    // DATETIME$(UTC): the clock's own time, without OPTION TIMEZONE's offset (Clock.c)
-	    time_t timestamp = checkstring(ep, "UTC") ? (time_t)ClockUTC() : getint(ep, -2147483648LL, 2147483647LL);    // (0x80000000 was +2147483648: every number was refused) /* See README.md if your system lacks timegm(). */
+	    // DATETIME$(UTC): the clock's own time, without OPTION TIMEZONE's offset (Clock.c). The word gives way to a
+	    // variable of that name where the program has one (10 Dec 2026, as the PicoMite's): this function takes a
+	    // number of seconds, and a variable called utc that holds one is likely in just the programs this is for,
+	    // which would have printed the present time and said nothing. So UTC is the word only when nothing follows
+	    // it (UTC + 5 is an expression) and no such variable exists; the look creates none. A variable counts only
+	    // if the bare name is its own: with utc$ or utc% (found on the G1: utc$ = DATETIME$(UTC) stopped with "UTC
+	    // Different type already declared") or an array utc(), UTC is still the word (V_QUIET). And only a number
+	    // counts, as the PicoMite's: DIM STRING utc : utc = DATETIME$(UTC) is the same line with the type declared
+	    char *u = checkstring(ep, "UTC");
+	    int word = u && !*u;
+	    if(word && findvar(ep, V_NOFIND_NULL | V_QUIET) != NULL && !(VREC(VarIndex)->type & T_STR)) word = 0;
+	    time_t timestamp = word ? (time_t)ClockUTC() : getint(ep, -2147483648LL, 2147483647LL);    // (0x80000000 was +2147483648: every number was refused) /* See README.md if your system lacks timegm(). */
 	    tm=gmtime(&timestamp);
 	    IntToStrPad(sret, tm->tm_mday, '0', 2, 10);
 	    sret[2] = '-'; IntToStrPad(sret + 3, tm->tm_mon+1, '0', 2, 10);
@@ -2401,7 +2411,7 @@ void OPTSIZE cmd_option(void) {
 	char *tp;
 	extern int WebOption(char *cmdline);                            // OPTION WIFI, TCP SERVER PORT, UDP SERVER PORT, TELNET
 	if(WebOption(cmdline)) return;                                  // CONSOLE, TFTP, WEB MESSAGES (Src/net/WebMite_cmm2.c)
-	if(ClockOption(cmdline)) return;                                // OPTION TIMEZONE (Clock.c)
+	if(ZoneOption(cmdline)) return;                                 // OPTION TIMEZONE (Zone.c; its values to Clock.c's ZoneApply)
 
 	tp = checkstring(cmdline, "LOCAL VARIABLES");                  // the PicoMite's local region size: a no-op here, where the
 	if(tp) {                                                        // region is larger than any it sets (Peter, 17 Oct)
@@ -3107,8 +3117,8 @@ void OPTSIZE fun_info(void){
 	}
 	tp=checkstring(ep, "OPTION");
 	if(tp){
-		if(checkstring(tp, "TIMEZONE")){                            // as OPTION TIMEZONE takes it, "9.5, AU", or OFF (Clock.c)
-			ClockOptionText(sret);
+		if(checkstring(tp, "TIMEZONE")){                            // as OPTION TIMEZONE takes it, "9.5, AU", or OFF (Zone.c)
+			ZoneOptionText(sret);
 		} else if(checkstring(tp, "ANGLE")){
 			if(optionangle==1.0)strcpy(sret,"RADIANS");
 			else strcpy(sret,"DEGREES");

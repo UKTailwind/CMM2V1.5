@@ -2139,11 +2139,11 @@ See also ON ERROR and MM.ERRNO for error handling.
 ‘comspec$’ is the communication specification, a string of the form "COMn: baud, buf, int, int-trigger, tx-int" followed by any of the options DEP or DEN, 7BIT, ODD or EVEN, INV, OC and S2.  The default is 9600 baud (the minimum is 1200), a receive buffer of 1024 bytes, 8 data bits, no parity and one stop bit.  DEP and DEN (RS485 mode, using the COM1 DE pin, pin 37) are available on COM1: only, and INV, OC, DEP and DEN do not apply to COM4: to COM8: (on COM8: neither does tx-int, and the baud rate is ignored).  An interrupt subroutine can be called when a given number of characters, or a particular character such as a line feed (int-trigger =10), has been received.  For a full description with examples see *Appendix A*.
 ‘fnbr’ is the file number (1 to 10).  Using ‘fnbr’ the port can be written to and read from using any command or function that uses a file number, and it is closed with CLOSE.
 
-=== OPEN comspec$ AS GPS [, timezone_offset] [, monitor]
+=== OPEN comspec$ AS GPS [, , monitor]
 ---
 {t=l2592}Will open a serial communications port (COM1: to COM8:) for reading from a GPS receiver.  ‘comspec$’ is as for the OPEN command above.  The data can then be retrieved using the GPS() function.  The sentences interpreted are GPRMC, GNRMC, GPGGA and GNGGA (those with a correct checksum).
-The ‘timezone_offset’ parameter is used to convert UTC as received from the GPS to the local timezone for GPS(TIME) and GPS(DATE).  If omitted they are UTC.  The ‘timezone_offset’ is in hours and can be any number between -12 and 14 allowing the time to be set correctly even for the Chatham Islands in New Zealand (UTC +12:45, an offset of 12.75).  It has no effect on the clock.
-With OPTION TIMEZONE set, a valid fix also sets the clock (TIME$ and DATE$) from the receiver's UTC: at the first fix and then hourly, when the clock is a tenth of a second or more out (a second or more for a day after WEB NTP has set it, as a time server is the more exact).  The clock is then about a tenth of a second slow: the time the receiver takes to work out a fix, which MMBasic cannot know.  With OPTION TIMEZONE OFF, the default, the clock is left alone.
+GPS(TIME) and GPS(DATE) return the receiver's time and date as local time: UTC with OPTION TIMEZONE's offset and daylight saving (UTC itself if it is OFF).  The empty place between the two commas was a time offset before OPTION TIMEZONE existed: a value there is the error "Time offset not allowed: use OPTION TIMEZONE".
+With OPTION TIMEZONE set, a valid fix also sets the clock (TIME$ and DATE$) from the receiver's UTC: when the fixes start to arrive, a quarter of an hour later and then hourly, if the clock is a tenth of a second or more out (but not for an hour after WEB NTP has set it, as a time server is the more exact).  A receiver that has just started can be a second or two wrong at first, which the second look puts right.  The clock is then about a tenth of a second slow: the time the receiver takes to work out a fix, which MMBasic cannot know.  With OPTION TIMEZONE OFF, the default, the clock is left alone.
 If the ‘monitor’ parameter is set to 1 then all GPS input is also directed to the console.  This can be stopped by closing the GPS channel.
 The port takes the first free file number.  It is closed with CLOSE GPS, and PRINT #GPS sends a sentence to the receiver.
 
@@ -3295,9 +3295,9 @@ __WITH THE WIFI MODULE ONLY__ Asks the broker for the messages posted under ‘t
 --- keep
 __WITH THE WIFI MODULE ONLY__ Stops the messages posted under ‘topic$’.
 
-=== WEB NTP [timeoffset [, NTPserver$ [, timeout]]]
+=== WEB NTP [, NTPserver$ [, timeout]]
 --- keep
-__WITH THE WIFI MODULE ONLY__ Sets the clock (the DS3231 too with OPTION DS3231 ON) from an NTP time server on the Internet, to within a few hundredths of a second.  The clock is set to UTC, and TIME$ and DATE$ then give the local time of the zone that OPTION TIMEZONE sets (UTC if it is OFF, the default).  ‘timeoffset’ is a time zone in hours from UTC which is used in place of OPTION TIMEZONE's until the Colour Maximite 2 is restarted, so that a program written before OPTION TIMEZONE shows the time it always did; it is not saved and has no daylight saving.  ‘NTPserver$’ is the name or address of the server; without it a public pool of servers is used.  ‘timeout’ is the time to wait for the answer, in milliseconds (default 5000): without an answer it is an error.
+__WITH THE WIFI MODULE ONLY__ Sets the clock (the DS3231 too with OPTION DS3231 ON) from an NTP time server on the Internet, to within a few hundredths of a second.  The clock is set to UTC, and TIME$ and DATE$ then give the local time of the zone that OPTION TIMEZONE sets (UTC if it is OFF, the default).  ‘NTPserver$’ is the name or address of the server; without it a public pool of servers is used.  The comma before it marks the place where a time offset was given before OPTION TIMEZONE existed: a value there is the error "Time offset not allowed: use OPTION TIMEZONE".  ‘timeout’ is the time to wait for the answer, in milliseconds (default 5000): without an answer it is an error.
 
 === WEB OPEN TCP CLIENT address$, port [, timeout]
 --- keep

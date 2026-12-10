@@ -131,6 +131,8 @@ void NetYield(void);                            // a WEB command's wait: the oth
 void GetNTPTime(void);
 void cmd_ntp(unsigned char *tp);
 void NtpSetClock(int timeout);                     // the clock by NTP, in UTC (MMntp.c)
+void NtpStart(void);                               // the same with nothing waiting for it: the start-up's
+void NtpService(void);                             // its part of the routine checks (WebPoll)
 
 /* PING command */
 void cmd_ping(unsigned char *tp);

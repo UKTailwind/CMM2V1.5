@@ -346,7 +346,7 @@ MM.INFO(THREAD FREE) is the largest block of memory, in bytes, that a thread can
 
 =+= MM.INFO(TIMEZONE)
 --- keep
-The hours that local time is ahead of UTC at this moment (negative when it is behind): OPTION TIMEZONE's offset, with its daylight saving hour when that is in force, or the offset of a WEB NTP command that gave one.  0 with OPTION TIMEZONE OFF.
+The hours that local time is ahead of UTC at this moment (negative when it is behind): OPTION TIMEZONE's offset, with its daylight saving hour when a rule is set and in force.  0 with OPTION TIMEZONE OFF.
 
 =+= MM.INFO(TILE HEIGHT)
 --- keep
