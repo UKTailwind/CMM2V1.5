@@ -154,6 +154,7 @@ On a **Generation 3 with the Wi-Fi module on its board** (480MHz, the picture th
 - **The C compiler:** twelve test programs compiled; eleven gave the interpreter's output byte for byte, and the twelfth, with 1,100 names, compiled and gave the right answer. The guide's shapes.c compiled and ran.
 - **curl's tests:** 41 of 41. **The network:** nine downloads of 8MB in a row at about 2.1MB a second, the board answering pings after each, and a 1MB file of random bytes sent by TFTP and read back identical (in 5 seconds each way).
 - **The clock:** the tests listed under the Generation 1 below, all passed; and with OPTION DS3231 ON and OPTION TIMEZONE 1, EU, both clocks within half a second of the PC after WEB NTP and after a restart, TIME$ an hour ahead of DATETIME$(UTC).
+- **A GPS receiver** on USB (COM4), its fix valid, the clock measured against a time server's time. With OPTION TIMEZONE OFF, GPS(TIME) was UTC and the clock, put 4.6 seconds fast, was left alone. With OPTION TIMEZONE 1, EU the clock was set within a second of OPEN, to 0.09 seconds behind true time, and GPS(TIME) and GPS(DATE) were TIME$ and DATE$, an hour ahead of UTC. Then, with the clock put 0.2 seconds fast and the receiver sending a fix every second, the clock was left for a quarter of an hour and corrected at the second look, to 0.08 seconds behind. Over those minutes this board's clock gained about 0.3 seconds an hour.
 
 On a **Generation 2** (480MHz, with the plug-in Wi-Fi module and Bluetooth on: OPTION RADIO BOTH, its sound to a Bluetooth speaker; the console at 460800 baud; an SD card new to it). Its options came back unchanged.
 
@@ -176,12 +177,11 @@ On a **Generation 1** (400MHz, with the plug-in Wi-Fi module and Bluetooth on: O
 
 **The internet radio by touch** was worked by hand, with a USB touch screen, by Peter Mather. No touch screen was connected for the runs above, where it started on all three boards with its keyboard's screen.
 
-**Not tried on a board with this firmware file:** a GPS receiver (none was connected: its rules were run on the PC, and the USB serial fix on a Generation 3 with a u-blox 7 on 9 December); the start that waits for the time server after the clock has lost its time; and a COM port's character interrupt, which was run on a Generation 2 on 8 December (21 of 21).
+**Not tried on a board with this firmware file:** the hour for which a GPS receiver leaves a time server's time alone, and a receiver that has just started and is a second or two wrong (both run on the PC); the start that waits for the time server after the clock has lost its time; and a COM port's character interrupt, which was run on a Generation 2 on 8 December (21 of 21).
 
 ## Known problems
 
 - **After OPTION DISK LOAD's restart the WiFi sometimes does not join** ("failed to connect"), seen twice in five on a Generation 1 straight after the firmware was written. WEB CONNECT, or the next restart, joins.
-- **A GPS receiver setting the clock** follows rules changed on 10 December (three looks, an hour after a time server): they were tested on a PC, not yet with a receiver on a board.
 - **TFTP with Bluetooth on** is slow on a Generation 1 (about 10KB a second), as the two share the radio; OPTION RADIO WEB while a large file is sent gives about 150KB a second.
 - **The web browser is new.** It has been used on a Generation 2 and a Generation 3. Some tearing of the picture remains while a page loads. Some pages put parts over each other. Dashed and dotted borders are drawn in the wrong colour on three of their sides.
 - **Hexen is new,** and has been played only in its demo version: saving, loading and the hubs' travel between maps have not yet been tried with a full hexen.wad.

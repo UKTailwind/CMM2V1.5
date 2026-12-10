@@ -366,8 +366,10 @@ int ClockStart(int lost) {
      plugged in again), again a quarter of an hour later, which puts right a clock that the first look set 2 seconds
      wrong, and then hourly;
    - never for an hour after NTP has set the clock (it was a day, and a GPS a second or more out still set it: that
-     receiver put NTP's right time 2 seconds wrong). An hour suits the H743's 32 kHz crystal: it drifts by less in
-     that time, 0.07 s, than a GPS's own lateness. A time typed, or the DS3231's copied in, ends NTP's hour;
+     receiver put NTP's right time 2 seconds wrong). An hour is the PicoMite's figure (Peter chose the same here).
+     The H743's 32 kHz crystal drifts more than the PicoMite's clock: a G3 measured against NTP gained 0.27 s an
+     hour, uncalibrated (OPTION RTC CALIBRATE), so the clock can be that far out at the hour's end, where a GPS's
+     own lateness is under 0.1 s. A time typed, or the DS3231's copied in, ends NTP's hour;
    - the clock is set if it is 0.1 s or more out.
 
    A sentence that waited over 0.8 s to be parsed is passed over for the next: its age is known only to the
