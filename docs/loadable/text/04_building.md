@@ -98,7 +98,7 @@ The table of services only grows: each version of the firmware keeps the entries
 | 25 | A USB touch screen's position, and whether it is touched (touch). |
 | 26 | The clock in UTC, the time zone, and a local time as UTC (clock_utc, clock_zone, clock_to_utc). The C library's time() is then UTC and its localtime() the zone's. |
 
-Firmware 7.00.00RC3 has version 15, 7.00.00RC4 version 16, 7.00.00RC5 version 18, 7.00.00RC6 version 19, 8.00.00b1 version 20, 8.00.00b2 to 8.00.00b5 version 22, 8.00.00b7 and 8.00.00RC1 version 23, and firmware newer than 8.00.00RC1 version 25. A program that uses a service added after version 1 should be built with --api set to the highest version it uses, so that older firmware refuses it with a clear error rather than calling an entry it does not have. A program that can do without a service can instead check the version itself and work with less:
+Firmware 7.00.00RC3 has version 15, 7.00.00RC4 version 16, 7.00.00RC5 version 18, 7.00.00RC6 version 19, 8.00.00b1 version 20, 8.00.00b2 to 8.00.00b5 version 22, 8.00.00b7 and 8.00.00RC1 version 23, and 8.00.00RC2 version 26. A program that uses a service added after version 1 should be built with --api set to the highest version it uses, so that older firmware refuses it with a clear error rather than calling an entry it does not have. A program that can do without a service can instead check the version itself and work with less:
 
 ```
 if(cmm2->version >= 4) cmm2->con_screen(0);

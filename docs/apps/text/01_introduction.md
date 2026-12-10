@@ -39,7 +39,7 @@ All of them run on both the Generation 1 and the Generation 2, from the same fil
 
 ## Installing the Programs
 
-The programs are in the file CMM2_Programs_8.00.00RC1.zip, which is posted with the firmware.
+The programs are in the file CMM2_Programs_8.00.00RC2.zip, which is posted with the firmware.
 
 1. Update the firmware first. Some of these programs need the firmware of the same release.
 
@@ -95,6 +95,8 @@ When a program ends, MMBasic tidies up after it: its files are closed, its sound
 ## What the Programs Use
 
 **The keyboard and mouse.** All the programs use a USB keyboard. Those that use a mouse take a USB mouse, or a PS/2 mouse set up with OPTION MOUSE.
+
+**A USB touch screen.** From firmware 8.00.00RC2 MMBasic gives a program the touch screen as well as the keyboard and the mouse: where the screen is touched, in the pixels of the video mode the program is using, and whether it is touched now. It is the USB touch screen that MMBasic itself uses for TOUCH(), the GUI controls and its on-screen keyboard (see USB Touch Screen in the chapter Keyboard, Mouse and Gamepad of the User Manual): a touch monitor, or a touch panel with a USB controller, used as soon as it is plugged in, with no option to set. The internet radio is the first program to use it, and can be worked with no keyboard at all (see With a Touch Screen in its chapter); the other programs take no notice of one. With firmware before 8.00.00RC2 no program sees the touch screen. A touch monitor that is also the display may drop its touch for a moment when a program changes the video mode, and finds it again by itself.
 
 **USB gamepads.** The NES, Spectrum, CPC, C64, Atari, Apple //e, TRS-80 and BBC Micro emulators use them. A DualShock 3 sends nothing until its PS button has been pressed. A generic pad is usually a low speed device, and has to go straight into the Colour Maximite 2, not through a hub.
 

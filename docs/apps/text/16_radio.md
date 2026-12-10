@@ -4,6 +4,8 @@ radio.app plays internet radio stations and podcasts through the Colour Maximite
 
 It needs the Wi-Fi module, OPTION WIFI set so that the Colour Maximite 2 has joined your network (MM.INFO(IP ADDRESS) shows whether it has), and firmware 8.00.00b7 or later. It has been run on a Generation 2 and a Generation 3.
 
+It is worked from the keyboard, or from a USB touch screen: with one plugged in, and firmware 8.00.00RC2 or later, it shows buttons to touch and a keyboard on the screen when something has to be typed, so it needs no keyboard at all (see With a Touch Screen below).
+
 ## Installing It
 
 Copy the radio folder from the programs zip to the root of the SD card, so that the card has A:/radio. It holds radio.app and cacert.pem, the list of the certificate authorities that HTTPS stations are checked against. The radio keeps its lists in the same folder, and the episodes it downloads in a folder pod inside it.
@@ -75,7 +77,9 @@ The volume is remembered from one run to the next. It is 50 the first time.
 
 ## With a Touch Screen
 
-With firmware newer than 8.00.00RC1 the radio looks for a USB touch screen as it starts, and if one is plugged in it lays its screen out for a finger: the list's lines are taller (7 of them, where a keyboard has 11), and two rows of buttons take the place of the two lines of keys. Everything can then be done by touch, and the keys still work as well. A touch screen plugged in after the radio has started is found too.
+From firmware 8.00.00RC2 MMBasic tells a program where a USB touch screen is touched (see What the Programs Use in the Introduction), and the radio uses it. The touch screen is the one MMBasic itself uses: a touch monitor, or a touch panel with a USB controller, plugged into the Colour Maximite 2 or its hub, with no option to set. The radio's picture fills the monitor, so what you touch is what you see.
+
+The radio looks for the touch screen as it starts, and if one is plugged in it lays its screen out for a finger: the list's lines are taller (7 of them, where a keyboard has 11), and two rows of buttons take the place of the two lines of keys. Everything can then be done by touch, and the keys still work as well. A touch screen plugged in after the radio has started is found too.
 
 {widths: 18,34}
 | Touch | What it does |
@@ -102,6 +106,8 @@ Search, Address and Rewind ask for something to be typed, and a keyboard then co
 If you press S, A or B on a real keyboard instead, the keyboard on the screen stays away and you type in the line for messages, as without a touch screen. Touching the screen while you type brings it up.
 
 -keys (see Options) gives the keyboard's screen, with its longer list, even though there is a touch screen.
+
+To use the radio with no keyboard at all, start it with MMBasic's own on-screen keyboard (OPTION SCREEN KEYBOARD: see On-Screen Keyboard in the User Manual), or have a program that MMBasic runs at power up start it. With firmware before 8.00.00RC2 the radio does not see the touch screen, and shows the keyboard's screen.
 
 ## What It Plays
 
@@ -144,7 +150,7 @@ It does not go to a Bluetooth speaker: with OPTION AUDIO BLUETOOTH set, the radi
 
 Stations over HTTPS are checked as curl checks a web site (see the curl chapter): cacert.pem must be beside radio.app, or in A:/ or A:/curl, and the Colour Maximite 2's clock must be right. With no cacert.pem to be found the radio plays without checking, and says so on the console.
 
-So with firmware newer than 8.00.00RC1 the radio can set the clock from a time server as it starts. It does once you have given the time zone with OPTION TIMEZONE at the command prompt: its hours from UTC, and its daylight saving rule if it has one. OPTION TIMEZONE 0, EU is the United Kingdom, OPTION TIMEZONE 1, EU Central Europe and OPTION TIMEZONE -5, US New York, for example (see OPTION TIMEZONE in the User Manual). The clock itself is set to UTC, which is what a certificate's dates are checked against, and the time shown is the zone's. Until then (OPTION TIMEZONE OFF, the default) it leaves the clock alone. It sets the clock even though the Colour Maximite 2 keeps its time when it is off, as that clock can be wrong; with OPTION DS3231 ON it sets the DS3231 too. A time of day for B is read from the same clock. If the time server cannot be reached the console says why, and the radio goes on. With 8.00.00RC1 or older the clock is left as it is.
+So from firmware 8.00.00RC2 the radio can set the clock from a time server as it starts. It does once you have given the time zone with OPTION TIMEZONE at the command prompt: its hours from UTC, and its daylight saving rule if it has one. OPTION TIMEZONE 0, EU is the United Kingdom, OPTION TIMEZONE 1, EU Central Europe and OPTION TIMEZONE -5, US New York, for example (see OPTION TIMEZONE in the User Manual). The clock itself is set to UTC, which is what a certificate's dates are checked against, and the time shown is the zone's. Until then (OPTION TIMEZONE OFF, the default) it leaves the clock alone. It sets the clock even though the Colour Maximite 2 keeps its time when it is off, as that clock can be wrong; with OPTION DS3231 ON it sets the DS3231 too. A time of day for B is read from the same clock. If the time server cannot be reached the console says why, and the radio goes on. With 8.00.00RC1 or older the clock is left as it is.
 
 ## If It Will Not Play
 

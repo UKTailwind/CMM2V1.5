@@ -358,7 +358,10 @@ PROBES = {"COM4": "0667FF575255878281071917",           # each test board's ST-L
           "COM43": "37FF71064E5734367D2B1643",          # (COM43 since 13 Nov; the G3 on the Nucleo's, COM10)
           "COM47": "37FF71064E5734367D2B1643",          # (the G1 on its Microbridge since 15 Nov, with the Wi-Fi module)
           "COM10": "0667FF575255878281071917",
-          "COM46": "0667FF495057717867161432"}          # (on a NUCLEO-F446RE's since 15 Nov: a G2, now the second G3)
+          "COM46": "0667FF495057717867161432",          # (on a NUCLEO-F446RE's since 15 Nov: a G2, now the second G3)
+          "COM65": "0667FF495057717867161432",          # (10 Dec 2026: the G1 on COM65, the G2 on COM63. A port not listed
+          "COM63": "0667FF575255878281071917",          # here is reset through whichever probe the tool finds first)
+          "COM61": "37FF71064E5734367D2B1643"}          # (the G3 with the module on its board, on the ST-Link V2)
 
 
 def fresh_slots(b, flash):
