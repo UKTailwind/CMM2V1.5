@@ -2,9 +2,9 @@
 
 *The notes of every 8.00 beta and release candidate, newest first. 8.00.00b1's are compared with 7.00.00RC6, the last release of version 7; each later one's with the one released before it. Made by tools/v8notes.py from docs/Release_Notes_8.00.00*.md.*
 
-## 8.00.00RC2 (10 December 2026)
+## 8.00.00RC2 (11 December 2026)
 
-*10 December 2026. Compared with 8.00.00RC1, the last version released.*
+*11 December 2026. Compared with 8.00.00RC1, the last version released.*
 
 This is the second release candidate of MMBasic 8.00 for the Colour Maximite 2. Please report problems on the Back Shed forum.
 
@@ -18,6 +18,8 @@ The same firmware file runs on the Generation 1, the Generation 2 and the Genera
 - **WEB NTP and OPEN ... AS GPS take no time offset** any more: OPTION TIMEZONE is the one place for it. A program that gives either an offset stops there with a message that says so (see What behaves differently).
 - **USB serial devices that stopped sending.** A USB GPS receiver sent a few seconds of data after each OPEN and then nothing. Fixed.
 - **A COM port's interrupt on a character:** OPEN "COM1: 9600, 256, MyInt, =13" calls the subroutine once for each line that arrives.
+- **The WiFi network put right:** it could stop answering after a program's error, a request to the web server could throw a loadable program out, and TFTP could refuse a transfer. All three are fixed, and WEB TCP CLIENT READ no longer misses what a server sends first.
+- **A crash restarts the Colour Maximite 2,** which says what crashed, where it used to freeze. It turns OPTION AUTORUN off unless NORESET was given, as on the PicoMite.
 - **The internet radio worked from a touch screen,** in the programs zip.
 - **A new chapter in the User Manual, Time and Date.**
 
@@ -92,6 +94,22 @@ EPOCH(NOW) and DATETIME$(NOW) are local time, as before. In DATETIME$(UTC) the w
 
 OPEN's interrupt trigger can be "=n", a character's code from 1 to 255: the interrupt subroutine is called when that character arrives, and again on its return while another is still waiting to be read. So with =13 (or =10) a subroutine that reads one line with LINE INPUT is called once for each line. It works on COM1 to COM3, the USB serial ports COM4 to COM7 and the Bluetooth port COM8 (the PicoMite's, from its 8.00.00RC2). Appendix A of the User Manual has an example.
 
+#### WEB TCP CLIENT READ has what came before it
+
+WEB TCP CLIENT READ now gives what the server has sent since the last WEB TCP CLIENT READ or REQUEST, and waits only if nothing has come. Anything that came before the READ was run used to be lost: a mail server's greeting, above all on a secure connection, or an answer that arrived while the program was doing something else. Up to about 10KB is kept, and anything more is lost, so a program that expects a long answer should read it straight away. WEB TCP CLIENT REQUEST discards what came before it, and has only its own answer.
+
+#### A crash restarts the board
+
+When a loadable program or a CSUB goes wrong badly enough to crash the processor, or the firmware itself does, the Colour Maximite 2 now restarts and says where, for example "Restarted after a crash in name.app at &HD1801234". It used to freeze until it was reset or switched off.
+
+- **OPTION AUTORUN is turned off** by a crash, as on the PicoMite, so that a program that crashes each time it starts does not do so for ever.
+- **With NORESET** (OPTION AUTORUN ON, NORESET or OPTION AUTORUN n, NORESET) it stays on, and the program is run again. NORESET was accepted before, and did nothing.
+- **An error in a BASIC program** is not a crash, nor is a restart by the WATCHDOG timer: the option stays on after both.
+- **MM.INFO$(RESET)** returns "Crash" after one.
+- **A crash while the board starts,** before it has run a program or shown the prompt, three times in a row, leaves it stopped until it is reset or switched off, so that it does not restart for ever.
+
+The App User Guide now tells how to have one of its programs start by itself when the Colour Maximite 2 is switched on.
+
 #### USB serial devices
 
 - **A device's data no longer stops** after a few seconds. A u-blox 7 USB GPS receiver sent sentences for 2 to 60 seconds after each OPEN and then nothing more until CLOSE and OPEN. Three faults in the USB host's handling of a transfer that fails were behind it; with them fixed the receiver ran for six minutes without a bad checksum.
@@ -107,6 +125,16 @@ Three versions of the services since 8.00.00RC1 (the guide Colour Maximite 2 Loa
 
 #### Fixes
 
+- **The WiFi stopped answering after "No response to request".** With Bluetooth off, a web server program that stopped with that error left the network dead until the next restart.
+- **A web request could throw out a loadable program.** When a BASIC program had run a loadable program (the internet radio, say) and a request came to its web server, the loadable program was stopped five seconds later by "No response to request". The network was then dead, and Ctrl-C did not stop a BASIC program, until a restart. Such a request is now refused, and the loadable program carries on.
+- **TFTP: "Only one connection at a time is supported"** was the answer to a transfer asked for straight after another, about one time in three, with Bluetooth and the telnet console both on.
+- **INPUT and LINE INPUT** left part of the Enter that ended the line behind, so that INKEY$ then gave CHR$(10), and "press any key" after an INPUT did not wait.
+- **A loadable program's file that was not copied whole,** or was added to as XMODEM does, gives "The program file is damaged", where the App User Guide says to copy it again. It was "Not a program this firmware can load".
+- **LIBRARY LIST ALL** can be used in a program.
+- **EXECUTE "RUN ..."** of a loadable program (an .app, or a compiled .bc or .c) ended the BASIC program. It now goes on with the next statement, as RUN written as a statement does.
+- **RGB(MAGENTA)** is &HFF00FF, as on the PicoMite. It was &HFF00C0.
+- **A USER module that calls leave()** crashed the Colour Maximite 2. It is now an error.
+- **FLASH LIST n and LIST FLASH** no longer show a first line that is not in the program.
 - **Error messages after a failed TFTP transfer** came out cut short, wrong or not at all (and could after RUN, ON ERROR CLEAR, an interrupt or the mouse): code that came from the PicoMite wrote onto the message's text.
 - **A flood of refused TFTP requests** each left a timer running for a second; the timer is now started only when a transfer starts.
 - **TIME$'s milliseconds** (OPTION MILLISECONDS ON) ran from 1 to 1000; they run from 0 to 999.
@@ -118,6 +146,10 @@ Three versions of the services since 8.00.00RC1 (the guide Colour Maximite 2 Loa
 - **WEB NTP sets the clock to UTC.** With no zone set, TIME$ after WEB NTP is UTC.
 - **With a zone set the firmware sets the clock by itself:** from a time server at power up, and from a GPS receiver. With OPTION TIMEZONE OFF it never does.
 - **With a zone set, the clock chip's registers hold UTC.** A program that reads the DS3231's registers itself reads UTC, its day of the week and alarms included.
+- **WEB TCP CLIENT READ** returns at once if the server has sent something since the last READ or REQUEST. A program that relied on it to skip what had already come should send its next command with WEB TCP CLIENT REQUEST, which still does.
+- **RGB(MAGENTA)** is a slightly different colour, except in the 8-bit depth, where it is the same.
+- **A web request while a loadable program runs** is refused with "404 not found", as at the command prompt. It was kept for the BASIC program that had run the loadable program.
+- **A crash** restarts the Colour Maximite 2 and turns OPTION AUTORUN off, unless NORESET was given with it. A Colour Maximite 2 that runs a program unattended should have NORESET.
 - **A variable called NOW or UTC:** inside DATETIME$( ) NOW always means the clock, and UTC means the clock unless the program has a numeric variable of that name.
 - **The options record** has the time zone and its rule.
 
@@ -132,6 +164,10 @@ For those who build the firmware or study its source:
 - **WEB NTP** (Src/net/picomite/MMntp.c): NtpStart sends the start-up's query without waiting, and NtpService, called from WebPoll, sets the clock when the answer comes. mbedTLS's time follows the clock through NetClockSet.
 - **The USB host** (Middlewares/Third_Party/tinyusb, listed in its README.md): hcd_dwc2.c saves the data toggle a failed IN transfer reached, keeps the data toggle error's interrupt on, and clears the error count on a NAK; cdc_host.c recovers a stalled bulk IN.
 - **The serial ports** (Src/Serial.c): a count of the trigger character waiting in each port's buffer, kept in the receive interrupts; SerialIntDue (in .extra) answers IntScan.
+- **The network's poll** is not entered again from one of its own callbacks: WebInCallback is set for as long as it runs (Src/net/cyw43_arch_cmm2.c) and while the radio's driver hands a packet to lwIP (the linker's --wrap of cyw43_cb_process_ethernet), and WebPoll and BtPoll return while it is set. A callback that printed polled the network in the middle of itself. error() clears the poll's flags (NetErrorRelease), which an error raised in the poll used to leave set.
+- **An error inside a loadable program** (LoaderError, Src/Loader.c): error() ends the program first, with all its clean-up and the main stack taken back, and then goes on to where it was going. ProcessWeb raises none while a program runs.
+- **A crash** (CrashRestart, Src/stm32h7xx_it.c): the four fault handlers note the address, the fault status and the program running in RAM that a reset keeps, and restart the board; CrashStart (Src/Loader.c) reports it as the board starts, and turns OPTION AUTORUN off there, so that nothing is written to the flash in the crash itself. Three crashes in a row in the start-up, before AUTORUN's turn, stop the board as before.
+- **MMgetchar** takes the line feed with its carriage return (EnterLF, Src/main.c).
 - **MMErrMsg** is a pointer here and an array on the PicoMite: ErrMsgWritable() (Src/Commands.c) moves a constant's text to a buffer before code from the PicoMite writes to it, and tools/port_net.py puts it into the ported network files.
 - **findvar** has V_QUIET: with V_NOFIND_NULL, no error for a variable that exists by another type or as an array.
 - **The loadable programs' services** are version 26 (Inc/cmm2img.h): clock_ntp, touch, clock_utc, clock_zone, clock_to_utc. tools/sdk's time() and gettimeofday() are UTC, TZ is put in the environment at the program's start, and stat()'s time is UTC.
@@ -142,14 +178,39 @@ For those who build the firmware or study its source:
 
 CMM2_Programs_8.00.00RC2.zip is 8.00.00RC1's zip (as replaced on 8 December) with:
 
-- **radio:** radio.app is worked from a USB touch screen as well as from the keys. With one plugged in it lays its screen out for a finger, with two rows of buttons for what the keys do, and brings up a keyboard on the screen for a search, an address or a time; -keys gives the keyboard's screen. Its top line has the time of day, and it says at its start when the clock has not been set. With OPTION TIMEZONE set it sets the clock from a time server as it starts. A search that fails gives the directory server's reason, and an arrow key from a terminal is no longer taken as Esc. The touch screen and the time server need this firmware; with 8.00.00RC1 or 8.00.00b7 it runs from the keys as before. Built from the PicoMite's repository (apps/radio at 5f4e6d9), where its source is.
+- **radio:** radio.app is worked from a USB touch screen as well as from the keys. With one plugged in it lays its screen out for a finger, with two rows of buttons for what the keys do, and brings up a keyboard on the screen for a search, an address or a time; -keys gives the keyboard's screen. Its top line has the time of day, and it says at its start when the clock has not been set. With OPTION TIMEZONE set it sets the clock from a time server as it starts. A search that fails gives the directory server's reason, an arrow key from a terminal is no longer taken as Esc, and a podcast no longer drops out while its episode downloads. The touch screen and the time server need this firmware; with 8.00.00RC1 or 8.00.00b7 it runs from the keys as before. Built from the PicoMite's repository (apps/radio at 569decc), where its source is.
 - **README.txt** for this version.
 
 Every other program is the file of 8.00.00RC1's zip: none has changed. They were built before the clock kept UTC, and read the time as they did: with a zone set, the local time. So curl and the web browser check a certificate's dates against local time, which matters only on a certificate's first or last day.
 
 ### Tested
 
-**8.00.00RC2's firmware,** written to each board in one session (full erase, write, verify), its options saved first and loaded back after. Each board's results were compared with its own run of 8.00.00RC1.
+**Two builds of 8.00.00RC2's firmware were tested.** The released file, of 11 December, was written to each of the three boards in one session (full erase, write, verify), each board's options saved first and loaded back after, and the tests run again; each board's results were compared with its run of the first build, of 10 December, which is set out further down. The sprite test's picture checks differ wherever it draws in magenta, now &HFF00FF (the rest of its output is the same), and the options test lists each board's own options, among which two boards now have OPTION RTC CALIBRATE.
+
+On a **Generation 2** (OPTION RADIO BOTH, the console at 460800 baud, as for the first build):
+
+- **The test suites,** in OPTION DEFAULT MODE 1,8: the 39 thread tests match with OPTION COMPILE OFF, ON and SHADOW; tests/cmm2 115 of 117 the same as the first build (the sprite test and the options test, as above); the PicoMite tests the same (no wrong pixel); the crash tests all passed; the corpus 236 of 248 the same, the rest in their times, a Wi-Fi scan's list, a file now on the card and a thread's place at the moment another failed (which the second run gave as before); the test files 57 of 61 the same, the rest in their times; SP Tools 686 of 727, as before. (The test files and SP Tools were run again after the board's power was cut in the middle of the first try.)
+- **The programs:** the zip fetched onto the card by its curl.app (in 234 seconds), every file the right size, and each program started once from the prompt with no error, the internet radio and the web browser among them; the Amiga asked for the Kickstart a user supplies.
+- **The C compiler:** as with the first build. **curl's tests:** 41 of 41. **The network,** with Bluetooth on: nine downloads of 8MB at about 0.7MB a second, the board answering pings after each; the 1MB file sent by TFTP and read back identical.
+
+On a **Generation 3 with the Wi-Fi module on its board:**
+
+- **The test suites:** the thread tests match (OFF, ON and SHADOW); tests/cmm2 116 of 117 the same (the sprite test); the PicoMite tests the same; the crash tests all passed; the corpus 238 of 248 the same, the rest in their times and the scan's list; the test files 58 of 61 the same, the rest in their times; SP Tools 686 of 727, as before (the first try stopped while its files were being sent to the board by ZMODEM; the second went through).
+- **The programs:** the zip fetched again (in 135 seconds), every file the right size; each program started with no error.
+- **The C compiler:** as with the first build. **curl's tests:** 41 of 41. **The network:** nine downloads of 8MB at about 2.3MB a second, the board answering pings after each; the 1MB file by TFTP identical, in 4 to 5 seconds each way.
+
+On a **Generation 1** (OPTION COMPILE ON, OPTION RADIO BOTH): the thread tests match; tests/cmm2 115 of 117 the same (the sprite test and the options test); the PicoMite tests the same; the crash tests all passed; the corpus 238 of 248 the same, the rest in their times and the scan's list; and 53 of the 61 test files, 51 the same and two in their times, before the board's power was cut. The programs, the C compiler and the network were not tested again on it with the released file.
+
+On a **Generation 1,** with the fixes as they were made and not the released file:
+
+- **INPUT's Enter, the damaged file's message, LIBRARY LIST ALL and WEB TCP CLIENT READ:** each tested before and after; the thread tests, the crash tests and the test files the same as the first build; and the conformance suite, written for this firmware and the PicoMite's, 1,594 passed and none failed.
+- **Magenta, leave() in a USER module, EXECUTE "RUN" and FLASH LIST:** RGB(MAGENTA) gave &HFF00FF; a module's leave() gave its error, and the module carried on; EXECUTE "RUN" of a loadable program came back to the BASIC program, at the next statement, and of a .bas file ran it in place of the program; FLASH LIST n and LIST FLASH showed the program and no line before it.
+- **A crash:** a loadable program's bus fault, read through a null pointer, undefined instruction, stack overflow and crash inside a firmware service, and a CSUB's crash, each restarted the board with its message and the right place, and MM.INFO$(RESET) gave "Crash". With OPTION AUTORUN ON, and with a program in a flash slot and OPTION AUTORUN 2, a program that crashes at once crashed once and OPTION AUTORUN was then OFF, and stayed off. With NORESET it was run again after each crash, seven times in 75 seconds, until Ctrl-C stopped it. A crash while the options were being saved was not repeated, and a crash at every start stopped the board after the third, where it waits to be reset.
+- **Programs started at switch-on** by OPTION AUTORUN and an AUTORUN.BAS on the card: twenty of the zip's programs, each running half a minute after a reset; and one from a flash slot, with OPTION AUTORUN n. The App User Guide's steps were typed as written, and Ctrl-C on the console while the board started stopped the program.
+
+On a **Generation 3,** with the new internet radio: podcasts during and after a download, jumps and a pause, and two stations, with no dropouts; a web request refused with "404 not found" and the sound unbroken, with the radio run from the prompt and from a BASIC program; and the radio left with Q and with Ctrl-C, and run again.
+
+**The first build,** written to each board in one session (full erase, write, verify), its options saved first and loaded back after. Each board's results were compared with its own run of 8.00.00RC1.
 
 On a **Generation 3 with the Wi-Fi module on its board** (480MHz, the picture through HDMI; the console at 115200 baud; its Wi-Fi turned on for the tests). Its options came back unchanged.
 
@@ -181,11 +242,13 @@ On a **Generation 1** (400MHz, with the plug-in Wi-Fi module and Bluetooth on: O
 
 **The internet radio by touch** was worked by hand, with a USB touch screen, by Peter Mather. No touch screen was connected for the runs above, where it started on all three boards with its keyboard's screen.
 
-**Not tried on a board with this firmware file:** the hour for which a GPS receiver leaves a time server's time alone, and a receiver that has just started and is a second or two wrong (both run on the PC); the start that waits for the time server after the clock has lost its time; and a COM port's character interrupt, which was run on a Generation 2 on 8 December (21 of 21).
+**Not tried on a board with this firmware file:** the hour for which a GPS receiver leaves a time server's time alone, and a receiver that has just started and is a second or two wrong (both run on the PC); the start that waits for the time server after the clock has lost its time; EXECUTE "RUN" of a compiled .bc or .c file (an .app was tried); and a COM port's character interrupt, which was run on a Generation 2 on 8 December (21 of 21).
 
 ### Known problems
 
 - **After OPTION DISK LOAD's restart the WiFi sometimes does not join** ("failed to connect"), seen twice in five on a Generation 1 straight after the firmware was written. WEB CONNECT, or the next restart, joins.
+- **The plug-in WiFi module's chip stopped answering** twice on one Generation 2 on 11 December, once minutes after the board's power had been cut and restored, while the Colour Maximite 2 ran on. The network then stops, though MM.INFO(IP ADDRESS) still gives the address, and programs run more slowly (a loop took 60% longer), as the firmware goes on asking the chip. A restart (CPU RESTART) brings it back. The firmware does not yet notice it by itself.
+- **TFTP after a lost packet:** if the last packet of a file read from the Colour Maximite 2 goes astray, the next transfer can be refused with "Only one connection at a time is supported" for up to a minute.
 - **TFTP with Bluetooth on** is slow on a Generation 1 (about 10KB a second), as the two share the radio; OPTION RADIO WEB while a large file is sent gives about 150KB a second.
 - **The web browser is new.** It has been used on a Generation 2 and a Generation 3. Some tearing of the picture remains while a page loads. Some pages put parts over each other. Dashed and dotted borders are drawn in the wrong colour on three of their sides.
 - **Hexen is new,** and has been played only in its demo version: saving, loading and the hubs' travel between maps have not yet been tried with a full hexen.wad.
@@ -211,9 +274,9 @@ On a **Generation 1** (400MHz, with the plug-in Wi-Fi module and Bluetooth on: O
 
 ### The manuals
 
-- **The User Manual** is for 8.00.00RC2. New in it: the chapter Time and Date (reading and setting the clock, time zones, daylight saving and how to change it by hand, the time server, a GPS receiver, how accurate the clock is, UTC in a program); OPTION TIMEZONE, MM.INFO(TIMEZONE), EPOCH and DATETIME$ with UTC, WEB NTP, OPEN ... AS GPS, GPS(TIME) and GPS(DATE), OPTION DS3231, TIME$ and DATE$ in the reference; the WiFi chapter's Getting the Time; and OPEN's "=n" interrupt trigger, with an example in Appendix A.
-- **Colour Maximite 2 Loadable Programs:** the services of versions 24, 25 and 26, and the C library's time.
-- **The App User Guide:** the internet radio with a touch screen and its clock, and the zip's name.
+- **The User Manual** is for 8.00.00RC2. New in it: the chapter Time and Date (reading and setting the clock, time zones, daylight saving and how to change it by hand, the time server, a GPS receiver, how accurate the clock is, UTC in a program); OPTION TIMEZONE, MM.INFO(TIMEZONE), EPOCH and DATETIME$ with UTC, WEB NTP, OPEN ... AS GPS, GPS(TIME) and GPS(DATE), OPTION DS3231, TIME$ and DATE$ in the reference; the WiFi chapter's Getting the Time; WEB TCP CLIENT READ, WEB CLOSE TCP CLIENT and LIBRARY LIST ALL; what a web request gets while a loadable program runs; OPTION AUTORUN's NORESET and MM.INFO$(RESET)'s "Crash"; and OPEN's "=n" interrupt trigger, with an example in Appendix A.
+- **Colour Maximite 2 Loadable Programs:** the services of versions 24, 25 and 26, the C library's time, the messages for a damaged file, and what the board says after a crash.
+- **The App User Guide:** how to have a program start by itself when the Colour Maximite 2 is switched on (Starting a Program at Switch-On, in the Introduction); the internet radio with a touch screen and its clock; and the zip's name.
 - **The C Compiler guide:** the zip's name.
 - **The MMBasic Threads User Manual, the 386 PC Emulator guide and the Stepper reference** are unchanged.
 
