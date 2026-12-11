@@ -59,6 +59,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "MMBasic_Includes.h"
 #include "Hardware_Includes.h"
 #include "ltdc.h"
+#include "sdio_stm32.h"
 extern void CallCFuncT5(void);                                      // this is implemented in CFunction.c
 extern unsigned int CFuncT5;                                        // we should call the CFunction T5 interrupt function if this is non zero
 extern void ConfigSDCard(char *p);
@@ -1630,6 +1631,11 @@ void MIPS16 __attribute__((section(".bank2"))) OtherOptions(void) {
 		return;
 	}
 
+	tp = checkstring(cmdline, "SDIO TEST");                         // a development command (sdio_stm32.c)
+	if(tp) {
+		sdio_test(tp);
+		return;
+	}
 	tp = checkstring(cmdline, "SD TIMING");
 	if(tp) {
 	    if(CurrentLinePtr) error("Invalid in a program");

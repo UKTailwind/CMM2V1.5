@@ -75,8 +75,8 @@ interrupt) or PA0 (COM2). All are in use.
 | R171 | 33 ohms | in series with CLK, beside U13 pin 141 |
 | R164 | **1 ohm, was 2.2** | VCC to SD_VDD, as now |
 
-- **The pull-ups must be 10K.** The firmware reads two of them against the processor's own pull-downs (below), and
-  47K would read halfway.
+- **The pull-ups can be anything from 10K to 100K,** as the SD specification allows. The firmware's test for them
+  (below) works across that range.
 - **On the parts list already:** 10K 0603 (C25804) and 33 ohms 0805 (C17634).
 - **No pull-up on CLK.**
 - **R164** (Peter, 11 December: 1 ohm): a card may draw 200 mA in High Speed mode. 2.2 ohms then drops 0.44 V, and 1
@@ -114,7 +114,7 @@ interrupt) or PA0 (COM2). All are in use.
 ## How the firmware tells the boards apart
 
 `getVersion()` ([Src/main.c](../Src/main.c)) reads the straps as now. With both low the board is a V1.2 or an SDIO
-board, and the pull-ups tell which: PC9 and PC10 are read with the processor's pull-downs on.
+board, and the pull-ups tell which: PC9 and PC10 are each driven low for a moment and let go.
 
 | Board | PF9 | PF6 | PC9 and PC10 | The card |
 |---|---|---|---|---|
@@ -137,8 +137,11 @@ All five pulled-up pins read high on an SDIO board, but only two are sure to rea
 
 ### The reading
 
-- **The levels:** the processor's pull-downs are 30K to 50K. Against 10K a pin is at about 2.5 V at the least, and a
-  high needs 2.31 V. Against 47K it would be about 1.5 V, which is neither.
+- **The test:** each pin is driven low for a moment, then let go with no pull, and read 10 µs later. A pull-up has
+  brought it back high by then: 47K and 30 pF is 1.4 µs a time constant. With none, the pin stays low: the most it
+  can leak, 250 nA, would raise it by about 0.2 V in that time.
+- **Not the processor's pull-downs:** the first plan read the pins against them. They are 30K to 50K, and against
+  the test module's 47K pull-ups a pin would sit at about 1.5 V, which is neither high nor low.
 - **A reset in the middle of a read** can leave the card holding DAT1 or DAT2 low. So PC12 is pulsed about 2000 times
   while the pins are read, and a pin counts as high if it is ever high. On an SDIO board that clocks the card to the
   end of its block, 1042 clocks at most. On a V1.2 PC12 is the card's data in, with no clock, and the pulses do
@@ -198,8 +201,8 @@ It meets FatFs at the same place as the SPI driver: the `sd_disk_` functions of
 
 ### What to change
 
-1. **Board detection:** `getVersion()` sets a new global when PC9 and PC10 read high (above). It is called before the
-   GPIO clocks are on, and turns on port F's itself, so it must turn on port C's.
+1. **Board detection:** `sdio_detect()`, called just after `getVersion()`, sets `SDIOcard` when PC9 and PC10 come
+   back high (above). It turns on port C's clock itself, as `getVersion()` does port F's.
 2. **Leave the pins alone on an SDIO board:**
    - `MX_GPIO_Init` makes PD2 an output, high.
    - `MX_SPI3_Init` and `MX_SD_SPI_Init` give PC10-PC12 to SPI3.
@@ -231,6 +234,54 @@ there needs no command. That makes reading a file in small pieces fast. The PIO 
 
 On the H743 it would take flow control to do it, with one long transfer left unfinished, and that is untried. The
 first version should end each read with CMD12. Leaving reads open can come later, once the rest is proved.
+
+## The sdio branch
+
+*11 December 2026: written and built, not yet run.* The firmware above is on the `sdio` branch, in its own clone
+(`CMM2V1.5-sdio`, beside this folder), so that nothing reaches `threads` or `main` until it has been tested.
+
+| File | What |
+|---|---|
+| [Src/sdio_stm32.c](../Src/sdio_stm32.c), [Inc/sdio_stm32.h](../Inc/sdio_stm32.h) | The driver, the detection and OPTION SDIO TEST |
+| [Src/mmc_stm32.c](../Src/mmc_stm32.c) | The `sd_disk_` functions hand over to it; write protect ignored; card detect may be inverted |
+| [Src/main.c](../Src/main.c) | `sdio_detect()` after `getVersion()`; PD2 left alone; OPTION SD TIMING ignored |
+| [Src/MiscSTM32.c](../Src/MiscSTM32.c) | OPTION SDIO TEST |
+
+Where it differs from the plan above:
+
+- **It looks for the pull-ups on every board** (`SDIO_ANYBOARD` in sdio_stm32.h), so that it can be tried on a
+  CoreH743I. The test is safe on every board (above). Set it to 0 to look only on a board with a V1.2's straps.
+- **Write protect is ignored** with the card on SDMMC1: the test module is microSD, which has none. If the SDIO
+  board's socket is microSD too, PH12 is free.
+- **OPTION SDIO TEST** (a development command, described at the end of sdio_stm32.c) reports the clock and the error
+  counts, times raw reads and file writes and reads with a check, sets the clock divider and the pins' speed, and can
+  invert card detect until a restart, for a module whose switch is the other way round.
+
+### The test rig
+
+A CoreH743I (a G1's processor module) on Waveshare's own OpenH743I-C carrier, with the microSD module the PicoMite
+used for its SDIO tests. The module has 47K pull-ups on CMD and DAT0-DAT3; CLK is wired straight to PC12, with no
+series resistor, for the first tests.
+
+| Module | Processor | On the carrier |
+|---|---|---|
+| DAT0 | PC8 | SDMMC header P6, pin 3 |
+| CMD | PD2 | P6 pin 4 |
+| CLK | PC12 | P6 pin 5 |
+| DAT3 | PC11 | P6 pin 6 |
+| DAT2 | PC10 | P6 pin 7 |
+| DAT1 | PC9 | P6 pin 8 |
+| CD | PD3 | DCMI header P13, pin 9 (P6 pin 9 goes to PC13 through JMP1: leave JMP1 off) |
+| 3.3 V, GND | | P6 pins 1 and 2 |
+
+- **The console:** the carrier's CP2102, on UART1, with JMP2's jumpers on 1-2 (PA9) and 3-4 (PA10), at 115200.
+  The core board's PA9-VBUS jumper must be off.
+- **H1** (PC10 or PB13 to I2S3's clock) without a jumper on 1-2, which would put PC10 on the I2S header.
+- **The clock:** a G1 runs at 400 MHz unless OPTION OVERCLOCK ON, so PLL1Q, SDMMC1's clock, is 40 MHz: the card
+  runs at 40 or 20 MHz, not 48 or 24. OPTION OVERCLOCK ON gives the SDIO board's 48 MHz.
+- **A revision Y chip** (a G1 at 400 MHz has one): its five extra SDMMC errata are for features the driver does not
+  use, and it starts every transfer with its command, never DTEN (2.8.4).
+- **What it cannot show:** the SDIO board's own tracks at 48 MHz, and the card beside HDMI and the on-board Wi-Fi.
 
 ## Tests
 

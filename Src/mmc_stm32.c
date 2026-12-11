@@ -56,6 +56,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "Hardware_Includes.h"
 #include "SPI-LCD.h"
+#include "sdio_stm32.h"
 #include "diskio.h"
 //#include "integer.h"
 int SPISpeed=0xFF;
@@ -130,10 +131,11 @@ unsigned char CRC7(const unsigned char message[], const unsigned int length) {
 static
 UINT CardType;
 BYTE MDD_SDSPI_CardDetectState(void){
-            return (SD_CD_GPIO_Port->IDR & SD_CD_Pin? 0: 1);
+            return (SD_CD_GPIO_Port->IDR & SD_CD_Pin? 0: 1) ^ (SDIOcard && sdio_cd_invert);   // (OPTION SDIO TEST CD INVERT)
 }
 BYTE MDD_SDSPI_WriteProtectState(void)
 {
+	if(SDIOcard) return 0;                                      // a microSD card on SDMMC1 has no write protect (PH12)
 	return (SD_WP_GPIO_Port->IDR & SD_WP_Pin? 1: 0);
 }
 
@@ -619,6 +621,7 @@ static DSTATUS sd_disk_initialize (
 
 
 	if (pdrv != 0) return STA_NOINIT;	/* Supports only single drive */
+	if (SDIOcard) return sdio_disk_initialize();	/* the card on SDMMC1 (sdio_stm32.c) */
 	if (SDCardStat & STA_NODISK) return SDCardStat;	/* No card in the socket */
 	if (SDspeedRun) sd_start_bitbang();	/* FAST: the start bit-banged, as NORMAL's is */
 	FCLK_SLOW();
@@ -686,6 +689,7 @@ static DSTATUS sd_disk_initialize (
 static DRESULT sd_disk_read (BYTE pdrv, BYTE* buff, LBA_t sector, UINT count)
 {
 	if (pdrv || !count) return RES_PARERR;
+	if (SDIOcard) return sdio_disk_read(buff, sector, count);
 	if (SDCardStat & STA_NOINIT) return RES_NOTRDY;
 
 	if (!(CardType & CT_BLOCK)) sector *= 512;	/* Convert to byte address if needed */
@@ -719,6 +723,7 @@ static DRESULT sd_disk_read (BYTE pdrv, BYTE* buff, LBA_t sector, UINT count)
 static DRESULT sd_disk_write (BYTE pdrv, const BYTE* buff, LBA_t sector, UINT count)
 {
 	if (pdrv || !count) return RES_PARERR;
+	if (SDIOcard) return sdio_disk_write(buff, sector, count);
 	if (SDCardStat & STA_NOINIT) return RES_NOTRDY;
 	if (SDCardStat & STA_PROTECT) return RES_WRPRT;
 
@@ -764,6 +769,7 @@ static DRESULT sd_disk_ioctl (
 	DWORD csz;
 
 	if (pdrv) return RES_PARERR;
+	if (SDIOcard) return sdio_disk_ioctl(cmd, buff);
 	if (SDCardStat & STA_NOINIT) return RES_NOTRDY;
 
 	res = RES_ERROR;
@@ -900,6 +906,10 @@ DWORD get_fattime(void){
     return i;
 }
 void InitFileIO(void) {
+	if(SDIOcard){                                                  // the six pins to SDMMC1 (sdio_stm32.c)
+		sdio_init_pins();
+		return;
+	}
 	if(SDspeedRun==0){
 		  GPIO_InitTypeDef GPIO_InitStruct = {0};
 		  GPIO_InitStruct.Pin = SD_MISO_Pin; //SD card MISO

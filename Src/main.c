@@ -84,6 +84,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "Memory.h"
 #include "FileManager.h"
 #include "UiMouse.h"
+#include "sdio_stm32.h"
 #include <time.h>
 
 /* USER CODE END Includes */
@@ -547,6 +548,7 @@ if(_excep_code == RESTART_BOOT0){
   /* USER CODE END Init */
 //  Overclock=getOverclock();
   G1Hardware=getVersion();
+  SDIOcard=sdio_detect();                                         // the card on SDMMC1: its pull-ups on PC9 and PC10 (sdio_stm32.c)
   {   // the radio's data and bss (the network and Bluetooth), in D2 RAM above RAMEND, which the startup code leaves alone
       // (the linker script's .radio): set up before LoadOptions, which reads BTKeyboard.c's bt_tlv_dirty
       // (the D2 RAM's clocks on first: they are off after a reset, which loses the writes this early in a start, and
@@ -677,7 +679,8 @@ if(_excep_code == RESTART_BOOT0){
   PeripheralBusSpeed=SystemCoreClock/2;
   ticks_per_microsecond=PeripheralBusSpeed/1000000;
   PinDef = (struct s_PinDef *)PinDef40;
-  SDspeedRun = Option.SDspeed;                                    // OPTION SD TIMING as this start finds it (mmc_stm32.c)
+  SDspeedRun = SDIOcard ? 0 : Option.SDspeed;                     // OPTION SD TIMING as this start finds it (mmc_stm32.c):
+                                                                  // ignored with the card on SDMMC1 (docs/G3_SDIO_Plan.md)
   xchg_byte=(SDspeedRun==0 ? xchg_bitbang : xchg_spi);
   xmit_byte_multi=(SDspeedRun==0 ? xmit_bitbang_multi : xmit_spi_multi);
   rcvr_byte_multi=(SDspeedRun==0 ? rcvr_bitbang_multi : rcvr_spi_multi);
@@ -2791,7 +2794,7 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(SD_LED_GPIO_Port, SD_LED_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(SD_CE_GPIO_Port, SD_CE_Pin, GPIO_PIN_SET);
+  if(!SDIOcard) HAL_GPIO_WritePin(SD_CE_GPIO_Port, SD_CE_Pin, GPIO_PIN_SET);   // (PD2: CMD on SDMMC1)
 
   /*Configure GPIO pin : PE2 */
   GPIO_InitStruct.Pin = GPIO_PIN_2;
@@ -2839,12 +2842,14 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_Init(IR_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : SD_CE_Pin */
+  if(!SDIOcard) {                                                  // (PD2: CMD on SDMMC1, set up by sdio_init_pins)
   GPIO_InitStruct.Pin = SD_CE_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(SD_CE_GPIO_Port, &GPIO_InitStruct);
   HAL_GPIO_WritePin(SD_CE_GPIO_Port, SD_CE_Pin, GPIO_PIN_SET);
+  }
   /*Configure GPIO pin : SD_CD_Pin */
   GPIO_InitStruct.Pin = SD_CD_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
