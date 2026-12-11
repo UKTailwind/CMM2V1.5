@@ -11,6 +11,19 @@ extern void LoaderRelease(void *p);
 extern void (*volatile LoaderFrameFn)(void);      // a program's frame hook (version 6): the LTDC's interrupt pends it
 extern volatile int LoaderFramePend;
 extern void LoaderDMA2D(void);                     // the DMA2D's interrupt: the program's copies
+// a crash (a fault, in a program or the firmware), noted by CrashRestart (stm32h7xx_it.c) in RAM that the reset it makes
+// keeps, for CrashStart as the board starts again
+typedef struct {
+    uint32_t magic;                                // CRASH_MAGIC: boots is good (and the rest, with RESTART_CRASH)
+    uint32_t boots;                                // how many in a row came before the start-up had got to OPTION AUTORUN
+    uint32_t pc, lr, cfsr, addr;                   // where it was, SCB->CFSR, and the address that was wrong (or 0xFFFFFFFF)
+    uint32_t app, base, size;                      // 1 if a loadable program was running; where its code was; its file's
+    char name[32];                                 // name (these three by ld_app, as it starts one)
+} crash_t;
+#define CRASH_MAGIC 0xC7A54ED1u
+extern crash_t Crash;                              // (main.c)
+extern volatile int CrashBootDone;                 // the start-up has got to OPTION AUTORUN (main.c)
+extern int CrashStart(void);                       // the start after one: what it was, and OPTION AUTORUN off; 1: not run now
 // modules (CMM2IMG_KIND_MODULE, 7.00.00RC6): beside the BASIC program, gone with the heap, one in each slot (15 Nov 2026).
 // SQL's (SQL.c's SQLite): a G2 loads it in the applications' 8 MB (a program run there closes it first: an error from a
 // BASIC program), a G1 in the heap. USER's (User.c): in the heap's executable window on either, its functions called on

@@ -107,7 +107,7 @@ If you press S, A or B on a real keyboard instead, the keyboard on the screen st
 
 -keys (see Options) gives the keyboard's screen, with its longer list, even though there is a touch screen.
 
-To use the radio with no keyboard at all, start it with MMBasic's own on-screen keyboard (OPTION SCREEN KEYBOARD: see On-Screen Keyboard in the User Manual), or have a program that MMBasic runs at power up start it. With firmware before 8.00.00RC2 the radio does not see the touch screen, and shows the keyboard's screen.
+To use the radio with no keyboard at all, start it with MMBasic's own on-screen keyboard (OPTION SCREEN KEYBOARD: see On-Screen Keyboard in the User Manual), or have the Colour Maximite 2 start it at switch-on (see Starting a Program at Switch-On in the Introduction). With firmware before 8.00.00RC2 the radio does not see the touch screen, and shows the keyboard's screen.
 
 ## What It Plays
 

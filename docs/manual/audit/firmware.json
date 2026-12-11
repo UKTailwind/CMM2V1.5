@@ -1327,7 +1327,7 @@
      "kw": "COLOR",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2120,
+     "line": 2121,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1337,7 +1337,7 @@
      "kw": "WII",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2123,
+     "line": 2124,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1347,7 +1347,7 @@
      "kw": "PIXEL FAST",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2126,
+     "line": 2127,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1357,7 +1357,7 @@
      "kw": "ELSE IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2129,
+     "line": 2130,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1367,7 +1367,7 @@
      "kw": "END IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2132,
+     "line": 2133,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1377,7 +1377,7 @@
      "kw": "EXIT DO",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2135,
+     "line": 2136,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1387,7 +1387,7 @@
      "kw": "CAT",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2138,
+     "line": 2139,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1397,7 +1397,7 @@
      "kw": "AS",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2188,
+     "line": 2189,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1407,7 +1407,7 @@
      "kw": "ELSE",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2216,
+     "line": 2217,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -4520,7 +4520,7 @@
      "kw": "COLOR",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2120,
+     "line": 2121,
      "via": [
       "cmd_autosave"
      ]
@@ -4529,7 +4529,7 @@
      "kw": "WII",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2123,
+     "line": 2124,
      "via": [
       "cmd_autosave"
      ]
@@ -4538,7 +4538,7 @@
      "kw": "PIXEL FAST",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2126,
+     "line": 2127,
      "via": [
       "cmd_autosave"
      ]
@@ -4547,7 +4547,7 @@
      "kw": "ELSE IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2129,
+     "line": 2130,
      "via": [
       "cmd_autosave"
      ]
@@ -4556,7 +4556,7 @@
      "kw": "END IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2132,
+     "line": 2133,
      "via": [
       "cmd_autosave"
      ]
@@ -4565,7 +4565,7 @@
      "kw": "EXIT DO",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2135,
+     "line": 2136,
      "via": [
       "cmd_autosave"
      ]
@@ -4574,7 +4574,7 @@
      "kw": "CAT",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2138,
+     "line": 2139,
      "via": [
       "cmd_autosave"
      ]
@@ -4583,7 +4583,7 @@
      "kw": "AS",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2188,
+     "line": 2189,
      "via": [
       "cmd_autosave"
      ]
@@ -4592,7 +4592,7 @@
      "kw": "ELSE",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2216,
+     "line": 2217,
      "via": [
       "cmd_autosave"
      ]
@@ -7116,21 +7116,21 @@
      "kw": "LIST",
      "func": "cmd_library",
      "file": "Library.c",
-     "line": 775,
+     "line": 774,
      "via": []
     },
     {
      "kw": "DISK SAVE",
      "func": "cmd_library",
      "file": "Library.c",
-     "line": 780,
+     "line": 779,
      "via": []
     },
     {
      "kw": "DISK LOAD",
      "func": "cmd_library",
      "file": "Library.c",
-     "line": 796,
+     "line": 795,
      "via": []
     },
     {
@@ -8656,7 +8656,7 @@
    "handler": "cmd_cc",
    "line": 587,
    "subkeywords": [],
-   "where": "Loader.c:2399"
+   "where": "Loader.c:2431"
   },
   {
    "table": "command",
@@ -10248,7 +10248,7 @@
      "kw": "COLOR",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2120,
+     "line": 2121,
      "via": [
       "fun_eval"
      ]
@@ -10257,7 +10257,7 @@
      "kw": "WII",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2123,
+     "line": 2124,
      "via": [
       "fun_eval"
      ]
@@ -10266,7 +10266,7 @@
      "kw": "PIXEL FAST",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2126,
+     "line": 2127,
      "via": [
       "fun_eval"
      ]
@@ -10275,7 +10275,7 @@
      "kw": "ELSE IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2129,
+     "line": 2130,
      "via": [
       "fun_eval"
      ]
@@ -10284,7 +10284,7 @@
      "kw": "END IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2132,
+     "line": 2133,
      "via": [
       "fun_eval"
      ]
@@ -10293,7 +10293,7 @@
      "kw": "EXIT DO",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2135,
+     "line": 2136,
      "via": [
       "fun_eval"
      ]
@@ -10302,7 +10302,7 @@
      "kw": "CAT",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2138,
+     "line": 2139,
      "via": [
       "fun_eval"
      ]
@@ -10311,7 +10311,7 @@
      "kw": "AS",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2188,
+     "line": 2189,
      "via": [
       "fun_eval"
      ]
@@ -10320,7 +10320,7 @@
      "kw": "ELSE",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2216,
+     "line": 2217,
      "via": [
       "fun_eval"
      ]

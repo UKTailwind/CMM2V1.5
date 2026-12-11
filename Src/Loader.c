@@ -1064,6 +1064,12 @@ __attribute__((naked, noreturn)) static void ld_leave(int code) {
    ("No response to request from connection no. 1", December 2026). So the program is ended first, as by leave(), and
    ld_app makes the longjmp when it has cleared up. Not for an error caught inside the program (ld_try, FileTry): then
    the jmp_buf's stack pointer, its ninth word, is in the program's own stack, above this call's */
+// the service: not from a USER module, which it would leave by the last program's way out (a crash: USER LEAVE in the
+// PicoMite's modtest.c, from the conformance tests), so an error, the PicoMite's
+static void ld_leaveprog(int code) {
+    if(!LoaderActive) error("A USER module cannot leave()");
+    ld_leave(code);
+}
 static uint32_t ldstacktop;                                         // the top of the program's stack
 static void *lderrorto;                                             // the jmp_buf an error in the program was going to
 void LoaderError(void *to) {
@@ -1749,7 +1755,7 @@ static const struct cmm2_services ldsvc = {
     .file_tell = ld_tell, .file_size = ld_size, .file_sync = ld_sync, .file_remove = ld_remove,
     .file_rename = ld_rename, .dir_make = ld_mkdir, .dir_open = ld_opendir, .dir_read = ld_readdir,
     .dir_close = ld_closedir,
-    .poll = ld_poll, .leave = ld_leave, .cpu_hz = ld_cpuhz, .alloc = LoaderAlloc, .release = LoaderRelease,
+    .poll = ld_poll, .leave = ld_leaveprog, .cpu_hz = ld_cpuhz, .alloc = LoaderAlloc, .release = LoaderRelease,
     .opl_new = ld_oplnew, .opl_write = ld_oplwrite, .opl_generate = ld_oplgen, .opl_free = ld_oplfree,
     .video_mode = ld_vmode, .video_palette = ld_palette, .video_wait = ld_frame, .keys_held = ld_keys,
     .audio_start = ld_astart, .audio_stop = ld_astop, .audio_lock = ld_alock, .audio_unlock = ld_aunlock,
@@ -2142,6 +2148,14 @@ static int ld_app(char *fname, const cmm2xip_header *xip, char *text, char *show
     }
     ldstacktop = (uint32_t)base + area;
     lderrorto = NULL;
+    {                                                               // (for CrashStart, should it crash: its file's name)
+        const char *s = fname, *q;
+        for(q = fname; *q; q++) if(*q == '/' || *q == ':') s = q + 1;
+        strncpy(Crash.name, s, sizeof(Crash.name) - 1);
+        Crash.name[sizeof(Crash.name) - 1] = 0;
+        Crash.base = xip ? (uint32_t)xip : (uint32_t)base;
+        Crash.size = xip ? CMM2XIP_FLASH_SIZE : h.image_size;
+    }
     LoaderActive = 1;
     code = LoaderCall(xip ? (void *)xip->entry : base + h.entry, &ldstart, (uint32_t)base + area);
     { extern void NetPollHold(int on); NetPollHold(1); }            // (no network error until all this is done)
@@ -2164,6 +2178,34 @@ static int ld_app(char *fname, const cmm2xip_header *xip, char *text, char *show
         MMPrintString(b);
     }
     return code;
+}
+
+/* The start after a crash (RESTART_CRASH: CrashRestart, stm32h7xx_it.c, noted it in Crash and restarted the board): where
+   it was, on the console (in a loadable program, the address as it was linked, for addr2line: a G1 moves it), and OPTION
+   AUTORUN turned off and saved, as the PicoMite turns it off, unless it was given NORESET. 1: it is not to run now. A
+   crash in the start-up itself, before AUTORUN's turn, saves nothing, as the saving may be what crashed. */
+int CrashStart(void) {
+    char b[160];
+    int n, in = Crash.app && Crash.pc - Crash.base < Crash.size;
+    int fw = !in && (Crash.pc - 0x08000000u < 0x200000u || Crash.pc < 0x10000u);   // (else a jump to nowhere: the program's)
+    if(Crash.magic != CRASH_MAGIC) return 0;
+    Crash.name[sizeof(Crash.name) - 1] = 0;
+    n = snprintf(b, sizeof(b), "Restarted after a crash");
+    if(Crash.app) n += snprintf(b + n, sizeof(b) - n, fw ? " in the firmware, with %s running," : " in %s", Crash.name);
+    n += snprintf(b + n, sizeof(b) - n, " at &H%08lX, fault &H%lX",
+                  (unsigned long)(in && Crash.base >= 0xD0000000u ? Crash.pc - Crash.base + LOADER_BASE : Crash.pc),
+                  (unsigned long)Crash.cfsr);
+    if(Crash.addr != 0xFFFFFFFFu) snprintf(b + n, sizeof(b) - n, ", address &H%08lX", (unsigned long)Crash.addr);
+    MMPrintString(b);
+    PRet();
+    if(!Option.Autorun || (Option.Autorun & AUTORUN_NORESET)) return 0;
+    if(Crash.boots == 0) {
+        LoadOptions();                                              // (the saved record, so nothing set only in memory is saved)
+        Option.Autorun = false;
+        SaveOptions(1);
+        MMPrintString("OPTION AUTORUN is now OFF\r\n");
+    }
+    return 1;
 }
 
 /* ---- modules (CMM2IMG_KIND_MODULE; docs/SQL_Plan.md, step 3) ----

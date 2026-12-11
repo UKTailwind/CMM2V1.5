@@ -385,6 +385,20 @@ void execute(char *mycmd){
 		char *a = commandtbl_put(p, GetCommandValue("RUN"));     // the RUN token, then the text after the word (the
 		memmove(a, rp + 3, strlen(rp + 3) + 1);                 // PicoMite's #108: from a fixed offset; and a drive's
 		                                                        // letter was made 0:, the SD card's, so C: was A:)
+		q = a;                                                  // a loadable or compiled program: run from here, as RUN
+		skipspace(q);                                           // written as a statement runs it, and the program goes on
+		if(*q == '"' && (s = strchr(q + 1, '"')) != NULL) {     // after it (what follows leaves it, for another program)
+			char *e = s;
+			while(e > q && *e != '.' && *e != '/') e--;
+			int n = s - e;
+			if((n == 4 && !strncasecmp(e, ".APP", 4)) || (n == 3 && !strncasecmp(e, ".BC", 3)) || (n == 2 && !strncasecmp(e, ".C", 2))) {
+				char line[STRINGSIZE];
+				strcpy(line, q);
+				cmdline = line;
+				cmd_run();
+				return;
+			}
+		}
 		if((q=strchr(p,'\"')) != 0){
 			if((s=strchr(&q[1],'\"')) == 0) {                     // no closing quote: one at the end, as tokenise()
 				s = q + strlen(q);                                  // closes a typed line's (getvalue relies on it: RUN
@@ -1397,7 +1411,12 @@ void MIPS16 ListProgramFlash(char *p, int all) {
 
 	while(!(*p == 0 || *p == 0xff)) {                               // normally a LIST ends at the break so this is a safety precaution
         if(*p == T_NEWLINE) {
+			int name = LHDR_LINE(p) == 0;                           // (a line that names a file, the image's own: it was listed)
 			p = llist(b, p);                                        // otherwise expand the line
+			if(name) {
+				if(p[0] == 0 && p[1] == 0) break;
+				continue;
+			}
 			pp = b;
 			while(*pp) {
 				if(MMCharPos >= Option.Width) ListNewLine(&ListCnt, all);

@@ -6352,7 +6352,7 @@ void FontMetrics(int fnt) {
 
 
 // the PicoMite's 16 colours by name, as OPTION DEFAULT COLOURS takes them: its RGB121 colours at their VGA values (its
-// BROWN and MAGENTA are not the CMM2's, Draw.h)
+// BROWN is not the CMM2's, Draw.h)
 const char *const DefColourName[16] = {"BLACK", "BLUE", "MYRTLE", "COBALT", "MIDGREEN", "CERULEAN", "GREEN", "CYAN",
                                        "RED", "MAGENTA", "RUST", "FUCHSIA", "BROWN", "LILAC", "YELLOW", "WHITE"};
 static const int DefColourRGB[16] = {0x000000, 0x0000FF, 0x004000, 0x0040FF, 0x008000, 0x0080FF, 0x00FF00, 0x00FFFF,

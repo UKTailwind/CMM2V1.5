@@ -10,7 +10,15 @@ A program that might crash can write its progress to a file instead, with fflush
 
 ## When a Program Faults
 
-A fault (a bad pointer, a stack overflow into nothing, a jump to a wrong address) restarts the Colour Maximite 2. To find out where:
+A fault (a bad pointer, a stack overflow into nothing, a jump to a wrong address) restarts the Colour Maximite 2, which then says where it was (from firmware 8.00.00RC2):
+
+```
+Restarted after a crash in name.app at &HD1801234, fault &H8200, address &HA0000000
+```
+
+The first number is the address of the instruction, as the program was linked, on either board, so it can be looked up as below. The second is the processor's Configurable Fault Status Register, which says what kind of fault it was, and the third, if it is there, the address that the program tried to use. If the message says "in the firmware, with name.app running", the program gave a service something wrong, such as a bad pointer. A fault also turns OPTION AUTORUN off, unless it has NORESET.
+
+To find out more:
 
 - Narrow it down with messages: print as the program goes, and see which was the last.
 - Look the addresses up. On a Generation 2 the program runs at the address it was linked for, so an address the program prints (say, a function pointer, or the return address from `__builtin_return_address(0)`) can be looked up in out/name.map, or with addr2line:
@@ -21,7 +29,7 @@ arm-none-eabi-addr2line -f -e out/name.elf 0xD1801234
 
 On a Generation 1 the program is moved: subtract cmm2_start->base and add 0xD1800000 first.
 
-- With an ST-Link connected to the processor's SWD pins, STM32CubeProgrammer can read the processor's registers from a program that has stopped or is stuck in a loop, without resetting it:
+- With an ST-Link connected to the processor's SWD pins, STM32CubeProgrammer can read the processor's registers from a program that is stuck in a loop, without resetting it:
 
 ```
 STM32_Programmer_CLI -c port=SWD mode=HOTPLUG -coreReg

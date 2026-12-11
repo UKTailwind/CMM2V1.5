@@ -122,7 +122,7 @@ The serial console's Ctrl-C is seen at once. A USB keyboard's is seen only when 
 
 ## The Rules
 
-A loadable program runs with nothing between it and the hardware: it can read and write any memory and any peripheral. That is what makes it fast, and it means that a mistake is not caught as an error. A fault (a bad pointer, a jump to nowhere) restarts the Colour Maximite 2, as a fault in the firmware does. The BASIC program in program memory, the options and the files on the card are not affected. So that the program and MMBasic work together:
+A loadable program runs with nothing between it and the hardware: it can read and write any memory and any peripheral. That is what makes it fast, and it means that a mistake is not caught as an error. A fault (a bad pointer, a jump to nowhere) restarts the Colour Maximite 2, as a fault in the firmware does (see When a Program Faults in the chapter Debugging). The options and the files on the card are not affected, but the BASIC program in program memory is lost, as at any restart. So that the program and MMBasic work together:
 
 - **Use the services** for the hardware MMBasic uses: the console, the files, the screen, the keyboard and mouse, the sound and the I/O pins. They keep MMBasic's view of the hardware right, and MMBasic undoes what they did when the program ends.
 - **Call poll() often**, at least every 10 to 20ms (each frame of a game is right). The USB devices, the keyboard and the mouse included, are looked after only when poll() is called, and a USB keyboard's Ctrl-C is seen then.

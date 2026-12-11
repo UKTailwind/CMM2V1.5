@@ -213,7 +213,9 @@ unsigned int __attribute__((section(".my_section"))) _excep_cause;  //  __attrib
 unsigned int __attribute__((section(".my_section"))) _excep_keys;  //  __attribute__ ((persistent));  // and this is the address
 unsigned int __attribute__((section(".my_section"))) rtcChange;  //  __attribute__ ((persistent));  // and this is the address
 unsigned int __attribute__((section(".my_section"))) _reset_magic;   // SoftReset() sets this: a software reset without it came from outside the firmware
-#define SOFTRESET_MAGIC 0x50F7C0DE
+#include "Loader.h"
+crash_t __attribute__((section(".my_section"))) Crash;              // the last crash (Loader.h)
+volatile int CrashBootDone;
 unsigned int __attribute__((section(".backup"))) backup_ram[1024];  //  __attribute__ ((persistent));  // and this is the address
 char *InterruptReturn = NULL;
 int BasicRunning = false;
@@ -822,6 +824,7 @@ uint32_t resetflags = RCC->RSR;                                  // every reset 
 int probereset = ((resetflags & RCC_RSR_SFTRSTF) && _reset_magic != SOFTRESET_MAGIC);   // e.g. SYSRESETREQ from the debug probe
 int brownout = ((resetflags & RCC_RSR_BORRSTF) && !(resetflags & RCC_RSR_PORRSTF));     // supply dip without a power cycle
 if(brownout) strcpy(bootcause,"Brown-Out");                      // (it sets the pin's flag too: MM.INFO(RESET))
+if(_excep_code == RESTART_CRASH) strcpy(bootcause,"Crash");
 _reset_magic = 0;
 if(!(_excep_code == RESTART_NOAUTORUN || _excep_code == RESET_COMMAND || _excep_code == SCREWUP_TIMEOUT|| _excep_code == WATCHDOG_TIMEOUT|| _excep_code == RESTART_HEAP)){
 	  if(Option.Autorun==0 ){
@@ -961,6 +964,7 @@ if(setjmp(mark) != 0) {
 	    if(asktime || (optionsreset && keptkb < 0)) firstinit(asktime, optionsreset && keptkb < 0);
 	}
 	if(_excep_code == RESTART_NOAUTORUN) ProgramKeepRestore();      // an option's restart: the program back from the card
+	int crashed = _excep_code == RESTART_CRASH && CrashStart();     // a crash's: OPTION AUTORUN off, or not (Loader.c)
 	ClearProgram();
 	PrepareProgram(true);
 	_excep_cause = CAUSE_MMSTARTUP;
@@ -971,7 +975,9 @@ if(setjmp(mark) != 0) {
 	                                                                // banner and before AUTORUN, as the PicoMite (Src/net)
 	ClockBootNTP();                                                 // and, with OPTION TIMEZONE set, the clock by NTP (Clock.c)
 	_excep_cause = CAUSE_NOTHING;
-	if(AutorunSlot() && _excep_code != RESTART_NOAUTORUN) {          // OPTION AUTORUN n: flash slot n's program (the PicoMite's)
+	CrashBootDone = 1;
+	Crash.boots = 0;
+	if(AutorunSlot() && _excep_code != RESTART_NOAUTORUN && !crashed) {          // OPTION AUTORUN n: flash slot n's program (the PicoMite's)
 	  strcpy(inpbuf,"FLASH RUN ");
 	  IntToStr(inpbuf + strlen(inpbuf), AutorunSlot(), 10);
 	  strcat(inpbuf,"\r\n");
@@ -981,7 +987,7 @@ if(setjmp(mark) != 0) {
 	  if(executerun)ImpliedEnd();
 	}
 	// OPTION AUTORUN ON: A:/AUTORUN.BAS, as program memory (the SDRAM's) is empty after a power up or a reset (V8)
-	if(Option.Autorun && !AutorunSlot() && _excep_code != RESTART_NOAUTORUN) {
+	if(Option.Autorun && !AutorunSlot() && _excep_code != RESTART_NOAUTORUN && !crashed) {
 	  FRESULT fr;
 	  FILINFO fno;
 	  OptionFileErrorAbort = 0;
