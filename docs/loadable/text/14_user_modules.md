@@ -35,7 +35,7 @@ USER LOAD's errors are ordinary MMBasic errors, so a program can catch them with
 | file needs a newer firmware | Built for a later services version than the firmware has. |
 | file needs n KB of executable memory | Its code, data and stack do not fit in the free part of the executable memory (see Building a Module). |
 | file needs n KB of the heap | The memory its malloc() needs is not free. |
-| file is damaged | The CRC of its code does not match its header's. |
+| file is damaged | Its size, or the CRC of its code, does not match its header's: copy it again. |
 | file is not a module | Its module_main() returned NULL: a module built with a newer cmm2user.h than the firmware's, if it checks as the pro-forma does. |
 | file is not a USER module | A module for something else, such as the SQL command's engine. |
 

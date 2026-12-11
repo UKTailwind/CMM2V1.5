@@ -1326,7 +1326,7 @@ Deletes the library, erasing its flash memory (OPTION RESET does not delete it).
 or
 LIBRARY LIST ALL
 --- tight
-Lists the library (the RAM library while there is one), with a pause at every screen full.  ALL lists without pauses.  It can only be used at the command prompt.
+Lists the library (the RAM library while there is one), with a pause at every screen full, and can only be used at the command prompt.  LIBRARY LIST ALL lists it without pauses and can also be used in a program.
 
 =+= LIBRARY DISK SAVE file$
 or
@@ -3269,7 +3269,7 @@ WATCHDOG HW timeout and WATCHDOG HW OFF are the PicoMite's commands for its hard
 
 === WEB CLOSE TCP CLIENT
 --- keep
-__WITH THE WIFI MODULE ONLY__ Closes the connection opened with WEB OPEN TCP CLIENT, WEB OPEN TCP STREAM, WEB OPEN TLS CLIENT or WEB OPEN TLS STREAM.  It must be closed before another is opened.  See the chapter WiFi and Internet Functions.
+__WITH THE WIFI MODULE ONLY__ Closes the connection opened with WEB OPEN TCP CLIENT, WEB OPEN TCP STREAM, WEB OPEN TLS CLIENT or WEB OPEN TLS STREAM.  One connection can be open at a time: opening another closes it first.  See the chapter WiFi and Internet Functions.
 
 === WEB CONNECT [ssid$, password$ [, name$] [, ipaddress$, mask$, gateway$] [, country$]]
 --- keep

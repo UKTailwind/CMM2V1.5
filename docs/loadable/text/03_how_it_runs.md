@@ -12,13 +12,13 @@ Before loading, MMBasic stops any sound that is playing. It then reads the file'
 | Error | Why |
 |---|---|
 | Not a loadable program | The file does not start as a program file does. |
-| Not a program this firmware can load | The header is of another version, or the file's size does not match it. |
+| Not a program this firmware can load | The header is of another version, or is not a program's. |
 | Needs a newer firmware | The program uses a later version of the services than this firmware has (its --api option). |
 | Needs a G2 | A program built with --g2, on a Generation 1. |
 | Needs n KB, n KB free in one block | Generation 1: its code, data, stack and least heap do not fit in the memory that is free. The figure is the largest block. |
 | Needs n KB, more than the 8 MB | Generation 2: they do not fit in the 8MB. |
 | Cannot lend the display memory | Generation 1, a program built with --vram: the screen could not be changed to free the display memory (MMBasic has a frame buffer of another colour depth). |
-| The program file is damaged | The CRC of the code and the relocations does not match the header's. |
+| The program file is damaged | The file's size, or the CRC of the code and the relocations, does not match the header's: the file was not copied whole, or was added to (XMODEM pads a file). Copy it again. |
 
 These are ordinary MMBasic errors, so a BASIC program can catch them with ON ERROR SKIP and MM.ERRNO.
 

@@ -767,9 +767,8 @@ void cmd_library(void) {
         LibAttach();
         return;
     }
-    if(checkstring(cmdline, "LIST ALL")) {
-        if(CurrentLinePtr) error("Invalid in a program");
-        LibList(true);
+    if(checkstring(cmdline, "LIST ALL")) {                          // (in a program too, as LIST ALL is: only the paged
+        LibList(true);                                              // listing is the prompt's)
         return;
     }
     if(checkstring(cmdline, "LIST")) {

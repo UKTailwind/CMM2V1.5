@@ -3581,6 +3581,21 @@ void SerialConsolePutC(int c) {
 	    if(c != -1 && InkeyUngotN < 4) InkeyUngot[InkeyUngotN++] = c;
 	}
 
+	static int crseen = 0;                                         // MMInkey's last key was a CR
+	/* MMgetchar has given a CR, which ends a line: the LF that is Enter's other half goes with it, from the queue (the
+	   keyboard's CR LF, or a terminal's) or the one MMInkey would make after a terminal's CR alone. It was left for
+	   whatever read the console next: after an INPUT or a LINE INPUT, INKEY$ gave CHR$(10), so that "press any key" did
+	   not wait (the conformance tests, 11 December 2026). 1 if it was there. A terminal's LF may still be on its way: it
+	   has 3 ms, unless something else comes first, and one later than that is dropped by the next MMgetchar (prevchar) */
+	static int __attribute__((section(".extra"), noinline)) EnterLF(void) {
+	    crseen = 0;
+	    InkeyTimer = 0;
+	    while(ConsoleRxBufHead == ConsoleRxBufTail && InkeyTimer < 3);
+	    if(ConsoleRxBufHead == ConsoleRxBufTail || ConsoleRxBuf[ConsoleRxBufTail] != '\n') return 0;
+	    getConsole();
+	    return 1;
+	}
+
  	int MMInkey(void) {
 	    unsigned int c = -1;                                            // default no character
 	    unsigned int tc = -1;                                           // default no character
@@ -3589,7 +3604,6 @@ void SerialConsolePutC(int c) {
 	    static unsigned int c2 = -1;
 	    static unsigned int c3 = -1;
 	    static unsigned int c4 = -1;
-	    static int crseen = 0;
 
 	    if(InkeyUngotN) return InkeyUngot[--InkeyUngotN];             // a key given back comes first
 	    if(c1 != -1) {                                                  // check if there are discarded chars from a previous sequence
@@ -3793,6 +3807,7 @@ void SerialConsolePutC(int c) {
 		        goto loopback;
 		    }
 		    prevchar = c;
+		    if(c == '\r' && EnterLF()) prevchar = 0;               // (its LF has gone: one that comes now is a key)
 		    if(c == '\n') c = '\r';
 		    return c;
 		}

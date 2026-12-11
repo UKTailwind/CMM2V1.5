@@ -1947,6 +1947,13 @@ static int ld_fixup(char *base, uint32_t *rel, cmm2img_header *h) {
     return 1;
 }
 
+/* the file's length is what its header says. If not it is a copy that lost or gained bytes (XMODEM pads a file to a whole
+   block), and is damaged: it was "Not a program this firmware can load", while the App User Guide's remedy, to copy it
+   again, is under "The program file is damaged" (the conformance tests, and the PicoMite's, December 2026) */
+static int ld_length(const cmm2img_header *h) {
+    return f_size(FileTable[ldfnbr].fptr) == sizeof(*h) + h->image_size + h->reloc_count * 4;
+}
+
 static void ld_modarea(void);
 
 // the program fname from the card, or the runtime xip in the firmware's flash if xip is not NULL, run with text's words
@@ -1982,11 +1989,11 @@ static int ld_app(char *fname, const cmm2xip_header *xip, char *text, char *show
             error("Not a loadable program");
         }
         if(h.hdr_version != CMM2IMG_HDR_VERSION || h.kind != CMM2IMG_KIND_APP || (h.link_base & 0xFFFF) ||
-           h.image_size == 0 || (h.entry & ~1) >= h.image_size ||
-           f_size(FileTable[ldfnbr].fptr) != sizeof(h) + h.image_size + h.reloc_count * 4) {
+           h.image_size == 0 || (h.entry & ~1) >= h.image_size) {
             ld_done();
             error("Not a program this firmware can load");
         }
+        if(!ld_length(&h)) { ld_done(); error("The program file is damaged"); }
     }
     stack = h.stack_size ? (h.stack_size + 7) & ~7 : CMM2IMG_STACK;
     end = (h.image_size + h.bss_size + 7) & ~7;
@@ -2249,11 +2256,11 @@ const void *LoaderModuleLoad(int slot, char *fname, uint32_t heap, const void *b
     if(!BasicFileOpen(fname, n, FA_READ)) error("Cannot find $", fname);
     ldfnbr = n;
     if(!ld_get(&h, sizeof(h)) || memcmp(h.magic, CMM2IMG_MAGIC, 8) || h.hdr_version != CMM2IMG_HDR_VERSION ||
-       h.kind != CMM2IMG_KIND_MODULE || (h.link_base & 0xFFFF) || h.image_size == 0 || (h.entry & ~1) >= h.image_size ||
-       f_size(FileTable[ldfnbr].fptr) != sizeof(h) + h.image_size + h.reloc_count * 4) {
+       h.kind != CMM2IMG_KIND_MODULE || (h.link_base & 0xFFFF) || h.image_size == 0 || (h.entry & ~1) >= h.image_size) {
         ld_done();
         error("$ is not a module this firmware can load", fname);
     }
+    if(!ld_length(&h)) { ld_done(); error("$ is damaged", fname); }
     if(h.api_version > CMM2IMG_API_VERSION) { ld_done(); error("$ needs a newer firmware", fname); }
     if(G1Hardware && (h.flags & CMM2IMG_FLAG_G2)) { ld_done(); error("$ needs a G2", fname); }
     stack = h.stack_size ? (h.stack_size + 7) & ~7 : CMM2IMG_STACK;
