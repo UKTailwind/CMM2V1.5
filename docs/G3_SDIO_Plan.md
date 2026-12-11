@@ -44,10 +44,9 @@ interrupt) or PA0 (COM2). All are in use.
 | PC8_HDMI_INT | U13 pin 117 (PC8), U21 pin 10, R161 | U13 **pin 8 (PC13)**, U21 pin 10, R161 |
 
 - **R161 (27K to VCC) goes with the interrupt.** It must not be left on PC8.
-- **PC13** is suggested because the track already passes under its pad, on the bottom layer. PB2 (58), PB10 (79),
-  PG9 (152) and PB6 (164) are not connected either. (CMM2pinout.xlsm has PC13 down for the RetroMax. Nothing in the
-  firmware uses it.)
-- **It may be left unconnected.** The firmware does not read it.
+- **PC13** (Peter, 11 December) because the track already passes under its pad, on the bottom layer. CMM2pinout.xlsm
+  has it down for the RetroMax, but nothing in the firmware uses it.
+- **The firmware does not read the interrupt today,** so moving it needs no change there.
 
 ### Change 2: the socket
 
@@ -80,8 +79,8 @@ interrupt) or PA0 (COM2). All are in use.
   47K would read halfway.
 - **On the parts list already:** 10K 0603 (C25804) and 33 ohms 0805 (C17634).
 - **No pull-up on CLK.**
-- **R164:** a card may draw 200 mA in High Speed mode. 2.2 ohms then drops 0.44 V. The PicoMite's notes
-  (its docs/SDIO_4bit_Design_Review.md) say 1 ohm or less.
+- **R164** (Peter, 11 December: 1 ohm): a card may draw 200 mA in High Speed mode. 2.2 ohms then drops 0.44 V, and 1
+  ohm 0.2 V. The PicoMite's notes (its docs/SDIO_4bit_Design_Review.md) say 1 ohm or less.
 
 ### The nets to check on the new Gerbers
 
@@ -149,7 +148,8 @@ All five pulled-up pins read high on an SDIO board, but only two are sure to rea
 
 The pull-ups could replace the straps, which would give back PF6 and PF9. It is not proposed:
 
-- **No pin is short.** Five others are not connected on a V1.2 (above, with PC13).
+- **No pin is short.** With the interrupt on PC13, PB2 (58), PB10 (79), PG9 (152) and PB6 (164) are still not
+  connected.
 - **Released firmware should still start the board.** It finds the V1.2's straps, and everything should work but the
   card, which is "not found". With PF9 released it would start as a G1, with a G1's clock and SDRAM settings.
 - **The G1 and G2 stay out of it.** Without the straps, the pull-ups would have to be read on every board.
@@ -212,7 +212,8 @@ It meets FatFs at the same place as the SPI driver: the `sd_disk_` functions of
    after each block, which keeps USB going. Card detect and write protect are as now (`disk_timerproc`).
 7. **`GET_SECTOR_COUNT` must write an `LBA_t`.** FatFs here has 64-bit sector numbers (`FF_LBA64`). SDIO.c writes 32
    bits, and so does the SPI driver. Only `f_mkfs` and `f_fdisk` ask, and nothing calls them today.
-8. **OPTION SD TIMING** has nothing to do on an SDIO board. To decide: ignore it, or refuse it.
+8. **OPTION SD TIMING is ignored on an SDIO board** (Peter, 11 December). It is taken, saved and listed as now, and
+   has no effect: the card runs the same whichever is set.
 
 ### Why not DMA
 
@@ -244,12 +245,13 @@ On the first SDIO board:
 - **With everything else going:** Wi-Fi, Bluetooth audio, a WAV file playing, USB, and the highest video mode.
 - **Changing the card** with the board running.
 - **HDMI:** it starts as before, with the interrupt moved.
+- **OPTION SD TIMING** NORMAL and FAST: no difference.
 - **Older firmware** on the SDIO board: it starts as a G3 with Wi-Fi, and reports no card.
 
 Regression: a G1, a G2 and a G3 V1.2 each start as the same board, with the card on SPI as before.
 
-## To decide
+## Decided (Peter, 11 December 2026)
 
-1. Where the HDMI interrupt goes: PC13, as above, or nowhere.
-2. R164: 1 ohm, as above, or 0.
-3. OPTION SD TIMING on an SDIO board: ignored or refused.
+1. The HDMI interrupt moves to PC13. The other choice was to leave it unconnected.
+2. R164 is 1 ohm. The other choice was 0.
+3. OPTION SD TIMING is ignored on an SDIO board. The other choice was to refuse it.
