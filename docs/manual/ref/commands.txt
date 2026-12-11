@@ -3326,8 +3326,8 @@ __WITH THE WIFI MODULE ONLY__ Lists the WiFi networks in range: their names, sig
 
 === WEB TCP CLIENT READ buff%() [, timeout]
 --- keep
-__WITH THE WIFI MODULE ONLY__ Waits for and reads what the server sends, without sending anything first: for example a mail server's greeting, before the first command.  ‘buff%()’ is given it as a long string, and its size limits how much is kept.  ‘timeout’ is in milliseconds (default 5000): if nothing comes, it is an error.
-On a TLS connection, a greeting that the server sends at once arrives during WEB OPEN TLS CLIENT and is not kept, so the program should send its first command straight away.
+__WITH THE WIFI MODULE ONLY__ Reads what the server sends, without sending anything first: for example a mail server's greeting, before the first command.  It reads what has come since the last WEB TCP CLIENT READ or REQUEST, or if nothing has, waits for it.  ‘buff%()’ is given it as a long string, and its size limits how much is kept.  ‘timeout’ is in milliseconds (default 5000): if nothing comes, it is an error.
+Up to about 10KB that comes before WEB TCP CLIENT READ is run is kept for it (on a TLS connection too); anything more is lost, so a program that expects a long answer should read it straight away.  WEB TCP CLIENT REQUEST discards what came before it.
 
 === WEB TCP CLIENT REQUEST request$, buff%() [, timeout]
 --- keep

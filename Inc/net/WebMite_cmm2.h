@@ -108,6 +108,7 @@ typedef struct TCP_CLIENT_T_
    volatile int *buffer_write;
    volatile int *buffer_read;
    volatile char *hostname;
+   struct pbuf *kept; // what arrived while no command was reading, for the next READ (tcp_client_keep)
 } TCP_CLIENT_T;
 
 /* ============================================================================
@@ -191,7 +192,7 @@ extern volatile int LastWifiErr;
 extern volatile int scantimer;
 extern int startupcomplete;
 extern int WebScanActive; // WEB SCAN is waiting for results: ProcessWeb polls with no connection
-extern volatile int WebInCallback; // inside an lwIP callback: WebHeartbeat leaves the chip alone
+extern volatile int WebInCallback; // inside the radio's poll, where lwIP's callbacks run (cyw43_arch_cmm2.c): no poll in it
 void WebHeartbeat(uint64_t timenow);
 void ProcessWeb(int mode);
 void WebConnect(void);
