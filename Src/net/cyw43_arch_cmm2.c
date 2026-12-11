@@ -184,7 +184,18 @@ bool cyw43_arch_gpio_get(uint wl_gpio) {
     return value;
 }
 
+/* WebInCallback while it runs: lwIP's and BTstack's callbacks run in here, and neither may be entered again from one of
+   its own. One that prints is such a way in, the console's output pumping the network (WebConsolePutC), so WebPoll and
+   BtPoll (WebMite_cmm2.c) do nothing meanwhile. They kept only themselves out, each with a flag of its own: with
+   Bluetooth on too, half the packets came in BtPoll, where a callback's print went on into WebPoll. A TFTP client's
+   next request was then read in the middle of the last one's "TFTP transfer complete", and refused ("Only one
+   connection at a time is supported"). Put back, not cleared, as a callback that waits polls again
+   (tcp_server_send_data); an error clears it (NetErrorRelease). (11 Dec 2026) */
+extern volatile int WebInCallback;              // (Src/net/picomite/WiFi.c)
+
 void cyw43_arch_poll(void) {
+    int was = WebInCallback;
+    WebInCallback = 1;
     cyw43_cmm2_poll();
 #if CYW43_LWIP
     if (NetBlock != NULL)
@@ -196,4 +207,15 @@ void cyw43_arch_poll(void) {
     if (bt_inited)
         btstack_run_loop_cmm2_poll();
 #endif
+    WebInCallback = was;
+}
+
+// A packet handed to lwIP by the driver, the same (the linker's --wrap, CMakeLists.txt): it passes on what comes while it
+// waits for the answer to a command too, outside the poll above, where a poll would take that answer from it.
+void __real_cyw43_cb_process_ethernet(void *cb_data, int itf, size_t len, const uint8_t *buf);
+void __wrap_cyw43_cb_process_ethernet(void *cb_data, int itf, size_t len, const uint8_t *buf) {
+    int was = WebInCallback;
+    WebInCallback = 1;
+    __real_cyw43_cb_process_ethernet(cb_data, itf, len, buf);
+    WebInCallback = was;
 }

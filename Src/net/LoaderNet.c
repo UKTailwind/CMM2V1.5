@@ -230,6 +230,13 @@ void LoaderNetPumpDue(void) {
     if (LoaderActive && !pump_pending && pump_due()) LoaderNetPoll();
 }
 
+// as a program or a module is read from the card: the radio's poll alone, not ProcessWeb, whose errors ("No response to
+// request") would leave the file open and what has been taken for the program taken
+void LoaderNetLoadPump(void) {
+    extern int WebNetHeld(void);
+    if (startupcomplete && WIFIconnected && !WebNetHeld()) cyw43_arch_poll();
+}
+
 // thread mode, from LoaderNetPumpEntry: the program's net_poll, for it
 void LoaderNetPumpRun(void) {
     pump_runs++;

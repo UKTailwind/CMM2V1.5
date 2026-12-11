@@ -27,8 +27,9 @@ The program runs on its own stack (the process stack, at the top of its area), s
 DTCM, with its heap between its .bss and that stack. LoaderCall switches to it and calls the entry with the start block;
 the program comes back by returning, or from any depth through leave(), which goes to LoaderReturn: that puts back the
 main stack and the registers LoaderCall saved. The services never raise an MMBasic error (its longjmp would leave the
-program's stack in use and its files open): each returns a status. The files, directories and heap blocks a program
-leaves open are closed and freed when it ends. A fault in it restarts the board, as any fault does.
+program's stack in use and its files open): each returns a status. If one is raised all the same, the program ends
+first, as if it had left, and the error goes on from there (LoaderError). The files, directories and heap blocks a
+program leaves open are closed and freed when it ends. A fault in it restarts the board, as any fault does.
 
 The loader is in bank 2 (the linker script's .bank2): it runs in the foreground only.
 ***********************************************************************************************************************/
@@ -1056,6 +1057,21 @@ __attribute__((naked)) static int LoaderCall(void *entry, cmm2img_start *start, 
 }
 __attribute__((naked, noreturn)) static void ld_leave(int code) {
     __asm volatile("b LoaderReturn");                               // (r0 is already the code)
+}
+/* error() (MMBasic.c) with a longjmp to make, to the prompt's jmp_buf or ON ERROR SKIP's. Raised inside a program (in the
+   firmware it called, or the network's pump), the longjmp left the program's stack in use, its pointer now inside the
+   main stack, with LoaderActive on, so that the network and Ctrl-C did nothing more, and all the program had still open
+   ("No response to request from connection no. 1", December 2026). So the program is ended first, as by leave(), and
+   ld_app makes the longjmp when it has cleared up. Not for an error caught inside the program (ld_try, FileTry): then
+   the jmp_buf's stack pointer, its ninth word, is in the program's own stack, above this call's */
+static uint32_t ldstacktop;                                         // the top of the program's stack
+static void *lderrorto;                                             // the jmp_buf an error in the program was going to
+void LoaderError(void *to) {
+    uint32_t sp = ((uint32_t *)to)[8];
+    if(!LoaderActive || !(__get_CONTROL() & CONTROL_SPSEL_Msk)) return;
+    if(sp >= __get_PSP() && sp <= ldstacktop) return;
+    lderrorto = to;
+    ld_leave(0);
 }
 
 /* version 10: drawing by MMBasic's routines (Draw.c), on page 0 of the mode video_mode set (setmode's) or BASIC's.
@@ -2087,7 +2103,7 @@ static int ld_app(char *fname, const cmm2xip_header *xip, char *text, char *show
         i = h.image_size - off;
         if(i > 0x10000) i = 0x10000;
         if(!ld_get(base + off, i)) { ld_done(); ld_giveback(oldmin); error("Cannot read the program"); }
-        { extern void WebPoll(void); WebPoll(); }                  // (the radio pumped as it reads: LoaderNet.c)
+        { extern void LoaderNetLoadPump(void); LoaderNetLoadPump(); }   // (the radio pumped as it reads: LoaderNet.c)
     }
     if(h.reloc_count) {
         rel = (uint32_t *)(base + end);
@@ -2124,8 +2140,11 @@ static int ld_app(char *fname, const cmm2xip_header *xip, char *text, char *show
         if(xip) LoaderNetProgramStart((uint32_t)xip, xip->data_load);
         else LoaderNetProgramStart((uint32_t)base, (uint32_t)base + h.image_size);
     }
+    ldstacktop = (uint32_t)base + area;
+    lderrorto = NULL;
     LoaderActive = 1;
     code = LoaderCall(xip ? (void *)xip->entry : base + h.entry, &ldstart, (uint32_t)base + area);
+    { extern void NetPollHold(int on); NetPollHold(1); }            // (no network error until all this is done)
     LoaderActive = 0;
     { extern void LoaderNetProgramEnd(void); LoaderNetProgramEnd(); }
     ld_tidy();                                                      // (a Ctrl-C stays: the BASIC program stops next)
@@ -2133,6 +2152,12 @@ static int ld_app(char *fname, const cmm2xip_header *xip, char *text, char *show
     ConsoleRxBufTail = ConsoleRxBufHead;                            // (the keys the program had, not typed into BASIC)
     ld_screenback();
     FreeMemory(argv);
+    { extern void NetPollHold(int on); NetPollHold(0); }
+    if(lderrorto) {                                                 // an error in it: on to where error() was going
+        void *to = lderrorto;
+        lderrorto = NULL;
+        longjmp(*(jmp_buf *)to, 1);
+    }
     if(code && shown) {
         char b[STRINGSIZE + 40];
         snprintf(b, sizeof(b), "%s ended with code %d\r\n", shown, code);
@@ -2303,7 +2328,7 @@ const void *LoaderModuleLoad(int slot, char *fname, uint32_t heap, const void *b
         i = h.image_size - off;
         if(i > 0x10000) i = 0x10000;
         if(!ld_get(base + off, i)) { ld_done(); LoaderModuleDrop(slot); error("Cannot read $", fname); }
-        { extern void WebPoll(void); WebPoll(); }                  // (the radio pumped as it reads: LoaderNet.c)
+        { extern void LoaderNetLoadPump(void); LoaderNetLoadPump(); }   // (the radio pumped as it reads: LoaderNet.c)
     }
     if(h.reloc_count) {
         rel = (uint32_t *)(base + end);

@@ -38,7 +38,7 @@ With OPTION WIFI set the network keeps 128KB of memory for itself, from start-up
 
 A secure (TLS) connection also takes some of the memory for variables while it is open, as do the buffers of the web server's connections while it uses them, and the certificates that WEB TLS CA loads take about 480KB of it until WEB TLS NOVERIFY.
 
-While a loadable program (a .app file) runs, the firmware keeps the network going, so the connection stays up, but a BASIC program's WEB interrupts wait until it ends. A loadable program can use the network itself: the web browser, which shows web pages on the Colour Maximite 2's own screen, and curl, which fetches files and pages and sends forms, are two that come with the firmware (see the companion manual Colour Maximite 2 App User Guide in Appendix O). On a Generation 1, a loadable program built to use the video memory (for example Doom or the computer emulators) is lent the network's memory as well, so the network stops while it runs, and when it ends the network is started again from the beginning, as at power up, and joins the WiFi network again: about seven seconds. Interrupts that a BASIC program set with the WEB commands are kept.
+While a loadable program (a .app file) runs, the firmware keeps the network going, so the connection stays up, but a BASIC program's WEB interrupts wait until it ends, and a request to its web server is refused meanwhile with "404 not found". A loadable program can use the network itself: the web browser, which shows web pages on the Colour Maximite 2's own screen, and curl, which fetches files and pages and sends forms, are two that come with the firmware (see the companion manual Colour Maximite 2 App User Guide in Appendix O). On a Generation 1, a loadable program built to use the video memory (for example Doom or the computer emulators) is lent the network's memory as well, so the network stops while it runs, and when it ends the network is started again from the beginning, as at power up, and joins the WiFi network again: about seven seconds. Interrupts that a BASIC program set with the WEB commands are kept.
 
 ## Connecting to a WiFi Network
 
@@ -166,7 +166,7 @@ OPTION TCP SERVER PORT 80
 Starting TCP server at 192.168.1.106 on port 80
 ```
 
-The server answers requests only while a program runs; at the command prompt every request gets "404 not found". In the program, WEB TCP INTERRUPT names the subroutine to call when a request comes in. It reads the request with WEB TCP READ and answers with WEB TRANSMIT PAGE. This is a whole program:
+The server answers requests only while a BASIC program runs; at the command prompt, and while the program has a loadable program running, every request gets "404 not found". In the program, WEB TCP INTERRUPT names the subroutine to call when a request comes in. It reads the request with WEB TCP READ and answers with WEB TRANSMIT PAGE. This is a whole program:
 
 ```
 1  DIM buff%(4096/8)
@@ -371,7 +371,7 @@ The answer goes into the long string 'buff%()', whose size limits how much is ke
 WEB CLOSE TCP CLIENT
 ```
 
-Only one client connection can be open at a time. WEB TCP CLIENT READ reads what a server sends without sending a request first (such as a mail server's greeting), and WEB TCP CLIENT WRITE sends a whole long string at once, without waiting for an answer, which is much faster for a large amount of data.
+Only one client connection can be open at a time. WEB TCP CLIENT READ reads what a server has sent, or waits for it, without sending a request first (such as a mail server's greeting), and WEB TCP CLIENT WRITE sends a whole long string at once, without waiting for an answer, which is much faster for a large amount of data.
 
 This program gets the temperature in Paris from Open Weather Map. It needs a (free) account there (https://openweathermap.org), whose API key, 32 hex digits, goes in the first line:
 
@@ -535,7 +535,7 @@ A WebMite program runs on the Colour Maximite 2 as it is, apart from these:
 
 - The I/O pins. A PicoMite's pin numbers are its own; GP names refer to the Colour Maximite 2's pins with the same functions (see the chapter Porting Programs). On a Generation 1 or 2, GP10 and GP11 are the WiFi module's, and so is GP22 (pin 32 here): a program that uses those must use other pins there.
 - OPTION COUNT is accepted with OPTION PICOMITE only when it names the Colour Maximite 2's own counting pins, and WATCHDOG HW is the ordinary WATCHDOG with OPTION PICOMITE (see their entries).
-- The network takes memory as described above, and is not serviced while a loadable program runs.
+- The network takes memory as described above.
 - There is no LED for the heartbeat.
 - There is no PLAY STREAM (it needs a VS1053 chip), so WEB OPEN TCP STREAM and WEB TCP CLIENT STREAM fill their buffer, but nothing plays it.
 - A PicoMite's virtual displays (OPTION LCDPANEL VIRTUAL_C and VIRTUAL_M) are not needed: the Colour Maximite 2 draws on its own pages (see Live Graphics in a Web Page).

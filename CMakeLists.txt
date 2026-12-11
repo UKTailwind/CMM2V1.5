@@ -189,6 +189,7 @@ target_link_options(${TARGET} PRIVATE
     --specs=nano.specs
     -static
     -Wl,-Map=${CMAKE_BINARY_DIR}/${TARGET}.map
+    -Wl,--wrap=cyw43_cb_process_ethernet    # (Src/net/cyw43_arch_cmm2.c)
     -Wl,--gc-sections
     # Same as "-u _printf_float -u _scanf_float" (written this way because
     # CMake merges repeated "-u" options). The CubeIDE Debug configuration

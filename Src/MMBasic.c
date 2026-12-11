@@ -72,6 +72,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "Operators.h"
 #include "Custom.h"
 #include "FileManager.h"
+#include "Loader.h"
 #include "allcommands.h"
 #include "Hardware_Includes.h"
 
@@ -4387,6 +4388,7 @@ void error(char *msg, ...) {
     int fmline = 0;                                                 // the program's line, for FM (FmNoteError)
 	ScrewUpTimer=0;
     ThreadErrorRelease();                                           // (the network, if this thread's command had it: Thread.c)
+    { extern void NetErrorRelease(void); NetErrorRelease(); }       // (an error in the network's poll: Src/net/WebMite_cmm2.c)
     {   // a command's #n output ends with it, unless ON ERROR SKIP carries on inside it (the PicoMite's error())
         extern volatile int ConsoleRedirect;
         extern int ConsoleRedirectDepth;
@@ -4513,6 +4515,7 @@ void error(char *msg, ...) {
     if(OptionErrorSkip) {
     	SCB_CleanInvalidateDCache();
     	errpos=0;
+        LoaderError(ErrNext);                                       // (from inside a loadable program: it is ended first)
         longjmp(ErrNext, 1);
     }
 	int maxH=ConsoleVRes();                                         // (the status line: above the on-screen keyboard)
@@ -4524,6 +4527,7 @@ void error(char *msg, ...) {
 	}
 	FmNoteError(fmline);                                            // a program FM ran: FM, back, shows the error
 	SCB_CleanInvalidateDCache();
+    LoaderError(mark);                                              // (from inside a loadable program: it is ended first)
     longjmp(mark, 1);
 }
 

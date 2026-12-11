@@ -3,6 +3,8 @@
 #define LOADER_HEADER
 #include <stdint.h>
 extern int LoaderRun(char *name);                   // RUN's hook: 1 if it ran a program (name NULL: RUN "name.app")
+extern void LoaderError(void *to);                  // error()'s, about to longjmp to the jmp_buf to: from inside a program
+                                                    // it does not return (Loader.c)
 extern uint64_t MicrosNow(void);                    // microseconds since start-up (TIM16 and uSecTimer, read in step)
 extern void *LoaderAlloc(uint32_t size);            // a block of the heap for a program, or NULL; freed when it ends
 extern void LoaderRelease(void *p);

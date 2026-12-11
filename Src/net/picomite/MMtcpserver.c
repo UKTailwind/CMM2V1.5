@@ -216,10 +216,14 @@ err_t tcp_server_recv(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t err
         //        cyw43_arch_lwip_check();
         if (p->tot_len > 0)
         {
-                if (!CurrentLinePtr)
-                { // deal with requests when we don't want them
-                        TCPreceived = 1;
-                        if (TCPreceiveInterrupt != NULL) IntSignal();
+                if (!CurrentLinePtr || LoaderActive)
+                { // deal with requests when we don't want them: at the prompt, or while a loadable program runs, when no
+                  // BASIC can answer (one was kept, and 5 s later ProcessWeb's error threw the program out)
+                        if (!LoaderActive)
+                        { // (after the program it would be an interrupt with nothing to read)
+                                TCPreceived = 1;
+                                if (TCPreceiveInterrupt != NULL) IntSignal();
+                        }
                         tcp_recved(tpcb, p->tot_len);
                         // DEBUG_printf("Sending 404 on pcb %d, rbuff address is %x ",pcb, (uint32_t)state->buffer_recv[pcb]);
                         state->sent_len[pcb] = 0;

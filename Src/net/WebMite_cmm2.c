@@ -215,20 +215,33 @@ void WebStart(void) {
 /* ---- the Bluetooth poll ---- */
 // from routinechecks' full checks and CheckAbort (main.c), as the PicoMite PC3's ProcessBT(): the radio, BTstack's work,
 // the notices its callbacks posted, the pairings' save. Not again from inside itself, nor while a G1's display memory
-// is lent (WebLend), nor (main.c) while a loadable program runs.
+// is lent (WebLend), nor (main.c) while a loadable program runs, nor from a callback of the radio's poll, whichever
+// poll that is (WebInCallback: cyw43_arch_cmm2.c).
 int BtStarted;
+static int BtBusy, WebBusy;
 void BtPoll(void) {
-    static int busy = 0;
     extern void bt_keyboard_poll(void);
-    if (busy || NetHold || !BtStarted) return;
-    busy = 1;
+    if (BtBusy || WebInCallback || NetHold || !BtStarted) return;
+    BtBusy = 1;
     bt_keyboard_poll();
-    busy = 0;
+    BtBusy = 0;
+}
+
+// from error() (MMBasic.c): an error raised in either poll, the TCP server's "No response to request" say, leaves by
+// longjmp. Its flag was left set, and the network was then not polled again until the next restart.
+void NetErrorRelease(void) {
+    BtBusy = WebBusy = WebInCallback = 0;
+}
+
+// from the loader as it clears up after a program (Loader.c): 1, no poll of the network and so no error from it, which
+// would leave the rest of that undone; then 0
+void NetPollHold(int on) {
+    WebBusy = on;
 }
 
 /* ---- the poll ---- */
 // from routinechecks' full checks (main.c), on its 1 ms tick: the PicoMite's CheckAbort's ProcessWeb(1). Not again
-// from inside itself (an lwIP callback that prints, say).
+// from inside itself, nor from a callback of the radio's poll that prints (WebInCallback: cyw43_arch_cmm2.c).
 /* WEB: the PicoMite's cmd_web, with the network the running thread's for the command (ThreadNetEnter, Thread.c), so
    that one thread at a time is in the network's code (docs/Threads_Plan.md, Stage 4b). With no thread, cmd_web. */
 void cmd_web_threads(void) {
@@ -277,13 +290,12 @@ static void web_log_link(void) {
 }
 
 void WebPoll(void) {
-    static int busy = 0;
-    if (busy || NetHold || !(WIFIconnected || WebScanActive)) return;
-    busy = 1;
+    if (WebBusy || WebInCallback || NetHold || !(WIFIconnected || WebScanActive)) return;
+    WebBusy = 1;
     ProcessWeb(1);
     NtpService();                                       // (the start-up's NTP, if its answer is still awaited: MMntp.c)
     web_log_link();
-    busy = 0;
+    WebBusy = 0;
 }
 
 /* ---- OPTION, OPTION LIST and MM.INFO: the PicoMite's (core/MM_Misc.c, PICOMITEWEB), with the CMM2's PO, getargs,

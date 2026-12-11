@@ -52,6 +52,8 @@ REWRITES = [('SaveOptions()', 'SaveOptions(1)'), ('SoftReset(SOFT_RESET)', 'Soft
 # copied over, until the PicoMite's has that text too. If the PicoMite makes the change in other words, compare the two
 # by hand and take the entry out.
 AHEAD = {'tftp.c': 'armed only once the file is open',     # the transfer's timer (the RC2 review's T1; 9 Dec 2026)
+         'WiFi.c': 'LoaderActive',                         # no error from the poll, and a web request refused, while a
+         'MMtcpserver.c': 'LoaderActive',                  # loadable program runs (11 Dec 2026)
          'MMntp.c': 'NtpService'}                          # WEB NTP sets UTC and takes no offset; the start-up's
                                                            # query without the wait (Src/Clock.c, 10 Dec 2026)
 LFS_EOF = re.compile(r'\(\(filesource\[fn\] == FLASHFILE\) && \(lfs_file_tell\(&lfs, FileTable\[fn\]\.lfsptr\) == '
