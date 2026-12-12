@@ -495,3 +495,9 @@ Peter: "Yes, start stage B" (D5: stage B). The name is NN, as D6 recommended.
 - **The suite** (its session, not committed there): 9 CLAMP checks for both firmwares; nnmath and nnbase1 gated on a
   MATHNN probe; an `nn` module from nn_check.bas, for builds with NN and the files in A:/nn. Not yet run on the G3:
   that waits for Peter, as the CMM2 firmware session that agrees a board's use is not running.
+- **The whole suite on the G3** with the NN build (Peter, 12 Dec: "you can use the g3 as you wish"): `mmct.py run
+  cmm2g3` from the suite's working tree, results/cmm2g3_20261212_161605: 85 modules, 2,129 ok, 1 fail, 5 skips (the
+  usual wiring). Against that morning's RC2 run on the G3, every module has the same class; the differences are the
+  surface (NN, a command the RC2 list lacks: expected) and the three new modules: math's CLAMP checks, nnmath and
+  nnbase1 pass, and the suite's `nn` stopped at its own line 21 (a list of its files built past MMBasic's 255
+  characters), told to its session.
