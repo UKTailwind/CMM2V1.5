@@ -501,3 +501,9 @@ Peter: "Yes, start stage B" (D5: stage B). The name is NN, as D6 recommended.
   surface (NN, a command the RC2 list lacks: expected) and the three new modules: math's CLAMP checks, nnmath and
   nnbase1 pass, and the suite's `nn` stopped at its own line 21 (a list of its files built past MMBasic's 255
   characters), told to its session.
+- **The PicoMite's answer:** the six commands are on its todo list (Peter, to that session: "you can add the maths
+  routines to the list"), not started. Its note: the CMM2's 1.8 KB is more than the PICOUSBRP2350 build has spare (about
+  1.2 KB), so a few tight builds may go without them: Peter's call when it comes to it. (A build flag around
+  math_nn, or the larger CONV2D and POOL left out there, would be the ways to make it fit.)
+- **The suite's `nn` module**, fixed by its session (the files checked one at a time), run on the G3 at its request:
+  23 of 23, the same figures as nn_check.bas (results/cmm2g3_20261212_162044).
