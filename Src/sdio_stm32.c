@@ -16,8 +16,9 @@ the commands, checks and makes every CRC, and waits for the card's busy signal. 
           will do (the IDMA reaches only the AXI SRAM, the SDRAM and the QSPI, not the DTCM or the D2 RAM).
   Reads   CMD17 for one sector; CMD18 and CMD12 for more. (SDIO.c's read left open between calls is not done.)
   Writes  CMD24; or ACMD23, CMD25 and CMD12. Then CMD13 until the card is ready again.
-  Errors  up to four tries. A CRC error that a retry did not cure, or the third since the clock was chosen, slows the
-          clock a step. The transfers are started with the command (CMDTRANS), never with DTEN, which keeps clear of
+  Errors  up to four tries. A transfer that fails with a CRC error three times running, or the eighth CRC error in
+          256 good transfers, slows the clock a step. (Not sooner: in High Speed mode a hand-wired card was worse,
+          not better, slower; see sdio_slower.) The transfers are started with the command (CMDTRANS), never with DTEN, which keeps clear of
           ES0392 2.8.4 on a revision Y chip.
 
 sdio_detect, at the start, tells a board with the card on SDMMC1 by the card's pull-ups on PC9 and PC10.
@@ -62,9 +63,17 @@ extern volatile int diskcheckrate;
 static uint32_t card_rca, card_ocr;
 static uint8_t card_csd[16], card_cid[16];
 static uint8_t card_type;
-static uint8_t crc_since;                       /* CRC errors since the clock was chosen */
+static uint8_t crc_since;                       /* CRC errors since the clock was chosen, or 256 good transfers */
+static uint8_t good_since;                      /* good transfers, counted to 256 */
 static uint8_t calibrating;                     /* errors are expected, and not counted */
-static uint8_t pad_speed = GPIO_SPEED_FREQ_MEDIUM;  /* the six pins' speed: OPTION SDIO TEST PADS */
+static uint8_t pad_speed = GPIO_SPEED_FREQ_MEDIUM;  /* CMD and D0-D3's speed: OPTION SDIO TEST PADS */
+static uint8_t clk_speed = GPIO_SPEED_FREQ_MEDIUM;  /* CLK's speed: OPTION SDIO TEST PADS n, clk */
+static uint8_t hs_allowed = 1;                  /* 0: the card is left at Default Speed (OPTION SDIO TEST HS) */
+static uint8_t cmd_hold = 1;                    /* 1: CMD driven high between commands (OPTION SDIO TEST CMDHI) */
+static uint8_t rx_dlyb = 0;                     /* 1: data sampled with the delay block's clock (OPTION SDIO TEST RXCLK) */
+static uint8_t rx_sel, rx_unit;                 /* its phase (0-12) and unit delay (0-127) */
+static uint8_t ker_pll2 = 1;                    /* 1: kernel clock PLL2R, 200 MHz (OPTION SDIO TEST KER), for 50 MHz */
+static uint8_t clock_fixed = 0;                 /* 1: OPTION SDIO TEST CLOCK chose the clock; no slowing until a mount */
 static uint32_t tmpblk[128];                    /* 512 bytes, for the driver's own reads */
 #define TMP ((uint8_t *)tmpblk)
 
@@ -84,15 +93,48 @@ static uint32_t tmpblk[128];                    /* 512 bytes, for the driver's o
  it stays low far longer than the 15 microseconds it is given. (The processor's pull-downs are not used to test
  against: they are 30K to 50K, and against a 47K pull-up a pin would sit at about 1.5 V.)
 
- A reset in the middle of a read can leave the card driving DAT1 or DAT2 low, so between tries PC12 is pulsed: on an
- SDIO board that clocks the card on to the end of its block, and on the others PC12 is the SPI card's data in, with
- no clock and the card not selected, so it does nothing.
+ A reset in the middle of a read can leave the card driving DAT1 or DAT2 low, so after a first look that fails the
+ card is sent CMD0, bit-banged with PC12 as its clock and PD2 as CMD, which ends any transfer (a multiple block read
+ never ends of itself) and lets the data lines go; and between later tries PC12 is pulsed, which clocks the card on.
+ On the other boards PC12 is the SPI card's data in and PD2 its chip select, with no clock: the card does nothing.
 ----------------------------------------------------------------------------------------------------------------------*/
 static void det_wait(uint32_t us)
 {
     volatile uint32_t n = (SystemCoreClock / 4000000u) * us;
     while (n)
         n--;
+}
+
+static void det_clocks(int n)
+{
+    for (int k = 0; k < n; k++)
+    {
+        GPIOC->BSRR = 1u << 12;
+        __NOP(); __NOP(); __NOP(); __NOP(); __NOP(); __NOP(); __NOP(); __NOP();
+        GPIOC->BSRR = 1u << 28;
+        __NOP(); __NOP(); __NOP(); __NOP(); __NOP(); __NOP(); __NOP(); __NOP();
+    }
+}
+
+/* CMD0 (GO_IDLE_STATE), after 80 clocks with CMD high that see out any command the card thinks it is receiving. */
+static void det_cmd0(void)
+{
+    static const uint8_t cmd0[6] = {0x40, 0, 0, 0, 0, 0x95};
+    uint32_t moder;
+    RCC->AHB4ENR |= RCC_AHB4ENR_GPIODEN;
+    (void)RCC->AHB4ENR;
+    moder = GPIOD->MODER;
+    GPIOD->BSRR = 1u << 2;
+    MODIFY_REG(GPIOD->MODER, 3u << 4, 1u << 4);                 /* PD2 an output, high */
+    det_clocks(80);
+    for (int i = 0; i < 48; i++)
+    {
+        GPIOD->BSRR = (cmd0[i >> 3] & (0x80 >> (i & 7))) ? 1u << 2 : 1u << 18;
+        det_clocks(1);                                          /* the card takes CMD on the rising edge */
+    }
+    GPIOD->BSRR = 1u << 2;
+    det_clocks(16);
+    GPIOD->MODER = moder;
 }
 
 int sdio_detect(void)
@@ -121,13 +163,11 @@ int sdio_detect(void)
         MODIFY_REG(c->MODER, (3u << 18) | (3u << 20), 0);       /* let go: inputs, no pull */
         det_wait(10);                                           /* 47K and 30 pF: 1.4 us a time constant */
         found = (c->IDR & (b9 | b10)) == (b9 | b10);
-        for (int k = 0; k < 300 && !found; k++)                 /* 8 x 300 clocks: a block is 1042 at most */
-        {
-            c->BSRR = b12;
-            __NOP(); __NOP(); __NOP(); __NOP(); __NOP(); __NOP(); __NOP(); __NOP();
-            c->BSRR = b12 << 16;
-            __NOP(); __NOP(); __NOP(); __NOP(); __NOP(); __NOP(); __NOP(); __NOP();
-        }
+        if (!found && !t)
+            det_cmd0();
+        else if (!found)
+            det_clocks(300 + t);                                /* about 300 clocks a try (a block is 1042 at most),
+                                                                   odd and even in turn */
     }
     c->MODER = moder;                                           /* as they were: analog after a reset */
     c->PUPDR = pupdr;
@@ -149,14 +189,46 @@ void sdio_init_pins(void)
     g.Pin = GPIO_PIN_8 | GPIO_PIN_9 | GPIO_PIN_10 | GPIO_PIN_11;
     g.Pull = GPIO_PULLUP;
     HAL_GPIO_Init(GPIOC, &g);
+    g.Pin = GPIO_PIN_2;
+    HAL_GPIO_Init(GPIOD, &g);
     g.Pin = GPIO_PIN_12;
     g.Pull = GPIO_NOPULL;
+    g.Speed = clk_speed;
     HAL_GPIO_Init(GPIOC, &g);
-    g.Pin = GPIO_PIN_2;
-    g.Pull = GPIO_PULLUP;
-    HAL_GPIO_Init(GPIOD, &g);
 }
 
+/* The receive clock: SDMMC_CK as it comes back in through its own pad (the default), or that through the delay
+   block, which the peripheral's reset also resets. The delay block is set up here; the SELCLKRX bits to go with it
+   in CLKCR are returned, for the caller's one write to CLKCR. */
+static uint32_t rxclk_setup(void)
+{
+    if (!rx_dlyb)
+        return 0;
+    DLYB_SDMMC1->CR = DLYB_CR_DEN | DLYB_CR_SEN;
+    DLYB_SDMMC1->CFGR = rx_sel | ((uint32_t)rx_unit << DLYB_CFGR_UNIT_Pos);
+    DLYB_SDMMC1->CR = DLYB_CR_DEN;
+    return SDMMC_CLKCR_SELCLKRX_1;                              /* sdmmc_fb_ck */
+}
+
+/* CMD from the peripheral, or held high by the pin itself from the end of each response to the next command (as the
+   PicoMite does: left to its pull-ups it picks up the data lines switching beside it, and the card takes that for
+   the start of a command, and may miss the real one). */
+static inline void cmd_line_held(int held)
+{
+    if (!cmd_hold)
+        return;
+    if (held)
+    {
+        GPIOD->BSRR = GPIO_PIN_2;
+        MODIFY_REG(GPIOD->MODER, 3u << 4, 1u << 4);
+    }
+    else
+        MODIFY_REG(GPIOD->MODER, 3u << 4, 2u << 4);
+}
+
+/* CLKCR is written only with both state machines idle, and at least seven bus clocks apart (RM0433). After a reset
+   of the peripheral whose CLKCR was written twice in a row, later changes to CLKDIV were not all taken: the register
+   read back the new divider while the card's clock kept an old one (found on the test rig, 12 Dec 2026). */
 static void set_clock(uint32_t div)
 {
     MODIFY_REG(SDX->CLKCR, SDMMC_CLKCR_CLKDIV, div);
@@ -169,14 +241,17 @@ static void set_clock(uint32_t div)
 static void sdmmc_start(void)
 {
     PLL1_ClocksTypeDef pll;
-    __HAL_RCC_SDMMC_CONFIG(RCC_SDMMCCLKSOURCE_PLL);             /* PLL1Q: its value after a reset */
+    PLL2_ClocksTypeDef pll2;
+    __HAL_RCC_SDMMC_CONFIG(ker_pll2 ? RCC_SDMMCCLKSOURCE_PLL2 : RCC_SDMMCCLKSOURCE_PLL);   /* PLL1Q after a reset */
     __HAL_RCC_SDMMC1_CLK_ENABLE();
     __HAL_RCC_SDMMC1_FORCE_RESET();
     __HAL_RCC_SDMMC1_RELEASE_RESET();
     HAL_RCCEx_GetPLL1ClockFreq(&pll);
-    sdio_info.ker_hz = pll.PLL1_Q_Frequency;
+    HAL_RCCEx_GetPLL2ClockFreq(&pll2);
+    sdio_info.ker_hz = ker_pll2 ? pll2.PLL2_R_Frequency : pll.PLL1_Q_Frequency;
     SDX->POWER = 0;
-    SDX->CLKCR = SDMMC_CLKCR_HWFC_EN;
+    SDX->CLKCR = SDMMC_CLKCR_HWFC_EN | SDMMC_CLKCR_NEGEDGE | rxclk_setup();   /* CMD and DAT out on CK's fall */
+    uSec(2);
     set_clock((sdio_info.ker_hz + 799999) / 800000);
     SDX->MASK = 0;
     SDX->ICR = ALL_FLAGS;
@@ -190,7 +265,9 @@ static void sdmmc_reset(void)
     uint32_t clkcr = SDX->CLKCR;
     __HAL_RCC_SDMMC1_FORCE_RESET();
     __HAL_RCC_SDMMC1_RELEASE_RESET();
-    SDX->CLKCR = clkcr;
+    uSec(2);
+    SDX->CLKCR = (clkcr & ~SDMMC_CLKCR_SELCLKRX) | rxclk_setup();
+    uSec(2);
     SDX->MASK = 0;
     SDX->ICR = ALL_FLAGS;
     SDX->POWER = SDMMC_POWER_PWRCTRL;
@@ -218,15 +295,18 @@ static int sdio_command(uint32_t cmd, uint32_t arg, int rtype, void *resp, uint3
             break;
     SDX->ICR = CMD_FLAGS;
     SDX->ARG = arg;
+    cmd_line_held(0);
     SDX->CMD = w;
     while (!((sta = SDX->STA) & wait))
     {
         if (mSecTimer > limit)
         {
+            cmd_line_held(1);
             COUNT(timeouts);
             return E_TIMEOUT;
         }
     }
+    cmd_line_held(1);
     SDX->ICR = CMD_FLAGS;
     if (sta & SDMMC_STA_CTIMEOUT)
     {
@@ -548,9 +628,14 @@ static uint32_t busy_sector(void)
     return sector;
 }
 
-/* A CRC error that a retry did not cure, or the third since the clock was chosen. */
+/* A transfer that failed three times running, or the eighth CRC error in 256 good transfers. On the CoreH743I test
+   rig, in High Speed mode, slowing down made reads of some data worse: the card switches its outputs while CLK is
+   high, and with four lines switching together the bounce on its ground at a slow clock can look like a clock edge.
+   At 50 MHz that moment falls on CLK's own falling edge. So an error now and then is retried, not slowed for. */
 static void sdio_slower(uint32_t sector)
 {
+    if (clock_fixed)
+        return;
     sdio_info.slowdowns++;
     sdio_settle(sdio_info.div < SDIO_SLOWEST ? sdio_info.div + 1 : SDIO_SLOWEST, sector, 32);
 }
@@ -568,6 +653,7 @@ DSTATUS sdio_disk_initialize(void)
         return SDCardStat;
     card_type = 0;
     card_rca = 0;
+    clock_fixed = 0;
     memset(&sdio_info, 0, sizeof(sdio_info));
     sdmmc_start();
     div25 = (sdio_info.ker_hz + 49999999) / 50000000;          /* Default Speed: 25 MHz or less */
@@ -606,7 +692,7 @@ DSTATUS sdio_disk_initialize(void)
     calibrating = 0;
 
     /* High Speed, if the card has it: 0x00FFFFF1 asks, 0x80FFFFF1 switches, and the answer says what it took */
-    if (!sdio_cmd6(0x00FFFFF1) && (TMP[13] & 2) && !sdio_cmd6(0x80FFFFF1) && (TMP[16] & 0x0F) == 1)
+    if (hs_allowed && !sdio_cmd6(0x00FFFFF1) && (TMP[13] & 2) && !sdio_cmd6(0x80FFFFF1) && (TMP[16] & 0x0F) == 1)
         sdio_info.highspeed = 1;
     if (sdio_settle(sdio_info.highspeed ? div50 : div25, 0, 0))
         goto fail;
@@ -642,11 +728,13 @@ DRESULT sdio_disk_read(BYTE *buff, LBA_t sector, UINT count)
         if (!(e = read_once(buff, (uint32_t)sector, count)))
         {
             diskcheckrate = 1;
+            if (!++good_since)
+                crc_since = 0;
             return RES_OK;
         }
         sdio_info.retries++;
         sdio_stop();
-        if (e == E_CRC && (attempt || ++crc_since >= 3))
+        if (e == E_CRC && (attempt >= 2 || ++crc_since >= 8))
             sdio_slower((uint32_t)sector);
     }
     return RES_ERROR;
@@ -665,11 +753,13 @@ DRESULT sdio_disk_write(const BYTE *buff, LBA_t sector, UINT count)
         if (!(e = write_once(buff, (uint32_t)sector, count)))
         {
             diskcheckrate = 1;
+            if (!++good_since)
+                crc_since = 0;
             return RES_OK;
         }
         sdio_info.retries++;
         sdio_stop();
-        if (e == E_CRC && (attempt || ++crc_since >= 3))
+        if (e == E_CRC && (attempt >= 2 || ++crc_since >= 8))
             sdio_slower((uint32_t)sector);
     }
     return RES_ERROR;
@@ -733,12 +823,22 @@ DRESULT sdio_disk_ioctl(BYTE cmd, void *buff)
  OPTION SDIO TEST: a development command
 
    OPTION SDIO TEST                  what the driver settled on, and its error counts
-   OPTION SDIO TEST READ n [, first] time a raw read of n sectors from `first` (0 if left out)
    OPTION SDIO TEST WRITE n          write n sectors of a pattern to A:/sdiotest.bin, timed
    OPTION SDIO TEST VERIFY n         read them back, timed, and check every word
    OPTION SDIO TEST CLOCK div        the card's clock at CLKDIV div (0 the kernel clock, n kernel / 2n), checked
-                                     on 32 sectors
-   OPTION SDIO TEST PADS n           the six pins' speed: 0 low, 1 medium (the default), 2 high, 3 very high
+                                     on 32 sectors, and kept there (not slowed after errors) until the next mount
+   OPTION SDIO TEST PADS n [, clk]   the pins' speed: 0 low, 1 medium (the default), 2 high, 3 very high; n for
+                                     CMD and D0-D3, clk for CLK (n if left out)
+   OPTION SDIO TEST CMDHI 0|1        1: CMD driven high by its pin between commands, as the PicoMite does
+   OPTION SDIO TEST HS 0|1           0: leave the card at Default Speed at the next mount
+   OPTION SDIO TEST KER 0|1          the kernel clock from the next mount: 0 PLL1Q (40 MHz), 1 PLL2R (200 MHz,
+                                     for a 50 MHz card clock at CLKDIV 2)
+   OPTION SDIO TEST RXCLK 0|sel,unit read data sampled with SDMMC_CK from its pad (0), or that through the delay
+                                     block: phase sel 1-12 of 12 cells of unit delay unit (0-127)
+                                     (The I/O compensation cell and the delay line's length are reached with POKE
+                                     and PEEK: SYSCFG_CCCSR at &H58000420, DLYB_SDMMC1 at &H52008000.)
+   OPTION SDIO TEST SCAN f$ [, n]    read file f$'s sectors n times (1 if left out), 64 at a time, with no retries
+                                     and no change of clock, and count the errors
    OPTION SDIO TEST CD NORMAL|INVERT card detect low (NORMAL) or high (INVERT) when a card is in, until a restart
 ----------------------------------------------------------------------------------------------------------------------*/
 static void sdio_report(void)
@@ -749,9 +849,12 @@ static void sdio_report(void)
         MMPrintString("SDIO: not found (no pull-ups on PC9 and PC10 at the start); the card is on SPI\r\n");
         return;
     }
-    sprintf(s, "SDIO: kernel clock %lu Hz, card clock %lu Hz (CLKDIV %u), %s Speed, type %u, pads %u, CD %s\r\n",
+    sprintf(s, "SDIO: kernel %lu Hz, card %lu Hz (CLKDIV %u), %s Speed, type %u, pads %u clk %u, CD %s\r\n",
             (unsigned long)sdio_info.ker_hz, (unsigned long)sdio_info.hz, sdio_info.div,
-            sdio_info.highspeed ? "High" : "Default", sdio_info.type, pad_speed, sdio_cd_invert ? "inverted" : "normal");
+            sdio_info.highspeed ? "High" : "Default", sdio_info.type, pad_speed, clk_speed,
+            sdio_cd_invert ? "inverted" : "normal");
+    MMPrintString(s);
+    sprintf(s, "HS %u, CMDHI %u, RXCLK %u,%u\r\n", hs_allowed, cmd_hold, rx_dlyb ? rx_sel : 0, rx_unit);
     MMPrintString(s);
     sprintf(s, "CRC errors %lu, timeouts %lu, retries %lu, slowdowns %lu, status 0x%02X\r\n",
             (unsigned long)sdio_info.crc_errors, (unsigned long)sdio_info.timeouts, (unsigned long)sdio_info.retries,
@@ -785,9 +888,46 @@ void sdio_test(char *p)
     }
     if ((tp = checkstring(p, "PADS")))
     {
-        pad_speed = getint(tp, 0, 3);
+        getargs(&tp, 3, ",");
+        pad_speed = getint(argv[0], 0, 3);
+        clk_speed = argc >= 3 ? getint(argv[2], 0, 3) : pad_speed;
         if (SDIOcard)
             sdio_init_pins();
+        return;
+    }
+    if ((tp = checkstring(p, "KER")))
+    {
+        ker_pll2 = getint(tp, 0, 1);
+        return;
+    }
+    if ((tp = checkstring(p, "HS")))
+    {
+        hs_allowed = getint(tp, 0, 1);
+        return;
+    }
+    if ((tp = checkstring(p, "CMDHI")))
+    {
+        cmd_line_held(0);
+        cmd_hold = getint(tp, 0, 1);
+        return;
+    }
+    if ((tp = checkstring(p, "RXCLK")))
+    {
+        getargs(&tp, 3, ",");
+        int sel = getint(argv[0], 0, 12);
+        rx_dlyb = sel != 0;
+        if (rx_dlyb)
+        {
+            if (argc < 3)
+                error("Syntax");
+            rx_sel = sel;
+            rx_unit = getint(argv[2], 0, 127);
+        }
+        if (SDIOcard)
+        {
+            MODIFY_REG(SDX->CLKCR, SDMMC_CLKCR_SELCLKRX, rxclk_setup());
+            uSec(2);
+        }
         return;
     }
     if (!SDIOcard)
@@ -796,9 +936,10 @@ void sdio_test(char *p)
         error("SD card not found");
     if ((tp = checkstring(p, "CLOCK")))
     {
-        int div = getint(tp, 0, SDIO_SLOWEST);
+        int div = getint(tp, 0, 1023);
         int e;
         set_clock(div);
+        clock_fixed = 1;
         calibrating = 1;
         e = test_reads(busy_sector(), 32);
         calibrating = 0;
@@ -808,24 +949,58 @@ void sdio_test(char *p)
         MMPrintString(s);
         return;
     }
-    if ((tp = checkstring(p, "READ")))
+    if ((tp = checkstring(p, "SCAN")))
     {
         getargs(&tp, 3, ",");
-        uint32_t n = getint(argv[0], 1, 0x7FFFFFFF), first = argc >= 3 ? getint(argv[2], 0, 0x7FFFFFFF) : 0;
-        uint32_t chunk = 64, left = n, sec = first;
-        uint8_t *buf = GetTempMemory(chunk * 512);
-        DRESULT res = RES_OK;
+        char *fn = getCstring(argv[0]);
+        int passes = argc >= 3 ? getint(argv[2], 1, 10000) : 1;
+        FIL *f = GetTempMemory(sizeof(FIL));
+        uint8_t *buf = GetTempMemory(64 * 512);
+        uint32_t first, n, csize, nclust, reads = 0, crc = 0, tmo = 0, other = 0, frag = 0;
+        if (f_open(f, fn, FA_READ) != FR_OK)
+            error("File not found");
+        csize = f->obj.fs->csize;
+        first = (uint32_t)(f->obj.fs->database + (LBA_t)(f->obj.sclust - 2) * csize);
+        n = (uint32_t)(f_size(f) / 512);
+        nclust = (n + csize - 1) / csize;
+        for (uint32_t c = 1; c < nclust && !frag; c++)          /* only a file in one piece is read raw */
+            if (f_lseek(f, (FSIZE_t)c * csize * 512 + 1) != FR_OK || f->clust != f->obj.sclust + c)
+                frag = c;
+        f_close(f);
+        if (frag)
+            error("Syntax");                                    /* in pieces */
+        uint32_t div = sdio_info.div, reinit = 0;
+        calibrating = 1;
         long long t = Getuptime();
-        while (left && res == RES_OK)
-        {
-            uint32_t c = left > chunk ? chunk : left;
-            res = disk_read(0, buf, sec, c);
-            sec += c;
-            left -= c;
-        }
+        for (int k = 0; k < passes && crc + tmo + other < 20; k++)
+            for (uint32_t i = 0; i < n && crc + tmo + other < 20; i += 64)
+            {
+                uint32_t c = n - i > 64 ? 64 : n - i;
+                int e = read_once(buf, first + i, c);
+                reads++;
+                if (e)
+                {
+                    if (e == E_CRC)
+                        crc++;
+                    else if (e == E_TIMEOUT)
+                        tmo++;
+                    else
+                        other++;
+                    if (sdio_stop())
+                    {
+                        reinit++;
+                        if (sdio_disk_initialize() & STA_NOINIT)
+                            error("SD card not found");
+                        calibrating = 1;
+                        set_clock(div);
+                    }
+                }
+            }
         t = Getuptime() - t;
-        sprintf(s, "read %lu sectors from %lu: result %d, %lu us, %lu KB/s\r\n", (unsigned long)n, (unsigned long)first,
-                res, (unsigned long)t, kbs(n, t));
+        calibrating = 0;
+        sprintf(s, "scan %lu@%lu x%d %luHz: %lu reads %lu crc %lu tmo %lu other %lu reinit %luKB/s\r\n",
+                (unsigned long)n, (unsigned long)first, passes, (unsigned long)sdio_info.hz, (unsigned long)reads,
+                (unsigned long)crc, (unsigned long)tmo, (unsigned long)other, (unsigned long)reinit, kbs(n * passes, t));
         MMPrintString(s);
         return;
     }
@@ -863,7 +1038,7 @@ void sdio_test(char *p)
                     x ^= x << 13, x ^= x >> 17, x ^= x << 5;
                     if (buf[i] != x && !bad++)
                     {
-                        sprintf(s, "  first bad word at byte %lu: %08lX for %08lX\r\n",
+                        sprintf(s, "  bad at %lu: %08lX not %08lX\r\n",
                                 (unsigned long)(k * chunk * 512 + i * 4), (unsigned long)buf[i], (unsigned long)x);
                         MMPrintString(s);
                     }
