@@ -235,6 +235,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define RESTART_BOOT0   	9995
 #define SCREWUP_TIMEOUT    	9994                                // reset caused by the watchdog timer
 #define RESTART_HEAP		9993								//reset caused by heap crash
+#define RESTART_CRASH		9992								// a fault: CrashRestart (stm32h7xx_it.c)
+#define SOFTRESET_MAGIC 0x50F7C0DE                                  // _reset_magic's: a reset of the firmware's own
+extern unsigned int _reset_magic;
 #define SD_SLOW_SPI_SPEED 0
 #define SD_FAST_SPI_SPEED 1
 #define LCD_SPI_SPEED    2                                   // the speed of the SPI bus when talking to an SPI LCD display controller

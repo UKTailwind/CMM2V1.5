@@ -102,7 +102,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     #define GREEN               RGB(0,    255,    0,	255)
     #define CYAN                RGB(0,    255,    255,	255)
     #define RED                 RGB(255,  0,      0,	255)
-    #define MAGENTA             RGB(255,  0,      192,	255)
+    #define MAGENTA             RGB(255,  0,      255,	255)  // (as the PicoMite's: it was 192, from b7. Peter, 11 Dec 2026)
     #define YELLOW              RGB(255,  255,    0,	255)
     #define BROWN               RGB(0xA5,	0x2a,	0x2a,	255)
     #define GRAY                RGB(64,   64,     64,	255)

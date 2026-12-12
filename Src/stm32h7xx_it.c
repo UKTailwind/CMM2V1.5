@@ -37,6 +37,8 @@
 #include "External.h"
 #include "PrintScreen.h"                                // (PrtScrTake: OPTION PRINTSCREEN ON, Console.c)
 #include "HdmiAudio.h"                                  // (a G3's sound through HDMI as well: HdmiPut)
+#include "Hardware_Includes.h"
+#include "Loader.h"                                     // (Crash)
 /* USER CODE END Includes */
 
 
@@ -220,65 +222,48 @@ void NMI_Handler(void)
   /* USER CODE END NonMaskableInt_IRQn 1 */
 }
 
-/**
-  * @brief This function handles Hard fault interrupt.
-  */
-void HardFault_Handler(void)
-{
-  /* USER CODE BEGIN HardFault_IRQn 0 */
-
-  /* USER CODE END HardFault_IRQn 0 */
-  while (1)
-  {
-    /* USER CODE BEGIN W1_HardFault_IRQn 0 */
-    /* USER CODE END W1_HardFault_IRQn 0 */
+/* A crash: a fault (a bad pointer, a jump to nowhere), in a loadable program or the firmware. It is noted in Crash,
+   which a reset keeps, and the board restarted: CrashStart (Loader.c) does the rest as it starts again, the options'
+   flash among it, which is not for here. They spun here for good (the manual said a fault restarted the board: Peter,
+   11 Dec 2026). Three in a row before the start-up has got to OPTION AUTORUN still do, or it would restart for ever.
+   In bank 1, which is never erased (.extra): the ITCM, where the rest of this file is, has no room. */
+__attribute__((section(".extra"), used, noreturn)) void CrashRestart(uint32_t *frame) {
+  uint32_t a = (uint32_t)frame, cfsr = SCB->CFSR;
+  if(Crash.magic != CRASH_MAGIC) { Crash.magic = CRASH_MAGIC; Crash.boots = 0; }
+  Crash.cfsr = cfsr;
+  Crash.addr = (cfsr & SCB_CFSR_BFARVALID_Msk) ? SCB->BFAR : (cfsr & SCB_CFSR_MMARVALID_Msk) ? SCB->MMFAR : 0xFFFFFFFFu;
+  Crash.pc = Crash.lr = 0;
+  if(!(a & 3) && (a - 0x20000000u < 0x1FFE0u || a - 0x24000000u < 0x7FFE0u || a - 0x30000000u < 0x47FE0u ||
+     a - 0xD0000000u < 0x1FFFFE0u)) {                               // (a stack that has run out of its RAM: no frame)
+    SCB_CleanDCache_by_Addr((uint32_t *)(a & ~31u), 64);            // (the MPU is off in a HardFault, so this read is of
+    Crash.lr = frame[5];                                           // the SDRAM itself, and the frame was still in the cache)
+    Crash.pc = frame[6];
   }
+  Crash.app = LoaderActive;
+  if(CrashBootDone) Crash.boots = 0;
+  else if(++Crash.boots >= 3) while(1);
+  _excep_code = RESTART_CRASH;
+  _reset_magic = SOFTRESET_MAGIC;
+  __DSB();
+  NVIC_SystemReset();
+  while(1);
 }
 
-/**
-  * @brief This function handles Memory management fault.
-  */
-void MemManage_Handler(void)
-{
-  /* USER CODE BEGIN MemoryManagement_IRQn 0 */
-
-  /* USER CODE END MemoryManagement_IRQn 0 */
-  while (1)
-  {
-    /* USER CODE BEGIN W1_MemoryManagement_IRQn 0 */
-    /* USER CODE END W1_MemoryManagement_IRQn 0 */
-  }
+// the registers the core pushed, on the stack in use, to CrashRestart, on the main stack from its top: nothing goes back
+__attribute__((section(".extra"), naked)) void HardFault_Handler(void) {
+  __asm volatile(
+    "tst   lr, #4            \n"
+    "ite   eq                \n"
+    "mrseq r0, msp           \n"
+    "mrsne r0, psp           \n"
+    "ldr   r1, =_estack      \n"
+    "msr   msp, r1           \n"
+    "b     CrashRestart      \n"
+    ".ltorg                  \n");
 }
-
-/**
-  * @brief This function handles Pre-fetch fault, memory access fault.
-  */
-void BusFault_Handler(void)
-{
-  /* USER CODE BEGIN BusFault_IRQn 0 */
-
-  /* USER CODE END BusFault_IRQn 0 */
-  while (1)
-  {
-    /* USER CODE BEGIN W1_BusFault_IRQn 0 */
-    /* USER CODE END W1_BusFault_IRQn 0 */
-  }
-}
-
-/**
-  * @brief This function handles Undefined instruction or illegal state.
-  */
-void UsageFault_Handler(void)
-{
-  /* USER CODE BEGIN UsageFault_IRQn 0 */
-
-  /* USER CODE END UsageFault_IRQn 0 */
-  while (1)
-  {
-    /* USER CODE BEGIN W1_UsageFault_IRQn 0 */
-    /* USER CODE END W1_UsageFault_IRQn 0 */
-  }
-}
+void MemManage_Handler(void) __attribute__((alias("HardFault_Handler")));
+void BusFault_Handler(void) __attribute__((alias("HardFault_Handler")));
+void UsageFault_Handler(void) __attribute__((alias("HardFault_Handler")));
 
 /**
   * @brief This function handles System service call via SWI instruction.

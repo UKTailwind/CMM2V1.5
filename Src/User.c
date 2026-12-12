@@ -19,6 +19,17 @@ its functions are called on the main stack, as a CSUB's are.
 With no module, USER and USER( give the error "USER LOAD first". LOAD and CLOSE are the firmware's words, so a
 module's own command cannot be called either of them. In the bank 2 flash with the loader (the link script).
 
+NN (docs/Neural_Net_Plan.md, layer 3, stage B): neural networks trained on a PC, run by the module A:/nn/nn.mod (apps/nn:
+TinyMaix's INT8 models), a USER module in a slot of its own (LOADER_MOD_NN), so that a program can have its own USER
+module, SQL and NN together.
+
+    NN OPEN file$           the model: the module loaded first, with a heap of the model's size and its working
+                            buffers' (from the .tmdl's header) and 64 KB, or loaded again with more for a larger model
+    NN CLOSE                the module unloaded, and the model with it
+    NN anything else        the module's command (RUN, INFO, READ, STAT, TIME...: apps/nn/nnmod.c), as USER's are
+
+The module goes with the heap (RUN, NEW, CHAIN), and the model with it: NN OPEN again then.
+
 Copyright 2026 Peter Mather. (The firmware's licence: see the other files.)
 ***************************************************************************/
 #include <stdio.h>
@@ -236,6 +247,56 @@ void cmd_user(void) {
     }
     t = usernow();
     if(t->command == NULL) error("The USER module has no command");
+    usercall(t, cmdline, NULL);
+}
+
+/* ---- NN ---- */
+#define NN_MODULE "A:/nn/nn.mod"
+#define NN_SLACK  0x10000                                           // the module's heap beside the model and its buffers
+static uint32_t nnheap;                                             // the heap the module was loaded with
+
+void cmd_nn(void) {
+    const cmm2user_head *t;
+    char *p;
+    if((p = checkstring(cmdline, "OPEN"))) {
+        char name[FF_MAX_LFN + 8], text[FF_MAX_LFN + 16], *s = getCstring(p);
+        uint8_t h[20];
+        uint32_t need, size;
+        UINT got;
+        int n;
+        if(userdepth) error("NN OPEN inside a USER or NN command");
+        if(strlen(s) >= FF_MAX_LFN - 4) error("Invalid file name");
+        getfullpath(s, name);
+        DrivePath(name);
+        n = FindFreeFileNbr();                                      // the model's size, and its buffers' from its header:
+        if(!BasicFileOpen(name, n, FA_READ)) error("Cannot find $", name);   // magic "MAIX", buf_size at 12, sub_size at 16
+        size = f_size(FileTable[n].fptr);
+        if(f_read(FileTable[n].fptr, h, sizeof(h), &got) != FR_OK) got = 0;
+        FileClose(n);
+        if(got != sizeof(h) || memcmp(h, "MAIX", 4)) error("$ is not a TinyMaix model", name);
+        need = (size + (h[12] | h[13] << 8 | h[14] << 16 | (uint32_t)h[15] << 24) +
+                (h[16] | h[17] << 8 | h[18] << 16 | (uint32_t)h[19] << 24) + 64 + NN_SLACK + 7) & ~7;
+        t = LoaderModuleTable(LOADER_MOD_NN);
+        if(t == NULL || need > nnheap) {
+            LoaderModuleDrop(LOADER_MOD_NN);
+            t = LoaderModuleLoad(LOADER_MOD_NN, NN_MODULE, need, &userbasic);
+            if(t->magic != CMM2USER_MAGIC || t->head.version > CMM2USER_VERSION) {
+                LoaderModuleDrop(LOADER_MOD_NN);
+                error("$ is not the NN module", NN_MODULE);
+            }
+            nnheap = need;
+        }
+        snprintf(text, sizeof(text), "OPEN \"%s\"", name);
+        usercall(t, text, NULL);
+        return;
+    }
+    if(checkstring(cmdline, "CLOSE")) {
+        if(userdepth) error("NN CLOSE inside a USER or NN command");
+        LoaderModuleDrop(LOADER_MOD_NN);
+        return;
+    }
+    t = LoaderModuleTable(LOADER_MOD_NN);
+    if(t == NULL) error("NN OPEN first");
     usercall(t, cmdline, NULL);
 }
 

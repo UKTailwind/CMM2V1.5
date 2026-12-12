@@ -1,0 +1,52 @@
+ok  SIGMOID of 0
+ok  of 2
+ok  of -2
+ok  of 800 is 1
+ok  of -800 is 0 (e^800 is infinite, with no error)
+ok  in place
+ok  a 2D array, element by element
+ok  the counts must match
+ok  an integer array is refused
+ok  two arrays are needed
+ok  TANH of 0.5
+ok  of -1
+ok  MATH(TANH x) for one number is as it was
+ok  SOFTMAX of 1, 2, 3
+ok  
+ok  
+ok  adds up to 1
+ok  of 1000, 1001, 1002, in place: the same, with no overflow
+ok  V_OUTER: out(i, j) = a(i) * b(j)
+ok  
+ok  
+ok  out() must be (a's elements, b's elements)
+ok  a() must be 1D
+ok  a member of an array of structures: p().y
+ok  CONV2D with a 2x2 kernel of ones: the top left square
+ok  the bottom right
+ok  stride 2: out() is 2 x 2
+ok  
+ok  the kernel is not turned round: k(1,0) takes in(x+1, y)
+ok  
+ok  out() must be the right size
+ok  a kernel wider than the array
+ok  out() cannot be the kernel
+ok  stride 0
+ok  POOL: the largest of each 2x2 square
+ok  
+ok  
+ok  AVERAGE
+ok  
+ok  MAX is the default, named
+ok  a 5x5 array: the last row and column are left over
+ok  a square larger than the array
+ok  only MAX or AVERAGE
+ok  XOR 00: the trained output, as in Python
+ok  and on the right side of 0.5
+ok  XOR 01: the trained output, as in Python
+ok  and on the right side of 0.5
+ok  XOR 10: the trained output, as in Python
+ok  and on the right side of 0.5
+ok  XOR 11: the trained output, as in Python
+ok  and on the right side of 0.5
+nnmath: 51 of 51 passed

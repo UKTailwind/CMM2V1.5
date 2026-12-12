@@ -278,7 +278,7 @@ The size of the SDRAM in bytes: 8388608 (8MB) on a Generation 1 and 33554432 (32
 =+= MM.INFO$(RESET)
 MM.INFO$(BOOT)
 --- keep
-The cause of the last restart: "Power-On" (the power was applied), "Switch" (the reset switch was pressed), "Software" (a restart by MMBasic: CPU RESTART, a WATCHDOG timeout, or an OPTION command that restarts the Colour Maximite 2) or "Brown-Out" (the supply fell too low without being switched off).  It can be read once: afterwards it is an empty string.  BOOT is the PicoMite's name for it; its words for the causes are not used.
+The cause of the last restart: "Power-On" (the power was applied), "Switch" (the reset switch was pressed), "Software" (a restart by MMBasic: CPU RESTART, a WATCHDOG timeout, or an OPTION command that restarts the Colour Maximite 2), "Crash" (a fault in the firmware, or in a loadable program or CSUB) or "Brown-Out" (the supply fell too low without being switched off).  It can be read once: afterwards it is an empty string.  BOOT is the PicoMite's name for it; its words for the causes are not used.
 
 =+= MM.INFO(RTC)
 --- keep

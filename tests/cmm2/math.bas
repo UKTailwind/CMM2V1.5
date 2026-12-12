@@ -158,6 +158,22 @@ Math Clamp cl!(), 0, 1, co!()
 CheckF "CLAMP: below the range", co!(0), 0
 CheckF "inside it", co!(1), 0.5
 CheckF "above it", co!(3), 1
+Math Clamp cl!(), 0, 1E300, co!()
+CheckF "floats, up to 1E300 (ReLU; it was Number too large: the limits made integers)", co!(0), 0
+CheckF "the rest unchanged", co!(3), 9
+Dim ci%(3) = (-5, 0, 2, 9), cj%(3)
+Math Clamp ci%(), -1E300, 1E300, cj%()
+Check "integers between -1E300 and 1E300: the limits are the integers' ends", cj%(0), -5
+Check "", cj%(3), 9
+Math Clamp ci%(), 0, 1E300, cj%()
+Check "integers, 0 to 1E300", cj%(0), 0
+Check "", cj%(3), 9
+Math Clamp cl!(), 0, 1E300, cj%()
+Check "floats into integers, 0 to 1E300", cj%(3), 9
+Dim cb!(0) = (1E19), ck%(0)
+On Error Skip 1
+Math Clamp cb!(), 0, 1E300, ck%()
+CheckS "a float too large for the integer out() is still an error", ErrText$(), "Number too large"
 Dim sx!(20), sy!(20), ox!(20), oy!(20)
 For i = 0 To 20 : sx!(i) = i : sy!(i) = 5 : Next
 Math Sinc sx!(), sy!(), 21, 7, 0.4, ox!(), oy!()

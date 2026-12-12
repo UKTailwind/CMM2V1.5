@@ -68,6 +68,53 @@ Do not put them in quotes. Each chapter of this guide says what its program acce
 
 A BASIC program can start one too. MMBasic carries on with the next statement when it ends, with the program's variables as they were.
 
+## Starting a Program at Switch-On
+
+The Colour Maximite 2 can start one of these programs by itself every time it is switched on or restarted, and become an internet radio, say, or a Commodore 64. When OPTION AUTORUN is on, MMBasic runs the BASIC program AUTORUN.BAS from the SD card as it starts, and that program starts the one you want.
+
+1. At the command prompt, type:
+
+```
+EDIT "A:/AUTORUN.BAS"
+```
+
+2. Type the commands you would use to start the program yourself. For the internet radio they are:
+
+```
+CHDIR "A:/radio"
+RUN "radio.app"
+```
+
+3. Press F1, which saves them and leaves the editor.
+
+4. Type this, and wait for the prompt to come back:
+
+```
+OPTION AUTORUN ON
+```
+
+5. Type this to try it:
+
+```
+CPU RESTART
+```
+
+The Colour Maximite 2 restarts and starts the program. If OPTION WIFI is set it joins your network first, which takes a few seconds, or longer if the network cannot be found. When you leave the program you are at the command prompt, and can use MMBasic as usual.
+
+Anything the program accepts after its name can be there too. This one plays a station as soon as the Colour Maximite 2 is switched on:
+
+```
+RUN "A:/radio/radio.app", http://stream.example.com/live.mp3
+```
+
+- **To turn it off**, type OPTION AUTORUN OFF. NEW turns it off too, and so does a firmware update.
+- **To start a different program**, type EDIT "A:/AUTORUN.BAS" again and change it.
+- **If the program crashes**, the Colour Maximite 2 restarts, says so, and turns OPTION AUTORUN off, so that you are at the command prompt. If nobody will be there to start it again, use OPTION AUTORUN ON, NORESET instead: the program is then started again after a crash.
+- **If you cannot leave the program**, or it hangs, switch off, take out the SD card and switch on again. With no card there is nothing to run, so you are at the command prompt: type OPTION AUTORUN OFF and put the card back. If you use a serial console, pressing Ctrl-C there as the Colour Maximite 2 starts, while it is connecting to the WiFi, also stops it.
+- **To start it again whenever it is left**, put DO on the line before RUN and LOOP on the line after. Ctrl-C still goes back to the command prompt, in a program that can be left with it.
+
+If you have used a PicoMite, its way works as well: the same commands in a program of any name, then FLASH SAVE 1 and OPTION AUTORUN 1, which runs the program in flash slot 1 (FLASH OVERWRITE 1 changes what is in it). The Colour Maximite 2 keeps its flash slots on the SD card, so taking the card out stops this too.
+
 ## Leaving a Program
 
 Programs differ in how you leave them, as an emulator has to pass most keys on to the machine it is emulating:
