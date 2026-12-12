@@ -1659,7 +1659,8 @@ In the 8-bit depth, sets the colour map to the colours of the original Colour Ma
 
 =+= {b=0 a=0}MATH CLAMP in(), lo, hi, out()
 --- tight
-{b=0 a=0}Limits every element of ‘in()’ to the range ‘lo’ to ‘hi’ and puts the result in ‘out()’.  Anything below ‘lo’ becomes ‘lo’, anything above ‘hi’ becomes ‘hi’ and everything else is copied unchanged.  The two arrays must have the same number of elements but can be integer or floating point in any combination; when the output array is an integer array the limits are rounded to whole numbers.  An error is reported if ‘lo’ is greater than ‘hi’.
+{b=0 a=0}Limits every element of ‘in()’ to the range ‘lo’ to ‘hi’ and puts the result in ‘out()’.  Anything below ‘lo’ becomes ‘lo’, anything above ‘hi’ becomes ‘hi’ and everything else is copied unchanged.  The two arrays must have the same number of elements but can be integer or floating point in any combination.  When both arrays are integer arrays the limits are rounded to whole numbers, and a limit beyond the range of an integer is taken as the end of that range.  An error is reported if ‘lo’ is greater than ‘hi’.
+{b=0 a=0}With floating point arrays the limits can be any numbers, so MATH CLAMP a(), 0, 1E300, a() makes every negative element 0 and leaves the rest: the ReLU of a neural network (see the chapter Neural Networks).
 {b=0 a=0}Note that this is not the same as MATH WINDOW, which rescales the data to fit the range given rather than clipping it.
 {b=0 a=0}Example:
 {b=0 a=0}DIM v(3) = (-8,2,40,11)
@@ -1800,6 +1801,28 @@ array1 and array2 are the parameters and array3 is the output. All arrays must b
 There are no restrictions on the number of dimensions and no restrictions on using the same array twice or even three times in the parameters. 
 eg,	MATH C_MUL a%(),a%(),a%()\n	will square all the values in the array a%()
 C_MULT is another name for C_MUL.  C_DIV of integer arrays gives whole numbers (the remainder is dropped) and an error if a divisor is zero.  C_AND, C_OR and C_XOR of floating point arrays work on the whole number part of each value.
+
+=== MATH SIGMOID in(), out()
+MATH TANH in(), out()
+MATH SOFTMAX in(), out()
+--- keep
+These apply a neural network's activation function to every element of the floating point array ‘in()’ and put the results in ‘out()’, which must be a floating point array with the same number of elements.  The arrays can have any number of dimensions, ‘out()’ can be ‘in()’ itself, and either can be a member of every element of an array of structures (‘a().x’).
+SIGMOID gives 1 / (1 + e^^-x^^) for each element x: a number between 0 and 1.  TANH gives the hyperbolic tangent: a number between -1 and 1.  (MATH(TANH x) is the function for a single number.)
+SOFTMAX gives e^^x^^ divided by the sum of e^^x^^ over all the elements, so the results are between 0 and 1 and add up to 1: the outputs of a network that chooses between several answers, made into probabilities.  The largest element is subtracted from each first, so large values do not overflow.
+The ReLU activation is MATH CLAMP in(), 0, 1E300, out().  See the chapter Neural Networks.
+
+=== MATH V_OUTER a(), b(), out()
+--- keep
+The outer product of the floating point vectors ‘a()’ and ‘b()’: out(i, j) = a(i) * b(j).  ‘out()’ must be a two dimensional floating point array dimensioned (elements of ‘a()’, elements of ‘b()’), which is the shape MATH V_MULT takes a layer's weights in, so in training MATH V_OUTER inputs(), errors(), change() gives the change to a layer's weights.  ‘a()’ and ‘b()’ can be members of every element of an array of structures.
+
+=== MATH CONV2D in(), kernel(), out() [, stride]
+--- keep
+Two dimensional convolution, as a convolutional neural network does it: each element of ‘out()’ is the sum of a ‘kernel()’ sized square of ‘in()’, each value multiplied by the element of ‘kernel()’ in the same place.  out(x, y) is the square whose top left corner is in(x * stride, y * stride).  The kernel is not turned round (as it would be in mathematics' convolution) and there is no padding, so ‘out()’ must be dimensioned ((width of in - width of kernel) \\ stride + 1, (height of in - height of kernel) \\ stride + 1).  ‘stride’ is 1 if it is not given.  All three are two dimensional floating point arrays, the first dimension being x (the width), and ‘out()’ cannot be either of the others.
+A layer with several channels is one CONV2D for each pair of input and output channel, added up with MATH C_ADD.
+
+=== MATH POOL in(), size, out() [, AVERAGE | MAX]
+--- keep
+Pooling, as a convolutional neural network does it: each element of ‘out()’ is the largest (MAX, the default) or the average (AVERAGE) of a ‘size’ by ‘size’ square of ‘in()’, the squares side by side.  ‘out()’ must be dimensioned (width of in \\ size, height of in \\ size): rows and columns left over at the right and the bottom are not used.  Both are two dimensional floating point arrays and ‘out()’ cannot be ‘in()’.
 
 === MATH FFT signalarray!(), FFTarray!()
 {}
