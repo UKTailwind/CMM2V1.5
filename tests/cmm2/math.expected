@@ -46,6 +46,14 @@ ok  a scalar string is not a string array
 ok  CLAMP: below the range
 ok  inside it
 ok  above it
+ok  floats, up to 1E300 (ReLU; it was Number too large: the limits made integers)
+ok  the rest unchanged
+ok  integers between -1E300 and 1E300: the limits are the integers' ends
+ok  
+ok  integers, 0 to 1E300
+ok  
+ok  floats into integers, 0 to 1E300
+ok  a float too large for the integer out() is still an error
 ok  SINC of a constant is the constant
 ok  and the x values stay
-math: 50 of 50 passed
+math: 58 of 58 passed
