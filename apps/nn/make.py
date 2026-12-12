@@ -111,7 +111,7 @@ def main():
     # MobileNet's 1,000 outputs on the tiger came out one step of its scale lower; the time is the same)
     flags = ['--cflag=-DTM_OPT_LEVEL=%d' % opt, '--cflag=-ffp-contract=off'] + (['--cflag=-DTM_ARCH=0'] if '--cpu' in sys.argv else [])
     run([sys.executable, os.path.join(SDK, 'build.py'), os.path.join(OUT, 'nn.mod'), os.path.join(HERE, 'nnmod.c')] +
-        [os.path.join(tm, f) for f in SRC] + ['-I', tm, '--user', '--heap', str(1 << 20)] + flags)
+        [os.path.join(tm, f) for f in SRC] + ['-I', tm, '--user', '--api', '23', '--heap', str(1 << 20)] + flags)   # 23: picture_decode
     pics = models()
     if '--ref' in sys.argv:
         ref(tm, opt, pics)
