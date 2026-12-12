@@ -28,6 +28,9 @@ apps/hexen/out/
 # zeptoforth (apps/zeptoforth/make.py): the kernel fetched at a pinned commit, and the build
 apps/zeptoforth/zeptoforth/
 apps/zeptoforth/out/
+# The neural network examples (apps/nn/train_digits.py): MNIST as fetched, and the weights and test digits it makes
+apps/nn/mnist/
+apps/nn/out/
 # The Amstrad CPC (apps/cpc/make.py): frank-cpc fetched at a pinned commit, and the build
 apps/cpc/frank-cpc/
 apps/cpc/out/
