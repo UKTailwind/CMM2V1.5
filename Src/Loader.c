@@ -72,7 +72,7 @@ typedef struct {                                                    // a module 
     cmm2img_start start;
     char name[FF_MAX_LFN + 4];
 } ldmod_t;
-static ldmod_t ldmod[LOADER_MODS];                                  // LOADER_MOD_SQL's and LOADER_MOD_USER's (Loader.h)
+static ldmod_t ldmod[LOADER_MODS];                                  // LOADER_MOD_SQL's, _USER's and _NN's (Loader.h)
 static DIR *lddir[LD_DIRS];
 static void *ldblock[LD_BLOCKS];                                    // its blocks of the MMBasic heap (alloc, opl_new)
 static uint32_t ldmsp __attribute__((used));                        // the main stack inside LoaderCall, for LoaderReturn
@@ -2226,6 +2226,10 @@ int CrashStart(void) {
    can call the interpreter, an error leaves them as it leaves a command, and a USER( in a USER command's arguments can
    call the module again; the stack after its .bss is for its start alone.
 
+   NN's (LOADER_MOD_NN) is A:/nn/nn.mod, a USER module that runs neural networks (User.c's cmd_nn, docs/Neural_Net_Plan.md),
+   placed and called as USER's are, in a slot of its own so that a program can have its own USER module beside it. NN OPEN
+   loads it with a heap the size the model needs.
+
    A module goes when its command closes it, or when the heap does (HeapWipe: RUN, NEW, a program loaded, CHAIN), its
    forget() called first and its files closed after. */
 #define LD_MOD_HEAP 0x10000                                         // a USER module's C library's heap if its header asks none
@@ -2279,7 +2283,7 @@ void LoaderModuleDrop(int slot) {
         const cmm2mod_head *t = m->head;
         m->head = NULL;
         if(t->forget) {
-            if(slot == LOADER_MOD_USER) t->forget();                // (on the main stack, as its other functions)
+            if(slot != LOADER_MOD_SQL) t->forget();                 // (USER's and NN's on the main stack, as their other functions)
             else ((void (*)(void))ld_modfn(slot, (const void *)t->forget))();
         }
     }

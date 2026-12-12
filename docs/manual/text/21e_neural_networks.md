@@ -109,3 +109,37 @@ MATH POOL f(), 2, p()                ' the largest of each 2 x 2 square: 13 x 13
 ```
 
 A layer with several input and output channels has a kernel for each pair: an output channel is the sum of the CONV2D of each input channel with its kernel, added with MATH C_ADD. MATH CONV2D of a 28 by 28 array with a 3 by 3 kernel takes 0.24 mS.
+
+## Trained Models: the NN Command
+
+Larger networks, and networks trained with the usual tools on a PC, are run by the NN command. Its engine is TinyMaix, a small library for running neural networks on microcontrollers, in the module A:/nn/nn.mod, which NN loads from the card when a program first uses it. It runs TinyMaix's INT8 models (.tmdl files): networks with convolution, depthwise convolution, pooling and fully connected layers, up to the size of MobileNet, with their numbers held in eight bits.
+
+```
+DIM INTEGER w, h, c, n, best
+DIM pr
+NN OPEN "A:/nn/models/mbnet128.tmdl"   ' MobileNet: 1,000 kinds of object
+NN INFO w, h, c, n                     ' 128 x 128 x 3 in, 1,000 out
+DIM p(n - 1)
+NN RUN PICTURE "A:/photos/cat.jpg", p()
+pr = MATH(MAX p(), best)              ' the largest output, and its index
+PRINT "class"; best; ", probability"; pr
+NN CLOSE
+```
+
+NN RUN takes its input from an array, from an area of the screen or from a JPEG or PNG file, which it scales to the size the model takes. The models in the nn folder of the programs zip, with the times NN RUN takes on a Generation 3:
+
+{widths: 22,40,18,20}
+| Model | What it does | Input | Time |
+|---|---|---|---|
+| mnist | Names a handwritten digit | 28 x 28 grey | 0.3 mS |
+| cifar10 | Names one of ten kinds of object: an aeroplane, a car, a bird, a cat, a deer, a dog, a frog, a horse, a ship or a lorry | 32 x 32 colour | 23 mS |
+| vww96 | Says whether there is a person in the picture | 96 x 96 colour | 71 mS |
+| mbnet128 | Names one of the 1,000 kinds of object of ImageNet (labels in mbnet128.txt) | 128 x 128 colour | 106 mS |
+
+A picture takes longer than an array: decoding a 224 by 224 JPEG and scaling it adds about 140 mS, and a large JPEG is decoded at a half, a quarter or an eighth of its size first (1024 by 1024 in about 0.8 seconds).
+
+NN OPEN takes as much of the heap as the model needs: about 70 KB for mnist and 650 KB for mbnet128. A Generation 1 has room for all of them.
+
+The firmware passes the rest of each NN command to the module, as USER does to a USER module, so a program can also have a USER module of its own and an SQL database open at the same time.
+
+To use a network of your own, train it with Keras (TensorFlow 2.14 or earlier), convert it to an INT8 .tflite file with some of its inputs as samples, and convert that to a .tmdl file with TinyMaix's tool tflite2tmdl. TinyMaix's documentation (github.com/sipeed/TinyMaix) describes both steps.

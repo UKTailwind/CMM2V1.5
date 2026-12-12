@@ -2086,6 +2086,24 @@ NEXT comes at the end of a FOR-NEXT loop; see FOR.
 The ‘counter-variable’ specifies exactly which loop is being operated on.  If no ‘counter-variable’ is specified the NEXT will default to the innermost loop.  It is also possible to specify multiple counter-variables as in:
    `NEXT x, y, z`
 
+=== NN OPEN file$
+=+= NN RUN in(), out()
+=+= NN RUN SCREEN x, y, w, h, out()
+=+= NN RUN PICTURE file$, out()
+=+= NN INFO w, h, c, n
+=+= NN READ file$, array() [, FLOAT | DOUBLE | BYTE [, offset]]
+=+= NN TIME ms
+=+= NN STAT
+=+= NN CLOSE
+---
+Neural networks trained on a PC, run by the module A:/nn/nn.mod (in the nn folder of the programs zip): TinyMaix's INT8 models, .tmdl files.  See the chapter Neural Networks.
+NN OPEN loads the model in ‘file$', and the module first if it is not loaded, with as much of the heap as the model needs.  NN CLOSE unloads both.  RUN, NEW and CHAIN unload them with the rest of the program's memory, so a program opens its model each time it runs.  One model is open at a time.
+NN RUN gives the model its input and puts its outputs in ‘out()', a floating point array with one element for each output.  The input is a floating point array ‘in()' with an element for each of the model's inputs, in the model's order, on the scale it was trained on (usually 0 to 1); or an area of the screen ‘x', ‘y', ‘w', ‘h'; or a JPEG or PNG file ‘file$'.  An area or a picture is scaled to the model's input (each input pixel the average of the pixels it covers) and given to it as red, green and blue, or as brightness for a model of one channel, 0 to 1.  A part of the area off the screen is black.  The model's answer is usually its largest output: MATH(MAX out(), i%) puts its index in i%.
+NN INFO sets ‘w', ‘h' and ‘c' to the width, height and channels of the model's input, and ‘n' to its number of outputs.  For a picture of w by h in c colours the input array is DIM in(c - 1, w - 1, h - 1).
+NN READ reads numbers from ‘file$' into the numeric array ‘array()': 32-bit floating point numbers (FLOAT, the default), 64-bit (DOUBLE) or bytes, 0 to 255 (BYTE), from byte ‘offset' of the file (0 if not given).  It is a quick way to load a picture's bytes or a network's weights.
+NN TIME sets ‘ms' to the time the last NN RUN took, in milliseconds, the network alone.  NN STAT prints the model's layers.
+Ctrl-C stops NN RUN between two layers.
+
 === ON ERROR ABORT
 or
 ON ERROR IGNORE

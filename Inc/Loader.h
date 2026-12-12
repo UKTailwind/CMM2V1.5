@@ -30,7 +30,8 @@ extern int CrashStart(void);                       // the start after one: what 
 // the main stack
 #define LOADER_MOD_SQL  0
 #define LOADER_MOD_USER 1
-#define LOADER_MODS     2
+#define LOADER_MOD_NN   2                  // NN's (User.c's cmd_nn): A:/nn/nn.mod, a USER module in a slot of its own
+#define LOADER_MODS     3
 extern int LoaderModExec;                          // 1 while a module is in the heap: the heap executable (main.c)
 extern const void *LoaderModule(char *fname, uint32_t heap);   // fname loaded as SQL's (or the one loaded): its table, or an error
 extern const void *LoaderModuleHead(void);         // the table of SQL's module, or NULL
