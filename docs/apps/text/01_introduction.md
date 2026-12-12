@@ -1,6 +1,6 @@
 # Introduction
 
-Your Colour Maximite 2 can run much more than MMBasic. This guide covers the programs that come with the firmware: games, emulators, a C compiler, MicroPython, Forth, a terminal, a word processor, a spreadsheet, a web browser, an internet radio that also plays podcasts, curl for fetching from the internet, and zip, unzip, gzip and tar for archives. It tells you how to install each one, start it, use it and leave it.
+Your Colour Maximite 2 can run much more than MMBasic. This guide covers the programs that come with the firmware: games, emulators, a C compiler, MicroPython, Forth, a terminal, a word processor, a spreadsheet, a web browser, an internet radio that also plays podcasts, curl for fetching from the internet, zip, unzip, gzip and tar for archives, and neural networks that recognise digits drawn on the screen and what is in a photograph. It tells you how to install each one, start it, use it and leave it.
 
 You do not need to be a programmer to use any of them, apart from the C compiler, MicroPython and zeptoforth. If you want to write programs of this kind yourself, that is what the companion manual *Colour Maximite 2 Loadable Programs* is for.
 
@@ -34,8 +34,9 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | zip, unzip, gzip, tar | Make and unpack .zip, .gz, .tar and .tar.gz archives | A:/zip |
 | Web browser | Shows web pages from the internet, with their pictures, and follows links with the mouse | A:/browser |
 | Internet Radio | Plays internet radio stations and podcasts through the Colour Maximite 2's own sound | A:/radio |
+| Neural networks | Recognises a digit you draw and what is in a photograph, and shows a network learning | A:/nn |
 
-All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
+All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3. The neural networks run on every generation, and need a firmware later than 8.00.00RC2 for the NN command. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
 
 ## Installing the Programs
 

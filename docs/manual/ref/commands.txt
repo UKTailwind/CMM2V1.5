@@ -1813,11 +1813,11 @@ The ReLU activation is MATH CLAMP in(), 0, 1E300, out().  See the chapter Neural
 
 === MATH V_OUTER a(), b(), out()
 --- keep
-The outer product of the floating point vectors ‘a()’ and ‘b()’: out(i, j) = a(i) * b(j).  ‘out()’ must be a two dimensional floating point array dimensioned (elements of ‘a()’, elements of ‘b()’), which is the shape MATH V_MULT takes a layer's weights in, so in training MATH V_OUTER inputs(), errors(), change() gives the change to a layer's weights.  ‘a()’ and ‘b()’ can be members of every element of an array of structures.
+The outer product of the floating point vectors ‘a()’ and ‘b()’: out(i, j) = a(i) \* b(j).  ‘out()’ must be a two dimensional floating point array dimensioned (elements of ‘a()’, elements of ‘b()’), which is the shape MATH V_MULT takes a layer's weights in, so in training MATH V_OUTER inputs(), errors(), change() gives the change to a layer's weights.  ‘a()’ and ‘b()’ can be members of every element of an array of structures.
 
 === MATH CONV2D in(), kernel(), out() [, stride]
 --- keep
-Two dimensional convolution, as a convolutional neural network does it: each element of ‘out()’ is the sum of a ‘kernel()’ sized square of ‘in()’, each value multiplied by the element of ‘kernel()’ in the same place.  out(x, y) is the square whose top left corner is in(x * stride, y * stride).  The kernel is not turned round (as it would be in mathematics' convolution) and there is no padding, so ‘out()’ must be dimensioned ((width of in - width of kernel) \\ stride + 1, (height of in - height of kernel) \\ stride + 1).  ‘stride’ is 1 if it is not given.  All three are two dimensional floating point arrays, the first dimension being x (the width), and ‘out()’ cannot be either of the others.
+Two dimensional convolution, as a convolutional neural network does it: each element of ‘out()’ is the sum of a ‘kernel()’ sized square of ‘in()’, each value multiplied by the element of ‘kernel()’ in the same place.  out(x, y) is the square whose top left corner is in(x \* stride, y \* stride).  The kernel is not turned round (as it would be in mathematics' convolution) and there is no padding, so ‘out()’ must be dimensioned ((width of in - width of kernel) \\ stride + 1, (height of in - height of kernel) \\ stride + 1).  ‘stride’ is 1 if it is not given.  All three are two dimensional floating point arrays, the first dimension being x (the width), and ‘out()’ cannot be either of the others.
 A layer with several channels is one CONV2D for each pair of input and output channel, added up with MATH C_ADD.
 
 === MATH POOL in(), size, out() [, AVERAGE | MAX]
