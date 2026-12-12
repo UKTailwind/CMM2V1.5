@@ -18,8 +18,8 @@ driver does not take them and neither firmware had them. This is a TinyUSB appli
 Each pad gets a channel from USBGamepad.c as the other gamepads do (DEVICE(GAMEPAD n, T) 131, XBOX, as for the
 PicoMite's XBox pads); GAMEPAD HAPTIC n, left, right drives its motors. An IN transfer is kept waiting; what goes out
 (the set-up, acknowledgements, rumble) is queued and sent one at a time. The pads' other interfaces (a headset, the
-security one, audio) are left unclaimed. Written from xpad and not yet run against a genuine Xbox controller: an
-EasySMX 9013 Pro would not stay in its X-input mode on the CMM2 (18 Oct).
+security one, audio) are left unclaimed. Written from xpad (18 Oct), when an EasySMX 9013 Pro would not stay in its
+X-input mode on the CMM2; a user has since tested it with a genuine Xbox controller, and it works (12 Dec 2026).
 ***********************************************************************************************************************/
 #include "MMBasic_Includes.h"
 #include "Hardware_Includes.h"
