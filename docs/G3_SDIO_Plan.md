@@ -1,9 +1,10 @@
 # Colour Maximite 2 G3: the SD card on 4-bit SDIO
 
 *11 December 2026. A review of the G3 V1.2 (the schematic and Gerbers of 8 December) and a design for the board after
-it, here called the SDIO board. Nothing has been built or tried. The V1.2's connections are from the net list in its
-Gerber zip (FlyingProbeTesting.json), and the processor's from ST's datasheet (DS12110 Rev 11) and errata sheet
-(ES0392 Rev 16).*
+it, here called the SDIO board. The V1.2's connections are from the net list in its Gerber zip
+(FlyingProbeTesting.json), and the processor's from ST's datasheet (DS12110 Rev 11) and errata sheet (ES0392 Rev 16).
+12 December: the G3 V1.3 is that board, reviewed below and good to order (The V1.3 review); the firmware has run on a
+test rig (The sdio branch). No V1.3 has been built yet.*
 
 ## Summary
 
@@ -16,6 +17,7 @@ Gerber zip (FlyingProbeTesting.json), and the processor's from ST's datasheet (D
   drives the PIO is replaced by less code, as the H743 does that work in hardware.
 - **The bus goes from 3 MB/s to 24 MB/s,** before overheads: one line at 24 MHz (OPTION SD TIMING FAST) to four at
   48 MHz.
+- **The V1.3 carries it** (12 December): reviewed from its schematic, Gerbers and BOM, and good to order.
 
 ## Board connections
 
@@ -54,7 +56,7 @@ interrupt) or PA0 (COM2). All are in use.
 |---|---|---|---|
 | 1 | DAT3 | PD2 (144) | **PC11 (140)** |
 | 2 | CMD | PC12 (141) | **PD2 (144)** |
-| 5 | CLK | PC10 (139) | **PC12 (141)**, through R171 |
+| 5 | CLK | PC10 (139) | **PC12 (141)**, through R171 (R166 on the V1.3) |
 | 7 | DAT0 | PC11 (140) | **PC8 (117)** |
 | 8 | DAT1 | not connected | **PC9 (118)** |
 | 9 | DAT2 | not connected | **PC10 (139)** |
@@ -81,8 +83,12 @@ interrupt) or PA0 (COM2). All are in use.
 - **No pull-up on CLK.**
 - **R164** (Peter, 11 December: 1 ohm): a card may draw 200 mA in High Speed mode. 2.2 ohms then drops 0.44 V, and 1
   ohm 0.2 V. The PicoMite's notes (its docs/SDIO_4bit_Design_Review.md) say 1 ohm or less.
+- **On the V1.3 the names differ:** the 33 ohms is R166 and the pull-ups are R167 (PC8), R168 (PC9), R169 (PC10), R170
+  (PC11) and R171 (PD2), all 0402 (The V1.3 review).
 
 ### The nets to check on the new Gerbers
+
+(With this plan's names. The V1.3's, checked, are in The V1.3 review.)
 
 | Net | Everything on it |
 |---|---|
@@ -110,6 +116,86 @@ interrupt) or PA0 (COM2). All are in use.
   against the SD-111's drawing before ordering.
 - **A wrong note on the drawing:** it says the RM2 is on SPI2 with its data on PG13. It is on SPI6, with the clock on
   PG13 and the data on PG14 (docs/G3_V1.2_Header_Plan.md).
+
+## The V1.3 review (12 December 2026)
+
+*The G3 V1.3's schematic, Gerbers, BOM and placement file of 12 December, 13:05 (EasyEDA Pro). The connections are
+from the Gerbers' net list (FlyingProbeTesting.json), the tracks traced through the four copper layers, and the parts
+from the BOM.*
+
+**It is good to order,** once the socket's DAT1 and DAT2 pads are checked against its drawing (below). The socket, the
+resistors and the HDMI interrupt are as planned, and the console's CH340C is now a CH343K, checked against WCH's
+datasheet.
+
+### The connections
+
+| CARD1 pin | Signal | Net | Also on it |
+|---|---|---|---|
+| 1 | DAT3 | PC11 | U13 pin 140; R170 to VCC |
+| 2 | CMD | PD2 | U13 pin 144; R171 to VCC |
+| 5 | CLK | through R166 | R166 to U13 pin 141 (PC12) |
+| 7 | DAT0 | PC8 | U13 pin 117; R167 to VCC |
+| 8 | DAT1 | PC9 | U13 pin 118; R168 to VCC |
+| 9 | DAT2 | PC10 | U13 pin 139; R169 to VCC |
+| 10 | CD | PD3_SDCD | U13 pin 145 |
+| 11 | WP | PH12 | U13 pin 89 |
+| 4 | VDD | SD_VDD | R164 from VCC; C77, C78 |
+| 3, 6, 12, 13 | GND | GND | |
+
+- **The HDMI interrupt:** U13 pin 8 (PC13), U21 pin 10 and R161 (27K to VCC) are one net (NET_22 in the Gerbers). The
+  schematic's label at U21 was renamed to match on the way.
+- **The parts:** R166 33 ohms 0402 (C25105); R167-R171 10K 0402 (C25744); R164 1 ohm 1206 (C17928); C78 100 nF 0402
+  (C1525); C77 100 uF 1206 (C15008).
+- **Nothing else moved:** apart from these and the console's parts, every net joins the same pins as before.
+
+### The layout
+
+| Net | Route | Vias | Length |
+|---|---|---|---|
+| PC8 DAT0 | top 12 mm, inner layer 2 24 mm | 2 | 36 mm |
+| PC9 DAT1 | top 11 mm, inner layer 2 24 mm | 2 | 35 mm |
+| PC10 DAT2 | top 24 mm, bottom 22 mm | 2 | 46 mm |
+| PC11 DAT3 | top 48 mm | 0 | 48 mm |
+| PD2 CMD | top 20 mm, bottom 18 mm | 2 | 37 mm |
+| CLK | top: 2.1 mm to R166, then 31 mm to the socket | 0 | 33 mm |
+
+- **R166 is 2.1 mm from U13 pin 141,** so it damps CLK at its source.
+- **The lengths need no matching:** the 15 mm between the shortest and the longest is about 0.1 ns.
+- **Ground:** the top-layer tracks run over inner layer 1's unbroken plane; DAT0 and DAT1 run inside inner layer 2,
+  beside it. The socket's GND pins 3 and 6 have vias within 1.4 mm.
+- **CLK beside the data lines:** within 0.5 mm of DAT3 for 3.8 mm, 1.5 mm of it where the tracks leave the
+  neighbouring pins 140 and 141 (0.27 mm apart there, before R166) and the rest at 0.48 mm; never within 0.5 mm of CMD
+  (0.52 mm at the closest). On the hand-wired rig, data lines switching beside CLK caused its read errors.
+- **The pull-ups** are 1.9 to 2.7 mm from their socket pins.
+- **C78 (100 nF) is 2.8 mm from the socket's VDD pin,** C77 4.7 mm.
+- **Left as they are, being minor:** the nearest via to C78's ground pad is 3.2 mm away; DAT2's and CMD's bottom-layer
+  runs start under a part of inner layer 2 that other tracks cut up.
+- **Still to check before ordering** (Layout, above): the SD-111's DAT1 and DAT2 pads, used for the first time, against
+  its drawing. Their spacing from the others on the board is the footprint's, unchanged since the V1.2.
+
+How it got there, the same day: the pull-ups were missing (11:26); added, but R169 on card detect (11:49); R169 moved to
+PC10 (11:53); CLK moved away from DAT3 and CMD, and C78 to the socket (11:59); then the CH343K (13:05).
+
+### The console's CH343K
+
+U44, a CH343K (ESSOP10, C5832295), replaces U7 (CH340C), as on the new PC3 (Peter, 12 December). Checked against
+WCH's CH343 datasheet, V1E:
+
+| CH343K pin | Net | The datasheet |
+|---|---|---|
+| 1 UD+, 2 UD- | USB-DP, USB-DM: both of USB7's D+ pins and both of its D- pins | to the USB lines directly, no resistors |
+| 4 VDD5, 10 V3 | VCC (3.3 V); C130 and C131, 100 nF | at 3.6 V or less, V3 is tied to VDD5 and keeps its 0.1 uF capacitor |
+| 7 VIO | VCC | the same supply as the processor |
+| 8 TXD, 9 RXD | PA10 (U13 pin 121), PA9 (pin 120): the pins the CH340C had | TXD an output; RXD an input with a pull-up |
+| 5 RTS, 6 CTS/DTR | not connected | outputs, or an input used only with hardware flow control |
+| 3, the pad | GND | |
+
+- **USB7 (the same USB-C socket, renamed):** CC1 and CC2 each have 5.1K to GND (R111, R110), which a USB-C supply
+  needs to see before it gives 5 V.
+- **D+ and D-:** 29 and 31 mm on the top layer, 0.3 mm wide and 0.21 mm apart, with no vias, over inner layer 1 all the
+  way.
+- **The capacitors:** C130 is 2.8 mm from V3 and C131 3.4 mm from VDD5; the chip's pad has a ground via 0.8 mm away.
+- **At the order:** check U44's orientation in JLC's placement preview. The placement file's pin 1 matches the board's.
 
 ## How the firmware tells the boards apart
 
@@ -236,10 +322,15 @@ there needs no command. That makes reading a file in small pieces fast. The PIO 
 On the H743 it would take flow control to do it, with one long transfer left unfinished, and that is untried. The
 first version should end each read with CMD12. Leaving reads open can come later, once the rest is proved.
 
+12 December: the driver reads ahead instead. When single-sector reads come in order it fetches the next 8 sectors with
+one command and serves the reads after from them. On the rig INPUT$ over 1.48 MB went from 1.66 s to 0.27 s.
+
 ## The sdio branch
 
-*11 December 2026: written and built, not yet run.* The firmware above is on the `sdio` branch, in its own clone
-(`CMM2V1.5-sdio`, beside this folder), so that nothing reaches `threads` or `main` until it has been tested.
+*11 December 2026: written and built. 12 December: run on the test rig below, where it needed CMD held high between
+commands and a 50 MHz clock to read cleanly; the read-ahead, write protect and the kernel clock's choice came the same
+day (the branch's log).* The firmware above is on the `sdio` branch, in its own clone (`CMM2V1.5-sdio`, beside this
+folder), so that nothing reaches `threads` or `main` until it has been tested.
 
 | File | What |
 |---|---|
@@ -306,8 +397,13 @@ On the first SDIO board:
 
 Regression: a G1, a G2 and a G3 V1.2 each start as the same board, with the card on SPI as before.
 
-## Decided (Peter, 11 December 2026)
+## Decided (Peter, 11 and 12 December 2026)
 
 1. The HDMI interrupt moves to PC13. The other choice was to leave it unconnected.
 2. R164 is 1 ohm. The other choice was 0.
 3. OPTION SD TIMING is ignored on an SDIO board. The other choice was to refuse it.
+
+Then (12 December):
+
+4. The SDIO board keeps the full-size socket: card detect and write protect have the main firmware's sense.
+5. The console's CH340C becomes a CH343K, as on the PC3.
