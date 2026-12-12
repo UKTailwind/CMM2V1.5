@@ -446,3 +446,41 @@ Peter: "Yes, start step 3", to TinyMaix as a USER module (so D4: TinyMaix), with
 - **Not done:** a G1 and a G2 (only the G3 was offered); nn.mod in a manual (stage B's NN chapter is where it goes);
   the programs zip, where the COCO pictures need their licences checked (apps/nn/README.md). Next is D5, on these
   figures: stage B (an NN command with its own slot), built in, or stay at A.
+
+### 12 Dec 2026: step 5, the NN command (stage B)
+
+Peter: "Yes, start stage B" (D5: stage B). The name is NN, as D6 recommended.
+
+- **The firmware** (904 bytes: 616 in bank 2, 288 in bank 1, most of it HELP's text):
+  - A third module slot, `LOADER_MOD_NN` (`Inc/Loader.h`); `LoaderModuleDrop` calls a non-SQL module's `forget()`
+    on the main stack, USER's and NN's alike (`Src/Loader.c`).
+  - `cmd_nn` in `Src/User.c`, beside USER's, with its interpreter table and its call: `NN OPEN file$` reads the
+    model's size and its working buffers' from the .tmdl's header and loads `A:/nn/nn.mod` with that heap and 64 KB
+    (again, with more, for a larger model; not for a smaller one), then hands the module `OPEN "full path"`.
+    `NN CLOSE` unloads it. Any other NN statement goes to the module as USER's do; with none loaded, "NN OPEN first".
+  - **The heap sized at NN OPEN needed no new service.** The plan proposed blocks of BASIC's heap kept for the
+    slot; `LoaderModuleLoad` already takes the heap a module is given, so NN loads it with the size the model needs.
+  - `NN` is appended to the end of the command table, so no other command's token moves; IMAGE_FORMAT is not
+    changed (a saved program that uses NN means nothing to an older firmware). Seven HELP lines.
+- **nn.mod** (31 KB, services version 23): OPEN (MODEL as well), INFO, RUN, READ, STAT, TIME, FREE; USER(TIME) stays.
+  - `NN RUN SCREEN x, y, w, h, out()`: the area read with `gfx_read`. A part off the screen reads as black, as
+    BLIT READ's does.
+  - `NN RUN PICTURE file$, out()`: `picture_info` and `picture_decode` (not tried in a module before: they work), a
+    JPEG decoded at 1/2, 1/4 or 1/8 while that stays as large as the model's input.
+  - Both scaled to the model's size row by row as they come (each input pixel the average of the pixels it covers,
+    the nearest where the picture is smaller), RGB or brightness, 0 to 1. Their pixels and the decoders' memory are
+    `B->temp()`'s, freed when the statement ends, so the module's own heap stays the model's size.
+- **Tested on the G3** (`CMM2_nnmath_test3.bin`: options saved to `A:/g3_before_nnB.opt` and loaded back):
+  - `apps/nn/nn_check.bas`: 23 of 23 (see apps/nn/README.md). From an array and from a PNG of the same bytes,
+    MNIST's and MobileNet's outputs are the PC's to the bit; JPEGs and the screen (16-bit and 256 colours) give the
+    right answers; the module is loaded again for MobileNet and not for a smaller model; the SDK's pro-forma USER
+    module runs beside NN; NN CLOSE gives back all 645 KB.
+  - No heap lost over 20 NN OPENs, 20 READs and 20 RUN PICTUREs.
+  - `nn_models.bas` (nn.mod as a USER module): all 14 output sets still the PC's.
+  - The firmware's other module users: `tests/user/usertest.bas`, `usertst2.bas` and `usersql.bas` behave as their
+    lines say; `math`, `nnmath` and `nnbase1` MATCH.
+- **Documents:** the User Manual's NN entry (`docs/manual/ref/commands.txt`) and a section of the chapter Neural
+  Networks; the App User Guide's licences (TinyMaix's Apache 2.0, MNIST's CC BY-SA 3.0); `apps/nn/README.md`. The
+  sources only: no .docx or .pdf rebuilt.
+- **Not done:** a G1 and a G2; the conformance suite's checks (asked of its session); the programs zip and its
+  pictures' licences; the PicoMite (D3).
