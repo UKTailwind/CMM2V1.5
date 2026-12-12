@@ -192,7 +192,8 @@ HAL_StatusTypeDef PLL3_Config(RCC_PLL3InitTypeDef *pll3, uint32_t Divider)
 
     /* Configure the PLL3  multiplication and division factors. */
     /* Configure the PLL3  multiplication and division factors. */
-    __HAL_RCC_PLL3_CONFIG(pll3->PLL3M,
+    extern uint32_t PllRefDiv;                                       // (8: the HSI's 64 MHz for a crystal that did not start, main.c)
+    __HAL_RCC_PLL3_CONFIG(pll3->PLL3M * PllRefDiv,
                           pll3->PLL3N,
                           pll3->PLL3P,
                           pll3->PLL3Q,

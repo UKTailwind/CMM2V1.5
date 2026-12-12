@@ -236,6 +236,8 @@ static void PutRunToken(char *p, int n);
 volatile uint64_t Count5High = 0;
 uint32_t ticks_per_microsecond;
 uint32_t PLL3M,PLL3N,PLL3P,PLL3Q,PLL3R,PLL3RGE;
+int HseFailed = 0;                                                  // the crystal did not start: the PLLs on HSI / 8
+uint32_t PllRefDiv = 1;                                             // (SystemClock_Config; PLL3_Config in ltdc.c)
 volatile uint64_t uSecTimer=0;
 volatile uint64_t g_uptime=0;
 volatile uint64_t FastTimer=0;
@@ -847,6 +849,7 @@ if(!(_excep_code == RESTART_NOAUTORUN || _excep_code == RESET_COMMAND || _excep_
 		  OptionFileErrorAbort = 1;
 	  }
 }
+if(HseFailed) MMPrintString("Warning: the 8 MHz crystal did not start, the clocks are from the HSI\r\n");
 if(probereset || brownout) {
     MMPrintString(brownout ? "Brown-out reset" : "Reset requested from outside the firmware (debug probe?)");
     MMPrintString(", RCC_RSR &H"); PIntH(resetflags); MMPrintString("\r\n");
@@ -1227,22 +1230,35 @@ void SystemClock_Config(void)
   HAL_PWREx_EnableBkUpReg();
   HAL_PWR_EnableBkUpAccess();
 
-  /** Macro to configure the PLL clock source 
+  /* The 8 MHz crystal first. One that does not start (the sdio branch's test rig, a CoreH743I whose HSE never became
+     ready, 11 Dec 2026) left the PLLs off and the CPU on the HSI's 64 MHz: USART1, the console, is on PLL2 and said
+     nothing, and the LTDC with no pixel clock stalled the bus at its first register. So: the HSI divided by 8, the
+     same 8 MHz reference, and every PLL as it would have been (PllRefDiv, ltdc.c's PLL3_Config too) */
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+  RCC_OscInitStruct.HSEState = RCC_HSE_ON;
+  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
+  if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK) {
+    __HAL_RCC_HSE_CONFIG(RCC_HSE_OFF);
+    HseFailed = 1;
+    PllRefDiv = 8;
+  }
+  RCC_OscInitStruct = (RCC_OscInitTypeDef){0};
+  /** Macro to configure the PLL clock source
   */
-  __HAL_RCC_PLL_PLLSOURCE_CONFIG(RCC_PLLSOURCE_HSE);
-  /** Initializes the CPU, AHB and APB busses clocks 
+  __HAL_RCC_PLL_PLLSOURCE_CONFIG(HseFailed ? RCC_PLLSOURCE_HSI : RCC_PLLSOURCE_HSE);
+  /** Initializes the CPU, AHB and APB busses clocks
   */
   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI48|RCC_OSCILLATORTYPE_HSI|RCC_OSCILLATORTYPE_LSI
-                              |RCC_OSCILLATORTYPE_HSE|RCC_OSCILLATORTYPE_LSE;
-  RCC_OscInitStruct.HSEState = RCC_HSE_ON  ;
+                              |(HseFailed ? 0 : RCC_OSCILLATORTYPE_HSE)|RCC_OSCILLATORTYPE_LSE;
+  RCC_OscInitStruct.HSEState = HseFailed ? RCC_HSE_OFF : RCC_HSE_ON;
   RCC_OscInitStruct.LSEState = RCC_LSE_ON;
   RCC_OscInitStruct.HSIState = RCC_HSI_DIV1;
   RCC_OscInitStruct.LSIState = RCC_LSI_ON;
   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
   RCC_OscInitStruct.HSI48State = RCC_HSI48_ON;
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
-  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
-  RCC_OscInitStruct.PLL.PLLM = 1;
+  RCC_OscInitStruct.PLL.PLLSource = HseFailed ? RCC_PLLSOURCE_HSI : RCC_PLLSOURCE_HSE;
+  RCC_OscInitStruct.PLL.PLLM = PllRefDiv;
   RCC_OscInitStruct.PLL.PLLN = (MAINCLOCKSPEED>>2);
   RCC_OscInitStruct.PLL.PLLP = 2;
   RCC_OscInitStruct.PLL.PLLQ = 20;
@@ -1279,7 +1295,7 @@ void SystemClock_Config(void)
                               |RCC_PERIPHCLK_ADC|RCC_PERIPHCLK_I2C1
                               |RCC_PERIPHCLK_I2C4|RCC_PERIPHCLK_USB
                               |RCC_PERIPHCLK_FMC|RCC_PERIPHCLK_CKPER;
-  PeriphClkInitStruct.PLL2.PLL2M = 1;
+  PeriphClkInitStruct.PLL2.PLL2M = PllRefDiv;
   PeriphClkInitStruct.PLL2.PLL2N = (HAL_GetREVID()!=0x1003 && G1Hardware==0? 120:100);
   PeriphClkInitStruct.PLL2.PLL2P = 16;
   PeriphClkInitStruct.PLL2.PLL2Q = 16;
@@ -1288,7 +1304,7 @@ void SystemClock_Config(void)
   PeriphClkInitStruct.PLL2.PLL2VCOSEL = RCC_PLL2VCOWIDE;
   PeriphClkInitStruct.PLL2.PLL2FRACN = 0;
 
-  PeriphClkInitStruct.PLL3.PLL3M = 1;
+  PeriphClkInitStruct.PLL3.PLL3M = PllRefDiv;
   PeriphClkInitStruct.PLL3.PLL3N = 100;
   PeriphClkInitStruct.PLL3.PLL3P = 20;
   PeriphClkInitStruct.PLL3.PLL3Q = 20;
