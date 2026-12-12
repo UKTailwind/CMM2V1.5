@@ -1,0 +1,8 @@
+ok  V_OUTER: vo(3,2) = va(3) * vb(2)
+ok  vo(1,1)
+ok  CONV2D: co(1,1)
+ok  co(3,3)
+ok  POOL: po(2,2)
+ok  SOFTMAX: sp(3)
+ok  SIGMOID of a one-element array
+nnbase1: 7 of 7 passed
