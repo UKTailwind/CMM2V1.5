@@ -36,11 +36,11 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | Internet Radio | Plays internet radio stations and podcasts through the Colour Maximite 2's own sound | A:/radio |
 | Neural networks | Recognises a digit you draw and what is in a photograph, and shows a network learning | A:/nn |
 
-All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3. The neural networks run on every generation, and need a firmware later than 8.00.00RC2 for the NN command. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
+All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3. The neural networks run on every generation, and need firmware 8.00.00RC3 or later for the NN command. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
 
 ## Installing the Programs
 
-The programs are in the file CMM2_Programs_8.00.00RC2.zip, which is posted with the firmware.
+The programs are in the file CMM2_Programs_8.00.00RC3.zip, which is posted with the firmware.
 
 1. Update the firmware first. Some of these programs need the firmware of the same release.
 

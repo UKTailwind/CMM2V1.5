@@ -2,7 +2,7 @@
 
 A neural network is a program that has learned to do something from examples, rather than being told how step by step. The networks here have learned to name a handwritten digit, to say what is in a photograph, and to say whether there is a person in it. The nn folder has two programs to try them with and four networks ready to use, and the NN command that runs them is part of MMBasic, so your own programs can use them too.
 
-The NN command and the MATH commands that nn_xor.bas uses need a firmware later than 8.00.00RC2; nn_digits.bas runs on 8.00.00RC2 as well. Everything here runs on a Generation 1, 2 and 3.
+The NN command and the MATH commands that nn_xor.bas uses need firmware 8.00.00RC3 or later; nn_digits.bas runs on 8.00.00RC2 as well. Everything here runs on a Generation 1, 2 and 3.
 
 ## Installing It
 
