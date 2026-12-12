@@ -1,0 +1,207 @@
+# Colour Maximite 2: MMBasic 8.00.00RC3 (release candidate) release notes
+
+*12 December 2026. Compared with 8.00.00RC2, the last version released.*
+
+This is the third release candidate of MMBasic 8.00 for the Colour Maximite 2. Please report problems on the Back Shed forum.
+
+The same firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
+
+8.00.00RC3 brings:
+
+- **Neural networks.** Six new MATH commands, SIGMOID, TANH, SOFTMAX, V_OUTER, CONV2D and POOL, with which a BASIC program can run a neural network, and train one, at the firmware's speed.
+- **The NN command** runs networks trained on a PC, up to the size of Google's MobileNet, through an engine loaded from the SD card (TinyMaix, A:/nn/nn.mod). MobileNet names one of 1,000 kinds of object in a photograph in 106 ms on a Generation 2 or 3.
+- **A new nn folder in the programs zip:** draw a digit and a network says which it is, watch a network learn, and four ready-trained networks for NN.
+- **A new chapter in the User Manual, Neural Networks,** and one in the App User Guide.
+- **MATH CLAMP** takes any limits with floating point arrays: MATH CLAMP a(), 0, 1E300, a() stopped with "Number too large".
+- **The SD card on SDIO,** four bits wide at 50 MHz, for the Generation 3 board after the V1.2. The firmware finds such a card by itself; on every other board nothing changes.
+- **COPY and INPUT$ from a file are faster.**
+- **A board whose 8 MHz crystal does not start** now runs, from the processor's own oscillator, and says so. It used to start with no console.
+
+The PicoMite gets the same six MATH commands, and the nn folder's programs with nn.mod as a USER module, in its 8.00.00RC5.
+
+## Before you update
+
+**From 8.00.00RC2:** save the options first and load them again afterwards, as with every update. Writing the firmware erases them:
+
+```
+OPTION DISK SAVE "A:/myoptions"
+```
+
+Then write the firmware, and:
+
+```
+OPTION DISK LOAD "A:/myoptions"
+```
+
+The options are of the same form as 8.00.00RC2's, so the file loads as it is, and goes back to 8.00.00RC2 as it is. The console runs at 115200 baud until the options are loaded. Save the program in memory to the SD card first: version 8 does not keep it over a reset.
+
+The flash library is kept, and comes back with the options. .lib files and flash slots saved by 8.00.00RC2 load: NN has been added at the end of the commands, so no token has moved. The loadable programs' services are unchanged (version 26): the programs of 8.00.00RC2's zip run as they are.
+
+**From 7.00:** read "Before you update" in 8.00.00b1's notes first (they are in Release_Notes_8.00.00RC3_full.md): the program held in the flash is lost, and the library and flash slots must be saved again. Everything there applies to 8.00.00RC3 too.
+
+**Going back to 8.00.00RC2:** write it as you wrote this one, and OPTION DISK LOAD the options file. A program that uses NN or one of the six new MATH commands stops with an error there.
+
+CMM2_Programs_8.00.00RC3.zip holds 8.00.00RC2's programs, with the new nn folder: see The programs.
+
+## What is new
+
+### Neural networks
+
+A neural network is a program that has learned to do something from examples: to name a handwritten digit, say, or what is in a photograph. The User Manual's new chapter, Neural Networks, explains how they work and how to write one in MMBasic, and the App User Guide's chapter of the same name how to use the nn folder's programs.
+
+**In BASIC, with MATH.** A layer of a network is MATH V_MULT (the inputs times the weights), MATH C_ADD (the biases) and an activation. The new commands are the activations and what training and image networks need:
+
+```
+MATH SIGMOID in(), out()
+MATH TANH in(), out()
+MATH SOFTMAX in(), out()
+MATH V_OUTER a(), b(), out()
+MATH CONV2D in(), kernel(), out() [, stride]
+MATH POOL in(), size, out() [, AVERAGE | MAX]
+```
+
+- **SIGMOID, TANH and SOFTMAX** apply the activation to every element of a floating point array of any shape. 'out()' can be 'in()', and either can be a member of an array of structures. SOFTMAX's results add up to 1, and it takes the largest element off first so that nothing overflows. ReLU, the other common activation, is MATH CLAMP in(), 0, 1E300, out().
+- **V_OUTER** is the outer product, out(i, j) = a(i) * b(j), in the shape MATH V_MULT takes a layer's weights in: in training, MATH V_OUTER inputs(), errors(), change() gives the change to a layer's weights.
+- **CONV2D** is two-dimensional convolution as a convolutional network does it (the kernel not turned round, no padding), and **POOL** the largest or the average of each square of 'size' by 'size'.
+
+A 784-64-10 network that names a handwritten digit takes 7 ms in BASIC on a Generation 3.
+
+**Networks trained on a PC: the NN command.**
+
+```
+NN OPEN file$
+NN RUN in(), out()
+NN RUN SCREEN x, y, w, h, out()
+NN RUN PICTURE file$, out()
+NN INFO w, h, c, n
+NN READ file$, array() [, FLOAT | DOUBLE | BYTE [, offset]]
+NN TIME ms
+NN STAT
+NN CLOSE
+```
+
+- **NN OPEN** loads a model (a TinyMaix INT8 .tmdl file) and, the first time, the engine, A:/nn/nn.mod from the nn folder, with as much of the heap as the model needs. NN CLOSE gives it all back, and RUN, NEW and CHAIN close it too. One model is open at a time.
+- **NN RUN** gives the model its input from a floating point array, from an area of the screen or from a JPEG or PNG file, which it scales to the model's size, and puts the model's outputs in 'out()'. MATH(MAX out(), i%) then gives the answer's index in i%. Ctrl-C stops it between two layers.
+- **NN INFO** gives the size of the model's input and its number of outputs, **NN READ** loads a file's numbers into an array quickly (a picture's bytes or a network's weights), **NN TIME** the time the last NN RUN took and **NN STAT** prints the model's layers.
+- **A program can have its own USER module, SQL and NN** at the same time: each has a module slot of its own.
+
+The answers are the same, to the last bit, as the same network gives on a PC. The four networks in the nn folder, on a Generation 2 or 3:
+
+| Network | What it does | Input | NN RUN |
+|---|---|---|---|
+| mnist | Names a handwritten digit | 28 x 28 grey | 0.3 ms |
+| cifar10 | Names one of ten kinds of thing | 32 x 32 colour | 23 ms |
+| vww96 | Says whether there is a person in the picture | 96 x 96 colour | 71 ms |
+| mbnet128 | MobileNet v1 (0.25): names one of 1,000 kinds of object | 128 x 128 colour | 106 ms |
+
+A Generation 1 takes about a third longer (138 ms for mbnet128). MobileNet takes 645KB of the heap. NN RUN PICTURE of a 224 x 224 JPEG takes 247 ms with MobileNet, the network 105 ms of it.
+
+To run a network of your own, train it with Keras (TensorFlow 2.14 or earlier), convert it to an INT8 .tflite file, and that to a .tmdl file with TinyMaix's tflite2tmdl (github.com/sipeed/TinyMaix).
+
+### The SD card on SDIO
+
+The Generation 3 board after the V1.2 will have its SD card on the processor's SDMMC1, four bits wide, in place of SPI. This firmware drives it:
+
+- **At 50 MHz in High Speed mode,** about 21MB a second read and 11.6MB a second written through the file system, measured on a test rig with the card wired to SDMMC1.
+- **The firmware finds the card by itself** as it starts, from the pull-ups an SDIO board has on two of the card's lines. On every other board the card is on SPI as before.
+- **Card detect and write protect** work as on SPI: the board keeps the same full-size socket.
+- **OPTION SD TIMING** is ignored for a card on SDIO.
+- **Reads ahead:** a read of one sector that follows the one before brings the next eight with it.
+
+### Faster file reads
+
+On every board:
+
+- **COPY** finds where the source file lies on the card once, at the start, rather than at every cluster, and copies in 32KB pieces when the heap has room (4KB when not). With the card on SDIO a copy of 32MB took 4.7 seconds, where it took 17.9.
+- **INPUT$ from a file** reads its characters at one go: INPUT$(255) over a 1.48MB file took 0.27 seconds on the SDIO rig, where it took 1.66.
+
+The SPI card's times have not been measured.
+
+### Fixes
+
+- **MATH CLAMP with floating point arrays** stopped with "Number too large" for a limit at or past about 9.2E18, as it turned both limits into integers whatever the arrays were: ReLU's MATH CLAMP y(), 0, 1E300, y(). The limits are now made integers only for integer arrays, where a limit past the integers' range is the range's end.
+- **A board whose 8 MHz crystal does not start** came up with no console, and its screen stalled the processor. Its clocks now come from the processor's own oscillator, divided down to the same 8 MHz, so every clock is as it would have been, and it says "Warning: the 8 MHz crystal did not start, the clocks are from the HSI" as it starts.
+
+## What behaves differently
+
+- **MATH CLAMP** with floating point arrays accepts limits of any size.
+- **At power up every board looks for an SDIO card,** driving two of the card's lines (PC9 and PC10) low for a moment. On a board with the card on SPI they are then left to SPI as before.
+- **With the card on SDIO** OPTION SD TIMING is ignored.
+
+## Structural changes
+
+For those who build the firmware or study its source:
+
+- **The six MATH commands** are one routine, math_nn (Src/MATHS.c), which cmd_math calls first, so that the PicoMite's MATHS.c can take it as it is (tools/port_maths.py). It is in flash bank 2.
+- **NN** (cmd_nn, Src/User.c beside USER) loads A:/nn/nn.mod into a third module slot, LOADER_MOD_NN, beside SQL's and USER's (Inc/Loader.h), with the heap the model's header asks for: no new service. LoaderModuleDrop calls a non-SQL module's forget() on the main stack. NN is appended to the end of the command table.
+- **nn.mod** (apps/nn: nnmod.c, make.py) is TinyMaix built with the SDK at a pinned commit, its faster layers (TM_OPT1) and its ARM DSP loops written with compiler intrinsics (arch_arm_simd.h), and without fused multiply-adds, so that its outputs are the PC's to the bit (apps/nn/ref/nnref.c). nnmod.c is the same file in the PicoMite's repository, where PMIMG_API_VERSION leaves out RUN SCREEN and RUN PICTURE.
+- **The SD card on SDMMC1** (Src/sdio_stm32.c) is the PicoMite's misc/SDIO.c with its PIO replaced by SDMMC1: PC8 to PC11 the data, PC12 the clock, PD2 the command. The processor moves the data through the FIFO with hardware flow control: no DMA and no cache maintenance. sdio_detect, just after the board's version is read, drives PC9 and PC10 low and lets them go: an SDIO board's pull-ups bring them back within 10 us. CMD is driven high between commands; the kernel clock, PLL1Q or PLL2R, is chosen at each mount for the faster card clock; the read-ahead buffer is 4KB in the DTCM. OPTION SDIO TEST is a development command, for the test rig.
+- **The clocks** (SystemClock_Config, Src/main.c): the HSE is started on its own first; if it does not become ready every PLL takes the HSI divided by 8 (PllRefDiv), and ltdc.c's PLL3 divider follows.
+- **COPY** (Src/FileIO.c) gives the source a cluster map (FatFs's fast seek, 256 entries); **INPUT$** (Src/SerialFileIO.c) takes its characters in one f_read.
+- **Flash:** bank 1 has 436 bytes free, bank 2 5,432 and the network's sectors 2,720.
+- **Unchanged:** the tokens (image format 7), the options (layout 9) and the loadable programs' services (version 26).
+
+## The programs
+
+CMM2_Programs_8.00.00RC3.zip is 8.00.00RC2's zip with:
+
+- **nn** (new): nn_digits.bas, which says which digit you have drawn, with its network's weights (nn_digits.bin, trained on MNIST) and 200 test digits (nn_dtest.bin and nn_dtest.txt: RUN "nn_digits", TEST); nn_xor.bas, a network that learns XOR while you watch, trained in BASIC; nn.mod, the NN command's engine; and models, the four networks above, with the names of the things cifar10 and mbnet128 recognise. Copy the folder to A:/nn. nn_xor.bas and NN need this firmware; nn_digits.bas runs on 8.00.00RC2 as well. Built from apps/nn of the firmware's repository (9a40cae).
+- **licences:** TinyMaix's (Apache 2.0) and MNIST's notice (Creative Commons Attribution-Share Alike 3.0).
+- **README.txt** for this version.
+
+Every other program is the file of 8.00.00RC2's zip: none has changed.
+
+## Tested
+
+**The conformance suite** (https://github.com/UKTailwind/mmbasic-conformance) was run on a Generation 1, a Generation 2 and a Generation 3 V1.2 with the firmware of 2ffdacc, this release's code but for its version string: the commits since change only the version, the manuals, the programs and a comment. Its 97 modules now include the new MATH commands (nnmath, and nnbase1 under OPTION BASE 1) and NN (nn):
+
+- **Generation 1** (400MHz): 2,150 checks passed, 7 skipped, in 3.5 minutes.
+- **Generation 2** (480MHz): 2,152 passed, 5 skipped, in 4.4 minutes.
+- **Generation 3 V1.2:** 2,152 passed, 5 skipped, in 3.3 minutes.
+
+On each, one check failed: the suite's own list of the firmware's commands, taken from the source before NN was added, did not have NN. The skipped checks are those of 8.00.00RC2: four need a wire between GP0 and GP1, and one is PIN(TEMP), which the Colour Maximite 2 does not have; on the Generation 1 also a loadable program's 2MB realloc.
+
+**The released file** is the clean build of this release's commit. It has not been written to a board: the boards' programmer was on the SDIO test rig.
+
+**Tested by hand,** on a Generation 3 V1.2, as the changes were made:
+
+- **The MATH commands:** tests/cmm2/nnmath.bas 51 of 51, a 2-4-1 network trained on XOR for 1,000 rounds giving the outputs of the same network in Python to 1e-6; nnbase1.bas 7 of 7; math.bas 58 of 58 with CLAMP's eight new checks.
+- **NN:** apps/nn/nn_check.bas 23 of 23 (an array, a PNG and JPEGs, the screen in 16-bit and 256 colours, errors, a USER module beside NN, and the heap given back); nn_models.bas, every output of the four networks for 14 pictures the PC's to the bit; twenty opens, reads and pictures with no heap lost; tests/user's three programs.
+- **The nn folder:** nn_digits.bas TEST, 197 of 200 test digits right, every answer the PC's; digits drawn with the keys, each named right; nn_xor.bas's 1,500 rounds in 6.9 seconds.
+- **NN on a Generation 1:** MobileNet in 138 ms.
+
+**The SD card on SDIO** was run on the test rig (a CoreH743I with the card wired to SDMMC1, a microSD card): 20 times 4MB of random data written, read back and checked, COPY and INPUT$ checked byte for byte, and write protect and card detect; the merged firmware was run there again. The board it is for is not made yet.
+
+**Xbox controllers:** a user has tried the wired Xbox controller driver with a genuine controller, and it works.
+
+## Known problems
+
+- **The SD card on SDIO** has run only on a hand-wired test rig: the Generation 3 board it is for is not made yet.
+- **After OPTION DISK LOAD's restart the WiFi sometimes does not join** ("failed to connect"), seen twice in five on a Generation 1 straight after the firmware was written. WEB CONNECT, or the next restart, joins.
+- **The plug-in WiFi module's chip stopped answering** twice on one Generation 2 on 11 December, each time after the test bench's USB power had been tripped, while the Colour Maximite 2 ran on. The network then stops, though MM.INFO(IP ADDRESS) still gives the address, and programs run more slowly, as the firmware goes on asking the chip. A restart (CPU RESTART) brings it back.
+- **TFTP after a lost packet:** if the last packet of a file read from the Colour Maximite 2 goes astray, the next transfer can be refused with "Only one connection at a time is supported" for up to a minute.
+- **TFTP with Bluetooth on** is slow on a Generation 1 (about 10KB a second), as the two share the radio.
+- **The web browser is new.** Some tearing of the picture remains while a page loads, some pages put parts over each other, and dashed and dotted borders are drawn in the wrong colour on three of their sides.
+- **Hexen** has been played only in its demo version.
+- **FRAMEBUFFER WARPH, WARPV, AFFINE and SPAN, MM.INFO(STACK FREE) and MM.INFO(THREAD FREE), and WEB SCAN in a compiled program** do not work as in the interpreter (see 8.00.00RC2's notes).
+- **Connecting STM32CubeProgrammer to a running Generation 3 with the module on its board** stops the module's bus; a connection made in the middle of a busy download can leave the network needing a restart.
+- **Threads are new,** and do not reach loadable programs, the C compiler's programs or MicroPython. A statement that takes a long time holds every thread until it ends.
+- **A large loadable program on a Generation 1 after many BASIC programs** can stop with "Needs n KB, n KB free in one block"; it starts at once after a restart.
+- **A MOD file's music can repeat a short piece** during a single statement that runs for longer than 12 ms.
+- **Bluetooth game controllers** have not been tried with a real controller yet. **A Bluetooth keyboard** does not type into a loadable program, and a Bluetooth speaker does not play its sound.
+- **MicroPython on a Generation 1** has about 1.6MB for Python.
+- **The WebMite's own example programs** have not all been tried yet.
+- **The mouse changes** of 8.00.00RC1 were tried with a USB mouse; a PS/2, I2C or Bluetooth mouse only by reading the code. **A COM port's character interrupt** was tried on COM1, COM2 and a USB serial device.
+- The known problems of 7.00.00RC6 remain, apart from the three SQL faults fixed in 8.00.00b1.
+
+## The manuals
+
+- **The User Manual** is for 8.00.00RC3. New in it: the chapter Neural Networks (what a network is, a layer in MMBasic, loading weights from a file, training with MATH V_OUTER, convolution and pooling, and the NN command: the models, their times, the memory and training one's own); MATH SIGMOID, TANH, SOFTMAX, V_OUTER, CONV2D and POOL and NN in the reference, and CLAMP's ReLU; NN in Appendix N; and the apps' lists in Using MMBasic and Appendix O with every program of the zip.
+- **The App User Guide:** the chapter Neural Networks, the nn folder in the Introduction and Appendix A's licences, and the zip's name.
+- **Colour Maximite 2 Loadable Programs:** for firmware 8.00.00RC3 (services version 26, unchanged).
+- **The C Compiler guide:** the zip's name.
+- **The MMBasic Threads User Manual, the 386 PC Emulator guide and the Stepper reference** are unchanged.
+
+## Licences
+
+The firmware's own licence (LICENSE) is unchanged, and it adds no third-party code: Src/sdio_stm32.c comes from the PicoMite's misc/SDIO.c, written from the SD Physical Layer Simplified Specification with no other driver's code, under the firmware's licence. nn.mod, in the programs zip, has TinyMaix in it (Sipeed, Apache License 2.0), and the example networks come from TinyMaix's examples; nn_digits.bin is trained on the MNIST database by Yann LeCun, Corinna Cortes and Christopher J.C. Burges (Creative Commons Attribution-Share Alike 3.0). The App User Guide's Appendix A and the zip's README.txt list them.

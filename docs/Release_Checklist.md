@@ -13,8 +13,8 @@ Peter's word.
 - [ ] Peter has asked for the release, and said what it is: a beta (GitHub pre-release) or a release candidate or
       final (full release).
 - [ ] `git fetch`: other sessions commit too. The release branch has everything meant for it:
-  - V7 releases come from **main**.
-  - V8 releases come from **v8-dev**. It must equal v8-wifi, and main must be merged in (`git log v8-dev..main` empty).
+  - V8 releases come from **v8-dev**, and main is kept equal to it (`git log v8-dev..main` empty). Since 12 December
+    2026 only main and v8-dev exist (v8-wifi, threads and sdio are merged and gone), and V7 has no branch of its own.
 - [ ] Every worktree on the release branch is clean (`git worktree list`, then `git status` in each).
 - [ ] The boards are free: ask before driving a board Peter may be using. Today: G1 COM47 (115200, ST-Link
       37FF71064E5734367D2B1643), G2 COM10 (460800, 0667FF575255878281071917), G3 COM46.
@@ -59,7 +59,8 @@ What a user brings from the previous release must work, or be refused with a mes
 
 ## 4. The firmware
 
-- [ ] A clean Release build of the release commit: `ninja -C build/Release`; no new warnings; the flash sections fit
+- [ ] A clean Release build of the release commit: `tools/ninja/ninja.exe -C build/Release -t clean`, then
+      `tools/ninja/ninja.exe -C build/Release` (ninja is not on the shell's PATH: a bare `ninja` builds nothing); no new warnings; the flash sections fit
       (`arm-none-eabi-size -A`: .text, .bank2, .net; bank 1's space).
 - [ ] Copy build/Release/CMM2V1.5.bin to `CMM2_MMBasic_<version>.bin`; note its sha256.
 - [ ] Write that exact file to each board: OPTION DISK SAVE first (stop if it fails), one ST-Link session (erase,
@@ -92,12 +93,12 @@ screen). Check each title page's version and date, and the bookmarks.
 | Asset | Source | How |
 |---|---|---|
 | Colour_Maximite_2_User_Manual.pdf | docs/manual (text/*.md, ref/*.txt, docx) | tools/manual/chapter.py and reftext.py; Appendix N by appendix_n.py from a fresh firmware.json (inventory.py); Inc/help.h by hand (CRLF) |
-| Colour_Maximite_2_Loadable_Programs.pdf | docs/loadable/text | `python tools/manual/guide.py loadable` |
-| Colour_Maximite_2_App_User_Guide.pdf | docs/apps/text | `python tools/manual/guide.py apps` |
-| Colour_Maximite_2_C_Compiler.pdf | docs/cc/text | `python tools/manual/guide.py cc` |
-| Colour_Maximite_2_386_PC_Emulator.pdf | docs/pc386/text | `python tools/manual/guide.py pc386` |
+| Colour_Maximite_2_Loadable_Programs.pdf | docs/loadable/text | `python tools/manual/guide.py loadable`, then word.ps1 |
+| Colour_Maximite_2_App_User_Guide.pdf | docs/apps/text | `python tools/manual/guide.py apps`, then word.ps1 |
+| Colour_Maximite_2_C_Compiler.pdf | docs/cc/text | `python tools/manual/guide.py cc`, then word.ps1 |
+| Colour_Maximite_2_386_PC_Emulator.pdf | docs/pc386/text | `python tools/manual/guide.py pc386`, then word.ps1 |
 | Stepper_Reference.pdf | docs/Stepper_Reference.pdf (tracked) | docs/stepper/generate_stepper_pdf.py, only when STEPPER changes |
-| MMBasic_Threads_User_Manual.pdf | docs/threads/text | `python tools/manual/guide.py threads` (from 8.00.00b5; Colour_Maximite_2_Threads_User_Manual.pdf in 8.00.00b5 itself) |
+| MMBasic_Threads_User_Manual.pdf | docs/threads/text | `python tools/manual/guide.py threads`, then word.ps1 (from 8.00.00b5; Colour_Maximite_2_Threads_User_Manual.pdf in 8.00.00b5 itself) |
 
 - [ ] **The User Manual: every chapter and every reference section rebuilt at every release**, not only those this
       release's commits touched, as text committed without a rebuild never reaches the .docx: 8.00.00b1 to b3 went out
@@ -112,6 +113,8 @@ screen). Check each title page's version and date, and the bookmarks.
       included, through python-docx): each difference is this release's change or text that had not been built
       before; say the latter in the notes' The manuals. No [MANUAL TODO] note may be left in it. Leave
       docs/manual/audit/refcheck.md as it is: refcheck.py reads OPTION's and MM.INFO's sub-keywords as missing.
+- [ ] guide.py writes only the .docx: run `tools/manual/word.ps1 <docx> <pdf>` after it, and check each PDF's time and
+      title page (8.00.00RC3: the Loadable Programs and C Compiler PDFs were left as they were until it was run).
 - [ ] Each other PDF rebuilt when its text, the zip's name or the version on its title page changed (guide.py builds the
       whole guide from its text); otherwise the previous release's copy is reused and the notes say it is unchanged.
 

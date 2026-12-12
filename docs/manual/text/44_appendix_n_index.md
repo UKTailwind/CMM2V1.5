@@ -236,6 +236,7 @@ Every keyword of the language, and the section of this manual where it is descri
 | MSGBOX( | Functions; GUI Controls and Programming.pdf |
 | NEW | Commands |
 | NEXT | Commands |
+| NN | Commands |
 | NOT | the chapter Operators |
 | NUNCHUK( | Functions |
 | OCT$( | Functions |
