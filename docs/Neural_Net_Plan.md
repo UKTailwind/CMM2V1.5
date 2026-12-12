@@ -373,3 +373,37 @@ Peter: "Yes, fix CLAMP", then "send a message to the picomite agent to make the 
 - **The PicoMite:** its `core/MATHS.c` CLAMP is the same code. The change, and the cases above to check, went to the
   PicoMite session ("PicoMite COM port character interrupt"), with the G3's result. The six new commands were not
   sent: D3 is still open.
+
+### 12 Dec 2026: step 2, the examples and the manual
+
+Peter: "commit it and start step 2"; for the digits' training data, "Download MNIST" (from Google's CVDF mirror; the
+four files' MD5s checked).
+
+- **`apps/nn/`:** `nn_digits.bas`, `nn_xor.bas`, `train_digits.py` and a README. The script's outputs (`out/`) and
+  MNIST (`mnist/`) are ignored, as the other apps' builds are.
+- **`train_digits.py`:** a 784-64-10 network (ReLU, softmax) trained with numpy alone, Adam, 15 rounds of the 60,000
+  digits in 85 s, each digit turned, slanted, resized, moved and thickened at random and then normalised as
+  `nn_digits.bas` normalises a drawing: its larger side made 20 pixels and its centre of mass put at (14, 14), as
+  MNIST's own are (measured: 14.007, 13.996, the larger side 20). 97.1% of MNIST's 10,000 test digits right.
+- **`nn_digits.bas`** (MATH as in 8.00.00RC2: layer 1). On the G3:
+  - the weights (407,120 bytes of doubles) read in 298 ms with LINPUT( and MEMORY COPY, 32 KB at a time; as text, one
+    number a line, INPUT # took 2,809 ms. The manual shows the binary way.
+  - `RUN "nn_digits", TEST`: 197 of 200 test digits right (placed as someone might draw them), every one of the 200
+    answers the same as `train_digits.py`'s through the same steps; 86 ms a digit, the network 7 ms of it, the rest
+    the normalising in BASIC.
+  - Drawing with the cursor keys and SPACE over the serial console: a 7, a small 1 in a corner and a 4 were each
+    named right (100%, 97%, 100%). The G3 has no mouse (MM.MOUSE -1), so drawing with the mouse is not yet tried.
+- **`nn_xor.bas`** (layer 2: SIGMOID and V_OUTER): 1,500 rounds in 6.9 s on the G3 with the picture redrawn every 50;
+  the finished screen checked from its `SAVE IMAGE` (fetched by ZMODEM SEND). It says so and ends on a firmware
+  without MATH SIGMOID.
+- **The User Manual:** the chapter Neural Networks (`docs/manual/text/21e_neural_networks.md`, after Time and Date):
+  a layer, the activations, weights from a file, the digits example, training, convolution and pooling. In
+  `docs/manual/ref/commands.txt`: entries for the six commands, and CLAMP's for the fix. As with the Time and Date
+  chapter, only the sources: the .docx and .pdf are not rebuilt.
+- **The conformance suite:** the CLAMP checks for both firmwares and the six commands for the CMM2 were asked of the
+  conformance session (its project), with the PicoMite kept out of the six until D3.
+- **Found on the way:** MMBasic's AND is bitwise on integers, so `Len(a$) And ...` is wrong (`Len(a$) > 0 And ...`);
+  `k%` and `k$` are one name, so LOCAL refuses both. The screen errors Peter saw ("Pathname invalid") came from my
+  ZMODEM fetch of a file that was not there: the PC side's `**B01...` headers were read at the prompt as the `*` RUN
+  shortcut. The fetch now checks the file exists first.
+- **Not done:** the programs zip (at the release), the mouse, the manual's .docx and .pdf, the PicoMite's copy (D3).
