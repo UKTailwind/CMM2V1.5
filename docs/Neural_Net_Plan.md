@@ -484,3 +484,14 @@ Peter: "Yes, start stage B" (D5: stage B). The name is NN, as D6 recommended.
   sources only: no .docx or .pdf rebuilt.
 - **Not done:** a G1 and a G2; the conformance suite's checks (asked of its session); the programs zip and its
   pictures' licences; the PicoMite (D3).
+
+### 12 Dec 2026: the PicoMite and the suite
+
+- **D3:** Peter, asked whether the PicoMite should get the six MATH commands too: "Yes, ask it". Sent to the PicoMite
+  session: the commands, `math_nn` (commit f9755aa) and how port_maths.py's mapping runs backwards (`unsigned char *`,
+  `getcsargs`, `g_OptionBase`), its cost and tests, the manual's entries. One routine, so that the next port_maths.py
+  run brings it back unchanged. Not the NN command or nn.mod: CMM2-only for now.
+- **The CLAMP fix** is in the PicoMite's build on the PC3 (pc34): the suite's 9 CLAMP checks pass there.
+- **The suite** (its session, not committed there): 9 CLAMP checks for both firmwares; nnmath and nnbase1 gated on a
+  MATHNN probe; an `nn` module from nn_check.bas, for builds with NN and the files in A:/nn. Not yet run on the G3:
+  that waits for Peter, as the CMM2 firmware session that agrees a board's use is not running.
