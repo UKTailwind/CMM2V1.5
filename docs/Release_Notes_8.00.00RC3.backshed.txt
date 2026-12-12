@@ -148,7 +148,7 @@ Every other program is the file of 8.00.00RC2's zip: none has changed.
 
 On each, one check failed: the suite's own list of the firmware's commands, taken from the source before NN was added, did not have NN. The skipped checks are those of 8.00.00RC2: four need a wire between GP0 and GP1, and one is PIN(TEMP), which the Colour Maximite 2 does not have; on the Generation 1 also a loadable program's 2MB realloc.
 
-[B]The released file[/B] is the clean build of this release's commit. It has not been written to a board: the boards' programmer was on the SDIO test rig.
+[B]The released file[/B] is the clean build of this release's commit. After the release was published it was written to five boards, two Generation 1s, a Generation 2 and two Generation 3s, each in one session (erase, write and verify), and MM.VER gave 8.000053 on each. Four had their options file loaded back, and OPTION LIST was the same as before but for the version; on one Generation 3 the file had been saved under 8.00.00b7. The fifth, a Generation 1 erased whole first, started with the default options. Its 8 MHz crystal does not start, and it runs on this release's fallback clocks, with the warning as it starts.
 
 [B]Tested by hand,[/B] on a Generation 3 V1.2, as the changes were made:
 
