@@ -184,12 +184,13 @@ void fun_inputstr(void) {
         }
         targ = T_STR;
         if(FileTable[fnbr].com > MAXCOMPORTS) {
-        	i=0;
-        	do{
-        		i++;
-        		sret[i] = FileGetChar(fnbr);
-        	} while(i < nbr && !MMfeof(fnbr));
-            *sret = i;                                              // update the length of the string
+            unsigned int got = 0;
+            /* The characters in one f_read, which stops at the end of the file: the same characters as one
+               FileGetChar and one end-of-file test for each, which cost a microsecond a character (12 Dec 2026:
+               INPUT$(255) over 1.48 MB took 1.57 s on a card that delivers it in 0.07 s). */
+            FSerror = f_read(FileTable[fnbr].fptr, &sret[1], nbr, &got);
+            ErrorCheck(fnbr);
+            *sret = got;                                            // update the length of the string
             return;                                                     // all done so skip the rest
         }
          for(i = 1; i <= nbr && SerialRxStatus(FileTable[fnbr].com); i++)

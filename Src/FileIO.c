@@ -1275,11 +1275,21 @@ static int IsDir(char *path) {
 }
 
 // one file copied, through buff (len bytes)
-static void CopyOneFile(char *from, char *to, char *buff, int len) {
+static void CopyOneFile(char *from, char *to, char *buff, int len, DWORD *map) {
     unsigned int nbr = 0, bw;
     int fnbr1, fnbr2;
     fnbr1 = FindFreeFileNbr();
     if(!BasicFileOpen(from, fnbr1, FA_READ)) return;
+    /* The source's cluster map (FatFs fast seek): its reads then need nothing from the FAT, and FatFs's one FAT window
+       stays on the copy's own entries. Without it the window went back and forth at each cluster, writing the copy's
+       FAT sector (in both FATs) and reading the source's (12 Dec 2026, the SDIO rig: 32 MB took 17.9 s). A file in
+       more pieces than the map holds is read the usual way. */
+    if(map) {
+        FIL *f = FileTable[fnbr1].fptr;
+        map[0] = 256;
+        f->cltbl = map;
+        if(f_lseek(f, CREATE_LINKMAP) != FR_OK) f->cltbl = NULL;
+    }
     fnbr2 = FindFreeFileNbr();
     if(!BasicFileOpen(to, fnbr2, FA_WRITE | FA_CREATE_ALWAYS)) {
         FileClose(fnbr1);
@@ -1303,7 +1313,12 @@ void cmd_copy(void){
 	char *fromfile, *tofile;
 	ss[0] = tokenTO;
 	ss[1] = 0;
-	char *buff = GetTempMemory(4096);
+	/* 32 KB from the heap when there is room, 4 KB if not: a card moves many sectors in one command far faster than
+	   eight at a time (12 Dec 2026, card to card on the SDIO rig: 32 MB took 17.2 s in 4 KB pieces). */
+	int blen = 32768;
+	char *buff = GetTempMemoryNull(blen);
+	if(buff == NULL) buff = GetTempMemory(blen = 4096);
+	DWORD *map = GetTempMemoryNull(256 * sizeof(DWORD));           // (CopyOneFile: NULL does without)
 	char a[FF_MAX_LFN] = {0}, b[FF_MAX_LFN] = {0};
 	getargs(&cmdline,3,ss);
 	if(argc!=3)error("Syntax");
@@ -1332,7 +1347,7 @@ void cmd_copy(void){
 				MMPrintString(fnod.fname);
 				PRet();
 				if(JoinName(a, dir, fnod.fname) && JoinName(b, todir, fnod.fname))   // (unchecked: a deep folder's
-					CopyOneFile(a, b, buff, 4096);                                  // long name overran them, #22)
+					CopyOneFile(a, b, buff, blen, map);                             // long name overran them, #22)
 			}
 			FSerror = f_findnext(&djd, &fnod);
 		}
@@ -1354,7 +1369,7 @@ void cmd_copy(void){
 	getfullfilepath(fromfile, a);
 	DrivePath(a);
 	if(strcasecmp(a, b) == 0) error("Source and destination are the same");
-	CopyOneFile(fromfile, b, buff, 4096);
+	CopyOneFile(fromfile, b, buff, blen, map);
 }
 
 void cmd_mkdir(void) {

@@ -67,6 +67,9 @@ static uint8_t card_csd[16], card_cid[16];
 static uint8_t card_type;
 static uint8_t crc_since;                       /* CRC errors since the clock was chosen, or 256 good transfers */
 static uint8_t good_since;                      /* good transfers, counted to 256 */
+#define RA_N 8                                  /* the read-ahead (sdio_disk_read): sectors at a time */
+static uint32_t ra_buf[RA_N * 128];             /* the sectors it holds: ra_count of them from ra_first */
+static uint32_t ra_first, ra_count, ra_next = 0xFFFFFFFFu, card_secs;   /* ra_next: after the last read */
 static uint8_t calibrating;                     /* errors are expected, and not counted */
 static uint8_t pad_speed = GPIO_SPEED_FREQ_MEDIUM;  /* CMD and D0-D3's speed: OPTION SDIO TEST PADS */
 static uint8_t clk_speed = GPIO_SPEED_FREQ_MEDIUM;  /* CLK's speed: OPTION SDIO TEST PADS n, clk */
@@ -657,6 +660,8 @@ DSTATUS sdio_disk_initialize(void)
     card_rca = 0;
     clock_fixed = 0;
     memset(&sdio_info, 0, sizeof(sdio_info));
+    ra_count = 0;
+    ra_next = 0xFFFFFFFFu;
     sdmmc_start();
     div25 = (sdio_info.ker_hz + 49999999) / 50000000;          /* Default Speed: 25 MHz or less */
     div50 = sdio_info.ker_hz <= 50000000 ? 0 : (sdio_info.ker_hz + 99999999) / 100000000;   /* High Speed: 50 */
@@ -702,6 +707,11 @@ DSTATUS sdio_disk_initialize(void)
         goto fail;
     sdio_info.type = card_type;
     SDCardStat &= ~STA_NOINIT;
+    {
+        LBA_t n = 0;
+        sdio_disk_ioctl(GET_SECTOR_COUNT, &n);
+        card_secs = (uint32_t)n;                                /* where the read-ahead stops */
+    }
     return SDCardStat;
 fail:
     calibrating = 0;
@@ -717,17 +727,20 @@ static void sd_led(void)
     SD_LED_Triggered = 10;
 }
 
-DRESULT sdio_disk_read(BYTE *buff, LBA_t sector, UINT count)
+/* Read-ahead. FatFs asks for one sector at a time when a file is read in pieces smaller than a sector (INPUT$, LINE
+   INPUT, a program loading, the FAT), and the card takes about 240 us to answer each single-sector command: on the
+   test rig (12 Dec 2026) a read that needed the next sector cost 259 us, one from the sector FatFs already held 18 us.
+   So when a single-sector read follows the read before it, the next RA_N sectors come in with one command and the
+   reads after are served from ra_buf (declared at the top). Any write empties it (sdio_disk_write), as does a mount.
+   RA_N is 8 for the DTCM: the linker keeps 18 KB of it for the stack. */
+
+static DRESULT read_tries(BYTE *buff, uint32_t sector, UINT count)
 {
     int e;
-    if (!count)
-        return RES_PARERR;
-    if (SDCardStat & STA_NOINIT)
-        return RES_NOTRDY;
     sd_led();
     for (int attempt = 0; attempt < 4; attempt++)
     {
-        if (!(e = read_once(buff, (uint32_t)sector, count)))
+        if (!(e = read_once(buff, sector, count)))
         {
             diskcheckrate = 1;
             if (!++good_since)
@@ -737,9 +750,42 @@ DRESULT sdio_disk_read(BYTE *buff, LBA_t sector, UINT count)
         sdio_info.retries++;
         sdio_stop();
         if (e == E_CRC && (attempt >= 2 || ++crc_since >= 8))
-            sdio_slower((uint32_t)sector);
+            sdio_slower(sector);
     }
     return RES_ERROR;
+}
+
+DRESULT sdio_disk_read(BYTE *buff, LBA_t sector, UINT count)
+{
+    uint32_t s = (uint32_t)sector;
+    if (!count)
+        return RES_PARERR;
+    if (SDCardStat & STA_NOINIT)
+        return RES_NOTRDY;
+    if (count == 1)
+    {
+        if (s - ra_first < ra_count)
+        {
+            memcpy(buff, (BYTE *)ra_buf + (s - ra_first) * 512, 512);
+            ra_next = s + 1;
+            diskcheckrate = 1;
+            return RES_OK;
+        }
+        if (s == ra_next && s + RA_N <= card_secs)
+        {
+            ra_count = 0;
+            if (read_tries((BYTE *)ra_buf, s, RA_N) == RES_OK)
+            {
+                ra_first = s;
+                ra_count = RA_N;
+                memcpy(buff, ra_buf, 512);
+                ra_next = s + 1;
+                return RES_OK;
+            }
+        }
+    }
+    ra_next = s + count;
+    return read_tries(buff, s, count);
 }
 
 DRESULT sdio_disk_write(const BYTE *buff, LBA_t sector, UINT count)
@@ -749,6 +795,7 @@ DRESULT sdio_disk_write(const BYTE *buff, LBA_t sector, UINT count)
         return RES_PARERR;
     if (SDCardStat & STA_NOINIT)
         return RES_NOTRDY;
+    ra_count = 0;                                               /* the read-ahead may hold these sectors */
     sd_led();
     for (int attempt = 0; attempt < 4; attempt++)
     {
@@ -844,7 +891,9 @@ DRESULT sdio_disk_ioctl(BYTE cmd, void *buff)
    OPTION SDIO TEST CD NORMAL|INVERT card detect low (NORMAL) or high (INVERT) when a card is in, until a restart;
                                      INVERT ignores write protect too (the microSD test rig)
 ----------------------------------------------------------------------------------------------------------------------*/
-static void sdio_report(void)
+/* OPTION SDIO TEST's code is in bank 2 (the linker script's .bank2: foreground only, never from an interrupt or
+   routinechecks), for bank 1's room. */
+__attribute__((section(".bank2"))) static void sdio_report(void)
 {
     char s[160];
     if (!SDIOcard)
@@ -870,7 +919,7 @@ static unsigned long kbs(uint32_t sectors, long long us)
     return (unsigned long)((uint64_t)sectors * 512 * 1000 / (uint64_t)(us > 0 ? us : 1));
 }
 
-void sdio_test(char *p)
+__attribute__((section(".bank2"))) void sdio_test(char *p)
 {
     char *tp;
     char s[160];
