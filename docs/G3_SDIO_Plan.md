@@ -243,7 +243,7 @@ first version should end each read with CMD12. Leaving reads open can come later
 | File | What |
 |---|---|
 | [Src/sdio_stm32.c](../Src/sdio_stm32.c), [Inc/sdio_stm32.h](../Inc/sdio_stm32.h) | The driver, the detection and OPTION SDIO TEST |
-| [Src/mmc_stm32.c](../Src/mmc_stm32.c) | The `sd_disk_` functions hand over to it; write protect ignored; card detect may be inverted |
+| [Src/mmc_stm32.c](../Src/mmc_stm32.c) | The `sd_disk_` functions hand over to it; card detect and write protect as for SPI, unless the test rig's CD INVERT is set |
 | [Src/main.c](../Src/main.c) | `sdio_detect()` after `getVersion()`; PD2 left alone; OPTION SD TIMING ignored |
 | [Src/MiscSTM32.c](../Src/MiscSTM32.c) | OPTION SDIO TEST |
 
@@ -251,8 +251,9 @@ Where it differs from the plan above:
 
 - **It looks for the pull-ups on every board** (`SDIO_ANYBOARD` in sdio_stm32.h), so that it can be tried on a
   CoreH743I. The test is safe on every board (above). Set it to 0 to look only on a board with a V1.2's straps.
-- **Write protect is ignored** with the card on SDMMC1: the test module is microSD, which has none. If the SDIO
-  board's socket is microSD too, PH12 is free.
+- **Card detect and write protect are as for SPI:** the SDIO board keeps the same socket (Peter, 12 December).
+  Only on the microSD test rig, whose switch is the other way round and which has no write protect, does
+  `OPTION SDIO TEST CD INVERT` turn card detect over and ignore write protect, until a restart.
 - **OPTION SDIO TEST** (a development command, described at the end of sdio_stm32.c) reports the clock and the error
   counts, times raw reads and file writes and reads with a check, sets the clock divider and the pins' speed, and can
   invert card detect until a restart, for a module whose switch is the other way round.

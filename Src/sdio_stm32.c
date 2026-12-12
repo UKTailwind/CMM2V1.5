@@ -7,10 +7,12 @@ The protocol is the PicoMite's misc/SDIO.c (PicoMite a23b7fb, written from the S
 Specification), with its PIO programs and software CRCs replaced by the H743's SDMMC1, which makes the clock, sends
 the commands, checks and makes every CRC, and waits for the card's busy signal. In outline:
 
-  Pins    PC8-PC11 D0-D3, PC12 CLK, PD2 CMD: alternate function 12. Card detect is PD3, as for SPI. Write protect
-          (PH12) is not used: a microSD card has none.
-  Clock   SDMMC1's kernel clock, PLL1Q: 48 MHz (40 MHz on a G1 at 400 MHz). 400 kHz to start; then the kernel clock
-          itself for a card switched to High Speed, half of it for one that is not, and slower steps after CRC errors.
+  Pins    PC8-PC11 D0-D3, PC12 CLK, PD2 CMD: alternate function 12. Card detect (PD3) and write protect (PH12) are
+          as for SPI, the same socket. (The microSD test rig has its card detect the other way round and no write
+          protect switch: OPTION SDIO TEST CD INVERT turns card detect over and ignores write protect.)
+  Clock   SDMMC1's kernel clock: PLL2R (200 MHz) by default, for 50 MHz at CLKDIV 2; or PLL1Q (48 MHz, 40 on a G1)
+          with OPTION SDIO TEST KER 0. 400 kHz to start; then 50 MHz or less for a card switched to High Speed, 25 MHz
+          or less for one that is not, and slower steps after repeated CRC errors.
   Data    moved by the processor through the FIFO, not by the IDMA, with hardware flow control on: if the processor
           is held up, SDMMC_CK stops and the card waits, so nothing overruns. No cache maintenance, and any buffer
           will do (the IDMA reaches only the AXI SRAM, the SDRAM and the QSPI, not the DTCM or the D2 RAM).
@@ -839,7 +841,8 @@ DRESULT sdio_disk_ioctl(BYTE cmd, void *buff)
                                      and PEEK: SYSCFG_CCCSR at &H58000420, DLYB_SDMMC1 at &H52008000.)
    OPTION SDIO TEST SCAN f$ [, n]    read file f$'s sectors n times (1 if left out), 64 at a time, with no retries
                                      and no change of clock, and count the errors
-   OPTION SDIO TEST CD NORMAL|INVERT card detect low (NORMAL) or high (INVERT) when a card is in, until a restart
+   OPTION SDIO TEST CD NORMAL|INVERT card detect low (NORMAL) or high (INVERT) when a card is in, until a restart;
+                                     INVERT ignores write protect too (the microSD test rig)
 ----------------------------------------------------------------------------------------------------------------------*/
 static void sdio_report(void)
 {

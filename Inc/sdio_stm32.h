@@ -11,7 +11,8 @@
 #endif
 
 extern int SDIOcard;                    /* 1: the card is on SDMMC1, not SPI3 (sdio_detect, at the start) */
-extern int sdio_cd_invert;              /* OPTION SDIO TEST CD INVERT: card detect high when a card is in */
+extern int sdio_cd_invert;              /* OPTION SDIO TEST CD INVERT: card detect high when a card is in, and write
+                                           protect ignored (the microSD test rig) */
 
 /* What the driver settled on at mount, and what has happened since: OPTION SDIO TEST */
 struct sdio_info_s {

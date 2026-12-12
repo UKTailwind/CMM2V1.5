@@ -135,7 +135,7 @@ BYTE MDD_SDSPI_CardDetectState(void){
 }
 BYTE MDD_SDSPI_WriteProtectState(void)
 {
-	if(SDIOcard) return 0;                                      // a microSD card on SDMMC1 has no write protect (PH12)
+	if(SDIOcard && sdio_cd_invert) return 0;                    // the microSD test rig: no switch, PH12 on its pull-up
 	return (SD_WP_GPIO_Port->IDR & SD_WP_Pin? 1: 0);
 }
 
@@ -723,7 +723,7 @@ static DRESULT sd_disk_read (BYTE pdrv, BYTE* buff, LBA_t sector, UINT count)
 static DRESULT sd_disk_write (BYTE pdrv, const BYTE* buff, LBA_t sector, UINT count)
 {
 	if (pdrv || !count) return RES_PARERR;
-	if (SDIOcard) return sdio_disk_write(buff, sector, count);
+	if (SDIOcard) return (SDCardStat & STA_PROTECT) ? RES_WRPRT : sdio_disk_write(buff, sector, count);
 	if (SDCardStat & STA_NOINIT) return RES_NOTRDY;
 	if (SDCardStat & STA_PROTECT) return RES_WRPRT;
 
