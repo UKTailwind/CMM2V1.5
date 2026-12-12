@@ -46,6 +46,9 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
    platform's: the hardware RNG for the RP2350's get_rand_32() and for the seeds the PicoMite takes from its
    microsecond timer, Getuptime() for time_us_64(), IntPoll() for IntReady.poll, PRIMASK for the SDK's
    save_and_disable_interrupts(), routinechecks(1) in the CRC loops, and optionangle for useoptionangle. */
+/* math_nn (MATH SIGMOID ... POOL, below) in bank 2: with the sdio branch's driver bank 1 had no room for its 1.6 KB
+   (12 Dec 2026). The attribute is on this declaration so that the routine itself stays as the PicoMite's. */
+static int math_nn(char *cmdline) __attribute__((section(".bank2"), noinline));
 extern RNG_HandleTypeDef hrng;
 static uint32_t get_rand_32(void) {
 	uint32_t r;
