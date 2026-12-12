@@ -10,9 +10,10 @@ the commands, checks and makes every CRC, and waits for the card's busy signal. 
   Pins    PC8-PC11 D0-D3, PC12 CLK, PD2 CMD: alternate function 12. Card detect (PD3) and write protect (PH12) are
           as for SPI, the same socket. (The microSD test rig has its card detect the other way round and no write
           protect switch: OPTION SDIO TEST CD INVERT turns card detect over and ignores write protect.)
-  Clock   SDMMC1's kernel clock: PLL2R (200 MHz) by default, for 50 MHz at CLKDIV 2; or PLL1Q (48 MHz, 40 on a G1)
-          with OPTION SDIO TEST KER 0. 400 kHz to start; then 50 MHz or less for a card switched to High Speed, 25 MHz
-          or less for one that is not, and slower steps after repeated CRC errors.
+  Clock   SDMMC1's kernel clock: PLL1Q or PLL2R, whichever gives the card the faster clock up to 50 MHz (sdmmc_start):
+          PLL1Q on a G3 (48 MHz), PLL2R on a G1 (200 MHz, 50 MHz at CLKDIV 2). 400 kHz to start; then 50 MHz or less
+          for a card switched to High Speed, 25 MHz or less for one that is not, and slower steps after repeated CRC
+          errors.
   Data    moved by the processor through the FIFO, not by the IDMA, with hardware flow control on: if the processor
           is held up, SDMMC_CK stops and the card waits, so nothing overruns. No cache maintenance, and any buffer
           will do (the IDMA reaches only the AXI SRAM, the SDRAM and the QSPI, not the DTCM or the D2 RAM).
@@ -77,7 +78,7 @@ static uint8_t hs_allowed = 1;                  /* 0: the card is left at Defaul
 static uint8_t cmd_hold = 1;                    /* 1: CMD driven high between commands (OPTION SDIO TEST CMDHI) */
 static uint8_t rx_dlyb = 0;                     /* 1: data sampled with the delay block's clock (OPTION SDIO TEST RXCLK) */
 static uint8_t rx_sel, rx_unit;                 /* its phase (0-12) and unit delay (0-127) */
-static uint8_t ker_pll2 = 1;                    /* 1: kernel clock PLL2R, 200 MHz (OPTION SDIO TEST KER), for 50 MHz */
+static uint8_t ker_sel = 0;                     /* the kernel clock: 0 the faster card clock, 1 PLL1Q, 2 PLL2R (TEST KER) */
 static uint8_t clock_fixed = 0;                 /* 1: OPTION SDIO TEST CLOCK chose the clock; no slowing until a mount */
 static uint32_t tmpblk[128];                    /* 512 bytes, for the driver's own reads */
 #define TMP ((uint8_t *)tmpblk)
@@ -243,17 +244,35 @@ static void set_clock(uint32_t div)
 }
 
 /* SDMMC1 reset and powered, its clock at 400 kHz or less, one data line, hardware flow control on. */
+/* The High Speed card clock a kernel clock gives: the kernel clock itself up to 50 MHz, else the fastest division of
+   it that is 50 MHz or less (sdio_disk_initialize's div50). */
+static uint32_t hs_hz(uint32_t ker)
+{
+    uint32_t div = ker <= 50000000 ? 0 : (ker + 99999999) / 100000000;
+    return div ? ker / (2 * div) : ker;
+}
+
+/* SDMMC1's kernel clock is PLL1Q or PLL2R, whichever gives the card the faster clock, 50 MHz or less: on a G1 at
+   400 MHz PLL1Q is 40 MHz and PLL2R 200 MHz (50 MHz at CLKDIV 2); on a G3 at 480 MHz PLL1Q is 48 MHz (CLKDIV 0) and
+   PLL2R 240 MHz (only 40 MHz). The test rig ran clean at 50 MHz and was marginal at 40. PLL2R is taken only up to
+   200 MHz, the most it has been run at, and only if it is running. OPTION SDIO TEST KER 1 or 2 fixes the choice. */
 static void sdmmc_start(void)
 {
     PLL1_ClocksTypeDef pll;
     PLL2_ClocksTypeDef pll2;
-    __HAL_RCC_SDMMC_CONFIG(ker_pll2 ? RCC_SDMMCCLKSOURCE_PLL2 : RCC_SDMMCCLKSOURCE_PLL);   /* PLL1Q after a reset */
+    uint32_t q1, r2;
+    int use2;
+    HAL_RCCEx_GetPLL1ClockFreq(&pll);
+    HAL_RCCEx_GetPLL2ClockFreq(&pll2);
+    q1 = (RCC->PLLCFGR & RCC_PLLCFGR_DIVQ1EN) ? pll.PLL1_Q_Frequency : 0;
+    r2 = ((RCC->CR & RCC_CR_PLL2RDY) && (RCC->PLLCFGR & RCC_PLLCFGR_DIVR2EN) && pll2.PLL2_R_Frequency <= 200000000)
+             ? pll2.PLL2_R_Frequency : 0;
+    use2 = ker_sel == 2 || (ker_sel == 0 && hs_hz(r2) > hs_hz(q1));
+    __HAL_RCC_SDMMC_CONFIG(use2 ? RCC_SDMMCCLKSOURCE_PLL2 : RCC_SDMMCCLKSOURCE_PLL);   /* PLL1Q after a reset */
     __HAL_RCC_SDMMC1_CLK_ENABLE();
     __HAL_RCC_SDMMC1_FORCE_RESET();
     __HAL_RCC_SDMMC1_RELEASE_RESET();
-    HAL_RCCEx_GetPLL1ClockFreq(&pll);
-    HAL_RCCEx_GetPLL2ClockFreq(&pll2);
-    sdio_info.ker_hz = ker_pll2 ? pll2.PLL2_R_Frequency : pll.PLL1_Q_Frequency;
+    sdio_info.ker_hz = use2 ? pll2.PLL2_R_Frequency : pll.PLL1_Q_Frequency;
     SDX->POWER = 0;
     SDX->CLKCR = SDMMC_CLKCR_HWFC_EN | SDMMC_CLKCR_NEGEDGE | rxclk_setup();   /* CMD and DAT out on CK's fall */
     uSec(2);
@@ -880,8 +899,8 @@ DRESULT sdio_disk_ioctl(BYTE cmd, void *buff)
                                      CMD and D0-D3, clk for CLK (n if left out)
    OPTION SDIO TEST CMDHI 0|1        1: CMD driven high by its pin between commands, as the PicoMite does
    OPTION SDIO TEST HS 0|1           0: leave the card at Default Speed at the next mount
-   OPTION SDIO TEST KER 0|1          the kernel clock from the next mount: 0 PLL1Q (40 MHz), 1 PLL2R (200 MHz,
-                                     for a 50 MHz card clock at CLKDIV 2)
+   OPTION SDIO TEST KER 0|1|2        the kernel clock from the next mount: 0 the one giving the faster card clock
+                                     (the default), 1 PLL1Q, 2 PLL2R
    OPTION SDIO TEST RXCLK 0|sel,unit read data sampled with SDMMC_CK from its pad (0), or that through the delay
                                      block: phase sel 1-12 of 12 cells of unit delay unit (0-127)
                                      (The I/O compensation cell and the delay line's length are reached with POKE
@@ -949,7 +968,7 @@ __attribute__((section(".bank2"))) void sdio_test(char *p)
     }
     if ((tp = checkstring(p, "KER")))
     {
-        ker_pll2 = getint(tp, 0, 1);
+        ker_sel = getint(tp, 0, 2);
         return;
     }
     if ((tp = checkstring(p, "HS")))

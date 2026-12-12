@@ -208,8 +208,9 @@ It meets FatFs at the same place as the SPI driver: the `sd_disk_` functions of
    - `MX_SPI3_Init` and `MX_SD_SPI_Init` give PC10-PC12 to SPI3.
    - `InitFileIO` makes PC10-PC12 GPIOs for OPTION SD TIMING NORMAL.
 3. **The pins:** PC8-PC12 and PD2, alternate function 12.
-4. **The clock:** SDMMC's is PLL1Q after a reset, which is 48 MHz already. CLKDIV 60 gives 400 kHz for the start, then
-   0, 1 and 2 give 48, 24 and 12 MHz.
+4. **The clock:** PLL1Q or PLL2R, whichever gives the card the faster clock up to 50 MHz, chosen at each mount
+   (12 December, after the test rig): on a G3 PLL1Q, 48 MHz at CLKDIV 0 (PLL2R is 240 MHz, which gives only 40); on a
+   G1 PLL2R, 200 MHz, 50 MHz at CLKDIV 2 (PLL1Q is 40 MHz). 400 kHz for the start.
 5. **The transfers:** the processor moves the data, not DMA, with SDMMC's hardware flow control on (below).
 6. **Keep what the SPI driver does besides:** the SD LED (`SD_LED_Triggered`), `diskcheckrate`, and `routinechecks(0)`
    after each block, which keeps USB going. Card detect and write protect are as now (`disk_timerproc`).
@@ -278,8 +279,8 @@ series resistor, for the first tests.
 - **The console:** the carrier's CP2102, on UART1, with JMP2's jumpers on 1-2 (PA9) and 3-4 (PA10), at 115200.
   The core board's PA9-VBUS jumper must be off.
 - **H1** (PC10 or PB13 to I2S3's clock) without a jumper on 1-2, which would put PC10 on the I2S header.
-- **The clock:** a G1 runs at 400 MHz unless OPTION OVERCLOCK ON, so PLL1Q, SDMMC1's clock, is 40 MHz: the card
-  runs at 40 or 20 MHz, not 48 or 24. OPTION OVERCLOCK ON gives the SDIO board's 48 MHz.
+- **The clock:** a G1 runs at 400 MHz unless OPTION OVERCLOCK ON, so PLL1Q is 40 MHz; the driver takes PLL2R
+  (200 MHz) instead and runs the card at 50 MHz. On the rig 50 MHz was clean and 40 MHz marginal.
 - **A revision Y chip** (a G1 at 400 MHz has one): its five extra SDMMC errata are for features the driver does not
   use, and it starts every transfer with its command, never DTEN (2.8.4).
 - **What it cannot show:** the SDIO board's own tracks at 48 MHz, and the card beside HDMI and the on-board Wi-Fi.
@@ -294,6 +295,9 @@ On the first SDIO board:
 - **Cards:** High Speed and Default Speed, SDHC and SDXC, and an old card of 2 GB or less.
 - **Soak:** 60 MB written and verified, then 360 MB read and verified, at 48 MHz, with the CRC errors, timeouts and
   retries counted. The PicoMite's, the same size on a Pico Computer 2, had none.
+- **The rig's failures:** OPTION SDIO TEST SCAN of files of 0xF0s, 0xFFs and random data (all four DAT lines switching
+  together), at 48 MHz and at CLOCK 4 and 8, with CMDHI 1 and 0. On the hand-wired rig slower clocks were worse; on the
+  board none should fail.
 - **With everything else going:** Wi-Fi, Bluetooth audio, a WAV file playing, USB, and the highest video mode.
 - **Changing the card** with the board running.
 - **HDMI:** it starts as before, with the interrupt moved.
