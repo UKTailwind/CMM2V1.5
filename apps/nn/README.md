@@ -8,6 +8,10 @@ and 2 of docs/Neural_Net_Plan.md. For the programs zip they go in a folder `nn`,
 |---|---|
 | nn_digits.bas | Draw a digit with the mouse (or the cursor keys and SPACE) and a 784-64-10 network says which it is. MATH as it is in 8.00.00RC2: V_MULT, C_ADD, CLAMP, MATH(MAX. `RUN "nn_digits", TEST` checks it on 200 test digits. |
 | nn_xor.bas | A 2-4-1 network learns XOR while you watch, trained in BASIC with MATH SIGMOID and MATH V_OUTER (the nn-math firmware). `RUN "nn_xor", SHOT` saves the finished screen as nn_xor.bmp. |
+| nnmod.c, make.py | nn.mod, a USER module that runs TinyMaix's INT8 models (layer 3, stage A): `USER MODEL`, `INFO`, `RUN`, `READ`, `STAT`, `FREE` and `USER(TIME)`, described at the top of nnmod.c. `python make.py --ref` fetches TinyMaix at a pinned commit, builds out/nn.mod (28 KB) and out/models/ (TinyMaix's example models, their pictures, the labels, and the PC's outputs). |
+| tm_port.h, arch_arm_simd.h | Put over TinyMaix's own by make.py: its settings for the Colour Maximite 2, and its DSP loops written with intrinsics (GCC 13 could not fit its inline assembly). |
+| ref/nnref.c | The same model run on the PC (WSL's gcc, TinyMaix's plain C) for the reference outputs. |
+| nn_models.bas | Each example model run by nn.mod on the board, its answer named and timed, and its outputs compared with the PC's. Copy out/models/ to A:/nn/models. |
 | train_digits.py | Trains nn_digits.bas's network on MNIST with numpy alone (about 90 seconds) and writes out/: the weights, nn_digits.bin, and the test digits. Fetches MNIST into mnist/ the first time. |
 
 Making the weights: `python train_digits.py` (numpy 2). It is seeded, so it gives the same weights each time on the
@@ -17,9 +21,28 @@ Measured on the G3 (12 Dec 2026): the weights load in 0.3 s (2.8 s as text with 
 classified in 86 ms (the network 7 ms of it); 197 of the 200 test digits right, every answer the same as the PC's;
 nn_xor's 1,500 rounds in 6.9 s, drawing included.
 
+nn.mod on the G3 (12 Dec 2026), each model run three times and the last timed (USER(TIME), the network alone); all
+14 pictures' outputs the same as the PC's to the bit:
+
+| Model | Input | Time | TinyMaix's figure for an STM32H750 (also 480 MHz) |
+|---|---|---|---|
+| mnist | 28 x 28 grey | 0.3 ms | under 1 ms |
+| cifar10 | 32 x 32 colour | 23.1 ms | 15 ms |
+| vww96 (a person or not) | 96 x 96 colour | 70.9 ms | 64 ms |
+| mbnet128 (MobileNet v1 0.25, 1,000 ImageNet classes) | 128 x 128 colour | 105.5 ms | 94 ms |
+
+TinyMaix's smallest layers (--opt 0) take 141 ms for mbnet128, its plain C (--cpu) 135 ms. Built with fused
+multiply-adds, one of mbnet128's 1,000 outputs came out one step of its scale (1/256) below the PC's: make.py builds
+without them.
+
 ## Licences
 
 The programs and train_digits.py are the firmware's licence. The weights are trained on MNIST (Yann LeCun, Corinna
 Cortes and Christopher J.C. Burges), which is published under the Creative Commons Attribution-Share Alike 3.0
 licence: the programs zip should carry that attribution with nn_digits.bin, and the test digits in nn_dtest.bin are
 MNIST's own.
+
+nn.mod is built from TinyMaix (Copyright 2022 Sipeed Technology Co., Ltd., Apache License 2.0); tm_port.h and
+arch_arm_simd.h are TinyMaix's files changed, and say so. Its example models and pictures come from TinyMaix's
+repository: the COCO pictures (vww96_*) are from the COCO data set, whose images carry their own Flickr licences, and
+should not go in the programs zip without checking them.

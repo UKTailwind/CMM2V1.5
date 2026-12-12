@@ -407,3 +407,42 @@ four files' MD5s checked).
   ZMODEM fetch of a file that was not there: the PC side's `**B01...` headers were read at the prompt as the `*` RUN
   shortcut. The fetch now checks the file exists first.
 - **Not done:** the programs zip (at the release), the mouse, the manual's .docx and .pdf, the PicoMite's copy (D3).
+
+### 12 Dec 2026: step 3, nn.mod (stage A)
+
+Peter: "Yes, start step 3", to TinyMaix as a USER module (so D4: TinyMaix), with the download of its source.
+
+- **TinyMaix** fetched by `apps/nn/make.py` at 0532ece (5 Feb 2025, its newest), into `apps/nn/TinyMaix/` (ignored).
+  Its C files are built as they are, with two of its files replaced from `apps/nn/`:
+  - `tm_port.h`: the M7's DSP instructions, TM_OPT1, INT8, printf the firmware's, its debugging lines left out.
+  - `arch_arm_simd.h`: its two dot-product loops written with GCC's intrinsics (SXTB16, SMLAD; ROR as a C rotate).
+    Its inline assembly names nine registers, and GCC 13 could not fit them beside the SDK build's ("impossible
+    constraints"). The loops sum integers, so the results are the assembly's. Its loop also went round once with
+    fewer than four elements; this one does not.
+- **nn.mod** (`apps/nn/nnmod.c`), 28.5 KB, a 1 MB heap: `USER MODEL file$`, `USER INFO w, h, c, n`,
+  `USER RUN in(), out()` (the input quantised by the first layer's scale and zero point, rounded and kept within
+  -128 to 127; the outputs as floats), `USER READ file$, a() [, FLOAT | DOUBLE | BYTE [, offset]]`, `USER STAT`,
+  `USER FREE`, `USER(TIME)`. Ctrl-C stops a RUN between layers (tried: a loop of MobileNet runs stopped at the 14th,
+  and the next RUN ran in its usual 105.7 ms). Its errors tried: no model, not a model, the wrong sizes, a file too short, an unknown
+  type.
+- **The check:** `apps/nn/ref/nnref.c` runs the same model on the same bytes on the PC (WSL's gcc 15, TinyMaix's plain
+  C); `nn_models.bas` runs TinyMaix's four example models on its 14 example pictures on the board and compares every
+  output. On the G3, all 14 output sets are the PC's to the bit, and the answers are right (the MNIST 2, the six
+  CIFAR-10 pictures' classes as their file names give them, the tiger as ImageNet's 292, "tiger").
+  - Built with fused multiply-adds (GCC's default), one of MobileNet's 1,000 outputs was one step (1/256) below the
+    PC's; with `-ffp-contract=off` none differ, and the time is the same. make.py builds that way.
+- **Speed on the G3** (`USER(TIME)`, the network alone, the third run):
+
+  | Model | TM_OPT1, DSP (built) | TM_OPT0, DSP | TM_OPT1, plain C | TinyMaix's STM32H750 |
+  |---|---|---|---|---|
+  | mnist, 28 x 28 | 0.3 ms | 0.3 ms | 0.3 ms | under 1 ms |
+  | cifar10, 32 x 32 x 3 | 23.1 ms | 24.6 ms | 30.1 ms | 15 ms |
+  | vww96, 96 x 96 x 3 | 70.9 ms | 78.6 ms | 87.3 ms | 64 ms |
+  | mbnet128, 128 x 128 x 3 | 105.5 ms | 141.1 ms | 135.4 ms | 94 ms |
+
+  The H750's figures are a little better, as expected of a module running from the SDRAM (Layer 3's note).
+- **Memory:** MobileNet's main buffer is 96 KB beside its 485 KB; the 1 MB heap holds every example. The module's code
+  is 28 KB, beside the 400 KB a USER module may have.
+- **Not done:** a G1 and a G2 (only the G3 was offered); nn.mod in a manual (stage B's NN chapter is where it goes);
+  the programs zip, where the COCO pictures need their licences checked (apps/nn/README.md). Next is D5, on these
+  figures: stage B (an NN command with its own slot), built in, or stay at A.
