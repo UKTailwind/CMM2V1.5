@@ -1,4 +1,4 @@
-/* tm_port.h: TinyMaix's settings for nn.mod on the Colour Maximite 2 (apps/nn/make.py copies TinyMaix's sources to
+/* tm_port.h: TinyMaix's settings for nn.mod on the Colour Maximite 2 and the PicoMite (make.py copies TinyMaix's sources to
    out/tm/ and puts this file there in place of TinyMaix's own include/tm_port.h, which tinymaix.h would otherwise find
    beside itself). The same settings as TinyMaix's own but for these: the M7's DSP instructions (TM_ARCH_ARM_SIMD), and
    TM_ARCH and TM_OPT_LEVEL can be given on the compiler's command line (-DTM_ARCH=0 for plain C: the PC reference,

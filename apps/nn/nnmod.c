@@ -32,7 +32,12 @@
    NN's, the size the model needs (NN OPEN reads it from the model's header); as USER's, build.py --heap, 1 MB
    (make.py), enough for MobileNet v1 0.25 at 128 x 128 (485 KB and 96 KB). The C files of
    TinyMaix (Apache License 2.0, Copyright 2022 Sipeed Technology Co., Ltd.) are built with it as they are. This file is
-   the firmware's licence. */
+   the firmware's licence.
+
+   The same file builds for the PicoMite (its apps/nn/make.py, the PicoMite's tools/sdk: a USER module on the
+   PicoMitePC3), where the module's heap is in the PSRAM. Its loader has no gfx_read or picture_decode, so there RUN
+   SCREEN and RUN PICTURE are refused and the input comes in an array (PMIMG_API_VERSION, which only the PicoMite's
+   loader/pmimg.h defines, tells the two apart). */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -62,7 +67,11 @@ static void freemodel(void) {
 
 static char *skip(char *p) { while(*p == ' ') p++; return p; }
 static void end_of(char *p) { if(*skip(p)) B->error("Unexpected text: $", skip(p)); }
+#ifdef PMIMG_API_VERSION   /* the PicoMite has no NN command: USER MODEL opens a model there */
+static void need_model(void) { if(!loaded) B->error("No model: USER MODEL first"); }
+#else
 static void need_model(void) { if(!loaded) B->error("No model: NN OPEN first"); }
+#endif
 
 /* after each layer: Ctrl-C leaves the RUN there, as a break leaves any command */
 static tm_err_t layer_cb(tm_mdl_t *m, tml_head_t *lh) {
@@ -97,8 +106,8 @@ static void c_model(char *p) {
         int kb = (int)((((tm_mdlbin_t *)bin)->buf_size + ((tm_mdlbin_t *)bin)->sub_size) / 1024 + 1);
         freemodel();
         if(res == TM_ERR_MAGIC) B->error("$ is not a TinyMaix model", name);
-        if(res == TM_ERR_MDLTYPE) B->error("$ is not an INT8 model: nn.mod runs TinyMaix's INT8 models", name);
-        if(res == TM_ERR_OOM) B->error("The model's working memory needs % KB: more than the module has free", kb);
+        if(res == TM_ERR_MDLTYPE) B->error("$ is not an INT8 model", name);
+        if(res == TM_ERR_OOM) B->error("Working memory needs % KB: more than the module has", kb);
         B->error("TinyMaix could not load the model (error %)", res);
     }
     /* the layers must lie inside the file; the output layer is the one marked so */
@@ -156,6 +165,8 @@ static void put(int i, double v) {
     in.data[i] = (mtype_t)(q < -128 ? -128 : q > 127 ? 127 : q);
 }
 
+#ifndef PMIMG_API_VERSION   /* the PicoMite's loader (loader/pmimg.h) has no gfx_read or picture_decode yet: SCREEN and
+                               PICTURE are the Colour Maximite 2's, and the PicoMite's input comes in an array */
 /* a picture of sw x sh pixels scaled to the model's input, a row at a time, top down: each input pixel the average
    of the pixels it covers, or the nearest one where the picture is the smaller; red, green and blue (3 channels) or
    the brightness (1), 0 to 255, made 0 to 1 */
@@ -258,6 +269,8 @@ static void picture(char *file) {
 }
 
 /* USER RUN in(), out() */
+#endif
+
 static void c_run(char *p) {
     char *argv[9], *q;
     int argc, n, i, k, res;
@@ -269,6 +282,7 @@ static void c_run(char *p) {
     l0 = (tml_head_t *)mdl.b->layers_body;
     in_s = l0->in_s;
     in_zp = l0->in_zp;
+#ifndef PMIMG_API_VERSION
     if((q = B->checkstring(p, "SCREEN")) != NULL) {
         B->getargs(&q, 9, ",", argv, &argc);
         if(argc != 9) B->error("Argument count");
@@ -281,6 +295,12 @@ static void c_run(char *p) {
         picture(B->get_cstring(argv[0]));
         k = 2;
     } else {
+#else
+    (void)q;
+    if(B->checkstring(p, "SCREEN") != NULL || B->checkstring(p, "PICTURE") != NULL)
+        B->error("RUN SCREEN and PICTURE are not on the PicoMite: use an array");
+    {
+#endif
         B->getargs(&p, 3, ",", argv, &argc);
         if(argc != 3) B->error("Argument count");
         x = floats(argv[0], 1, CMM2_VAR_READ, &n);
