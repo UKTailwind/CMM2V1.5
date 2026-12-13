@@ -4081,10 +4081,12 @@ void CursorFollowMouse(void) {
 		int mouse=MouseOpenChannel();                               // (the mouse in use: a USB one is channel 2)
 		if(mouse<0) mouse=3;
 		int x=mousestruct[mouse].ax-xoffcursor, y=mousestruct[mouse].ay-yoffcursor;   // (the cursor's point at the mouse, as GUI CURSOR x, y puts it)
-		if(x!=xcursor || y!=ycursor){
-			hidecursor(0);
-			showcursor(0, x, y);
-		}
+		if(x!=xcursor || y!=ycursor){                               // moved as GUI CLICK x, y moves it (GuiClickAt), whatever page
+			if(cursoron){ hidecursor(1); showcursor(1, x, y); }     // is written: hidecursor(0) and showcursor(0) are the drawing
+			xcursor=x;                                              // commands', which do nothing unless the program writes the
+			ycursor=y;                                              // cursor's page (12 Dec 2026: in MODE n,12 a program writes
+		}                                                           // page 0 and the cursor is on 1, so it never moved), and a
+		                                                            // cursor GUI CURSOR HIDE hid is not shown again
 	}
 }
 

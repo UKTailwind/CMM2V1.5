@@ -72,6 +72,21 @@ volatile short mouse[4];
 volatile unsigned int bno=0;
 volatile unsigned char LastCode = 0;
 volatile int mouse0foundz=0, mouse0foundc=0, mouse0leftup;
+static volatile int PS2Resync = 0;                                  // a bad byte: the rest of its packet ignored (MNInterrupt)
+// a bad byte (parity, stop bit, an edge missed): the packet is dropped, and the bytes after it until the mouse's next gap,
+// as a byte lost would put the next packet's movement into its buttons' byte (a right click no one made: a program ended)
+static inline void PS2Bad(void) { PS2Resync = 1; bno = 0; }
+// an edge of the mouse's clock: low when read, and still low 1-2 us later (its low half lasts 30-50 us). The clock dips as
+// it rises (about one byte in ten on a G3): read high, the dip is ignored, but one read while still low was a bit, and the
+// bytes after it were out of step (one byte in 73 at IRQ_PRI(0), 13 Dec 2026: the check rejected 46 in 3364 bytes, with no
+// bad byte left). An edge in the wait is this one's bounce.
+static inline int PS2ClockLow(void) {
+    if(PinRead(MOUSE_CLOCK) != 0) return 0;
+    uSec(2);
+    if(PinRead(MOUSE_CLOCK) != 0) return 0;
+    __HAL_GPIO_EXTI_CLEAR_IT(GPIO_PIN_3);
+    return 1;
+}
 void setstream(void);
 void mouse_init();
 void sendCommand(int cmd);
@@ -93,7 +108,9 @@ void MouseKBDIntEnable(int status){
         mouse0=1;
 	    PinSetBit(MOUSE_CLOCK, TRISSET);                                         // same for data
 	    PinSetBit(MOUSE_DATA, TRISSET);                                          // data low
-        HAL_NVIC_SetPriority(EXTI3_IRQn, IRQ_PRI(2), 0);
+        HAL_NVIC_SetPriority(EXTI3_IRQn, IRQ_PRI(0), 0);                    // the highest an interrupt has (0 is the stepper's):
+                                                                            // an edge is read while the clock is low, 30-50 us,
+                                                                            // or its bit is lost (12 Dec 2026, IRQ_PRI(2) before)
         HAL_NVIC_EnableIRQ(EXTI3_IRQn);
         GPIO_InitDef.Pull = GPIO_PULLUP; //set as input with pull up
         GPIO_InitDef.Pin = PinDef[MOUSE_CLOCK].bitnbr;
@@ -170,7 +187,9 @@ void initMouse0(int sensitivity) {
     mouseID=ReadReturn(10);
  	sendCommand(0xF3);                                              //
 	ReadReturn(5);
-	sendCommand(200);                                              //
+	sendCommand(100);                                               // 100 reports a second (PS/2's default; 200 before 12 Dec
+	                                                                // 2026): a 4-byte packet takes 3-4.5 ms, and the gap of
+	                                                                // 5 ms or more after it is where a resync starts
 	ReadReturn(5);
 	sendCommand(0xF4);                                              // Turn on streaming
 	ReadReturn(5);
@@ -185,6 +204,7 @@ void initMouse0(int sensitivity) {
 	runmode=1;
 	Code = 0;
 	bno=0;
+	PS2Resync=0;
 	LastCode = 0;
 	 __HAL_GPIO_EXTI_CLEAR_IT(GPIO_PIN_3);
     MouseKBDIntEnable(1);       										// enable interrupt
@@ -304,10 +324,13 @@ void MNInterrupt(void) {
 //        error("PS2 Timeout");
 //    }
     // Make sure it was a falling edge
-    if(PinRead(MOUSE_CLOCK) == 0)
+    if(PS2ClockLow())
     {
-        if(!Timer5) PS2State = PS2START;                    // a byte not done in 5 ms dropped, as the PicoMite's: one missed
-                                                            // edge put every byte after it out of step (4 Nov 2026)
+        if(Timer5 <= 2) {                                   // the last byte began over 2 ms ago (its 11 edges take 1.1 ms at
+            if(PS2State != PS2START && PS2State != PS2ERROR) PS2Bad();   // most): one not finished is
+            PS2State = PS2START;                            // dropped (an edge was missed: 4 Nov 2026, the PicoMite's 5 ms),
+            if(PS2Resync) { PS2Resync = 0; bno = 0; }       // and after a bad byte the packet starts here: a
+        }                                                   // packet's bytes come together, so a gap is between packets
 	    // Sample the data
 	    d = PinRead(MOUSE_DATA);
         switch(PS2State){
@@ -337,12 +360,14 @@ void MNInterrupt(void) {
                 if (KParity & 0x80)    								// parity odd, continue
                     PS2State = PS2STOP;
                 else
-                    {PS2State = PS2ERROR;putConsole('x');}
+                    {PS2State = PS2ERROR; PS2Bad();}                // (no 'x' printed here: drawn and sent from the interrupt,
+                                                                    // it lost more bits, 12 Dec 2026)
                 break;
             case PS2STOP:
+                if(!d) PS2Bad();                                    // no stop bit: out of step
                 if(d) {                 							// PS2DAT == 1
                     readreturn=Code;
-                    if(runmode){
+                    if(runmode && !PS2Resync){
                         mouse[bno++]=Code;
                         if(!(mouse[0] & 0x08))bno=0;//bit 3 must be set in first byte
                         if(bno==(mouseID==3 ? 4: 3)){
