@@ -2,6 +2,8 @@
 
 *12 December 2026. Compared with 8.00.00RC2, the last version released.*
 
+*Updated 13 December 2026: the release's .bin is replaced by one with the PS/2 mouse fixed, and the cursor that follows the mouse in a 12-bit mode (see Fixes), and these notes with it. Nothing else in the firmware changed. The new .bin is built from v8-dev 5061d90; the tag v8.00.00RC3 stays at the first .bin's source (5bd4395).*
+
 This is the third release candidate of MMBasic 8.00 for the Colour Maximite 2. Please report problems on the Back Shed forum.
 
 The same firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
@@ -121,12 +123,16 @@ The SPI card's times have not been measured.
 
 - **MATH CLAMP with floating point arrays** stopped with "Number too large" for a limit at or past about 9.2E18, as it turned both limits into integers whatever the arrays were: ReLU's MATH CLAMP y(), 0, 1E300, y(). The limits are now made integers only for integer arrays, where a limit past the integers' range is the range's end.
 - **A board whose 8 MHz crystal does not start** came up with no console, and its screen stalled the processor. Its clocks now come from the processor's own oscillator, divided down to the same 8 MHz, so every clock is as it would have been, and it says "Warning: the 8 MHz crystal did not start, the clocks are from the HSI" as it starts.
+- **A PS/2 mouse** (13 December) could print an "x" on the screen in place of moving the cursor, and end a program as if the right button had been pressed when it had not, the more often the faster the mouse moved. A test print left in the mouse's interrupt has gone. A byte that arrives damaged now drops its packet and the bytes after it until the next packet starts, so that no movement is read as a button. A short dip in the mouse's clock as it rises is no longer read as a bit. The mouse is asked for 100 reports a second (it was 200), which leaves a gap between packets for the decoder to start again in, and its interrupt has the highest priority an interrupt has.
+- **GUI CURSOR LINK MOUSE in a 12-bit mode** (13 December): the cursor did not follow the mouse, whatever the kind of mouse, unless the program was writing page 1. It now follows whatever page the program writes.
 
 ## What behaves differently
 
 - **MATH CLAMP** with floating point arrays accepts limits of any size.
 - **At power up every board looks for an SDIO card,** driving two of the card's lines (PC9 and PC10) low for a moment. On a board with the card on SPI they are then left to SPI as before.
 - **With the card on SDIO** OPTION SD TIMING is ignored.
+- **A PS/2 mouse** sends 100 reports a second, PS/2's default (it was 200).
+- **A cursor hidden by GUI CURSOR HIDE** stays hidden when the mouse it is linked to moves; it used to be shown again.
 
 ## Structural changes
 
@@ -138,7 +144,8 @@ For those who build the firmware or study its source:
 - **The SD card on SDMMC1** (Src/sdio_stm32.c) is the PicoMite's misc/SDIO.c with its PIO replaced by SDMMC1: PC8 to PC11 the data, PC12 the clock, PD2 the command. The processor moves the data through the FIFO with hardware flow control: no DMA and no cache maintenance. sdio_detect, just after the board's version is read, drives PC9 and PC10 low and lets them go: an SDIO board's pull-ups bring them back within 10 us. CMD is driven high between commands; the kernel clock, PLL1Q or PLL2R, is chosen at each mount for the faster card clock; the read-ahead buffer is 4KB in the DTCM. OPTION SDIO TEST is a development command, for the test rig.
 - **The clocks** (SystemClock_Config, Src/main.c): the HSE is started on its own first; if it does not become ready every PLL takes the HSI divided by 8 (PllRefDiv), and ltdc.c's PLL3 divider follows.
 - **COPY** (Src/FileIO.c) gives the source a cluster map (FatFs's fast seek, 256 entries); **INPUT$** (Src/SerialFileIO.c) takes its characters in one f_read.
-- **Flash:** bank 1 has 436 bytes free, bank 2 5,432 and the network's sectors 2,720.
+- **The PS/2 mouse** (Src/mouse.c, 13 December): its interrupt (EXTI3) is at IRQ_PRI(0), as the timers' and the LTDC's (it was IRQ_PRI(2)). An edge of the clock counts only if the clock is still low 1-2 us later (PS2ClockLow), the pending flag then cleared. After a bad byte (PS2Bad: parity, stop bit or a byte left unfinished) nothing is stored until a gap of 3 ms or more (Timer5), where the packet starts again at byte 0. CursorFollowMouse (Src/MM_Misc.c) moves the cursor with hidecursor(1) and showcursor(1), as GUI CLICK x, y does.
+- **Flash:** bank 1 has 340 bytes free (436 in the first .bin), bank 2 5,432 and the network's sectors 2,720.
 - **Unchanged:** the tokens (image format 7), the options (layout 9) and the loadable programs' services (version 26).
 
 ## The programs
@@ -172,6 +179,8 @@ On each, one check failed: the suite's own list of the firmware's commands, take
 
 **The SD card on SDIO** was run on the test rig (a CoreH743I with the card wired to SDMMC1, a microSD card): 20 times 4MB of random data written, read back and checked, COPY and INPUT$ checked byte for byte, and write protect and card detect; the merged firmware was run there again. The board it is for is not made yet.
 
+**The replaced file** (13 December) is a build of 5061d90. It was written to a Generation 3 V1.2 in one session (erase, write and verify), and the board's options were loaded back. With it, Peter's program, a cursor linked to a PS/2 mouse in MODE 1,12, followed the mouse at every speed, and the right button ended it. A build of the same code with counters added took 841 packets with no damaged byte, and set 46 dips of the clock aside. The conformance suite on that board: 2,152 checks passed and 5 skipped, in 11 minutes as every file was sent to its card for the first time, with the one failure above, the suite's list without NN.
+
 **Xbox controllers:** a user has tried the wired Xbox controller driver with a genuine controller, and it works.
 
 ## Known problems
@@ -191,7 +200,7 @@ On each, one check failed: the suite's own list of the firmware's commands, take
 - **Bluetooth game controllers** have not been tried with a real controller yet. **A Bluetooth keyboard** does not type into a loadable program, and a Bluetooth speaker does not play its sound.
 - **MicroPython on a Generation 1** has about 1.6MB for Python.
 - **The WebMite's own example programs** have not all been tried yet.
-- **The mouse changes** of 8.00.00RC1 were tried with a USB mouse; a PS/2, I2C or Bluetooth mouse only by reading the code. **A COM port's character interrupt** was tried on COM1, COM2 and a USB serial device.
+- **The mouse changes** of 8.00.00RC1 were tried with a USB mouse; a PS/2 mouse only with a cursor linked to it (see Tested), and an I2C or Bluetooth mouse only by reading the code. **A COM port's character interrupt** was tried on COM1, COM2 and a USB serial device.
 - The known problems of 7.00.00RC6 remain, apart from the three SQL faults fixed in 8.00.00b1.
 
 ## The manuals
