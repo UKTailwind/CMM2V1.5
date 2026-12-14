@@ -142,6 +142,7 @@ Every keyword of the language, and the section of this manual where it is descri
 | FUNCTION | Commands |
 | GAMEPAD | Commands |
 | GETSCANLINE | Functions |
+| GIT | Commands |
 | GOSUB | Commands, Obsolete Commands and Functions |
 | GOTO | Commands |
 | GPS( | Functions |

@@ -306,11 +306,13 @@ void cmd_nn(void) {
    services with TLS (services version 27, Src/net/LoaderNet.c). MM.INFO(GIT ...) is its function (GitInfo). */
 #define GIT_MODULE "A:/git/git.mod"
 #define GIT_HEAP   0x100000                                         // the module's C library's: a tree's JSON, a file
+extern int ExistsFile(char *p);                                     // (Src/net/WebMite_cmm2.c)
 
 static const cmm2user_head *gitmod(void) {
     const cmm2user_head *t = LoaderModuleTable(LOADER_MOD_GIT);
     if(t == NULL) {
         if(userdepth) error("GIT inside a USER or NN command");
+        if(!ExistsFile(GIT_MODULE)) error("GIT needs $, from the git folder of the programs zip", GIT_MODULE);
         t = LoaderModuleLoad(LOADER_MOD_GIT, GIT_MODULE, GIT_HEAP, &userbasic);
         if(t->magic != CMM2USER_MAGIC || t->head.version > CMM2USER_VERSION || t->command == NULL) {
             LoaderModuleDrop(LOADER_MOD_GIT);

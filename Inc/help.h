@@ -8,6 +8,14 @@
 #ifndef __HELP_H
 #define __HELP_H
 // (in bank 2 since 8.00.00b5: read by HELP and the editor, both in the foreground; bank 1 had 536 bytes left)
+// A topic's text is a string literal, which is Commands.c's .rodata, in bank 1: GIT's (14 Dec 2026) are named arrays in
+// the table's own section instead, as bank 1 had 308 bytes left. New topics should do the same.
+#define HELP_B2(name, text) static const char __attribute__((section(".bank2.help"))) name[] = text;
+HELP_B2(hGitClone, "GIT CLONE") HELP_B2(hGitCloneS, "GIT CLONE \"owner/repo\" [, branch$] [, folder$]")
+HELP_B2(hGitClose, "GIT CLOSE") HELP_B2(hGitLog, "GIT LOG") HELP_B2(hGitLogS, "GIT LOG [n]")
+HELP_B2(hGitPull, "GIT PULL") HELP_B2(hGitPush, "GIT PUSH") HELP_B2(hGitPushS, "GIT PUSH message$")
+HELP_B2(hGitStatus, "GIT STATUS") HELP_B2(hGitInfo, "MM.INFO(GIT")
+HELP_B2(hGitInfoS, "MM.INFO(GIT STATUS) MM.INFO$(GIT BRANCH | REPO | COMMIT)")
 const char *  const __attribute__((section(".bank2.help")))help[] = {
  "*","* multiply",
  "+","+ add",
@@ -174,6 +182,12 @@ const char *  const __attribute__((section(".bank2.help")))help[] = {
  "FRAMEBUFFER WRITE","FRAMEBUFFER WRITE",
  "FUNCTION","FUNCTION xxx (arg1 [,arg2, ...]) [AS <type>]",
  "GETSCANLINE","GETSCANLINE",
+ hGitClone,hGitCloneS,
+ hGitClose,hGitClose,
+ hGitLog,hGitLogS,
+ hGitPull,hGitPull,
+ hGitPush,hGitPushS,
+ hGitStatus,hGitStatus,
  "GOSUB","GOSUB target",
  "GOTO","GOTO target",
  "GPS(","GPS(option)",
@@ -378,6 +392,7 @@ const char *  const __attribute__((section(".bank2.help")))help[] = {
  "MM.INFO(FRAMEH","MM.INFO( FRAMEH)",
  "MM.INFO(FRAMEV","MM.INFO( FRAMEV)",
  "MM.INFO(FREE SPACE","MM.INFO( FREE SPACE)",
+ hGitInfo,hGitInfoS,
  "MM.INFO(HPOS","MM.INFO( HPOS)",
  "MM.INFO(MAX PAGES","MM.INFO( MAX PAGES)",
  "MM.INFO(MODE","MM.INFO( MODE)",

@@ -1030,6 +1030,21 @@ Disables interrupts from the gamepad on the channel specified
 Use to configure a gamepad that isn’t supported by the firmware. Run the command before plugging in the gamepad. All 34 parameters are mandatory. In each case the i/c parameters define the index into the report and the bit number at that index for the data that corresponds to the relevant bit. See DEVICE(GAMEPAD n,B) for more information on bit usage (0-15).  The code is a bit number 0-7 (the button is pressed when that bit is set), 128-135 (pressed when bit code-128 is clear), 64 (pressed when the byte is below 64) or 192 (pressed when it is above 192).  An index of 255 marks a button the gamepad does not have.  Any other code is an error
 {}
 
+=== GIT CLONE "owner/repo" [, branch$] [, folder$]
+=+= GIT STATUS
+=+= GIT PULL
+=+= GIT PUSH message$
+=+= GIT LOG [n]
+=+= GIT CLOSE
+---
+__WITH THE WIFI MODULE ONLY__ Keeps a folder of the SD card in step with a repository on GitHub, through the module A:/git/git.mod (in the git folder of the programs zip).  The chapter GitHub says how to set GitHub up for it, with the access token it reads from A:/git/token, and how to use it.
+GIT CLONE copies the repository ‘owner/repo’ (as in its address, github.com/owner/repo) into a new folder below the current directory named after the repository, or into ‘folder$’, from its branch ‘branch$’ (the repository's default branch if not given).  The folder must not be there already, unless it is empty.
+GIT STATUS lists the files that are new, changed or deleted since the last clone, pull or push.  It needs no network.
+GIT PULL brings in what has changed on GitHub since.  A file changed only on GitHub is replaced and one changed only here is kept; one changed in both places is kept, with GitHub's version beside it, its name ending .remote.
+GIT PUSH sends every new, changed and deleted file to GitHub as one commit described by ‘message$’.  It is refused if the branch has moved on GitHub since the last pull or push: GIT PULL first.
+GIT LOG lists the branch's last ‘n’ commits (10 if not given, at most 100).
+GIT works in the repository's folder or any folder below it.  GIT CLOSE unloads the module and gives back its 1MB of memory; RUN, NEW and CHAIN unload it too, and the next GIT loads it again.  Ctrl-C stops a GIT command.  See also MM.INFO(GIT STATUS).
+
 === GOSUB target
 --- keep
 Initiates a call to the subroutine at ‘target’, which can be a line number or a label.  The subroutine must be terminated with RETURN.  GOSUBs, subroutines and functions can be nested up to 100 deep in total.

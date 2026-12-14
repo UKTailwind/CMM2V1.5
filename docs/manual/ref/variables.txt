@@ -165,6 +165,13 @@ MM.INFO(FRAMEV)
 --- keep
 The address in memory of the framebuffer made by FRAMEBUFFER CREATE (0 if there is none), and its width and height in pixels.  The address is useful if you need to PEEK or POKE its contents.  In the 4 and 1-bit colour depths FRAMEBUFFER makes the PicoMite's framebuffers, which are pages: use MM.INFO(WRITEBUFF) or MM.INFO(PAGE ADDRESS n) for them (see FRAMEBUFFER).
 
+=+= MM.INFO(GIT STATUS)
+MM.INFO$(GIT BRANCH)
+MM.INFO$(GIT REPO)
+MM.INFO$(GIT COMMIT)
+--- keep
+For the GIT folder the current directory is in (see GIT): the number of files that are new, changed or deleted since the last clone, pull or push; the branch; the repository (owner/name); and the first seven digits of the commit the folder was last in step with ("" while the repository is empty).  They need no network.
+
 =+= MM.INFO(HARDWARE)
 --- keep
 1 on a Generation 1 Colour Maximite 2 and 0 on a Generation 2.

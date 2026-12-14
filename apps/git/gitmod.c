@@ -991,7 +991,8 @@ static void c_clone(char *p) {
     }
     snprintf(S.branch, sizeof(S.branch), "%s", branch);
     if (!branch_commit(S.commit)) {               /* an empty repository: the folder and its record, no files */
-        if (!is_dir(S.dir) && cmm2->dir_make(S.dir) != 0) fail("Cannot make %s", S.dir);
+        make_dirs(name);
+        if (!is_dir(S.dir)) fail("Cannot make %s", S.dir);
         S.tree[0] = 0;
         save_state();
         say("Cloned %s into %s: the repository is empty (branch %s). GIT PUSH sends this folder's files as its first "
@@ -999,8 +1000,9 @@ static void c_clone(char *p) {
         return;
     }
     read_tree(S.commit, S.tree, &skipped);
-    if (!is_dir(S.dir) && cmm2->dir_make(S.dir) != 0) fail("Cannot make %s", S.dir);
-    say("Cloning %s, branch %s, commit %.7s: %d files\r\n", repo, branch, S.commit, Tn);
+    make_dirs(name);                              /* (the folder and any above it, once GitHub has answered) */
+    if (!is_dir(S.dir)) fail("Cannot make %s", S.dir);
+    say("Cloning %s, branch %s, commit %.7s: %d file%s\r\n", repo, branch, S.commit, Tn, Tn == 1 ? "" : "s");
     for (int i = 0; i < Tn; i++) {
         local_name(name, sizeof(name), T[i].path);
         entry_t *e = add_entry(T[i].path);
@@ -1012,7 +1014,7 @@ static void c_clone(char *p) {
         abort_check();
     }
     save_state();
-    say("%d files, %ld bytes in %lu ms into %s%s\r\n", Tn, bytes, now_ms() - t0, S.dir,
+    say("%d file%s, %ld bytes in %lu ms into %s%s\r\n", Tn, Tn == 1 ? "" : "s", bytes, now_ms() - t0, S.dir,
         skipped ? " (some skipped: see above)" : "");
     free_tree();
 }

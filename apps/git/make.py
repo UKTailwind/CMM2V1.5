@@ -3,6 +3,7 @@
 makes, in apps/git/out:
     git.mod                      the GIT command's module (gitmod.c), a USER module (--user) needing services 27
     zip/git/git.mod              the same, as the programs zip has it in A:/git
+    zip/git/README.txt           README.txt, for the zip
     tlstest.app                  services version 27's TLS tried (tlstest.c): RUN "tlstest.app", [host [, path ...]]
     zip/git/cacert.pem           the roots GitHub's certificates come from (ROOTS), cut by name from curl's bundle
                                  (apps/curl/out/zip/curl/cacert.pem: Mozilla's, from https://curl.se/ca/)
@@ -55,6 +56,7 @@ def main():
     run([sys.executable, os.path.join(SDK, 'build.py'), os.path.join(OUT, 'git.mod'),
          os.path.join(HERE, 'gitmod.c'), '--user', '--api', '27', '--cflag=-Wall'])
     shutil.copyfile(os.path.join(OUT, 'git.mod'), os.path.join(OUT, 'zip', 'git', 'git.mod'))
+    shutil.copyfile(os.path.join(HERE, 'README.txt'), os.path.join(OUT, 'zip', 'git', 'README.txt'))
 
 
 if __name__ == '__main__':
