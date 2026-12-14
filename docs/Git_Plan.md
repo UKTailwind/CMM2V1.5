@@ -150,10 +150,11 @@ below, not committed yet):
     sides taken quietly, a file changed on both kept with GitHub's as `.remote`; the merge then pushed.
   - Errors: STATUS outside a GIT folder, CLONE onto a GIT folder, a repository that is not there, a bad token
     (401), PUSH without a token, Ctrl-C in a CLONE (GIT works again at once), GIT after NEW (the module loads again).
-- **Not checked by the firmware's TLS: a certificate's dates.** mbedTLS is built with MBEDTLS_HAVE_TIME but not
-  MBEDTLS_HAVE_TIME_DATE (Inc/net/mbedtls_config.h), and its clock is WEB NTP's offset, not the RTC: an expired
-  certificate is accepted if its chain and name are right, for WEB's HTTPS as for GIT. With the date set to 2000
-  GIT still connected. Turning the check on means every TLS connection needs the clock set (WEB NTP or the RTC):
-  Peter's decision.
+- **A certificate's dates are checked, since 14 Dec** (Peter: "it needs the clock reasonably accurate for tls to
+  work at all"). mbedTLS had MBEDTLS_HAVE_TIME without MBEDTLS_HAVE_TIME_DATE (Inc/net/mbedtls_config.h), so an expired
+  certificate was taken if its chain and name were right, by WEB's HTTPS as by GIT. Now on, against the CMM2's clock
+  in UTC (TimeOffsetToUptime follows it: DATE$, TIME$, a GPS, WEB NTP), 304 bytes in the network's sectors. On the
+  G3: the clock right, GIT connects; the date 2000 or 2040, refused, GIT's message naming the clock and WEB NTP;
+  after WEB NTP it connects again.
 - **Still to do:** an empty repository (its first commit through the contents API), the manual, HELP and the
   programs zip, a G2 and a G1, the PicoMite.

@@ -223,12 +223,12 @@ static void net_open(void) {
     if ((r = cmm2->sock_connect(sock, ip, 443)) != 0) { have_ip = 0; fail("Cannot connect to %s (%d)", HOST, r); }
     t0 = now_ms();
     while ((st = cmm2->sock_state(sock)) < 0 || !(st & 1)) {   /* (an error first: -103 has its low bit set) */
-        if (st < 0) {
-            long long t = cmm2->clock_utc();
+        if (st < 0) {                            /* (a certificate's dates are checked against the clock) */
+            int d[6];
+            cmm2->datetime(d);
             have_ip = 0;
-            if (t < 1767225600LL)               /* (before 2026: a certificate's dates are checked against the clock) */
-                fail("The connection to %s was refused, and the clock says it is before 2026: WEB NTP sets it", HOST);
-            fail("The connection to %s was refused (%d): no network, or its certificate was not trusted", HOST, st);
+            fail("The connection to %s was refused (%d): its certificate was not trusted, or the clock (%02d-%02d-%04d) "
+                 "is wrong: WEB NTP sets it", HOST, st, d[2], d[1], d[0]);
         }
         cmm2->net_poll();
         abort_check();
