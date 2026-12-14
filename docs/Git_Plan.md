@@ -156,5 +156,13 @@ below, not committed yet):
   in UTC (TimeOffsetToUptime follows it: DATE$, TIME$, a GPS, WEB NTP), 304 bytes in the network's sectors. On the
   G3: the clock right, GIT connects; the date 2000 or 2040, refused, GIT's message naming the clock and WEB NTP;
   after WEB NTP it connects again.
-- **Still to do:** an empty repository (its first commit through the contents API), the manual, HELP and the
-  programs zip, a G2 and a G1, the PicoMite.
+- **An empty repository** (14 Dec), on UKTailwind/cmm2-git-empty and cmm2-git-empty2 (private, no commit):
+  GitHub answers 409 "Git Repository is empty." to a ref, the commits and a blob alike, so CLONE makes the folder and
+  `.cmm2git` with "commit none"; STATUS says "no commit yet (an empty repository)"; LOG "No commits", PULL "Already
+  up to date". The first PUSH: its first file through the contents API (`PUT .../contents/{path}`), which makes the
+  repository's first commit; with more files, the rest as blobs, a tree of every file, a root commit, and the branch
+  moved to it in place of the one-file commit (forced, once the branch is seen to be still there), so the push is
+  one commit with its message. Tested: three files in two folders (a binary one's bytes exact) and one file, each
+  one root commit on GitHub; a folder cloned while empty, once someone else has pushed: PUSH refused, PULL keeps
+  both versions of a file (`.remote`).
+- **Still to do:** the manual, HELP and the programs zip, a G2 and a G1, the PicoMite.

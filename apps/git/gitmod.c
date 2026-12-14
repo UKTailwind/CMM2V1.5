@@ -715,7 +715,9 @@ static void load_state(void) {
     }
     fclose(f);
     fin = NULL;
-    if (!S.repo[0] || !S.branch[0] || strlen(S.commit) != 40) fail("%s is damaged", name);
+    if (!strcmp(S.commit, "none")) S.commit[0] = 0;             /* (an empty repository's) */
+    if (!strcmp(S.tree, "none")) S.tree[0] = 0;
+    if (!S.repo[0] || !S.branch[0] || (S.commit[0] && strlen(S.commit) != 40)) fail("%s is damaged", name);
 }
 
 static void save_state(void) {
@@ -727,7 +729,8 @@ static void save_state(void) {
     if (f == NULL) fail("Cannot write %s", tmp);
     fout = f;
     fprintf(f, "# GIT's record of this folder (MMBasic's GIT command): do not change it\r\n");
-    fprintf(f, "repo %s\r\nbranch %s\r\ncommit %s\r\ntree %s\r\n", S.repo, S.branch, S.commit, S.tree);
+    fprintf(f, "repo %s\r\nbranch %s\r\ncommit %s\r\ntree %s\r\n", S.repo, S.branch, S.commit[0] ? S.commit : "none",
+            S.tree[0] ? S.tree : "none");
     for (int i = 0; i < S.n; i++)
         if (S.e[i].sha[0]) fprintf(f, "%s %c%c %s\r\n", S.e[i].sha, S.e[i].eol, S.e[i].exec, S.e[i].path);
     if (fclose(f) != 0) { fout = NULL; fail("Cannot write %s", tmp); }
@@ -753,13 +756,27 @@ static rentry_t *find_rentry(const char *path) {
     return NULL;
 }
 
-/* the branch's commit now: sha */
-static void branch_commit(char sha[41]) {
+/* the branch's commit now, in sha: 1; 0 if the repository is empty (it has no commit yet, GitHub's 409), sha "" */
+static int branch_commit(char sha[41]) {
     char path[400] = "";
+    int st;
     snprintf(path, sizeof(path), "/repos/%s/git/ref/heads/", S.repo);
     url_add(path, sizeof(path), S.branch);
-    api_ok("GET", path, NULL, "The branch");
+    st = api("GET", path, NULL);
+    sha[0] = 0;
+    if (st == 409 && strstr(gh_message(), "empty")) return 0;
+    if (st == 404) fail("The branch %s: not found on GitHub (or the token cannot see it)", S.branch);
+    if (st != 200) fail("The branch %s: GitHub said %d, %s", S.branch, st, gh_message());
     if (jstr(jget(jget(body, "object"), "sha"), sha, 41) != 40) fail("GitHub gave no commit for %s", S.branch);
+    return 1;
+}
+
+/* the folder's commit as STATUS and CLONE name it */
+static const char *commit_name(void) {
+    static char c[48];
+    if (S.commit[0]) snprintf(c, sizeof(c), "commit %.7s", S.commit);
+    else strcpy(c, "no commit yet (an empty repository)");
+    return c;
 }
 
 /* the commit's tree (sha) and its files (T), skipped ones counted */
@@ -973,7 +990,14 @@ static void c_clone(char *p) {
         if (jstr(jget(body, "default_branch"), branch, sizeof(branch)) <= 0) fail("GitHub gave no default branch");
     }
     snprintf(S.branch, sizeof(S.branch), "%s", branch);
-    branch_commit(S.commit);
+    if (!branch_commit(S.commit)) {               /* an empty repository: the folder and its record, no files */
+        if (!is_dir(S.dir) && cmm2->dir_make(S.dir) != 0) fail("Cannot make %s", S.dir);
+        S.tree[0] = 0;
+        save_state();
+        say("Cloned %s into %s: the repository is empty (branch %s). GIT PUSH sends this folder's files as its first "
+            "commit\r\n", repo, S.dir, branch);
+        return;
+    }
     read_tree(S.commit, S.tree, &skipped);
     if (!is_dir(S.dir) && cmm2->dir_make(S.dir) != 0) fail("Cannot make %s", S.dir);
     say("Cloning %s, branch %s, commit %.7s: %d files\r\n", repo, branch, S.commit, Tn);
@@ -998,7 +1022,7 @@ static void c_status(char *p) {
     end_of(p);
     load_state();
     n = find_changes();
-    say("%s, branch %s, commit %.7s, in %s\r\n", S.repo, S.branch, S.commit, S.dir);
+    say("%s, branch %s, %s, in %s\r\n", S.repo, S.branch, commit_name(), S.dir);
     for (int i = 0; i < S.n; i++)
         if (S.e[i].state)
             say("  %s %s\r\n", S.e[i].state == 'M' ? "changed:" : S.e[i].state == 'N' ? "new:    " : "deleted:",
@@ -1007,11 +1031,11 @@ static void c_status(char *p) {
     else say("No changes\r\n");
 }
 
-/* a file sent as a blob (streamed: base64 in JSON): its hash, checked against what GitHub gives */
-static void push_blob(entry_t *e) {
+/* a file sent in base64 inside JSON, streamed so that a file of any size goes: head, the file in the repository's
+   form, tail; the reply read into body */
+static void send_file_json(const char *method, const char *path, const char *head, const char *tail, entry_t *e) {
     static const char b64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    static const char head[] = "{\"encoding\":\"base64\",\"content\":\"", tail[] = "\"}";
-    char name[300], sha[41];
+    char name[300];
     uint8_t in[3], out[1024 + 8];
     rform_t r;
     long n, len;
@@ -1020,9 +1044,7 @@ static void push_blob(entry_t *e) {
     rf_open(&r, name, e->eol);
     n = rf_length(&r);
     len = (long)strlen(head) + (n + 2) / 3 * 4 + (long)strlen(tail);
-    char path[200];
-    snprintf(path, sizeof(path), "/repos/%s/git/blobs", S.repo);
-    request("POST", path, len, NULL);
+    request(method, path, len, NULL);
     send_all(head, strlen(head));
     for (;;) {
         m = 0;
@@ -1041,14 +1063,47 @@ static void push_blob(entry_t *e) {
     response();
     body_all();
     if (R.status == 401) fail("GitHub refused the token (401: %s): see %s", gh_message(), TOKENFILE);
+    if (R.status == 403 || R.status == 429) fail("GitHub refused (%d: %s)", R.status, gh_message());
+}
+
+/* a file sent as a blob: its hash, checked against what GitHub gives */
+static void push_blob(entry_t *e) {
+    char path[200], sha[41];
+    snprintf(path, sizeof(path), "/repos/%s/git/blobs", S.repo);
+    send_file_json("POST", path, "{\"encoding\":\"base64\",\"content\":\"", "\"}", e);
     if (R.status != 201) fail("%s: GitHub said %d, %s", e->path, R.status, gh_message());
     if (jstr(jget(body, "sha"), sha, 41) != 40 || strcmp(sha, e->newsha))
         fail("%s: GitHub's hash of it is not GIT's", e->path);
 }
 
+/* an empty repository's first commit, made by the contents API with the file e alone (the Git Data API does not work
+   on an empty repository): its commit and tree */
+static void push_first(entry_t *e, const char *msg, char commit[41], char tree[41]) {
+    char path[400], sha[41];
+    int hl = strlen(msg) * 6 + strlen(S.branch) * 6 + 64, len;
+    char *head = B->temp(hl);                     /* (freed when the statement ends, an error or not) */
+    const char *c;
+    snprintf(path, sizeof(path), "/repos/%s/contents/", S.repo);
+    url_add(path, sizeof(path), e->path);
+    len = sprintf(head, "{\"message\":\"");
+    len += json_esc(head + len, hl - len, msg);
+    len += sprintf(head + len, "\",\"branch\":\"");
+    len += json_esc(head + len, hl - len, S.branch);
+    strcpy(head + len, "\",\"content\":\"");
+    send_file_json("PUT", path, head, "\"}", e);
+    if (R.status == 409 || R.status == 422) fail("GIT PULL first: the repository has a commit now");
+    if (R.status != 201) fail("%s: GitHub said %d, %s", e->path, R.status, gh_message());
+    if (jstr(jget(jget(body, "content"), "sha"), sha, 41) != 40 || strcmp(sha, e->newsha))
+        fail("%s: GitHub's hash of it is not GIT's", e->path);
+    c = jget(body, "commit");
+    if (jstr(jget(c, "sha"), commit, 41) != 40 || jstr(jget(jget(c, "tree"), "sha"), tree, 41) != 40)
+        fail("GitHub gave no commit for %s", e->path);
+}
+
 static void c_push(char *p) {
-    char *argv[4], msg[256], now[41], path[300];
-    int argc, n;
+    char *argv[4], msg[256], now[41], path[300], tree[41], commit[41], first_commit[41] = "", ref[80];
+    int argc, n, root, st;
+    entry_t *first = NULL;
     unsigned long t0 = now_ms();
     B->getargs(&p, 1, ",", argv, &argc);
     if (argc != 1 || !*argv[0]) fail("GIT PUSH \"message\"");
@@ -1058,52 +1113,64 @@ static void c_push(char *p) {
     load_state();
     n = find_changes();
     if (n == 0) { say("No changes to push\r\n"); release(); return; }
-    branch_commit(now);
-    if (strcmp(now, S.commit)) fail("GIT PULL first: the branch has moved on GitHub since this folder's commit");
+    root = !S.commit[0];                          /* an empty repository: this push makes its first commit */
+    if (branch_commit(now)) {
+        if (root || strcmp(now, S.commit)) fail("GIT PULL first: the branch has moved on GitHub since this folder's commit");
+    } else if (!root) fail("The repository on GitHub has no commit now");
     for (int i = 0; i < S.n; i++)                 /* the files' blobs */
         if (S.e[i].state == 'M' || S.e[i].state == 'N') {
+            if (root && first == NULL) {          /* (an empty repository: its first commit, with this file) */
+                first = &S.e[i];
+                say("  sending %s, the repository's first commit\r\n", first->path);
+                push_first(first, msg, first_commit, tree);
+                continue;
+            }
             say("  sending %s\r\n", S.e[i].path);
             push_blob(&S.e[i]);
         }
-    /* the tree: the folder's commit's, with the changes */
-    long cap = 256, len;
-    for (int i = 0; i < S.n; i++) if (S.e[i].state) cap += strlen(S.e[i].path) * 2 + 120;
-    char *j = xmalloc(cap);
-    len = sprintf(j, "{\"base_tree\":\"%s\",\"tree\":[", S.tree);
-    int first = 1;
-    for (int i = 0; i < S.n; i++) {
-        entry_t *e = &S.e[i];
-        if (!e->state) continue;
-        len += sprintf(j + len, "%s{\"path\":\"", first ? "" : ",");
-        len += json_esc(j + len, cap - len, e->path);
-        if (e->state == 'D') len += sprintf(j + len, "\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":null}");
-        else len += sprintf(j + len, "\",\"mode\":\"%s\",\"type\":\"blob\",\"sha\":\"%s\"}",
-                            e->exec == '7' ? "100755" : "100644", e->newsha);
-        first = 0;
+    if (root && n == 1) strcpy(commit, first_commit);   /* (one file: that commit is the push) */
+    else {
+        /* the tree: the folder's commit's with the changes; or, for an empty repository, every file */
+        int cap = 256, len, comma = 0;
+        for (int i = 0; i < S.n; i++) if (S.e[i].state) cap += strlen(S.e[i].path) * 6 + 120;
+        char *j = B->temp(cap);
+        len = root ? sprintf(j, "{\"tree\":[") : sprintf(j, "{\"base_tree\":\"%s\",\"tree\":[", S.tree);
+        for (int i = 0; i < S.n; i++) {
+            entry_t *e = &S.e[i];
+            if (!e->state) continue;
+            len += sprintf(j + len, "%s{\"path\":\"", comma ? "," : "");
+            len += json_esc(j + len, cap - len, e->path);
+            if (e->state == 'D') len += sprintf(j + len, "\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":null}");
+            else len += sprintf(j + len, "\",\"mode\":\"%s\",\"type\":\"blob\",\"sha\":\"%s\"}",
+                                e->exec == '7' ? "100755" : "100644", e->newsha);
+            comma = 1;
+        }
+        strcpy(j + len, "]}");
+        snprintf(path, sizeof(path), "/repos/%s/git/trees", S.repo);
+        api_ok("POST", path, j, "The new tree");
+        if (jstr(jget(body, "sha"), tree, 41) != 40) fail("GitHub gave no tree");
+        /* the commit: the folder's commit its parent, or none (an empty repository's first) */
+        cap = strlen(msg) * 6 + 200;
+        j = B->temp(cap);
+        len = sprintf(j, "{\"message\":\"");
+        len += json_esc(j + len, cap - len, msg);
+        if (root) sprintf(j + len, "\",\"tree\":\"%s\",\"parents\":[]}", tree);
+        else sprintf(j + len, "\",\"tree\":\"%s\",\"parents\":[\"%s\"]}", tree, S.commit);
+        snprintf(path, sizeof(path), "/repos/%s/git/commits", S.repo);
+        api_ok("POST", path, j, "The commit");
+        if (jstr(jget(body, "sha"), commit, 41) != 40) fail("GitHub gave no commit");
+        /* the branch moved to it, refused if it has moved since. For an empty repository the branch is the first
+           file's commit, made above: this one, holding every file, takes its place, so that the push is one commit.
+           That needs a forced move, made only once the branch is seen to be still where GIT put it */
+        if (root && (!branch_commit(now) || strcmp(now, first_commit)))
+            fail("GIT PULL first: someone pushed to the repository while this push was being made");
+        snprintf(path, sizeof(path), "/repos/%s/git/refs/heads/", S.repo);
+        url_add(path, sizeof(path), S.branch);
+        snprintf(ref, sizeof(ref), "{\"sha\":\"%s\",\"force\":%s}", commit, root ? "true" : "false");
+        st = api("PATCH", path, ref);
+        if (st == 422) fail("GIT PULL first: the branch moved on GitHub while pushing");
+        if (st != 200) fail("The branch: GitHub said %d, %s", st, gh_message());
     }
-    strcpy(j + len, "]}");
-    snprintf(path, sizeof(path), "/repos/%s/git/trees", S.repo);
-    api_ok("POST", path, j, "The new tree");
-    free(j);
-    char tree[41], commit[41];
-    if (jstr(jget(body, "sha"), tree, 41) != 40) fail("GitHub gave no tree");
-    /* the commit */
-    j = xmalloc(strlen(msg) * 2 + 200);
-    len = sprintf(j, "{\"message\":\"");
-    len += json_esc(j + len, strlen(msg) * 2 + 100, msg);
-    sprintf(j + len, "\",\"tree\":\"%s\",\"parents\":[\"%s\"]}", tree, S.commit);
-    snprintf(path, sizeof(path), "/repos/%s/git/commits", S.repo);
-    api_ok("POST", path, j, "The commit");
-    free(j);
-    if (jstr(jget(body, "sha"), commit, 41) != 40) fail("GitHub gave no commit");
-    /* the branch moved to it: refused if it has moved since */
-    char ref[80];
-    snprintf(path, sizeof(path), "/repos/%s/git/refs/heads/", S.repo);
-    url_add(path, sizeof(path), S.branch);
-    snprintf(ref, sizeof(ref), "{\"sha\":\"%s\",\"force\":false}", commit);
-    int st = api("PATCH", path, ref);
-    if (st == 422) fail("GIT PULL first: the branch moved on GitHub while pushing");
-    if (st != 200) fail("The branch: GitHub said %d, %s", st, gh_message());
     /* the record */
     strcpy(S.commit, commit);
     strcpy(S.tree, tree);
@@ -1113,8 +1180,8 @@ static void c_push(char *p) {
         else if (e->state) strcpy(e->sha, e->newsha);
     }
     save_state();
-    say("Pushed %d change%s as commit %.7s to %s, branch %s, in %lu ms\r\n", n, n == 1 ? "" : "s", commit, S.repo,
-        S.branch, now_ms() - t0);
+    say("Pushed %d change%s as commit %.7s to %s, branch %s%s, in %lu ms\r\n", n, n == 1 ? "" : "s", commit, S.repo,
+        S.branch, root ? " (its first)" : "", now_ms() - t0);
 }
 
 static void c_pull(char *p) {
@@ -1124,10 +1191,15 @@ static void c_pull(char *p) {
     end_of(p);
     load_state();
     find_changes();
-    branch_commit(now);
+    if (!branch_commit(now)) {
+        if (S.commit[0]) fail("The repository on GitHub has no commit now");
+        say("Already up to date: the repository is empty\r\n");
+        release();
+        return;
+    }
     if (!strcmp(now, S.commit)) { say("Already up to date: commit %.7s\r\n", now); release(); return; }
     read_tree(now, tree, &skipped);
-    say("Pulling %s, branch %s: commit %.7s to %.7s\r\n", S.repo, S.branch, S.commit, now);
+    say("Pulling %s, branch %s: %s to commit %.7s\r\n", S.repo, S.branch, commit_name(), now);
     for (int i = 0; i < Tn; i++) {                /* each file GitHub has */
         rentry_t *r = &T[i];
         entry_t *e = find_entry(r->path);
@@ -1190,7 +1262,9 @@ static void c_log(char *p) {
     load_state();
     snprintf(path, sizeof(path), "/repos/%s/commits?per_page=%d&sha=", S.repo, n);
     url_add(path, sizeof(path), S.branch);
-    api_ok("GET", path, NULL, "The log");
+    if (api("GET", path, NULL) == 409 && strstr(gh_message(), "empty")) { say("No commits: the repository is empty\r\n"); return; }
+    if (R.status == 404) fail("The log: not found on GitHub (or the token cannot see it)");
+    if (R.status != 200) fail("The log: GitHub said %d, %s", R.status, gh_message());
     for (const char *e = jfirst(body); e; e = jnext(e)) {
         const char *c = jget(e, "commit");
         jstr(jget(e, "sha"), sha, sizeof(sha));
