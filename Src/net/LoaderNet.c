@@ -20,6 +20,8 @@
 #include "pico/cyw43_arch.h"
 #include "lwip/altcp.h"
 #include "lwip/altcp_tcp.h"
+#include "lwip/altcp_tls.h"
+#include "mbedtls/ssl.h"
 #include "lwip/udp.h"
 #include "lwip/dns.h"
 #include "lwip/netif.h"
@@ -39,6 +41,7 @@
 #define F_PEERCLOSED  8
 #define F_LISTEN      16                        // (internal)
 #define F_CONNECTING  32
+#define F_TLS         64                        // (internal: sock_tls's, version 27)
 
 // errno, Linux's numbers (MicroPython's MP_E*)
 #define E_NOENT        2
@@ -591,9 +594,60 @@ int LoaderSockClose(int h) {
     return 0;
 }
 
-// a program's end (Loader.c, ld_iotidy): its handles closed, its DNS question forgotten
+/* ---- TLS (services version 27, 14 Dec 2026: the GIT command's module, docs/Git_Plan.md) ----
+   A TCP handle made TLS before its connect: lwIP's TLS layer (altcp_tls, as WEB's HTTPS) wrapped round its TCP pcb,
+   the server's name given for SNI and for the certificate's check, against the CA bundle tls_ca gave. The
+   configuration is the programs' own, so that WEB TLS CA's is not changed, and always verifies
+   (MBEDTLS_SSL_VERIFY_REQUIRED): with no bundle there is no TLS. Its struct is in lwIP's heap, which lasts, but what
+   mbedTLS allocates for it (the certificates) is in MMBasic's (CallocMemory), which RUN and NEW wipe: so it goes when a
+   program ends and when the modules do (LoaderNetClose: ld_iotidy, and LoaderModuleForget, first in HeapWipe). The
+   handshake is done before the connect is reported (sock_state's connected bit); a refused certificate ends it with
+   an error. */
+static struct altcp_tls_config *ln_tlscfg;
+
+// tls_ca: pem, len bytes of PEM certificates (a zero after them or not), the bundle every TLS handle is checked
+// against from now on; NULL: none. -E_ALREADY while a TLS handle is open, -E_INVAL if none of it is a certificate
+int LoaderTlsCa(const char *pem, int len) {
+    for (int h = 0; h < LN_SOCKS; h++)
+        if (lns[h].type && (lns[h].flags & F_TLS)) return -E_ALREADY;
+    if (ln_tlscfg) {
+        altcp_tls_free_config(ln_tlscfg);
+        ln_tlscfg = NULL;
+    }
+    if (pem == NULL) return 0;
+    if (len <= 0) return -E_INVAL;
+    char *z = GetMemoryNull(len + 1);            // (mbedTLS takes PEM with its zero, and counted)
+    if (z == NULL) return -E_NOMEM;
+    memcpy(z, pem, len);
+    z[len] = 0;
+    ln_tlscfg = altcp_tls_create_config_client((const u8_t *)z, (size_t)len + 1);
+    FreeMemory((unsigned char *)z);
+    if (ln_tlscfg == NULL) return -E_INVAL;
+    mbedtls_ssl_conf_authmode((mbedtls_ssl_config *)ln_tlscfg, MBEDTLS_SSL_VERIFY_REQUIRED);   // (the config's first
+    return 0;                                                                                     // field: WiFi.c)
+}
+
+// sock_tls: TCP handle h, not yet connected, made TLS to host (its name, for SNI and the certificate's check)
+int LoaderSockTls(int h, const char *host) {
+    ln_sock *s = ln_get(h);
+    if (s == NULL) return -E_BADF;
+    if (s->type != LN_TCP || s->pcb == NULL || (s->flags & (F_CONNECTED | F_CONNECTING | F_LISTEN | F_TLS)))
+        return -E_INVAL;
+    if (ln_tlscfg == NULL || host == NULL || *host == 0) return -E_INVAL;
+    struct altcp_pcb *pcb = altcp_tls_wrap(ln_tlscfg, s->pcb);     // (the TCP pcb's callbacks become the TLS layer's)
+    if (pcb == NULL) return -E_NOMEM;
+    ln_tcp_setup(s, pcb);
+    s->flags |= F_TLS;                          // (closed with the handle: altcp_close closes the TCP pcb under it)
+    mbedtls_ssl_context *ssl = altcp_tls_context(pcb);
+    if (ssl == NULL || mbedtls_ssl_set_hostname(ssl, host) != 0) return -E_NOMEM;
+    return 0;
+}
+
+// a program's end (Loader.c, ld_iotidy), or the modules' (LoaderModuleForget): its handles closed, its DNS question
+// forgotten, its CA bundle freed
 void LoaderNetClose(void) {
     for (int h = 0; h < LN_SOCKS; h++)
         if (lns[h].type) LoaderSockClose(h);
     ln_dnsstate = 0;
+    LoaderTlsCa(NULL, 0);
 }

@@ -72,7 +72,7 @@ typedef struct {                                                    // a module 
     cmm2img_start start;
     char name[FF_MAX_LFN + 4];
 } ldmod_t;
-static ldmod_t ldmod[LOADER_MODS];                                  // LOADER_MOD_SQL's, _USER's and _NN's (Loader.h)
+static ldmod_t ldmod[LOADER_MODS];                                  // LOADER_MOD_SQL's, _USER's, _NN's and _GIT's (Loader.h)
 static DIR *lddir[LD_DIRS];
 static void *ldblock[LD_BLOCKS];                                    // its blocks of the MMBasic heap (alloc, opl_new)
 static uint32_t ldmsp __attribute__((used));                        // the main stack inside LoaderCall, for LoaderReturn
@@ -1787,6 +1787,7 @@ static const struct cmm2_services ldsvc = {
     .sock_close = LoaderSockClose, .led = ld_led, .gp_pin = ld_gppin,
     .picture_info = ld_picinfo, .picture_decode = ld_picdecode, .clock_ntp = ld_clockntp, .touch = ld_touch,
     .clock_utc = ld_clockutc, .clock_zone = ld_clockzone, .clock_to_utc = ld_clocktoutc,
+    .tls_ca = LoaderTlsCa, .sock_tls = LoaderSockTls,
 };
 
 /*******************************************************************************************
@@ -2226,6 +2227,9 @@ int CrashStart(void) {
    can call the interpreter, an error leaves them as it leaves a command, and a USER( in a USER command's arguments can
    call the module again; the stack after its .bss is for its start alone.
 
+   GIT's (LOADER_MOD_GIT) is A:/git/git.mod, the GIT command's (User.c's cmd_git, docs/Git_Plan.md), a USER module in a
+   slot of its own, as NN's is: it reaches GitHub through the network services, with TLS (version 27).
+
    NN's (LOADER_MOD_NN) is A:/nn/nn.mod, a USER module that runs neural networks (User.c's cmd_nn, docs/Neural_Net_Plan.md),
    placed and called as USER's are, in a slot of its own so that a program can have its own USER module beside it. NN OPEN
    loads it with a heap the size the model needs.
@@ -2300,7 +2304,8 @@ void LoaderModuleDrop(int slot) {
 // every module gone (HeapWipe)
 void LoaderModuleForget(void) {
     for(int s = LOADER_MODS - 1; s >= 0; s--) LoaderModuleDrop(s);
-}
+    LoaderNetClose();                                               // and the sockets a module had (GIT's: TLS, whose
+}                                                                   // state is in this heap: version 27, LoaderNet.c)
 
 // a block of the executable window, as ld_try runs it (GetExecMemory's error caught: the module's file is open)
 typedef struct { uint32_t size; void *p; } ldexecreq;

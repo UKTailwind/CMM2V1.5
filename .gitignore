@@ -31,6 +31,7 @@ apps/zeptoforth/out/
 # The neural network examples (apps/nn/train_digits.py, make.py): MNIST as fetched, and what they make
 apps/nn/mnist/
 apps/nn/out/
+apps/git/out/
 # nn.mod (apps/nn/make.py): TinyMaix fetched at a pinned commit
 apps/nn/TinyMaix/
 # The Amstrad CPC (apps/cpc/make.py): frank-cpc fetched at a pinned commit, and the build

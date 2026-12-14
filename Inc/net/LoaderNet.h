@@ -1,5 +1,5 @@
-/* LoaderNet.h: the network for loadable programs (Src/net/LoaderNet.c), the loader's services of version 21
-   (Inc/cmm2img.h has what each does). */
+/* LoaderNet.h: the network for loadable programs (Src/net/LoaderNet.c), the loader's services of version 21, and TLS
+   of version 27 (Inc/cmm2img.h has what each does). */
 #ifndef LOADERNET_H
 #define LOADERNET_H
 #include <stdint.h>
@@ -18,6 +18,8 @@ int LoaderSockSend(int h, const uint8_t *buf, int n, const uint8_t *ip, int port
 int LoaderSockRecv(int h, uint8_t *buf, int n, uint8_t *ip, int *port);
 int LoaderSockState(int h);
 int LoaderSockClose(int h);
-void LoaderNetClose(void);                      // a program's end: its handles closed
+int LoaderTlsCa(const char *pem, int len);
+int LoaderSockTls(int h, const char *host);
+void LoaderNetClose(void);                      // a program's end, or the modules': its handles closed, its CA freed
 
 #endif

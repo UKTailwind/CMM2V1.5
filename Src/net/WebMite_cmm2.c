@@ -469,6 +469,8 @@ void WebOptionList(void) {
 // MM.INFO(OPTION SSID): 1 if it was one of them (iret or sret and targ set)
 int WebInfo(char *ep) {
     char *tp;
+    extern int GitInfo(char *ep);                      // MM.INFO(GIT STATUS): the GIT command's module (User.c), here
+    if (GitInfo(ep)) return 1;                         // as MM.INFO's own code is in bank 1, which is full
     if ((tp = checkstring(ep, "BLUETOOTH"))) {          // MM.INFO(BLUETOOTH SPEAKER | KEYBOARD | SERIAL): the PicoMite's
         extern void bt_info(unsigned char *tp, char *out);   // (Src/net/bt/picomite/BTAudio.c)
         bt_info((unsigned char *)tp, (char *)sret);

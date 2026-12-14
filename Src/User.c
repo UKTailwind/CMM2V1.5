@@ -300,6 +300,54 @@ void cmd_nn(void) {
     usercall(t, cmdline, NULL);
 }
 
+/* ---- GIT (docs/Git_Plan.md) ----
+   GIT CLONE|STATUS|PULL|PUSH|LOG: A:/git/git.mod's, loaded at the first GIT and kept until GIT CLOSE or the heap goes
+   (RUN, NEW). The module reads its statement itself, as a USER module does, and reaches GitHub through the network
+   services with TLS (services version 27, Src/net/LoaderNet.c). MM.INFO(GIT ...) is its function (GitInfo). */
+#define GIT_MODULE "A:/git/git.mod"
+#define GIT_HEAP   0x100000                                         // the module's C library's: a tree's JSON, a file
+
+static const cmm2user_head *gitmod(void) {
+    const cmm2user_head *t = LoaderModuleTable(LOADER_MOD_GIT);
+    if(t == NULL) {
+        if(userdepth) error("GIT inside a USER or NN command");
+        t = LoaderModuleLoad(LOADER_MOD_GIT, GIT_MODULE, GIT_HEAP, &userbasic);
+        if(t->magic != CMM2USER_MAGIC || t->head.version > CMM2USER_VERSION || t->command == NULL) {
+            LoaderModuleDrop(LOADER_MOD_GIT);
+            error("$ is not the GIT module", GIT_MODULE);
+        }
+    }
+    return t;
+}
+
+void cmd_git(void) {
+    if(checkstring(cmdline, "CLOSE")) {
+        if(userdepth) error("GIT CLOSE inside a USER or NN command");
+        LoaderModuleDrop(LOADER_MOD_GIT);
+        return;
+    }
+    usercall(gitmod(), cmdline, NULL);
+}
+
+// MM.INFO(GIT ...), from WebInfo (Src/net/WebMite_cmm2.c, so that MM.INFO's own code in bank 1 is not touched): 1 if
+// it was GIT's, the value in sret, iret or fret and targ set
+int GitInfo(char *ep) {
+    const cmm2user_head *t;
+    cmm2_value v;
+    char *p = checkstring(ep, "GIT");
+    if(p == NULL) return 0;
+    t = gitmod();
+    if(t->function == NULL) error("The GIT module has no function");
+    memset(&v, 0, sizeof(v));
+    v.s = GetTempMemory(STRINGSIZE);
+    usercall(t, p, &v);
+    if(v.type == T_STR) { sret = v.s; targ = T_STR; }
+    else if(v.type == T_INT) { iret = v.i; targ = T_INT; }
+    else if(v.type == T_NBR) { fret = v.f; targ = T_NBR; }
+    else error("GIT gave no value");
+    return 1;
+}
+
 void fun_user(void) {
     const cmm2user_head *t = usernow();
     cmm2_value v;

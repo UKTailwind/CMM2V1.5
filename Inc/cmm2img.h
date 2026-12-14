@@ -33,7 +33,7 @@
 
 #define CMM2IMG_MAGIC        "CMM2IMG"         /* the header's first 8 bytes, its NUL included */
 #define CMM2IMG_HDR_VERSION  1
-#define CMM2IMG_API_VERSION  26                /* the services below (2: the screen and the keys held; 3: sound;
+#define CMM2IMG_API_VERSION  27                /* the services below (2: the screen and the keys held; 3: sound;
                                                   4: the mouse; 5: Ctrl-C taken, a file's details; 6: a display in
                                                   the program's memory, the DMA2D; 7: I/O; 8: the start block's
                                                   heap2, a G1's display memory lent; 9: the keyboard's own codes;
@@ -48,7 +48,7 @@
                                                   gp_pin, and pin_setup's pull for an open-drain output; 23:
                                                   picture_info and picture_decode, JPEG and PNG; 24: clock_ntp;
                                                   25: touch, a USB touch screen; 26: clock_utc, clock_zone and
-                                                  clock_to_utc, the clock in UTC) */
+                                                  clock_to_utc, the clock in UTC; 27: tls_ca and sock_tls, TLS) */
 #define CMM2IMG_KIND_APP     1                 /* an application: it runs, then MMBasic goes on */
 #define CMM2IMG_KIND_MODULE  2                 /* a module (7.00.00RC6, docs/SQL_Plan.md): loaded into MMBasic's heap beside the
                                                   BASIC program and kept there, its functions called by the firmware
@@ -508,6 +508,15 @@ struct cmm2_services {
     long long (*clock_to_utc)(long long local);   /* a local date and time (seconds since 1 January 1970, as if it
                                                   were UTC: a file's date from file_stat) as UTC, by the zone's rule
                                                   for that date */
+    /* version 27 (14 Dec 2026, the GIT command's module: docs/Git_Plan.md). TLS on a TCP handle, by the firmware's
+       own mbedTLS (as WEB's HTTPS): the certificate always checked, against a bundle the program gives, and the
+       handshake done before sock_state reports the connection (a refused certificate is an error there instead). The
+       bundle and the handles go when the program ends, or when a module goes (RUN, NEW) */
+    int      (*tls_ca)(const char *pem, int len);   /* len bytes of PEM certificates, the roots every TLS handle's
+                                                  server is checked against from now on (NULL: none); -22 if none of
+                                                  it is a certificate, -114 while a TLS handle is open */
+    int      (*sock_tls)(int h, const char *host);   /* TCP handle h, before sock_connect, made TLS to host: its name,
+                                                  for SNI and for the certificate's check. -22 with no bundle */
 };
 
 /* the start of a module's table of functions (CMM2IMG_KIND_MODULE): what the loader itself calls */
