@@ -767,8 +767,10 @@ void cmd_library(void) {
         LibAttach();
         return;
     }
-    if(checkstring(cmdline, "LIST ALL")) {                          // (in a program too, as LIST ALL is: only the paged
-        LibList(true);                                              // listing is the prompt's)
+    if((tp = checkstring(cmdline, "LIST ALL"))) {                   // (in a program too, as LIST ALL is: only the paged
+        OutputRedirect(tp);                                         // listing is the prompt's). LIBRARY LIST ALL #n, the
+        LibList(true);                                              // PicoMite's
+        ConsoleRedirect = 0;
         return;
     }
     if(checkstring(cmdline, "LIST")) {

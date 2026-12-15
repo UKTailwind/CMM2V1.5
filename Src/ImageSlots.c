@@ -642,13 +642,14 @@ void cmd_flash(void) {
         return;
     }
     if((p = checkstring(cmdline, "LIST"))) {
+        p = OutputRedirect(p);                                      // FLASH LIST #n [, n [, ALL]] (the PicoMite's)
         getargs(&p, 3, ",");
-        if(argc == 0) {
-            SlotListAll(0);
-            return;
+        if(argc == 0) SlotListAll(0);
+        else {
+            if(!(argc == 1 || (argc == 3 && checkstring(argv[2], "ALL")))) error("Syntax");
+            SlotListProgram(getint(argv[0], 1, MAXFLASHSLOTS), argc == 3);
         }
-        if(!(argc == 1 || (argc == 3 && checkstring(argv[2], "ALL")))) error("Syntax");
-        SlotListProgram(getint(argv[0], 1, MAXFLASHSLOTS), argc == 3);
+        ConsoleRedirect = 0;
         return;
     }
     error("Syntax");

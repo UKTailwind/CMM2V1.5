@@ -596,6 +596,8 @@ int FindSubFun(char *p, int type);
 int FindVarSlot(char *p);                           // the variable named at p: its slot, or -1
 void MIPS16 PrepareProgram(int);
 void MMPrintString(char* s);
+extern volatile int ConsoleRedirect;                // LIST ALL #n, OPTION LIST #n ...: the console's output to #n (main.c)
+char *OutputRedirect(char *p);                      // reads a first argument #n and sets ConsoleRedirect (main.c)
 void MMfputs(char *p, int filenbr);
 void IntToStrPad(char *p, long long int nbr, signed char padch, int maxch, int radix);
 void IntToStr(char *strr, long long int nbr, unsigned int base);

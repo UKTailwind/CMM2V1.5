@@ -831,7 +831,8 @@ void OPTSIZE do_listfiles(char *ccmdline){
 	mymemset(&djd,0,sizeof(DIR));
 	mymemset(&fnod,0,sizeof(FILINFO));
     fcnt = 0;
-    skipspace(ccmdline);
+    ccmdline = OutputRedirect(ccmdline);                            // FILES #n [, pattern$] (the PicoMite's; the prompt's
+                                                                    // landing clears it)
     if(*ccmdline && *ccmdline != '\''){                             // (a comment is not a pattern: the PicoMite's #113)
     	getargs(&ccmdline,3,",");
     	if(!(argc==1 || argc==3))error("Syntax");
@@ -977,7 +978,7 @@ void OPTSIZE do_listfiles(char *ccmdline){
         MMPrintString(flist[i].fn + 1);
 		MMPrintString("\r\n");
 		// check if it is more than a screen full
-		if(++ListCnt >= Option.Height && i < fcnt) {
+		if(++ListCnt >= Option.Height && i < fcnt && !ConsoleRedirect) {
 			MMPrintString("PRESS ANY KEY ...");
 			MMgetchar(1);
 			MMPrintString("\r                 \r");
@@ -1146,6 +1147,7 @@ void MIPS16 OPTSIZE cmd_list(void) {
 	cursorenable=0;
     int maxW=PageTable[WritePage].xmax;
     if((p = checkstring(cmdline, "ALL"))) {
+        p = OutputRedirect(p);                                      // LIST ALL #n [, file$] (the PicoMite's)
         if(!(*p == 0 || *p == '\'')) {
         	getargs(&p,1,",");
 			char *qq=GetTempStrMemory();
@@ -1157,6 +1159,10 @@ void MIPS16 OPTSIZE cmd_list(void) {
         } else {
         	ListProgram((char *)ProgMemory, true);
         	checkend(p);
+        }
+        if(ConsoleRedirect) {                                       // to #n: the file stays open and a program goes on, as
+            ConsoleRedirect = 0;                                    // the PicoMite's (cleanend closes every file)
+            return;
         }
         cleanend();
     } else if((p = checkstring(cmdline, "FLASH ALL"))) {
@@ -1171,8 +1177,10 @@ void MIPS16 OPTSIZE cmd_list(void) {
         checkend(p);
         ListCollisions();
     } else if((p = checkstring(cmdline, "PINS"))) {
+        p = OutputRedirect(p);                                      // LIST PINS #n (the PicoMite's)
         checkend(p);
         ListPins();                                                 // (External.c)
+        ConsoleRedirect = 0;
     } else if(checkstring(cmdline, "PROFILE CSV")) {
     	if(Option.profile==0)error("Profiling not enabled");
     	if(ProfileTable==NULL)error("Nothing profiled: RUN the program first");
@@ -1397,7 +1405,7 @@ void MIPS16 OPTSIZE cmd_list(void) {
 void ListNewLine(int *ListCnt, int all) {
 	MMPrintString("\r\n");
 	(*ListCnt)++;
-    if(!all && *ListCnt >= Option.Height-(Option.showstatus ? 2:0)) {
+    if(!all && !ConsoleRedirect && *ListCnt >= Option.Height-(Option.showstatus ? 2:0)) {   // (#n's output is not paged)
     	MMPrintString("PRESS ANY KEY ...");
     	MMgetchar(1);
     	MMPrintString("\r                 \r");
@@ -1431,6 +1439,26 @@ void MIPS16 ListProgramFlash(char *p, int all) {
 
 
 
+// LIST ALL #n: the file as it is, its tabs and blank lines included and unwrapped, each line ended CR LF, for a printer
+// or a copy in another file (MMgetline makes spaces of tabs, for the screen). The PicoMite's ListFile. Closes the file
+static void __attribute__((section(".bank2"), noinline)) ListRaw(int fnbr) {
+    int c, midline = 0;
+    while(!FileEOF(fnbr)) {
+        c = MMfgetc(fnbr);
+        if(c == '\r' || c < 0) continue;
+        if(c == '\n') {
+            MMPrintString("\r\n");
+            midline = 0;
+            CheckAbort();
+            continue;
+        }
+        MMputchar(c);
+        midline = 1;
+    }
+    if(midline) MMPrintString("\r\n");                        // (a last line with no line end)
+    FileClose(fnbr);
+}
+
 void MIPS16 ListProgram(char *pp, int all) {
 	char buff[STRINGSIZE];
     FRESULT fr;
@@ -1442,6 +1470,7 @@ void MIPS16 ListProgram(char *pp, int all) {
     if(fr == FR_OK  && !(fno.fattrib & AM_DIR)){
     	fnbr = FindFreeFileNbr();
     	if(!BasicFileOpen(pp, fnbr, FA_READ)) return;
+        if(ConsoleRedirect) { ListRaw(fnbr); return; }             // (LIST ALL #n)
     	while(!FileEOF(fnbr)) {                                     // while waiting for the end of file
         	routinechecks(1);
     		mymemset(buff,0,256);
@@ -1465,6 +1494,7 @@ void MIPS16 ListFile(char *pp, int all) {
     if(fr == FR_OK  && !(fno.fattrib & AM_DIR)){
     	fnbr = FindFreeFileNbr();
     	if(!BasicFileOpen(pp, fnbr, FA_READ)) return;
+        if(ConsoleRedirect) { ListRaw(fnbr); return; }             // (LIST ALL #n)
     	while(!FileEOF(fnbr)) {                                     // while waiting for the end of file
     		mymemset(buff,0,256);
     		MMgetline(fnbr, (char *)buff);									    // get the input line

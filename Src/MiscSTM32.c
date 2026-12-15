@@ -218,7 +218,7 @@ static const char *DepthName(void) {
     }
 }
 
-void printoptions(void){
+void __attribute__((section(".bank2"), noinline)) printoptions(void){   // (bank 2: bank 1 is full)
 	LoadOptions();
 
 	MMPrintString((char *)BoardSignOn());                           // (the banner's: G1, G2 or G3 and the clock)
@@ -1934,8 +1934,9 @@ void MIPS16 __attribute__((section(".bank2"))) OtherOptions(void) {
     }
 	tp = checkstring(cmdline, "LIST");
     if(tp) {
-    	LoadOptions();
-    	printoptions();
+        OutputRedirect(tp);                                         // OPTION LIST #n (the PicoMite's)
+    	printoptions();                                             // (which loads the options)
+        ConsoleRedirect = 0;
     	return;
     }
 

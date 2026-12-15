@@ -886,6 +886,8 @@ MouseOptionStart();                                                 // OPTION MO
 while ((i = getConsole()) != -1){;} //clear anything in console
 MMAbort = false;                                                    // (and a Ctrl-C typed during start-up, with the rest)
 if(setjmp(mark) != 0) {
+	  ConsoleRedirect = 0;                                          // LIST ALL #n etc cut short, or FILES #n's end: the prompt
+	                                                                // is the console's (the PicoMite's)
 	  ThreadsStopped();                                             // (after an error or Ctrl-C: where each thread was)
 	  int hadthreads = ThreadsEnd();                                // the program's threads end with it (Thread.c): this is
 	                                                                // the main stack, whichever thread stopped the program
@@ -3841,6 +3843,8 @@ void SerialConsolePutC(int c) {
 		// put a character out to the serial console
 		char MMputchar(char c) {
 		    putConsole(c);
+		    if(ConsoleRedirect) return c;                               // sent to #n: the console's column stays, and a listing
+		                                                                // is not wrapped (the PicoMite's)
 		    if(IsPrint(c)) MMCharPos++;
 		    if(c == '\r') {
 		        MMCharPos = 1;
