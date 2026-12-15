@@ -1121,6 +1121,10 @@ static void HeapWipe(void **keep, int *size, int n) {
     HeapGen++;
     LoaderModuleForget();                                           // a module in this heap (Loader.c: SQL's SQLite) gone
                                                                     // first, its database closed while its code is there
+    extern void picomite_tls_heap_wipe(void);
+    picomite_tls_heap_wipe();                                       // WEB's TLS: its config, a CA bundle and its sessions are
+                                                                    // mbedTLS's, in this heap (Src/net/picomite/WiFi.c, the
+                                                                    // PicoMite's; EDIT and FM wipe it too, past WebClearIO)
     stepper_close_subsystem();                                      // the stepper's buffers are in this heap and its 100 kHz
     StepperForgetRetired();                                         // tick reads them: off and freed while the map is valid,
                                                                     // so RUN, NEW, a load or CHAIN never leave it running on

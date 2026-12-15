@@ -204,6 +204,7 @@ struct altcp_tls_config *picomite_tls_get_client_config(void);
 int picomite_tls_set_ca(const unsigned char *ca_buf, size_t ca_len);
 void picomite_tls_clear_ca(void);
 bool picomite_tls_verify_is_required(void);
+void picomite_tls_heap_wipe(void); /* HeapWipe: TLS's state goes before the heap it is in (the PicoMite's InitHeap) */
 void setwifi(unsigned char *tp);
 
 /* ---- the PicoMite's misc/FileIO.h: the WiFi regulatory domain, an index in Option.wifi_country_code ---- */
