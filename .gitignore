@@ -109,3 +109,12 @@ apps/ace/out/
 apps/dragon/xroar-1.13.1/
 apps/dragon/dl/
 apps/dragon/out/
+# The MSX (apps/msx/make.py): esp32msx and esp32emu fetched at pinned commits, C-BIOS's ROMs, and the build
+apps/msx/esp32msx/
+apps/msx/esp32emu/
+apps/msx/dl/
+apps/msx/out/
+# The Acorn Electron (apps/electron/make.py): esp32electron and esp32emu fetched at pinned commits, and the build
+apps/electron/esp32electron/
+apps/electron/esp32emu/
+apps/electron/out/
