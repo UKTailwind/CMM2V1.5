@@ -2322,15 +2322,20 @@ void cmd_time(void) {
 
 
 
+// OPTION MILLISECONDS: ON until it is turned off or the CMM2 restarts, as the PicoMite's optionfulltime. It was
+// Option.fulltime, which went to flash with the next OPTION that saved the options, outlived a power cycle and was
+// never shown by OPTION LIST (15 Dec 2026, Peter)
+static char OptionMilliseconds = false;
+
 // this is invoked as a function
 void fun_time(void) {
 	sret = GetTempStrMemory();									// this will last for the life of the command
-	if(Option.fulltime || Option.RTCinstalled==0) RtcGetTime();     // the local time (Clock.c),
+	if(OptionMilliseconds || Option.RTCinstalled==0) RtcGetTime();     // the local time (Clock.c),
 	else DS3231GetTime();                                           // from the DS3231 itself with OPTION DS3231 ON
 	IntToStrPad(sret, hour, '0', 2, 10);
 	sret[2] = ':'; IntToStrPad(sret + 3, minute, '0', 2, 10);
 	sret[5] = ':'; IntToStrPad(sret + 6, second, '0', 2, 10);
-	if(Option.fulltime){
+	if(OptionMilliseconds){
 		sret[8] = '.'; IntToStrPad(sret + 9, milliseconds, '0', 3, 10);
 	}
 	CtoM(sret);
@@ -2610,8 +2615,8 @@ void OPTSIZE cmd_option(void) {
 	}
     tp = checkstring(cmdline, "MILLISECONDS");
 	if(tp) {
-		if(checkstring(tp, "ON"))		{ Option.fulltime = true; return; }
-		if(checkstring(tp, "OFF"))		{ Option.fulltime = false; return;  }
+		if(checkstring(tp, "ON"))		{ OptionMilliseconds = true; return; }
+		if(checkstring(tp, "OFF"))		{ OptionMilliseconds = false; return;  }
 	}
 
     tp = checkstring(cmdline, "LEGACY");

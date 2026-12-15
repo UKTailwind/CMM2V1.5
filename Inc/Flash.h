@@ -114,7 +114,7 @@ struct option_s {
     char DefaultFont;
 // 32
     char SerialPullup;
-    char fulltime;
+    char fulltime;                  // (not used: OPTION MILLISECONDS is not saved, MM_Misc.c's OptionMilliseconds)
     char USBKeyboard;
     int8_t colourmode;
 // 36

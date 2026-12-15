@@ -261,7 +261,7 @@ This command will cause a reboot.  This setting is kept through a firmware upgra
 or
 OPTION MILLISECONDS OFF
 --- keep roomy
-Specifies that the TIME$ function will, or will not, include milliseconds as a decimal fraction of the seconds in its output (HH:MM:SS.mmm).  The default is OFF.
+Specifies that the TIME$ function will, or will not, include milliseconds as a decimal fraction of the seconds in its output (HH:MM:SS.mmm).  The default is OFF.  The setting is not saved: ON lasts until OPTION MILLISECONDS OFF or until the Colour Maximite 2 restarts.
 The milliseconds come from the processor's internal clock, so while this option is ON the internal clock provides the time even if OPTION DS3231 is ON.
 The option is not saved: it returns to OFF when a program ends or an error occurs.
 
