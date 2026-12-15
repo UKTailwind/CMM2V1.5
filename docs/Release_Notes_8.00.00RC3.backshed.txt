@@ -3,6 +3,8 @@
 
 [I]Updated 13 December 2026: the release's .bin is replaced by one with the PS/2 mouse fixed, and the cursor that follows the mouse in a 12-bit mode (see Fixes), and these notes with it. Nothing else in the firmware changed. The new .bin is built from v8-dev 5061d90; the tag v8.00.00RC3 stays at the first .bin's source (5bd4395).[/I]
 
+[I]Updated 15 December 2026: four more emulators in the programs zip, the Jupiter Ace, the Dragon 32 and 64, the MSX and the Acorn Electron (see The programs), with a chapter on each in the App User Guide. The zip, the App User Guide, the User Manual and these notes are replaced. The firmware is the same file as on 13 December, and no other program has changed.[/I]
+
 This is the third release candidate of MMBasic 8.00 for the Colour Maximite 2. Please report problems on the Back Shed forum.
 
 The same firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
@@ -11,6 +13,7 @@ The same firmware file runs on the Generation 1, the Generation 2 and the Genera
 
 • [B]Neural networks.[/B] Six new MATH commands, SIGMOID, TANH, SOFTMAX, V_OUTER, CONV2D and POOL, with which a BASIC program can run a neural network, and train one, at the firmware's speed.
 • [B]The NN command[/B] runs networks trained on a PC, up to the size of Google's MobileNet, through an engine loaded from the SD card (TinyMaix, A:/nn/nn.mod). MobileNet names one of 1,000 kinds of object in a photograph in 106 ms on a Generation 2 or 3.
+• [B]Four more home computers[/B] (15 December): emulators of the Jupiter Ace, the Dragon 32 and 64, the MSX and MSX2, and the Acorn Electron, in the programs zip.
 • [B]A new nn folder in the programs zip:[/B] draw a digit and a network says which it is, watch a network learn, and four ready-trained networks for NN.
 • [B]A new chapter in the User Manual, Neural Networks,[/B] and one in the App User Guide.
 • [B]MATH CLAMP[/B] takes any limits with floating point arrays: MATH CLAMP a(), 0, 1E300, a() stopped with "Number too large".
@@ -143,6 +146,16 @@ CMM2_Programs_8.00.00RC3.zip is 8.00.00RC2's zip with:
 • [B]licences:[/B] TinyMaix's (Apache 2.0) and MNIST's notice (Creative Commons Attribution-Share Alike 3.0).
 • [B]README.txt[/B] for this version.
 
+Added on 15 December 2026, each in a folder of its own, on every generation:
+
+• [B]ace[/B] (new): the Jupiter Ace, Jupiter Cantab's home computer of 1982, which runs Forth. It is pico-jupiter-ace by Blair Leduc, with tapes, snapshots and its own menu. The Ace's ROM is built in.
+• [B]dragon[/B] (new): the Dragon 32 and Dragon 64. It is XRoar 1.13.1 by Ciaran Anscomb, with tapes, DragonDOS disks, the Dragon's sound and a menu. No Dragon ROM comes with it: it needs d64rom1.rom and d64rom2.rom, or d32.rom, and ddos10.rom for disks, and its chapter in the App User Guide says where they can be found. blank.vdk is an empty disk.
+• [B]msx[/B] (new): the MSX and the MSX2. It is esp32msx by Robert Lucencic, with the PSG and SCC sound, two disk drives, a hard disk and cartridges. A free BIOS, C-BIOS 0.34, is built in, so cartridge games run with nothing else. MSX BASIC and nearly all disks need an MSX's own BIOS, which you provide: its chapter says where it can be found.
+• [B]electron[/B] (new): the Acorn Electron. It is esp32electron by Robert Lucencic, with tapes, the ADFS and DFS disc systems, and the Plus 1's cartridges and joystick. No Electron ROM comes with it: it needs os and basic.rom, and adfs.rom, dfs.rom and plus1.rom for discs and joysticks, and its chapter says where they can be found.
+• [B]licences:[/B] the Ace ROM's letter, esp32msx's, C-BIOS's and esp32electron's.
+
+They are built from apps/ace, apps/dragon, apps/msx and apps/electron of the firmware's repository. The first two came from the PicoMite, whose 8.00.00RC5 programs zip has had them since 14 December.
+
 Every other program is the file of 8.00.00RC2's zip: none has changed.
 
 
@@ -168,6 +181,17 @@ On each, one check failed: the suite's own list of the firmware's commands, take
 
 [B]The replaced file[/B] (13 December) is a build of 5061d90. It was written to a Generation 3 V1.2 in one session (erase, write and verify), and the board's options were loaded back. With it, Peter's program, a cursor linked to a PS/2 mouse in MODE 1,12, followed the mouse at every speed, and the right button ended it. A build of the same code with counters added took 841 packets with no damaged byte, and set 46 dips of the clock aside. The conformance suite on that board: 2,152 checks passed and 5 skipped, in 11 minutes as every file was sent to its card for the first time, with the one failure above, the suite's list without NN.
 
+[B]The four emulators[/B] (15 December) were run on the released firmware on a Generation 1, and before that on a Generation 1 and a Generation 3 with the development firmware that follows it. Each ran at its machine's own speed on both, with this much of the processor to spare:
+
+| Emulator | Generation 1 | Generation 3 |
+|---|---|---|
+| Jupiter Ace | 90% | 92% |
+| Dragon 64 | 9 to 25% | 24 to 37% |
+| MSX, in a game | 43 to 75% | 46 to 79% |
+| Acorn Electron | 73 to 76% | 77 to 79% |
+
+They were worked from the serial console: BASIC or Forth, graphics, tapes and disks written and read back on the Dragon and the Electron, and two free cartridge games and a third of 1.2MB on the MSX. Each chapter in the App User Guide lists what has been tried on its program. On a Generation 2 they have not been run.
+
 [B]Xbox controllers:[/B] a user has tried the wired Xbox controller driver with a genuine controller, and it works.
 
 
@@ -179,6 +203,7 @@ On each, one check failed: the suite's own list of the firmware's commands, take
 • [B]TFTP with Bluetooth on[/B] is slow on a Generation 1 (about 10KB a second), as the two share the radio.
 • [B]The web browser is new.[/B] Some tearing of the picture remains while a page loads, some pages put parts over each other, and dashed and dotted borders are drawn in the wrong colour on three of their sides.
 • [B]Hexen[/B] has been played only in its demo version.
+• [B]The four new emulators[/B] have been worked mostly from the serial console: a USB keyboard, gamepads and commercial games have had little or no trial. The MSX has not been run with an MSX's own BIOS, so its BASIC and most disks are untried.
 • [B]FRAMEBUFFER WARPH, WARPV, AFFINE and SPAN, MM.INFO(STACK FREE) and MM.INFO(THREAD FREE), and WEB SCAN in a compiled program[/B] do not work as in the interpreter (see 8.00.00RC2's notes).
 • [B]Connecting STM32CubeProgrammer to a running Generation 3 with the module on its board[/B] stops the module's bus; a connection made in the middle of a busy download can leave the network needing a restart.
 • [B]Threads are new,[/B] and do not reach loadable programs, the C compiler's programs or MicroPython. A statement that takes a long time holds every thread until it ends.
@@ -193,11 +218,11 @@ On each, one check failed: the suite's own list of the firmware's commands, take
 
 [SIZE=4][COLOR=BLUE][B]The manuals[/B][/COLOR][/SIZE]
 • [B]The User Manual[/B] is for 8.00.00RC3. New in it: the chapter Neural Networks (what a network is, a layer in MMBasic, loading weights from a file, training with MATH V_OUTER, convolution and pooling, and the NN command: the models, their times, the memory and training one's own); MATH SIGMOID, TANH, SOFTMAX, V_OUTER, CONV2D and POOL and NN in the reference, and CLAMP's ReLU; NN in Appendix N; and the apps' lists in Using MMBasic and Appendix O with every program of the zip.
-• [B]The App User Guide:[/B] the chapter Neural Networks, the nn folder in the Introduction and Appendix A's licences, and the zip's name.
+• [B]The App User Guide:[/B] the chapter Neural Networks, the nn folder in the Introduction and Appendix A's licences, and the zip's name. Since 15 December, chapters on the Jupiter Ace, the Dragon, the MSX and the Acorn Electron too.
 • [B]Colour Maximite 2 Loadable Programs:[/B] for firmware 8.00.00RC3 (services version 26, unchanged).
 • [B]The C Compiler guide:[/B] the zip's name.
 • [B]The MMBasic Threads User Manual, the 386 PC Emulator guide and the Stepper reference[/B] are unchanged.
 
 
 [SIZE=4][COLOR=BLUE][B]Licences[/B][/COLOR][/SIZE]
-The firmware's own licence (LICENSE) is unchanged, and it adds no third-party code: Src/sdio_stm32.c comes from the PicoMite's misc/SDIO.c, written from the SD Physical Layer Simplified Specification with no other driver's code, under the firmware's licence. nn.mod, in the programs zip, has TinyMaix in it (Sipeed, Apache License 2.0), and the example networks come from TinyMaix's examples; nn_digits.bin is trained on the MNIST database by Yann LeCun, Corinna Cortes and Christopher J.C. Burges (Creative Commons Attribution-Share Alike 3.0). The App User Guide's Appendix A and the zip's README.txt list them.
+The firmware's own licence (LICENSE) is unchanged, and it adds no third-party code: Src/sdio_stm32.c comes from the PicoMite's misc/SDIO.c, written from the SD Physical Layer Simplified Specification with no other driver's code, under the firmware's licence. nn.mod, in the programs zip, has TinyMaix in it (Sipeed, Apache License 2.0), and the example networks come from TinyMaix's examples; nn_digits.bin is trained on the MNIST database by Yann LeCun, Corinna Cortes and Christopher J.C. Burges (Creative Commons Attribution-Share Alike 3.0). The Jupiter Ace and the Dragon emulators are under the GNU GPL version 3, the MSX's and the Electron's under the MIT licence, and C-BIOS under the BSD 2-Clause licence. The App User Guide's Appendix A and the zip's README.txt list them.
