@@ -4,6 +4,7 @@
    host api.github.com, path /zen and cafile A:/git/cacert.pem if left out. name, if given, is the name the
    certificate is checked against in place of host: a wrong one must be refused. cafile "-" gives no bundle, which
    sock_tls must refuse. It prints each step's result and time, then the reply. MIT License, as cmm2img.h. */
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,10 +21,17 @@ int main(int argc, char **argv) {
     uint8_t ip[4];
     uint64_t t0;
     int r, h, st;
+#ifdef PMIMG_API_VERSION                                    /* (the PicoMite's: the table's size, after 8.00.00RC5) */
+    if (cmm2->size < offsetof(struct cmm2_services, sock_tls) + sizeof(cmm2->sock_tls)) {
+        printf("tlstest needs a firmware with TLS for programs (after 8.00.00RC5)\n");
+        return 1;
+    }
+#else
     if (cmm2->version < 27) {
         printf("tlstest needs services version 27: this firmware has %lu\n", (unsigned long)cmm2->version);
         return 1;
     }
+#endif
     if (strcmp(ca, "-")) {                                  /* the bundle */
         FILE *f = fopen(ca, "rb");
         char *pem;

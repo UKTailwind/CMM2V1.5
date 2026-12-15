@@ -21,6 +21,7 @@
      CA bundle, its files and memory) is given back at the start of the next GIT and when it goes (forget).
    MIT License, as cmm2img.h. */
 #include <stdarg.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -78,6 +79,8 @@ static void release(void) {
 }
 
 /* MMBasic's error, with printf's formatting, after what the statement held is given back */
+/* (a message should fit in 63 characters as it will be printed: the PicoMite's MM.ERRMSG$ and its error line are cut
+   there, MAXERRMSG 64) */
 static void fail(const char *fmt, ...) {
     char m[240];
     va_list ap;
@@ -177,7 +180,7 @@ static void load_ca(void) {
     int r;
     if (ca_loaded) return;
     f = fopen(CAFILE, "rb");
-    if (f == NULL) fail("Cannot find %s, the roots GitHub's certificates are checked against", CAFILE);
+    if (f == NULL) fail("Cannot find %s: GitHub's root certificates", CAFILE);
     fseek(f, 0, SEEK_END);
     n = ftell(f);
     fseek(f, 0, SEEK_SET);
@@ -211,7 +214,7 @@ static void net_open(void) {
         while ((r = cmm2->net_dns(HOST, ip)) == 1) {
             cmm2->net_poll();
             abort_check();
-            if (now_ms() - t0 > 10000) fail("No answer from the DNS for %s: is the WiFi connected?", HOST);
+            if (now_ms() - t0 > 10000) fail("No DNS answer for %s: is the WiFi connected?", HOST);
         }
         if (r) fail("%s not found (%d): is the WiFi connected?", HOST, r);
         have_ip = 1;
@@ -227,8 +230,7 @@ static void net_open(void) {
             int d[6];
             cmm2->datetime(d);
             have_ip = 0;
-            fail("The connection to %s was refused (%d): its certificate was not trusted, or the clock (%02d-%02d-%04d) "
-                 "is wrong: WEB NTP sets it", HOST, st, d[2], d[1], d[0]);
+            fail("Certificate refused: clock %02d-%02d-%04d right? WEB NTP sets it", d[2], d[1], d[0]);
         }
         cmm2->net_poll();
         abort_check();
@@ -370,7 +372,7 @@ static long body_all(void) {
         if (cap - n - 1 == 0) {
             if (R.done) break;
             char *b = realloc(body, cap * 2);
-            if (b == NULL) fail("GitHub's reply is too long for GIT's memory (%ld bytes so far)", n);
+            if (b == NULL) fail("GitHub's reply is too long for GIT's memory (%ld bytes)", n);
             body = b;
             cap *= 2;
         }
@@ -489,16 +491,16 @@ static int api(const char *method, const char *path, const char *json) {
     if (json) send_all(json, strlen(json));
     response();
     body_all();
-    if (R.status == 401) fail("GitHub refused the token (401: %s): see %s", gh_message(), TOKENFILE);
-    if (R.status == 403 || R.status == 429) fail("GitHub refused (%d: %s)", R.status, gh_message());
+    if (R.status == 401) fail("Token refused (401: %.20s): see %s", gh_message(), TOKENFILE);
+    if (R.status == 403 || R.status == 429) fail("GitHub %d: %.50s", R.status, gh_message());
     return R.status;
 }
 
 static void api_ok(const char *method, const char *path, const char *json, const char *what) {
     int st = api(method, path, json);
-    if (st == 404) fail("%s: not found on GitHub (or the token cannot see it)", what);
+    if (st == 404) fail("%s: not found (is the token right?)", what);
     if (st == 409 && strstr(gh_message(), "empty"))
-        fail("The repository is empty: GIT needs a first commit made on GitHub (a README will do)");
+        fail("Empty repository: make a first commit on GitHub (a README)");
     if (st < 200 || st > 299) fail("%s: GitHub said %d, %s", what, st, gh_message());
 }
 
@@ -765,8 +767,8 @@ static int branch_commit(char sha[41]) {
     st = api("GET", path, NULL);
     sha[0] = 0;
     if (st == 409 && strstr(gh_message(), "empty")) return 0;
-    if (st == 404) fail("The branch %s: not found on GitHub (or the token cannot see it)", S.branch);
-    if (st != 200) fail("The branch %s: GitHub said %d, %s", S.branch, st, gh_message());
+    if (st == 404) fail("Branch %s: not found (is the token right?)", S.branch);
+    if (st != 200) fail("Branch %s: GitHub said %d, %.24s", S.branch, st, gh_message());
     if (jstr(jget(jget(body, "object"), "sha"), sha, 41) != 40) fail("GitHub gave no commit for %s", S.branch);
     return 1;
 }
@@ -1064,8 +1066,8 @@ static void send_file_json(const char *method, const char *path, const char *hea
     rf_close(&r);
     response();
     body_all();
-    if (R.status == 401) fail("GitHub refused the token (401: %s): see %s", gh_message(), TOKENFILE);
-    if (R.status == 403 || R.status == 429) fail("GitHub refused (%d: %s)", R.status, gh_message());
+    if (R.status == 401) fail("Token refused (401: %.20s): see %s", gh_message(), TOKENFILE);
+    if (R.status == 403 || R.status == 429) fail("GitHub %d: %.50s", R.status, gh_message());
 }
 
 /* a file sent as a blob: its hash, checked against what GitHub gives */
@@ -1117,7 +1119,7 @@ static void c_push(char *p) {
     if (n == 0) { say("No changes to push\r\n"); release(); return; }
     root = !S.commit[0];                          /* an empty repository: this push makes its first commit */
     if (branch_commit(now)) {
-        if (root || strcmp(now, S.commit)) fail("GIT PULL first: the branch has moved on GitHub since this folder's commit");
+        if (root || strcmp(now, S.commit)) fail("GIT PULL first: the branch has moved on GitHub");
     } else if (!root) fail("The repository on GitHub has no commit now");
     for (int i = 0; i < S.n; i++)                 /* the files' blobs */
         if (S.e[i].state == 'M' || S.e[i].state == 'N') {
@@ -1165,7 +1167,7 @@ static void c_push(char *p) {
            file's commit, made above: this one, holding every file, takes its place, so that the push is one commit.
            That needs a forced move, made only once the branch is seen to be still where GIT put it */
         if (root && (!branch_commit(now) || strcmp(now, first_commit)))
-            fail("GIT PULL first: someone pushed to the repository while this push was being made");
+            fail("GIT PULL first: someone pushed while this push was made");
         snprintf(path, sizeof(path), "/repos/%s/git/refs/heads/", S.repo);
         url_add(path, sizeof(path), S.branch);
         snprintf(ref, sizeof(ref), "{\"sha\":\"%s\",\"force\":%s}", commit, root ? "true" : "false");
@@ -1265,7 +1267,7 @@ static void c_log(char *p) {
     snprintf(path, sizeof(path), "/repos/%s/commits?per_page=%d&sha=", S.repo, n);
     url_add(path, sizeof(path), S.branch);
     if (api("GET", path, NULL) == 409 && strstr(gh_message(), "empty")) { say("No commits: the repository is empty\r\n"); return; }
-    if (R.status == 404) fail("The log: not found on GitHub (or the token cannot see it)");
+    if (R.status == 404) fail("The log: not found (is the token right?)");
     if (R.status != 200) fail("The log: GitHub said %d, %s", R.status, gh_message());
     for (const char *e = jfirst(body); e; e = jnext(e)) {
         const char *c = jget(e, "commit");
@@ -1343,6 +1345,11 @@ static const cmm2user_head table = {
 const void *module_main(void) {
     B = cmm2_start->basic;
     if (B == NULL || B->version < CMM2USER_VERSION || B->size < sizeof(struct cmm2_basic)) return NULL;
+#ifdef PMIMG_API_VERSION                        /* (the PicoMite's table keeps its version and grows: TLS is there if the
+                                                   firmware's table reaches sock_tls, after 8.00.00RC5) */
+    if (cmm2->size < offsetof(struct cmm2_services, sock_tls) + sizeof(cmm2->sock_tls)) return NULL;
+#else
     if (cmm2->version < 27) return NULL;          /* (TLS: services version 27) */
+#endif
     return &table;
 }
