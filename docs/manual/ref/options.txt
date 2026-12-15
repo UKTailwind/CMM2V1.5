@@ -236,9 +236,10 @@ This will turn on or off compatibility mode with the graphic commands used in th
 {n=1 v=0 t=x1152,n432 b=0 l=430 h=181}Refer to the Colour Maximite MMBasic Language Manual for the syntax of the legacy commands.  This can be downloaded from <<https://geoffg.net/OriginalColourMaximite.html>> .
 This command can only be used in a program.  The option is not saved: it is turned off when the program ends.  MM.INFO(OPTION LEGACY) returns the current setting.
 
-=== OPTION LIST
+=== OPTION LIST [#nbr]
 --- keep roomy
 This will list the processor's speed and the firmware's version, the video mode in use (and the default mode, when OPTION DEFAULT MODE has set one other than mode 1 in 8-bit colour in its own font), the size of the console in lines and characters, and then the settings of the permanent options that have been changed from their default setting and the current console setting.
+OPTION LIST #nbr sends the list to the serial port or file open as ‘nbr’ (as PRINT #nbr does).
 
 === OPTION LOGGING ON
 or

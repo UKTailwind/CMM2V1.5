@@ -86,10 +86,10 @@ The User Manual's chapter GitHub has a table of what GIT says and what to do. Th
 
 - **GIT needs A:/git/git.mod**: copy the git folder to the root of the SD card.
 
-- **GitHub refused the token**: the token in A:/git/token is wrong or has run out. Check the file, or make a new token.
+- **Token refused**: the token in A:/git/token is wrong or has run out. Check the file, or make a new token.
 
-- **GitHub refused (403: Resource not accessible by personal access token)**: the token does not include this repository, or does not have Contents: Read and write. Edit the token on GitHub.
+- **GitHub 403: Resource not accessible by personal access token**: the token does not include this repository, or does not have Contents: Read and write. Edit the token on GitHub.
 
-- **The connection to api.github.com was refused ... or the clock is wrong**: set the clock with WEB NTP.
+- **Certificate refused: clock ... right?**: set the clock with WEB NTP.
 
 - **GIT PULL first**: something has changed on GitHub since your last pull: GIT PULL, then GIT PUSH again.

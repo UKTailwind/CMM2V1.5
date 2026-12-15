@@ -48,7 +48,7 @@ GitHub does not let a program sign in with your password. A program signs in wit
 
 4. **Token name:** a name to know it by, such as Colour Maximite 2.
 
-5. **Expiration:** how long the token works for. When it runs out GIT says that GitHub refused the token, and you make a new one in the same way.
+5. **Expiration:** how long the token works for. When it runs out GIT says "Token refused", and you make a new one in the same way.
 
 6. **Resource owner:** your account (or the organisation that owns the repository, if it is not yours).
 
@@ -207,13 +207,13 @@ MM.INFO(GIT STATUS) gives the number of files changed since the last clone, pull
 |---|---|
 | GIT needs A:/git/git.mod | Copy the git folder of the programs zip to the root of the SD card. |
 | Not a GIT folder | CHDIR to the repository's folder (the one with .cmm2git), or GIT CLONE it first. |
-| GitHub refused the token (401: Bad credentials) | The token in A:/git/token is wrong or has run out: check the file holds the whole token on its first line, or make a new token. |
-| GitHub refused (403: Resource not accessible by personal access token) | The token is not allowed this repository, or not Contents: Read and write. Edit the token on GitHub. |
-| GitHub refused (403: API rate limit exceeded) | Too many requests without a token: wait an hour, or use a token. |
-| not found on GitHub (or the token cannot see it) | The repository's name is wrong, or it is private and the token does not include it. |
+| Token refused (401: Bad credentials) | The token in A:/git/token is wrong or has run out: check the file holds the whole token on its first line, or make a new token. |
+| GitHub 403: Resource not accessible by personal access token | The token is not allowed this repository, or not Contents: Read and write. Edit the token on GitHub. |
+| GitHub 403: API rate limit exceeded ... | Too many requests without a token: wait an hour, or use a token. |
+| not found (is the token right?) | The repository's name is wrong, or it is private and the token does not include it. |
 | GIT PUSH needs a GitHub token | Put the token in A:/git/token (see The Token on the SD Card). |
 | GIT PULL first | The branch has moved on GitHub: GIT PULL, then GIT PUSH again. |
-| The connection to api.github.com was refused ... or the clock is wrong | Set the clock (WEB NTP). If the clock is right, check that A:/git/cacert.pem is the programs zip's. |
+| Certificate refused: clock ... right? | Set the clock (WEB NTP). If the clock is right, check that A:/git/cacert.pem is the programs zip's. |
 | No WiFi | Set up the WiFi (OPTION WIFI) and connect. |
 | Cannot find A:/git/cacert.pem | Copy the git folder of the programs zip to A:/git. |
 | ... is there already, and not empty | GIT CLONE makes a new folder: give another name, or delete the old folder. |

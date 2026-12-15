@@ -750,10 +750,10 @@ EXIT FUNCTION provides an early exit from a defined function.
 EXIT SUB provides an early exit from a defined subroutine.
 The old standard of EXIT on its own (exit a do loop) is also supported.
 
-=== FILES [fspec$] [,sort]
+=== FILES [#nbr ,] [fspec$] [,sort]
 ---
 Lists the files and directories in the current directory of the current drive (see DRIVE), or in the directory given in 'fspec$'.  FILES can only be used at the command prompt.\n'fspec$' (if specified) can contain a path and search wildcards in the filename.  Question marks (?) will match any character and an asterisk (\*) will match any number of characters.  If omitted, all files will be listed.  \nFor example:\n\* Find all entries\n\*.TXT Find all entries with an extension of TXT\nE\*.\* Find all entries starting with E\nX?X.\* Find all three letter file names starting and ending with X\nmydir/\* Find all entries in directory mydir\nC:/\*.BAS Find all entries with an extension of BAS in the root directory of the USB flash drive\nNB: putting wildcards in the pathname will result in an error\n'sort' specifies the sort order as follows:\nsize by ascending size \ntime by descending time/date\nname by file name (default if not specified)\ntype by file extension
-Directories are listed before files, which are shown with their date, time and size, followed by the number of each; hidden and system files are not listed.  The listing pauses each time the screen is full, and up to 2048 entries can be listed.  LIST FILES does the same, and FM is a full screen alternative (see the chapter *File Manager*).
+Directories are listed before files, which are shown with their date, time and size, followed by the number of each; hidden and system files are not listed.  The listing pauses each time the screen is full, and up to 2048 entries can be listed.  FILES #nbr sends the list to the serial port or file open as ‘nbr’ (as PRINT #nbr does), without pauses.  LIST FILES does the same, and FM is a full screen alternative (see the chapter *File Manager*).
 
 === FILL x, y, fillcolour [,bordercolour]
 --- keep
@@ -792,9 +792,9 @@ Runs the program in flash slot ‘n’ as FLASH RUN does, but the global variabl
 --- keep
 Loads the program in flash slot ‘n’ into program memory, replacing the program there.  RUN then runs it as it is (not its file, which RUN otherwise loads afresh) until another program is loaded, NEW is used or the Colour Maximite 2 restarts.  It can only be used at the command prompt.
 
-=+= FLASH LIST [n [, ALL]]
+=+= FLASH LIST [#nbr ,] [n [, ALL]]
 --- keep
-FLASH LIST reports what each flash slot holds: "available", the file name of a program, or the size of an image.  FLASH LIST n lists the program in slot ‘n’ as it is held (as LIST FLASH lists program memory), pausing at each screenful unless ALL is given.
+FLASH LIST reports what each flash slot holds: "available", the file name of a program, or the size of an image.  FLASH LIST n lists the program in slot ‘n’ as it is held (as LIST FLASH lists program memory), pausing at each screenful unless ALL is given.  FLASH LIST #nbr sends the report or the listing to the serial port or file open as ‘nbr’ (as PRINT #nbr does), without pauses.
 
 =+= FLASH ERASE n
 or
@@ -1339,9 +1339,9 @@ Deletes the library, erasing its flash memory (OPTION RESET does not delete it).
 
 =+= LIBRARY LIST
 or
-LIBRARY LIST ALL
+LIBRARY LIST ALL [#nbr]
 --- tight
-Lists the library (the RAM library while there is one), with a pause at every screen full, and can only be used at the command prompt.  LIBRARY LIST ALL lists it without pauses and can also be used in a program.
+Lists the library (the RAM library while there is one), with a pause at every screen full, and can only be used at the command prompt.  LIBRARY LIST ALL lists it without pauses and can also be used in a program.  LIBRARY LIST ALL #nbr sends the listing to the serial port or file open as ‘nbr’ (as PRINT #nbr does).
 
 =+= LIBRARY DISK SAVE file$
 or
@@ -1391,11 +1391,12 @@ The values in ‘ydata()’ are the y coordinates of the points; they are clippe
 
 === LIST [file$]
 or
-LIST ALL [file$]
+LIST ALL [#nbr ,] [file$]
 --- keep
 Lists a program or other text file on the console.
 LIST on its own lists the current program: the file that the program in program memory was loaded from (see MM.INFO$(CURRENT)), as it is on the SD card or USB flash drive, with its comments.  With ‘file$’ that file is listed (".BAS" is added if it has no extension).
 LIST pauses at every screen full (press any key to go on).  LIST ALL lists without pauses, which is useful to capture the listing with a terminal emulator that can save what it receives to a file.
+LIST ALL #nbr sends the listing to the serial port or file open as ‘nbr’ (as PRINT #nbr does): each line as it is in the file, its tabs included, for a printer or a copy in another file.  The file stays open, and in a program, the program goes on.
 
 =+= LIST FLASH
 or
@@ -1442,9 +1443,9 @@ The PicoMite's: lists the program's variables, each as the DIM (a global) or LOC
 --- keep
 The same as OPTION LIST (the PicoMite's name).
 
-=+= LIST PINS
+=+= LIST PINS [#nbr]
 --- keep
-The PicoMite's: lists each I/O pin of the rear connector with its PicoMite GP name (- for none: see PicoMite Pin Names in the chapter Using the I/O Pins) and what it is set to: the SETPIN mode (OFF, AIN, ARAW, DIN, FIN, PIN, CIN, INTH, INTL, INTB, DOUT or DOUT OC), DS18B20, or Reserved (in use by a COM port, I2C, SPI, PWM, the stepper or another function).
+The PicoMite's: lists each I/O pin of the rear connector with its PicoMite GP name (- for none: see PicoMite Pin Names in the chapter Using the I/O Pins) and what it is set to: the SETPIN mode (OFF, AIN, ARAW, DIN, FIN, PIN, CIN, INTH, INTL, INTB, DOUT or DOUT OC), DS18B20, or Reserved (in use by a COM port, I2C, SPI, PWM, the stepper or another function).  LIST PINS #nbr sends the list to the serial port or file open as ‘nbr’ (as PRINT #nbr does), without pauses.
 
 =+= LIST COLLISIONS
 --- keep
@@ -3325,7 +3326,7 @@ WATCHDOG HW timeout and WATCHDOG HW OFF are the PicoMite's commands for its hard
 
 === WEB CLOSE TCP CLIENT
 --- keep
-__WITH THE WIFI MODULE ONLY__ Closes the connection opened with WEB OPEN TCP CLIENT, WEB OPEN TCP STREAM, WEB OPEN TLS CLIENT or WEB OPEN TLS STREAM.  One connection can be open at a time: opening another closes it first.  See the chapter WiFi and Internet Functions.
+__WITH THE WIFI MODULE ONLY__ Closes the connection opened with WEB OPEN TCP CLIENT, WEB OPEN TCP STREAM, WEB OPEN TLS CLIENT or WEB OPEN TLS STREAM.  One connection can be open at a time: opening another closes it first, once the new one's address has been found (a name that cannot be found leaves the old connection open).  RUN, CHAIN and NEW close it.  See the chapter WiFi and Internet Functions.
 
 === WEB CONNECT [ssid$, password$ [, name$] [, ipaddress$, mask$, gateway$] [, country$]]
 --- keep
@@ -3419,7 +3420,7 @@ or
 WEB TLS NOVERIFY
 --- keep
 __WITH THE WIFI MODULE ONLY__ WEB TLS CA loads a bundle of trusted root certificates (in PEM format) from ‘file$’, and from then on every TLS connection, MQTT's on port 8883 included, checks the server's certificate: a connection whose certificate is not signed by one of them fails.  The clock must be right first (WEB NTP), as the check includes the certificate's dates.  A bundle of the common root certificates, cacert.pem, can be downloaded from https://curl.se/docs/caextract.html.
-The certificates take memory for variables while they are loaded: about 480KB for cacert.pem.
+The certificates take memory for variables while they are loaded: about 480KB for cacert.pem.  RUN, CHAIN and NEW clear that memory and the certificates with it (so do EDIT and FM): a TLS connection is then refused with "Run WEB TLS CA again" until they are loaded again, rather than made without the check.  A program that uses TLS loads them itself.
 WEB TLS NOVERIFY forgets the certificates, and gives their memory back: connections are encrypted but the server is not checked, as they are by default.
 Neither can be used while a TLS connection is open (a TLS client's, or MQTT's on port 8883): close it first, and load the certificates before opening the connection.
 
