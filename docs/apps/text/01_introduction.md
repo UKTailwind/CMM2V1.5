@@ -23,6 +23,8 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | Amiga 500 | An Amiga 500 emulator, with your own Kickstart and disks | A:/amiga |
 | TRS-80 | The TRS-80 Model I, III, 4 and 4P emulator sdltrs | A:/trs80 |
 | BBC Micro | The BBC Model B and BBC Master 128 emulator B-em | A:/bbc |
+| Jupiter Ace | The Jupiter Ace, which runs Forth, by the emulator pico-jupiter-ace | A:/ace |
+| Dragon | The Dragon 32 and Dragon 64 emulator XRoar, with DragonDOS disks | A:/dragon |
 | CP/M | CP/M 2.2 on RunCPM, with CP/M's tools, Microsoft BASIC and assemblers | A:/cpm |
 | 386 PC | A PC that runs FreeDOS, MS-DOS, Windows 3.1 and Windows 95 | A:/pc386 |
 | C compiler | Compiles C and MMBasic programs on the machine itself | A:/cc |
@@ -37,7 +39,7 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | Neural networks | Recognises a digit you draw and what is in a photograph, and shows a network learning | A:/nn |
 | GitHub | Keeps a folder of the SD card in step with a repository on GitHub (the GIT command) | A:/git |
 
-All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3. The neural networks run on every generation, and need firmware 8.00.00RC3 or later for the NN command. GitHub's GIT command needs the Wi-Fi and firmware 8.00.00RC4 or later, and runs on every generation. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
+All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3, and the Jupiter Ace and the Dragon on a Generation 1 and a Generation 3. The neural networks run on every generation, and need firmware 8.00.00RC3 or later for the NN command. GitHub's GIT command needs the Wi-Fi and firmware 8.00.00RC4 or later, and runs on every generation. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
 
 ## Installing the Programs
 
@@ -127,7 +129,8 @@ Programs differ in how you leave them, as an emulator has to pass most keys on t
 | Doom, Heretic, Hexen, Quake | Ctrl-C |
 | ScummVM | Ctrl-C. In a game, Ctrl+Alt+Del goes back to the list of games |
 | NES | Ctrl+Alt+End, or Ctrl-C |
-| ZX Spectrum, Amstrad CPC, Commodore 64, Atari 8-bit, Apple //e, BBC Micro | Ctrl+Alt+End (F9 too on the Atari). Ctrl-C is a key of the emulated machine |
+| ZX Spectrum, Amstrad CPC, Commodore 64, Atari 8-bit, Apple //e, BBC Micro, Jupiter Ace | Ctrl+Alt+End (F9 too on the Atari). Ctrl-C is a key of the emulated machine |
+| Dragon | Ctrl+Alt+End, Ctrl+Q or the menu. Ctrl-C does nothing |
 | TRS-80 | Ctrl+Alt+End, or F8, which asks first. Ctrl-C is a key of the TRS-80 |
 | CP/M | EXIT at its prompt, or F12 then Q. Ctrl-C is CP/M's |
 | 386 PC | Ctrl+Alt+End. See its chapter first, as this switches the PC off |
