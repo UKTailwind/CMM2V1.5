@@ -102,3 +102,10 @@ apps/curl/out/
 # The web browser (apps/browser/make.py): NetSurf and its libraries from host/gen.sh, libpng and libjpeg, and the build
 apps/browser/src/
 apps/browser/out/
+# The Jupiter Ace (apps/ace/make.py): pico-jupiter-ace fetched at a pinned commit, and the build
+apps/ace/pico-jupiter-ace/
+apps/ace/out/
+# The Dragon 32 and 64 (apps/dragon/make.py): XRoar fetched as its release tarball, and the build
+apps/dragon/xroar-1.13.1/
+apps/dragon/dl/
+apps/dragon/out/
