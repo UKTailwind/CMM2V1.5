@@ -23,6 +23,8 @@ The source of each program is named in the file make.py of its folder in the fir
 | BBC Micro | frank-micro: GNU GPL version 3, with B-em under GNU GPL version 2 or later. The ROMs are not under the GPL (see README.txt) |
 | Jupiter Ace | pico-jupiter-ace: GNU GPL version 3. The Ace's ROM, built in, is not under the GPL: it was Jupiter Cantab's. Boldfield Computing, which bought that company's stock, wrote in 1998 that "nobody is going to get upset about the emulator", and Ace emulators have passed the ROM on since (the whole email is JupiterAce-ROM-COPYING.md in the licences folder) |
 | Dragon | XRoar: GNU GPL version 3 or later. No Dragon ROM or software comes with it. blank.vdk is an empty disk |
+| MSX | esp32msx and esp32emu's Z80: MIT. C-BIOS, built in: BSD 2-Clause. No other MSX BIOS comes with it |
+| Acorn Electron | esp32electron and esp32emu's 6502: MIT. miniz, which unpacks gzipped tapes: MIT. No Electron ROM comes with it |
 | CP/M | RunCPM: MIT. CP/M 2.2: Digital Research's, free to copy and pass on by permission of DRDOS, Inc. (2022). The other programs on drive A: their authors', named in 1STREAD.ME, as RunCPM passes them on. Its terminal has libvterm: MIT, and the Spleen fonts: BSD 2-Clause |
 | 386 PC | tiny386: BSD 3-Clause. Its devices: MIT. inih: BSD 3-Clause. fmopl: GNU LGPL version 2.1 or later. SeaBIOS and SeaVGABIOS: GNU LGPL version 3. FreeDOS: each program under its own licence, most of them the GNU GPL |
 | C compiler | The Fuzix Compiler Kit: GNU GPL version 3. The translator from MMBasic to C: the MMBasic licence |

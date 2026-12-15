@@ -25,6 +25,8 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | BBC Micro | The BBC Model B and BBC Master 128 emulator B-em | A:/bbc |
 | Jupiter Ace | The Jupiter Ace, which runs Forth, by the emulator pico-jupiter-ace | A:/ace |
 | Dragon | The Dragon 32 and Dragon 64 emulator XRoar, with DragonDOS disks | A:/dragon |
+| MSX | The MSX and MSX2 by the emulator esp32msx, with a free BIOS for cartridge games | A:/msx |
+| Acorn Electron | The Electron emulator esp32electron, with your own ROMs | A:/electron |
 | CP/M | CP/M 2.2 on RunCPM, with CP/M's tools, Microsoft BASIC and assemblers | A:/cpm |
 | 386 PC | A PC that runs FreeDOS, MS-DOS, Windows 3.1 and Windows 95 | A:/pc386 |
 | C compiler | Compiles C and MMBasic programs on the machine itself | A:/cc |
@@ -39,7 +41,7 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | Neural networks | Recognises a digit you draw and what is in a photograph, and shows a network learning | A:/nn |
 | GitHub | Keeps a folder of the SD card in step with a repository on GitHub (the GIT command) | A:/git |
 
-All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3, and the Jupiter Ace and the Dragon on a Generation 1 and a Generation 3. The neural networks run on every generation, and need firmware 8.00.00RC3 or later for the NN command. GitHub's GIT command needs the Wi-Fi and firmware 8.00.00RC4 or later, and runs on every generation. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
+All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3, and the Jupiter Ace, the Dragon, the MSX and the Electron on a Generation 1 and a Generation 3. The neural networks run on every generation, and need firmware 8.00.00RC3 or later for the NN command. GitHub's GIT command needs the Wi-Fi and firmware 8.00.00RC4 or later, and runs on every generation. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
 
 ## Installing the Programs
 
@@ -129,7 +131,7 @@ Programs differ in how you leave them, as an emulator has to pass most keys on t
 | Doom, Heretic, Hexen, Quake | Ctrl-C |
 | ScummVM | Ctrl-C. In a game, Ctrl+Alt+Del goes back to the list of games |
 | NES | Ctrl+Alt+End, or Ctrl-C |
-| ZX Spectrum, Amstrad CPC, Commodore 64, Atari 8-bit, Apple //e, BBC Micro, Jupiter Ace | Ctrl+Alt+End (F9 too on the Atari). Ctrl-C is a key of the emulated machine |
+| ZX Spectrum, Amstrad CPC, Commodore 64, Atari 8-bit, Apple //e, BBC Micro, Jupiter Ace, MSX, Electron | Ctrl+Alt+End (F9 too on the Atari). Ctrl-C is a key of the emulated machine |
 | Dragon | Ctrl+Alt+End, Ctrl+Q or the menu. Ctrl-C does nothing |
 | TRS-80 | Ctrl+Alt+End, or F8, which asks first. Ctrl-C is a key of the TRS-80 |
 | CP/M | EXIT at its prompt, or F12 then Q. Ctrl-C is CP/M's |
@@ -151,7 +153,7 @@ When a program ends, MMBasic tidies up after it: its files are closed, its sound
 
 **A USB touch screen.** From firmware 8.00.00RC2 MMBasic gives a program the touch screen as well as the keyboard and the mouse: where the screen is touched, in the pixels of the video mode the program is using, and whether it is touched now. It is the USB touch screen that MMBasic itself uses for TOUCH(), the GUI controls and its on-screen keyboard (see USB Touch Screen in the chapter Keyboard, Mouse and Gamepad of the User Manual): a touch monitor, or a touch panel with a USB controller, used as soon as it is plugged in, with no option to set. The internet radio is the first program to use it, and can be worked with no keyboard at all (see With a Touch Screen in its chapter); the other programs take no notice of one. With firmware before 8.00.00RC2 no program sees the touch screen. A touch monitor that is also the display may drop its touch for a moment when a program changes the video mode, and finds it again by itself.
 
-**USB gamepads.** The NES, Spectrum, CPC, C64, Atari, Apple //e, TRS-80 and BBC Micro emulators use them. A DualShock 3 sends nothing until its PS button has been pressed. A generic pad is usually a low speed device, and has to go straight into the Colour Maximite 2, not through a hub.
+**USB gamepads.** The NES, Spectrum, CPC, C64, Atari, Apple //e, TRS-80, BBC Micro, MSX and Electron emulators use them. A DualShock 3 sends nothing until its PS button has been pressed. A generic pad is usually a low speed device, and has to go straight into the Colour Maximite 2, not through a hub.
 
 **The screen.** A program sets the video mode it needs, and MMBasic puts yours back when it ends. Your monitor may take a moment to lock on each time.
 
