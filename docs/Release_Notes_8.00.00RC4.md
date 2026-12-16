@@ -2,6 +2,8 @@
 
 *16 December 2026. Compared with 8.00.00RC3, the last version released (its .bin as replaced on 13 December, and its programs zip as replaced on 15 December).*
 
+*Updated 16 December 2026, after the release: the Acorn Atom has joined the programs zip (see The programs), with a chapter in the App User Guide. The zip, the App User Guide and these notes are replaced. The firmware and every other program are unchanged.*
+
 This is the fourth release candidate of MMBasic 8.00 for the Colour Maximite 2. Please report problems on the Back Shed forum.
 
 The same firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
@@ -18,7 +20,7 @@ The same firmware file runs on the Generation 1, the Generation 2 and the Genera
 
 The four emulators added to 8.00.00RC3's programs zip on 15 December, the Jupiter Ace, the Dragon 32 and 64, the MSX and the Acorn Electron, are in this release's zip too.
 
-The PicoMite's source has the GIT command and the same changes to TLS, for a later release of it.
+The PicoMite has the GIT command and the same changes to TLS too, from its V8.00.00RC6.
 
 ## Before you update
 
@@ -123,6 +125,10 @@ CMM2_Programs_8.00.00RC4.zip is 8.00.00RC3's zip, as replaced on 15 December, wi
 - **git** (new): git.mod, the GIT command's module, cacert.pem, the certificates GitHub is checked against, and a README. Copy the folder to A:/git. It needs this firmware.
 - **README.txt** for this version.
 
+Added on 16 December 2026, after the release:
+
+- **atom** (new): the Acorn Atom, Acorn's first home computer, of 1980. It is Atomulator by Tom Walker and David Banks, with tapes, AtomDOS disc images, the RAM and ROM board's BBC BASIC mode, and AtoMMC, the board that gives an Atom an SD card, which here is the folder A:/atom/mmc. The Atom Software Archive and its menu run from there. No Acorn ROM comes with it: it needs ramrom.rom, and dosrom.rom for discs, and its chapter in the App User Guide says where they can be found. It is built from apps/atom of the firmware's repository, the same folder as the PicoMite's.
+
 Every other program is the file of 8.00.00RC3's zip: none has changed. The four emulators that joined it on 15 December, ace, dragon, msx and electron, are described in 8.00.00RC3's notes.
 
 ## Tested
@@ -139,6 +145,8 @@ Every other program is the file of 8.00.00RC3's zip: none has changed. The four 
 **The update from 8.00.00RC3,** on the Generation 1, done as a user does it: 8.00.00RC3 as published, with a library, a .lib file, a program in a flash slot and a 16-bit default mode, then this release written over it. After OPTION DISK LOAD the options, the library, the .lib file and the flash slot's program were all as they had been.
 
 **Every program in the zip** was started once on the Generation 1 and the Generation 3 with the released firmware, and left again. Quake, the Amiga and the web browser need a Generation 2 or 3 and say so on a Generation 1. On the Generation 3 the Amiga went no further than asking for its Kickstart, which the card does not have.
+
+**The Acorn Atom** (16 December) was run on the released firmware on a Generation 1, where it has about 70% of the processor to spare: Klaus Dormann's 6502 test, every video mode compared pixel for pixel with a drawing made from the 6847's rules, the assembler, tapes, a disc written and read back, AtoMMC, and five games. It has not been run on a Generation 2 or 3, nor with a USB keyboard or a gamepad. The Atom Software Archive's menu was tried on a PicoCalc, with the same program built for it.
 
 **Tested by hand,** on a Generation 3 V1.2, as the changes were made:
 
@@ -173,11 +181,11 @@ Every other program is the file of 8.00.00RC3's zip: none has changed. The four 
 ## The manuals
 
 - **The User Manual** is for 8.00.00RC4. New in it: the chapter GitHub (setting up an account, a repository and an access token, the first clone, day to day, and what to do when something goes wrong); GIT and MM.INFO(GIT STATUS) in the reference; #nbr in the six listings' entries; what clears WEB TLS CA; and OPTION MILLISECONDS.
-- **The App User Guide:** the chapter GitHub, and the zip's name.
+- **The App User Guide:** the chapter GitHub, and the zip's name. Since 16 December, a chapter on the Acorn Atom too.
 - **Colour Maximite 2 Loadable Programs:** for firmware 8.00.00RC4, with the two services of version 27.
 - **The C Compiler guide:** the zip's name.
 - **The MMBasic Threads User Manual, the 386 PC Emulator guide and the Stepper reference** are unchanged.
 
 ## Licences
 
-The firmware's own licence (LICENSE) is unchanged, and it adds no third-party code. git.mod is under the MIT licence. Its cacert.pem is from Mozilla's list of certificate authorities, under the Mozilla Public License 2.0. The App User Guide's Appendix A and the zip's README.txt list them.
+The firmware's own licence (LICENSE) is unchanged, and it adds no third-party code. git.mod is under the MIT licence, and the Acorn Atom emulator under the GNU GPL version 2. Its cacert.pem is from Mozilla's list of certificate authorities, under the Mozilla Public License 2.0. The App User Guide's Appendix A and the zip's README.txt list them.
