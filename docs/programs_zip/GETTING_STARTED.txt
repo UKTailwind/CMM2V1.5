@@ -1,0 +1,43 @@
+Getting started with the programs for the Colour Maximite 2
+===========================================================
+
+1. Format an SD card on your PC: FAT32 for a card up to 32 GB, exFAT for a
+   bigger one.
+
+2. Unzip this file onto the card, straight to its root, so that the card has
+   the folders A:/Doom, A:/nes and so on.
+
+3. Put the card in the Colour Maximite 2 and switch it on. It needs firmware
+   8.00.00RC4.
+
+4. Set up your network (it needs the WiFi module). At the prompt type:
+
+     OPTION WIFI "your network", "its password"
+
+   It restarts. After half a minute
+
+     PRINT MM.INFO(IP ADDRESS)
+
+   shows an address when it has joined.
+
+5. Type:
+
+     RUN "roms.bas"
+
+   This fetches the files that some of the emulators need and that cannot
+   come in the zip.
+
+That is all. Now start a program from its folder:
+
+     CHDIR "A:/nes"
+     RUN "nes.app"
+
+No WiFi? Leave out steps 4 and 5. Most of the programs need nothing more.
+
+README.txt has a few lines on every program, and the App User Guide
+(Colour_Maximite_2_App_User_Guide.pdf, posted with the firmware) has a
+chapter on each.
+
+The Amiga still needs something of your own, its Kickstart ROM and disks, and
+Hexen its full game (roms.bas fetches the demo's four levels). The guide says
+where to get them.

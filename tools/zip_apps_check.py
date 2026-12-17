@@ -57,7 +57,8 @@ def main():
         if since and not [l for l in log if int(l.split()[0]) > since_t]:
             print('UNCHANGED %-29s zip %s  no commit to apps/%s since %s %s' % (n, sha(data), folder, since, NOTE.get(n, '')))
             continue
-        builds = [p for p in glob.glob(os.path.join(REPO, 'apps', folder, 'out', '**', os.path.basename(n)), recursive=True)]
+        builds = [p for p in glob.glob(os.path.join(REPO, 'apps', folder, 'out', '**', os.path.basename(n)), recursive=True)
+                  if os.sep + 'pico' + os.sep not in p]        # (apps/orchestra builds the PicoMite's as well)
         builds.sort(key=os.path.getmtime)
         if not builds:
             print('REVIEW   %-30s zip %s  no local build in apps/%s/out (built in a worktree or elsewhere?)' % (n, sha(data), folder))

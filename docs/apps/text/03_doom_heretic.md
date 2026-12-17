@@ -46,7 +46,7 @@ CHDIR "A:/hexen"
 RUN "hexen.app"
 ```
 
-Hexen: Beyond Heretic is still sold, so its game data is not in the zip: copy your own hexen.wad, from the CD or the GOG or Steam release, into A:/hexen beside hexen.app. For the add-on Deathkings of the Dark Citadel, put hexdd.wad there too and start it with `RUN "hexen.app", -file hexdd.wad`. The 4-level demo version of hexen.wad works as well.
+Hexen: Beyond Heretic is still sold, so its game data is not in the zip: copy your own hexen.wad, from the CD or the GOG or Steam release, into A:/hexen beside hexen.app. For the add-on Deathkings of the Dark Citadel, put hexdd.wad there too and start it with `RUN "hexen.app", -file hexdd.wad`. The 4-level demo version of hexen.wad works as well, and roms.bas, in the root of the programs zip, fetches it.
 
 It takes about 9 seconds to load, then runs at the game's 35 frames a second, a little less while its music plays. A new game starts by choosing the Fighter, the Cleric or the Mage. Its settings and saved games are kept in an idtech1 folder in the folder it is started from: Hexen also saves each hub's levels there as you move between them, so leave room on the card.
 

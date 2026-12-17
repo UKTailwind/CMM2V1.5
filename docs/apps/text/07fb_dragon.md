@@ -16,6 +16,8 @@ No Dragon ROM comes with the emulator, as they are still copyright: Dragon Data'
 
 If you have a Dragon, its ROMs can be read out with the usual tools, and other Dragon emulators use the same files. If you do not, the Color Computer Archive has copies in its folder for XRoar, which you download and use at your own risk:
 
+roms.bas, in the root of the programs zip, fetches these files for you (see The ROMs and Game Data That Are Not in the Zip). To do it by hand:
+
 1. From colorcomputerarchive.com/repo/ROMs/XRoar/Dragon/BASIC_OS/ download d64rom1.rom, d64rom2.rom and d32.rom.
 
 2. From colorcomputerarchive.com/repo/ROMs/XRoar/Dragon/DOS/ download ddos10.rom.

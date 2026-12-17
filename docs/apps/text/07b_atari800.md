@@ -25,7 +25,7 @@ The settings are kept in atari800.cfg in the same folder: the F1 menu's Save Con
 
 AltirraOS and Altirra BASIC, Avery Lee's free replacements for Atari's operating system and BASIC, are built into the program, so it needs nothing else to start, and nearly all programs run with them.
 
-Atari's own ROMs are not included: Atari's copyright in them has not been given up. Copies are in the data folder of DnCraptor's atari800 repository, https://github.com/DnCraptor/atari800 (ATARIXL.ROM, ATARIOSB.ROM and ATARIBAS.ROM), which you download and use at your own risk. Put them in A:/atari800 before the first start: atari800 recognises them by their contents, whatever they are called, and then uses them in place of Altirra's. ROMs added later are found with F1, Emulator Configuration, System ROM settings, Find ROM images in a directory.
+Atari's own ROMs are not included: Atari's copyright in them has not been given up. Copies are in the data folder of DnCraptor's atari800 repository, https://github.com/DnCraptor/atari800 (ATARIXL.ROM, ATARIOSB.ROM and ATARIBAS.ROM), which you download and use at your own risk. roms.bas, in the root of the programs zip, fetches them for you (see The ROMs and Game Data That Are Not in the Zip). Put them in A:/atari800 before the first start: atari800 recognises them by their contents, whatever they are called, and then uses them in place of Altirra's. ROMs added later are found with F1, Emulator Configuration, System ROM settings, Find ROM images in a directory.
 
 ## BASIC
 

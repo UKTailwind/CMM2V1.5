@@ -55,7 +55,29 @@ The programs are in the file CMM2_Programs_8.00.00RC4.zip, which is posted with 
 
 3. Copy everything in it to the root of the SD card, keeping the folders. Use a card reader: some of the files are tens of megabytes, which would take many minutes over the serial console.
 
+4. Start roms.bas, in the root of the card, if the Wi-Fi is set up (see below):
+
+```
+RUN "A:/roms.bas"
+```
+
 You need only copy the folders you want. If you do not want Doom, leave out the Doom folder. Keep the licences folder with the programs if you pass them on to anyone else.
+
+## The ROMs and Game Data That Are Not in the Zip
+
+Some of the emulators need files that cannot come with them, as they are still copyright. The program roms.bas, in the root of the zip, fetches them with curl, from the places that each emulator's chapter names, and puts each in its folder. It needs the Wi-Fi module and OPTION WIFI. It says which files are there and which are not, so it can be run again at any time, and asks first whether you may have them: use it at your own risk.
+
+{widths: 16,36}
+| For | What it fetches |
+| Dragon 32 and 64 | The BASIC ROMs and DragonDOS |
+| Acorn Atom | ramrom.rom and dosrom.rom |
+| Acorn Electron | The operating system, BASIC, both disc systems, the Plus 1 and the Welcome disc |
+| TRS-80 | The Model I and Model III ROMs, and the LDOS and LS-DOS system disks, which may be copied freely |
+| Hexen | The game data of its demo, with four levels |
+| MSX | The BIOS and BASIC of an MSX and of an MSX2, and a disk ROM. The emulator then starts in MSX BASIC |
+| Atari 8-bit | Atari's own operating systems and BASIC, which the emulator uses in place of Altirra's |
+
+An emulator whose folder is not on the card is left out. It does not fetch the Amiga's Kickstart, which is still sold: the Amiga's chapter says where to get it.
 
 ## Starting a Program
 

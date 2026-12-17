@@ -2,7 +2,7 @@
 
 orchestra.app plays your songs with a band. You touch the chords, and a tune if you have one, choose a style such as a bossa nova, a waltz or a blues, and sampled drums, bass, guitar, piano, strings and others play it, with an introduction, fills and an ending. It needs no knowledge of music: the buttons offer the chords that fit the song's key.
 
-This chapter gets you started. Everything else is in its own manual, *The Maximite Orchestra User Manual*, which is in its zip: the four screens, a way of working that gets the best out of it, and how to change its styles and write your own.
+This chapter gets you started. Everything else is in its own manual, *The Maximite Orchestra User Manual*, a PDF in its folder: the four screens, a way of working that gets the best out of it, and how to change its styles and write your own.
 
 ![](docs/orchestra/images/cover.png){width=13}
 
@@ -10,7 +10,7 @@ It is made for a USB touch screen and works as well with a mouse. It needs firmw
 
 ## Installing It
 
-It is not in the programs zip. Download CMM2_Maximite_Orchestra.zip, about 25 MB, from https://github.com/UKTailwind/CMM2V1.5/releases/tag/orchestra and unzip it to the root of the SD card, so that the card has A:/orchestra. The instruments take most of its 27 MB: the folder inst is for a Generation 2 or 3 and inst_g1 for a Generation 1, and the program uses the right one by itself.
+The orchestra folder joined the programs zip of 8.00.00RC4 on 17 December 2026. Copy it to the root of the SD card, so that the card has A:/orchestra. It is also a download of its own, CMM2_Maximite_Orchestra.zip, about 25 MB, at https://github.com/UKTailwind/CMM2V1.5/releases/tag/orchestra. The instruments take most of its 27 MB: the folder inst is for a Generation 2 or 3 and inst_g1 for a Generation 1, and the program uses the right one by itself.
 
 ## Starting It
 

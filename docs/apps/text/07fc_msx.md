@@ -42,7 +42,9 @@ With C-BIOS there is no MSX BASIC: without a cartridge it says that none was fou
 | disk.rom | A disk drive's ROM, 16 KB, for an interface of the kind Philips and Sony made |
 | nextor.rom | Nextor for the Sunrise IDE, 128 KB, for a hard disk. Nextor is free, at github.com/Konamiman/Nextor |
 
-They are still copyright, and none comes with the emulator. If you have an MSX, its ROMs can be read out with the usual tools, and other MSX emulators use the same files. If you do not, the MSX archive at download.file-hunter.com has them by maker, under System ROMs, machines, which you download, with a web browser, and use at your own risk. These, from its philips folder, are of the kinds that the emulator takes, but they have not been tried here:
+They are still copyright, and none comes with the emulator. roms.bas, in the root of the programs zip, fetches the first four for you, from the repository of the fMSX emulator (see The ROMs and Game Data That Are Not in the Zip).
+
+If you have an MSX, its ROMs can be read out with the usual tools, and other MSX emulators use the same files. If you do not, the MSX archive at download.file-hunter.com has them by maker, under System ROMs, machines, which you download, with a web browser, and use at your own risk. These, from its philips folder, are of the kinds that the emulator takes, but they have not been tried here:
 
 {widths: 30,22}
 | From the site | Name in A:/msx |

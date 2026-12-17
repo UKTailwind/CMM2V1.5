@@ -3,6 +3,8 @@
 
 [I]Updated 16 December 2026, after the release: the Acorn Atom has joined the programs zip (see The programs), with a chapter in the App User Guide. The zip, the App User Guide and these notes are replaced. The firmware and every other program are unchanged.[/I]
 
+[I]Updated 17 December 2026: The Maximite Orchestra, a band that plays your songs, has joined the programs zip, and so have a short Getting Started and roms.bas, which fetches the ROMs that some of the emulators need (see The programs). The zip, the User Manual, the App User Guide and these notes are replaced. The firmware and every other program are unchanged.[/I]
+
 This is the fourth release candidate of MMBasic 8.00 for the Colour Maximite 2. Please report problems on the Back Shed forum.
 
 The same firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
@@ -116,6 +118,12 @@ Added on 16 December 2026, after the release:
 
 • [B]atom[/B] (new): the Acorn Atom, Acorn's first home computer, of 1980. It is Atomulator by Tom Walker and David Banks, with tapes, AtomDOS disc images, the RAM and ROM board's BBC BASIC mode, and AtoMMC, the board that gives an Atom an SD card, which here is the folder A:/atom/mmc. The Atom Software Archive and its menu run from there. No Acorn ROM comes with it: it needs ramrom.rom, and dosrom.rom for discs, and its chapter in the App User Guide says where they can be found. It is built from apps/atom of the firmware's repository, the same folder as the PicoMite's.
 
+Added on 17 December 2026, after the release:
+
+• [B]orchestra[/B] (new): The Maximite Orchestra, which plays your songs with a band. Touch some chords, choose one of eight styles and press Play: sampled drums, bass, guitar, piano, strings and others play them, with an introduction, fills and an ending. It is worked with a USB touch screen or a mouse, takes a tune as well, and makes WAV and MIDI files. Its own manual is in its folder, and it has a chapter in the App User Guide. It is also a release of its own, orchestra, with a version for the PicoMite.
+• [B]roms.bas[/B] (new): run it once the Wi-Fi is set up, and it fetches the files that some of the emulators need and that cannot be in the zip: the ROMs of the Dragon, the Acorn Atom, the Acorn Electron, the TRS-80, the MSX and the Atari, the TRS-80's free system disks, and the game data of Hexen's demo. It uses curl, unzip and tar from the same zip, takes the files from the places that the App User Guide names, and says which are there and which are not. The ROMs are still copyright: it asks first whether you may have them.
+• [B]GETTING_STARTED.txt[/B] (new): five steps from the zip to a running program.
+
 Every other program is the file of 8.00.00RC3's zip: none has changed. The four emulators that joined it on 15 December, ace, dragon, msx and electron, are described in 8.00.00RC3's notes.
 
 
@@ -134,6 +142,8 @@ Every other program is the file of 8.00.00RC3's zip: none has changed. The four 
 [B]Every program in the zip[/B] was started once on the Generation 1 and the Generation 3 with the released firmware, and left again. Quake, the Amiga and the web browser need a Generation 2 or 3 and say so on a Generation 1. On the Generation 3 the Amiga went no further than asking for its Kickstart, which the card does not have.
 
 [B]The Acorn Atom[/B] (16 December) was run on the released firmware on a Generation 1, where it has about 70% of the processor to spare: Klaus Dormann's 6502 test, every video mode compared pixel for pixel with a drawing made from the 6847's rules, the assembler, tapes, a disc written and read back, AtoMMC, and five games. It has not been run on a Generation 2 or 3, nor with a USB keyboard or a gamepad. The Atom Software Archive's menu was tried on a PicoCalc, with the same program built for it.
+
+[B]The Maximite Orchestra[/B] (17 December) was run on a Generation 1 and a Generation 3, with its demonstration, every style, and the changes of style while it plays; it has not been run on a Generation 2. [B]roms.bas[/B] was run on a Generation 3, where it fetched and unpacked all 25 files, and was tried with addresses that do not answer.
 
 [B]Tested by hand,[/B] on a Generation 3 V1.2, as the changes were made:
 
@@ -168,7 +178,8 @@ Every other program is the file of 8.00.00RC3's zip: none has changed. The four 
 
 [SIZE=4][COLOR=BLUE][B]The manuals[/B][/COLOR][/SIZE]
 • [B]The User Manual[/B] is for 8.00.00RC4. New in it: the chapter GitHub (setting up an account, a repository and an access token, the first clone, day to day, and what to do when something goes wrong); GIT and MM.INFO(GIT STATUS) in the reference; #nbr in the six listings' entries; what clears WEB TLS CA; and OPTION MILLISECONDS.
-• [B]The App User Guide:[/B] the chapter GitHub, and the zip's name. Since 16 December, a chapter on the Acorn Atom too.
+• [B]The App User Guide:[/B] the chapter GitHub, and the zip's name. Since 16 December, a chapter on the Acorn Atom too, and since 17 December one on The Maximite Orchestra and a section on roms.bas.
+• [B]The lists of programs in the User Manual[/B] have had the Acorn Atom, The Maximite Orchestra and the GIT command's module since 17 December.
 • [B]Colour Maximite 2 Loadable Programs:[/B] for firmware 8.00.00RC4, with the two services of version 27.
 • [B]The C Compiler guide:[/B] the zip's name.
 • [B]The MMBasic Threads User Manual, the 386 PC Emulator guide and the Stepper reference[/B] are unchanged.

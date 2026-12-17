@@ -15,7 +15,7 @@ The Electron's own ROMs are still copyright and do not come with the emulator. C
 | dfs.rom | The ACP DFS, 16 KB. For .ssd and .dsd discs |
 | plus1.rom | The Plus 1's ROM, 4 KB. For its joysticks |
 
-The first row is needed. The others are for what they name. If you have an Electron, its ROMs can be read out with the usual tools, and other Electron emulators use the same files. If you do not, the Elkulator emulator's version 1.0 for Linux has all five in it, which you download and use at your own risk: elkulator.acornelectron.co.uk/ElkulatorV1.0Linux.tar.gz. Its roms folder has os, basic.rom, adfs.rom, dfs.rom and plus1.rom, and its discs folder has WelcomeDisc.adf, Acorn's introduction to the Electron, as a first disc to try.
+The first row is needed. The others are for what they name. roms.bas, in the root of the programs zip, fetches them all for you (see The ROMs and Game Data That Are Not in the Zip). If you have an Electron, its ROMs can be read out with the usual tools, and other Electron emulators use the same files. If you do not, the Elkulator emulator's version 1.0 for Linux has all five in it, which you download and use at your own risk: elkulator.acornelectron.co.uk/ElkulatorV1.0Linux.tar.gz. Its roms folder has os, basic.rom, adfs.rom, dfs.rom and plus1.rom, and its discs folder has WelcomeDisc.adf, Acorn's introduction to the Electron, as a first disc to try.
 
 ## Starting It
 

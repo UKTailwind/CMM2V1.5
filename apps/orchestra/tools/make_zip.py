@@ -1,5 +1,6 @@
-"""make_zip.py cmm2|pico: The Maximite Orchestra as it is given out: CMM2_Maximite_Orchestra.zip or PicoMite_Maximite_Orchestra.zip, in the
-repository's root, to be unzipped to the root of an SD card. Everything is in one folder, orchestra. Run make.py, mkinst.py (both sets)
+"""make_zip.py cmm2|pico [--out FILE.zip]: The Maximite Orchestra as it is given out: CMM2_Maximite_Orchestra.zip or PicoMite_Maximite_Orchestra.zip, in the
+repository's root (or in FILE.zip, for the programs zips, whose tools/make_programs_zip.py takes the folder from it), to be unzipped to the
+root of an SD card. Everything is in one folder, orchestra. Run make.py, mkinst.py (both sets)
 and tools/manual/guide.py orchestra with word.ps1 first (for the PicoMite host/pico_text.py and guide.py orchestra-pico): it stops if
 anything is older than what it is made from. MIT License, as cmm2img.h."""
 import glob, os, sys, time, zipfile
@@ -8,13 +9,16 @@ APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(APP))
 DOCS = os.path.join(ROOT, 'docs', 'orchestra')
 P = lambda *a: os.path.join(APP, *a)
-KIND = sys.argv[1] if sys.argv[1:] in (['cmm2'], ['pico']) else sys.exit(__doc__)
+KIND = sys.argv[1] if sys.argv[1:2] in (['cmm2'], ['pico']) and sys.argv[2:3] in ([], ['--out']) and len(sys.argv) in (2, 4) else sys.exit(__doc__)
 if KIND == 'cmm2':
     OUT, PROGRAM, README = os.path.join(ROOT, 'CMM2_Maximite_Orchestra.zip'), P('out', 'orchestra.app'), P('release', 'README.txt')
     INST, MANUAL = ['inst', 'inst_g1'], os.path.join(DOCS, 'The_Maximite_Orchestra_User_Manual.pdf')
 else:
     OUT, PROGRAM, README = os.path.join(ROOT, 'PicoMite_Maximite_Orchestra.zip'), P('out', 'pico', 'orchestra.app'), P('release', 'README_PicoMite.txt')
     INST, MANUAL, DOCS = ['inst_g1'], os.path.join(DOCS, 'pico', 'The_Maximite_Orchestra_PicoMite_User_Manual.pdf'), os.path.join(DOCS, 'pico')
+
+if len(sys.argv) == 4:
+    OUT = sys.argv[3]
 
 
 def newest(*patterns):

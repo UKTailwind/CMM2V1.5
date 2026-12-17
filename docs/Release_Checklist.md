@@ -134,9 +134,15 @@ screen). Check each title page's version and date, and the bookmarks.
       address changes, make them again on a board of each kind it runs on (zeptoforth.img on a G2 or G3,
       zeptoforth_g1.img on a G1: setup.fs typed in, then save-image; apps/zeptoforth/make.py) and say in the notes that
       a user's own saved image must be made again.
-- [ ] Replace or add only the programs that changed. Python's zipfile: `copy.copy` each ZipInfo, or `writestr` breaks
-      the source zip.
-- [ ] README.txt (CRLF) for this version: its name, what changed, and each program's licence.
+- [ ] Build it: `python tools/make_programs_zip.py <the previous zip> <version> --file cpm/cpm.app=apps/cpm/out/...`, with a
+      --file for each program that changed or is new. It carries everything else over, and always puts in
+      The Maximite Orchestra (made afresh from apps/orchestra), README.txt, GETTING_STARTED.txt and roms.bas. It
+      stops if a folder is in the README's list and not in the zip, or the other way round, or a program is
+      the PicoMite's. (The PicoMite's repository has the same tool, which takes the Orchestra and roms.bas from here.)
+- [ ] docs/programs_zip/README.txt for this version: its name, what changed, its list of folders, and each program's
+      licence. GETTING_STARTED.txt beside it: the firmware's version.
+- [ ] docs/programs_zip/roms.bas run on a board into an empty folder: every file it names still comes (the sites are not
+      ours).
 - [ ] The licences folder: every program's licence, and the firmware's third-party code (for 8.00.00b1: lwIP, Mbed
       TLS, cyw43-driver and the CYW43439 firmware).
 - [ ] Never in the zip: commercial ROMs other than those Peter has decided on, the Gobliiins demo, Amiga ROMs and

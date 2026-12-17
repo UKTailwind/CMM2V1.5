@@ -19,6 +19,8 @@ No Acorn ROM comes with the emulator, as they are still copyright. It needs two 
 
 Both are in Atomulator's own repository:
 
+roms.bas, in the root of the programs zip, fetches these files for you (see The ROMs and Game Data That Are Not in the Zip). To do it by hand:
+
 1. On a PC, download github.com/hoglet67/Atomulator/raw/master/roms/ramrom.rom and github.com/hoglet67/Atomulator/raw/master/roms/dosrom.rom
 
 2. Copy them to the atom/roms folder of the SD card, keeping their names, with a card reader.
