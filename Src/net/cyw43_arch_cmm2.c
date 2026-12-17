@@ -20,7 +20,6 @@
 #include "NetBlock.h"
 #if CYW43_ENABLE_BLUETOOTH
 #include "pico/btstack_cyw43.h"
-#include "btstack_run_loop_cmm2.h"
 int RadioBt(void);                              // (OPTION RADIO: Bluetooth's half on; Src/net/WebMite_cmm2.c)
 static bool bt_inited;
 #endif
@@ -201,13 +200,7 @@ void cyw43_arch_poll(void) {
     if (NetBlock != NULL)
         sys_check_timeouts();
 #endif
-#if CYW43_ENABLE_BLUETOOTH
-    // BTstack's pending work (btstack_run_loop_cmm2.c), as pico-sdk's async context does it after the driver's poll:
-    // its data sources when the chip has flagged Bluetooth data, its callbacks and its timers
-    if (bt_inited)
-        btstack_run_loop_cmm2_poll();
-#endif
-    WebInCallback = was;
+    WebInCallback = was;                        // (BTstack's own work: btc_poll, bt/picomite/BTController.c)
 }
 
 // A packet handed to lwIP by the driver, the same (the linker's --wrap, CMakeLists.txt): it passes on what comes while it

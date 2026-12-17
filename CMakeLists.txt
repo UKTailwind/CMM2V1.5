@@ -89,7 +89,6 @@ target_include_directories(${TARGET} PRIVATE
     Middlewares/Third_Party/lwip/src/include
     Middlewares/Third_Party/lwip/src/apps/altcp_tls
     Middlewares/Third_Party/mbedtls/include
-    Middlewares/Third_Party/puff                    # (zlib's inflater, for the chip's compressed firmware)
     # Bluetooth (docs/Bluetooth_Plan.md, step 3): BTstack (tools/port_btstack.py) and the PicoMite's BT host code (Src/net/bt)
     Middlewares/Third_Party/btstack/src
     Middlewares/Third_Party/btstack/platform/embedded

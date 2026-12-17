@@ -525,6 +525,10 @@ static void ld_make_dma(int h) {
     ldfill(s, LD_FRAMES);
     OPLStreamMix(s, LD_FRAMES);
     i2convert(s, s, LD_FRAMES * 2);
+    if(BtRing) {                                                    // OPTION AUDIO BLUETOOTH: to the speaker as well
+        const int up = HdmiRate ? 1 : 2;                            // (i2convert's are at half level, but for a G3's)
+        for(int i = 0; i < LD_FRAMES; i++) BtPut(s[2 * i] * up, s[2 * i + 1] * up);
+    }
     if(HdmiRate) {
         uint32_t *hd = hdmistream ? hdmistream + h * LD_FRAMES : NULL;
         for(int i = 0; i < LD_FRAMES; i++) {

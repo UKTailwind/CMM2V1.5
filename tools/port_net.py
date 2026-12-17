@@ -19,6 +19,7 @@ Mechanical changes only, so that a later PicoMite's network code can be taken by
   - MMErrMsg -> ErrMsgWritable(): the PicoMite's is an array, which its code writes to and copies whole; the CMM2's is
     a pointer, often to a constant, and ErrMsgWritable() (Src/Commands.c) gives it with its text in a buffer
   - a file the CMM2 has changed ahead of the PicoMite (AHEAD, below) is kept as it is until the PicoMite has the change
+  - OPTION WIFI's default host name: CMM2 and the board's ID, not PICO (Peter, 17 Dec 2026)
   - the WEB commands' waits: each poll followed by NetYield(), so that a program's other threads run meanwhile
     (tools/net_yield.py, docs/Threads_Plan.md Stage 4b)
 Everything else the PicoMite's own headers and core give these files comes from Inc/net/WebMite_cmm2.h, which
@@ -47,7 +48,7 @@ files = [os.path.join('net', f) for f in sorted(os.listdir(os.path.join(pico, 'n
          if f.endswith('.c') or f == 'WiFi.h']
 files += [os.path.join('third_party_mod', 'mqtt.c'), os.path.join('third_party_mod', 'tftp.c')]
 REWRITES = [('SaveOptions()', 'SaveOptions(1)'), ('SoftReset(SOFT_RESET)', 'SoftReset()'), ('routinechecks()', 'routinechecks(0)'),
-            ('MMErrMsg', 'ErrMsgWritable()')]
+            ('MMErrMsg', 'ErrMsgWritable()'), ('strcpy(hostname, "PICO")', 'strcpy(hostname, "CMM2")')]
 # Files the CMM2 has changed ahead of the PicoMite: file -> text that only the changed one has. The CMM2's is kept, not
 # copied over, until the PicoMite's has that text too. If the PicoMite makes the change in other words, compare the two
 # by hand and take the entry out.

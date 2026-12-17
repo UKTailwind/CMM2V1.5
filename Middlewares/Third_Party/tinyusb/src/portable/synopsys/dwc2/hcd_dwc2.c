@@ -91,7 +91,8 @@ typedef struct {
     uint32_t aborting        : 1; // periodic DMA channel is waiting for its automatic halt
     uint32_t periodic_phase  : 1; // periodic transfer phase is established
     uint32_t xfer_pending    : 1; // periodic transfer waiting for its service interval
-    // uint32_t : 4;
+    uint32_t nak_pace        : 1; // CMM2: a bulk IN tried again once a frame, not at once (hcd_dwc2_edpt_pace)
+    // uint32_t : 3;
   };
 
   uint32_t uframe_countdown; // micro-frame count down to transfer for periodic, only need 19-bit
@@ -118,6 +119,7 @@ typedef struct {
   uint16_t fifo_bytes;     // bytes written/read from/to FIFO (may not be transferred on USB bus).
   uint8_t  retry_disabled; // 1: channel was disabled to throttle a split retry (NAK in / XactErr out); re-arm on its halt
   uint8_t  dterr_count;    // CMM2: data toggle errors in a row on a slave-mode IN (handle_channel_in_slave)
+  uint8_t  nak_held;       // CMM2: 1 a paced bulk IN, halted until the next frame's SOF tries it again (hcd_dwc2_edpt_pace)
   uint8_t  dup_accept;     // CMM2: 1 the PID is to be turned over at the retry, 2 the packet that then comes is a repeat: dropped
   volatile bool aborting;  // periodic DMA abort waiting for the channel's automatic halt
 } hcd_xfer_t;
@@ -358,7 +360,17 @@ static void edpt_close(dwc2_regs_t *dwc2, uint8_t ep_id) {
     hcd_xfer_t *xfer = &_hcd_data.xfer[ch_id];
     if (xfer->allocated && xfer->ep_id == ep_id) {
       dwc2_channel_t *channel = &dwc2->channel[ch_id];
+      const uint32_t gahbcfg  = dwc2->gahbcfg;   // CMM2: a paced IN halted until the next frame (nak_held) has no halt to
+      dwc2->gahbcfg           = gahbcfg & ~GAHBCFG_GINT; // come: its channel is free now
+      const bool held         = xfer->nak_held;
       xfer->closing           = 1;
+      if (held) {
+        channel_dealloc(dwc2, ch_id);
+      }
+      dwc2->gahbcfg = gahbcfg;
+      if (held) {
+        break;
+      }
       channel_disable(dwc2, channel);
       return; // only 1 active channel per endpoint
     }
@@ -1036,6 +1048,18 @@ bool hcd_setup_send(uint8_t rhport, uint8_t dev_addr, const uint8_t setup_packet
   return hcd_edpt_xfer(rhport, dev_addr, 0, (uint8_t*)(uintptr_t) setup_packet, 8);
 }
 
+/* CMM2, 17 Dec 2026 (a USB Bluetooth dongle). A bulk IN waiting for data the device has not got is NAKed, and in slave
+   mode each NAK is two interrupts (the NAK, then the channel's halt) and the next try at once: one every few
+   microseconds for as long as it waits. A flash drive answers in the time of a read, but a Bluetooth dongle is read
+   from all the time and has something to say now and then. An endpoint set so here is tried again at the next frame:
+   1 ms at most before a first packet is seen, and the rest of its transfer follows at the bus's speed. */
+bool hcd_dwc2_edpt_pace(uint8_t dev_addr, uint8_t ep_addr) {
+  const uint8_t ep_id = edpt_find_opened(dev_addr, tu_edpt_number(ep_addr), tu_edpt_dir(ep_addr), false);
+  TU_VERIFY(ep_id < CFG_TUH_DWC2_ENDPOINT_MAX);
+  _hcd_data.edpt[ep_id].nak_pace = 1;
+  return true;
+}
+
 // clear stall, data toggle is also reset to DATA0
 bool hcd_edpt_clear_stall(uint8_t rhport, uint8_t dev_addr, uint8_t ep_addr) {
   (void) rhport;
@@ -1094,6 +1118,16 @@ static void channel_xfer_in_retry(dwc2_regs_t* dwc2, uint8_t ch_id, uint32_t hci
       // already halted, de-allocate channel (called from DMA isr)
       channel_dealloc(dwc2, ch_id);
     }
+  } else if (edpt->nak_pace) {
+    // CMM2: at the next frame (handle_sof_irq): the channel stays this transfer's, halted
+    const uint32_t gahbcfg = dwc2->gahbcfg;
+    dwc2->gahbcfg = gahbcfg & ~GAHBCFG_GINT;
+    xfer->nak_held = 1;
+    if (0 == (dwc2->gintmsk & GINTMSK_SOFM)) {
+      dwc2->gintsts = GINTSTS_SOF;
+      dwc2->gintmsk |= GINTMSK_SOFM;
+    }
+    dwc2->gahbcfg = gahbcfg;
   } else {
     // for control/bulk: retry immediately
     channel_send_in_token(dwc2, channel, false);
@@ -1764,6 +1798,15 @@ static bool handle_sof_irq(uint8_t rhport, bool in_isr) {
 
         more_isr = more_isr || edpt->xfer_pending;
       }
+    }
+  }
+
+  // CMM2: the paced bulk INs that were NAKed in the last frame, tried again (hcd_dwc2_edpt_pace)
+  for (uint8_t ch_id = 0; ch_id < dwc2_channel_count(dwc2); ch_id++) {
+    hcd_xfer_t* xfer = &_hcd_data.xfer[ch_id];
+    if (xfer->allocated && xfer->nak_held && !xfer->aborting && !xfer->closing) {
+      xfer->nak_held = 0;
+      channel_send_in_token(dwc2, &dwc2->channel[ch_id], false);
     }
   }
 

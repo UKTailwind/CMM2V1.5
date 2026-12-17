@@ -3292,7 +3292,7 @@ extern void WebPoll(void); extern void WebConsolePutC(int c);
 extern int BtStarted; extern void BtPoll(void);                     // Bluetooth (Src/net/WebMite_cmm2.c, docs/Bluetooth_Plan.md)
 void CheckAbort(void) {
 	if((WIFIconnected || WebScanActive) && !LoaderActive) WebPoll();   // the network, at every call, as the PicoMite's
-	if(BtStarted && !LoaderActive) BtPoll();                       // and Bluetooth, as the PicoMite PC3's ProcessBT()
+	if(BtStarted) BtPoll();                                        // and Bluetooth, as the PicoMite PC3's ProcessBT()
 	routinechecks(1);                                               // CheckAbort (its own pace: ProcessWeb, Src/net)
 	if(deferredcopy && pagesetdone){
 		int cursorhidden=0;
@@ -3353,7 +3353,9 @@ void routinechecks(int all){
 			if(CopyClockDue || Option.RTCinstalled) ClockService();  // (the DS3231 kept in step, between statements: Clock.c)
 			if(Option.MaxCtrls || osk_state)ProcessTouch();          // (the on-screen keyboard's taps too: OSK.c)
 			if(GPSchannel)processgps();
-			if(!LoaderActive) { WebPoll(); BtPoll(); }              // the network and Bluetooth (Src/net): only from the full checks, which
+			extern void BtService(void); BtService(); BtPoll();     // Bluetooth, a loadable program's polls too (its keyboard and
+			                                                        // its sound: 17 Dec 2026), and the host started, on a USB dongle or the module
+			if(!LoaderActive) WebPoll();                            // the network and Bluetooth (Src/net): only from the full checks, which
 			else { extern void LoaderNetPumpDue(void); LoaderNetPumpDue(); }   // (a program's: if it is due, Src/net/LoaderNet.c)
 			                                                        // the flash writer's loops never ask for (bank 2 stalls)
 		}

@@ -70,4 +70,13 @@ bool bt_audio_playing(void);
 void bt_audio_pull(int16_t *pcm, int frames, uint32_t out_rate);
 extern volatile uint32_t bt_audio_underruns;
 
+/* ---- a USB Bluetooth dongle (picomite/BTController.c and USBBluetooth.c): the PicoMite's CMakeLists.txt and
+   Hardware_Includes.h ---- */
+#define USBBLUETOOTH 1
+bool hcd_dwc2_edpt_pace(uint8_t dev_addr, uint8_t ep_addr);   // (TinyUSB's hcd_dwc2.c, the CMM2's addition)
+#define usbbt_pace hcd_dwc2_edpt_pace
+#define __not_in_flash_func(f) f
+extern volatile int LoaderActive;               // (Src/Loader.c: a loadable program runs)
+#include "picomite/BTController.h"
+
 #endif

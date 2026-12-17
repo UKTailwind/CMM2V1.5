@@ -2242,6 +2242,10 @@ void bt_keyboard_poll(void)
     static int testcount;
     if (!bt_startup_complete)
         return;
+#ifdef PICOMITEWEB
+    if (WebInCallback) /* from a callback of the poll that prints: see ProcessWeb (net/WiFi.c) */
+        return;
+#endif
 
     uint64_t timenow = time_us_64();
     if (testcount != 0 && timenow <= lastusec)
@@ -2252,8 +2256,14 @@ void bt_keyboard_poll(void)
     }
     lastusec = timenow + 1000;
     testcount = 1;
+#ifdef USBBLUETOOTH
+    if (btc_radio_up()) /* (BTstack is on a USB dongle, and OPTION RADIO NONE) */
+        cyw43_arch_poll();
+    btc_poll();
+#else
     cyw43_arch_poll();
-    if (bt_notice_buf[0])
+#endif
+    if (bt_notice_buf[0] && !LoaderActive) /* (not on a loadable program's screen: once it has ended) */
     {
         char msg[sizeof(bt_notice_buf)];
         strcpy(msg, bt_notice_buf);

@@ -571,6 +571,7 @@ void LoadOptions(void) {
     char font = Option.DefaultFont;
     OptionsFrom(FLASH_SAVED_OPTION_ADDR);
     if(font) Option.DefaultFont = font;
+    extern void WebNameSet(void); WebNameSet();                     // (the board's old default name on the network: WebMite_cmm2.c)
 }
 
 /* An update from a firmware before 7.00.00RC2, in which bank 2 held OPTION FLASH n's program in sector n, the library in

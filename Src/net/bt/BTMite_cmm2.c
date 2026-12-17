@@ -10,6 +10,7 @@
      BtMouse                   a Bluetooth mouse or touchpad is connected (USBMouse.c's MouseOpenChannel)
      BtSaveOptions             the pairings' save (BTKeyboard.c's bt_tlv_save, by tools/port_bt.py) */
 #include "BTMite_cmm2.h"                         // (first, as the PicoMite's files have it: Inc/net/BTMite_cmm2.h)
+#include <stdarg.h>
 #include "MMBasic_Includes.h"
 #include "Hardware_Includes.h"
 #include "picomite/BTKeyboard.h"
@@ -38,8 +39,9 @@ void BtSaveOptions(void) {
     extern volatile bool bt_tlv_dirty;
     static uint32_t failed_ms;
     static int waiting;
+    extern volatile int LoaderActive;
     uint32_t now = to_ms_since_boot(get_absolute_time());
-    if (waiting && now - failed_ms < 2000) {
+    if (LoaderActive || (waiting && now - failed_ms < 2000)) {      // (nor while a loadable program runs: it may run in bank 2)
         bt_tlv_dirty = true;
         return;
     }
@@ -51,6 +53,16 @@ void BtSaveOptions(void) {
         failed_ms = now;
         bt_tlv_dirty = true;
     }
+}
+
+// pico-sdk's panic(), which its Bluetooth glue calls when the chip will not do as it is told: an MMBasic error
+void panic(const char *fmt, ...) {
+    static char buf[80];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof(buf), fmt, ap);
+    va_end(ap);
+    error(buf);
 }
 
 /* ---- the media keys: the PicoMite's process_consumer_report (input/KeyboardMap.c), as it is ---- */
@@ -107,8 +119,9 @@ char *BtNunInterruptc[4];
    between them at the two clocks' ratio (both PLL1's: they never drift). The reader keeps BT_TARGET pairs behind the
    interrupt: a sound starts once that many are there, which covers the encoder's ticks coming late (the Bluetooth poll
    runs between statements). With the ring empty (the sound ended) the output decays to silence over a few
-   milliseconds, not a step (a click). A loadable program's stream (Loader.c's DMA, no interrupt) is not heard. */
-#define BT_TARGET 1536                                              // 35 ms at 44.1 kHz
+   milliseconds, not a step (a click). A loadable program's stream has no interrupt (Loader.c's DMA): its frames are put
+   in the ring as they are made, 1024 at a time, so the reader keeps further behind. */
+#define BT_TARGET (CurrentlyPlaying == P_STREAM ? 2304 : 1536)      // 52 ms at 44.1 kHz, or 35
 uint32_t *volatile BtRing;                                          // the pairs (HdmiAudio.h), from Bluetooth's heap
 volatile uint32_t BtRingW;                                          // the interrupt's next write
 volatile uint32_t bt_audio_underruns;                               // (BLUETOOTH STATUS)
@@ -118,7 +131,7 @@ volatile uint32_t bt_audio_underruns;                               // (BLUETOOT
 bool bt_audio_playing(void) {
     switch (CurrentlyPlaying) {
     case P_TONE: case P_SOUND: case P_WAV: case P_FLAC: case P_MP3: case P_MOD: case P_TTS: case P_ARRAY:
-    case P_SAMPLE: case P_BBC: case P_OPL:
+    case P_SAMPLE: case P_BBC: case P_OPL: case P_STREAM:
         return true;
     default:
         return false;

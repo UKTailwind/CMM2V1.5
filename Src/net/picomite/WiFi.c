@@ -523,7 +523,7 @@ void setwifi(unsigned char *tp)
     }
     else
     {
-        strcpy(hostname, "PICO");
+        strcpy(hostname, "CMM2");
         strcat(hostname, id_out);
     }
     int country_idx = -1;
