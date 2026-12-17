@@ -1,0 +1,13 @@
+' A twelve-bar blues to try styles with (written for this, not a known tune)
+title     Blue Kitchen
+key       G
+tempo     116
+style     blues
+choruses  3
+intro     0
+ending    on
+take      1
+
+A | G7 | C7 | G7    | G7 |
+  | C7 | C7 | G7    | E7 |
+  | D7 | C7 | G7 C7 | G7 D7 |

@@ -1,0 +1,136 @@
+' Blues Shuffle for The Maximite Orchestra. The language is in docs/Orchestra_Styles.md.
+' With swing 67 and 16 cells, a beat's cells 1, 2 and 3 are its three triplets, and cell 4 is a grace before the next beat.
+' A twelve-bar blues is all one part (A), so here it is the choruses that differ: the piano, the sax and the brass come in.
+
+style   Blues Shuffle
+meter   4/4
+tempo   84-150 usual 116
+grid    16
+swing   67
+build   18
+
+part drums  drums  kit standard  volume 88  loose 3  vary 3
+  A first
+    crash   | x... .... .... .... | .... .... .... .... |
+    hat     | ..o. x.o. x.o. x.o. | x.o. x.o. x.o. x.o. |
+    kick    | x... .... x... .... | x... .... x... ..x. |
+    snare   | .... X... .... X... | .... X... .... X... |
+  A weight 2
+    hat     | x.o. x.o. x.o. x.o. | x.o. x.o. x.o. x.o. |
+    kick    | x... .... x... .... | x... .... x... ..x. |
+    snare   | .... X... .... X... | .... X... .... X... |
+  A
+    hat     | x.o. x.o. x.o. x.o. | x.o. x.o. x.o. x.x. |
+    kick    | x... ..x. x... .... | x... ..x. x... .... |
+    snare   | .... X... .... X.o. | .... X... ..o. X... |
+  A chorus last weight 2
+    ride    | x.o. x.o. x.o. x.o. | x.o. x.o. x.o. x.o. |
+    kick    | x... ..x. x... ..x. | x... ..x. x... .... |
+    snare   | ..o. X.o. ..o. X.o. | ..o. X.o. ..o. X.x. |
+  A chorus last
+    ride    | x.x. x.x. x.x. x.x. | x.x. x.x. x.x. x.x. |
+    kick    | x... .... x... ..x. | x... ..x. x... .... |
+    snare   | .... X... .... X.o. | .... X.o. .... X... |
+  fill
+    hat     | x.o. x.o. .... .... |
+    kick    | x... .... x... .... |
+    snare   | .... X... xxx. xxX. |
+  fill
+    hat     | x.o. x.o. x... .... |
+    kick    | x... .... x... .... |
+    snare   | .... X... ..x. .... |
+    hightom | .... .... .... x... |
+    lowtom  | .... .... .... ..X. |
+  fill
+    hat     | x.o. x.o. .... .... |
+    kick    | x... .... x... x... |
+    snare   | .... X... .... .... |
+    hightom | .... .... xxx. .... |
+    lowtom  | .... .... .... xxX. |
+  ending
+    crash   | X... .... .... .... |
+    kick    | X... .... .... .... |
+
+part bass   line   play finger-bass  range E1-A2  volume 86  loose 3  vary 1  hold
+  A weight 3
+    notes   | 1--- 3--- 5--- 6--- | 8--- 6--- 5--- 3--- |
+  A
+    notes   | 1--- 3--- 5--- 6--- | 7--- 6--- 5--- 3--- |
+  A
+    notes   | 1--- --1- 3--- --3- | 5--- --5- 6--- 5--- |
+  A chorus 2+
+    notes   | 1-1- 3-3- 5-5- 6-6- | 8-8- 6-6- 5-5- 3-3- |
+  A chorus 2+
+    notes   | 1-1- 3-3- 5-5- 6-6- | 7-7- 6-6- 5-5- 2->- |
+  A simple
+    notes   | 1--- ---- 5--- ---- |
+  fill
+    notes   | 1--- 3--- 5--- >--- |
+  fill
+    notes   | 1--- 5--- 3-2- >--- |
+  ending
+    notes   | 1--- ---- ---- ---- |
+
+part riff   line   play clean-guitar  range A2-B3  volume 74  loose 3  vary 0  pan -45
+  A weight 2
+    notes   | 5-5. 6-6. 5-5. 6-6. | 5-5. 6-6. 5-5. 6-6. |
+  A
+    notes   | 5-5. 6-6. 7-7. 6-6. | 5-5. 6-6. 5-5. 3-5. |
+  A busy
+    notes   | 5-5. 6-6. 7-7. 6-6. |
+  ending
+    notes   | 1--- ---- ---- ---- |
+
+part guitar chords play jazz-guitar  range E3-E5  voices 3  volume 50  loose 4  vary 3  strum 14  pan -20
+  A weight 2
+    hits    | .... x-.. .... x-.. | .... x-.. .... x-.. |
+  A
+    hits    | .... x-o- .... x-.. | .... x-.. ..o- x-.. |
+  A chorus 2+
+    hits    | ..o- x-.. ..o- x-.. | ..o- x-.. ..o- x-o- |
+  ending
+    hits    | X--- ---- ---- ---- |
+
+part piano  chords play piano  range C4-C6  voices 3  volume 66  loose 5  vary 6  pan 35
+  A every 4
+    hits    | .... xxx- --.. .... |
+  A every 4
+    hits    | .... ..x- xxx- x-.. |
+  A
+    hits    | .... .... .... .... | .... ..o- x-.. .... |
+  A
+    hits    | ..o- .... ..o- .... | .... .... ..x- x-.. |
+  A chorus 2+
+    hits    | x-o- ..x- --.. ..o- | ..x- .... x-o- .... |
+  A chorus 2+
+    hits    | ..x- --x- .... ..x- | ..x- --.. xxx- --.. |
+  A chorus 2+
+    hits    | xxx- xxx- x--- --.. | .... ..o- ..x- .... |
+  fill
+    hits    | x-.. ..x- xxx- x-.. |
+  ending
+    hits    | X--- ---- ---- ---- |
+
+part sax    line   play tenor-sax  range A3-D5  volume 60  loose 5  vary 2  pan 15
+  A chorus 2+
+    notes   | .... .... .... .... | ..5- 6-8- 6-5- 3--- |
+  A chorus 2+
+    notes   | .... .... .... .... | .... ..8- 7-5- 6--- |
+  A chorus 2+
+    notes   | .... .... .... .... | ..3- 5--- ---- --.. |
+  A chorus last
+    notes   | 5--- --3- 5--- ---- | 6--- --5- 3--- --.. |
+  A chorus last
+    notes   | 8--- --6- 5-3- 5--- | --.. ..3- 5-6- 5-.. |
+  ending
+    notes   | 1--- ---- ---- ---- |
+
+part brass  chords play brass  range D4-D6  voices 3  volume 48  loose 3  vary 2  pan -5
+  A chorus last
+    hits    | x--- ---- --.. .... | .... .... ..x- X-.. |
+  A chorus last
+    hits    | ..x- X-.. ..x- X-.. | .... .... .... .... |
+  fill chorus last
+    hits    | .... .... xxx- X-.. |
+  ending
+    hits    | X--- ---- ---- ---- |

@@ -1,0 +1,169 @@
+' Ragtime for The Maximite Orchestra. The language is in docs/Orchestra_Styles.md.
+' A bar here is a rag's bar of 2/4 written as four beats, so that its sixteenths are our eighths: hence the quick tempo.
+' The piano strides (the left hand's bass on one and three, the chord on two and four) under whoever has the tune. A is piano,
+' bass and drums with a banjo's chop; B brings the clarinet; C, the trio, is soft; D is everybody.
+
+style   Ragtime
+meter   4/4
+tempo   140-216 usual 176
+grid    16
+swing   52
+build   10
+
+part drums  drums  kit standard  volume 84  loose 2  vary 2
+  A weight 2
+    kick    | x... .... x... .... | x... .... x... .... |
+    snare   | .... x... .... x... | .... x... .... x.o. |
+    claves  | x... ..x. .... x... | .... .... .... .... |
+  A
+    kick    | x... .... x... .... | x... .... x... .... |
+    snare   | .... x.o. .... x... | .... x... o.o. x... |
+    hat     | ..o. ..o. ..o. ..o. | ..o. ..o. ..o. ..o. |
+  B weight 2
+    kick    | x... .... x... .... | x... .... x... .... |
+    snare   | .... x... .... x... | .... x.o. .... x... |
+    hat     | x... x.x. x... x.x. | x... x.x. x... x.x. |
+  B
+    kick    | x... .... x... ..x. | x... .... x... .... |
+    snare   | .... x... .... x... | .... x... o.o. x... |
+    hat     | x... x.x. x... x.x. | x... x.x. x... x... |
+    open    | .... .... .... .... | .... .... .... ..o. |
+  C weight 2
+    kick    | o... .... o... .... | o... .... o... .... |
+    rim     | .... x... .... x... | .... x... .... x... |
+    hat     | o... o.o. o... o.o. | o... o.o. o... o.o. |
+  C
+    kick    | o... .... o... .... | o... .... o... .... |
+    rim     | .... x... .... x.x. | .... x... ..x. x... |
+    triangle| o... .... .... .... | .... .... .... .... |
+  D first
+    crash   | X... .... .... .... | .... .... .... .... |
+    kick    | x... .... x... .... | x... .... x... .... |
+    snare   | .... x.xx x.x. x.xx | x.x. x.xx x.x. x.x. |
+  D weight 2
+    kick    | x... .... x... .... | x... .... x... ..x. |
+    snare   | o.o. x.oo o.o. x.oo | o.o. x.oo o.o. x.x. |
+    ride    | x... x... x... x... | x... x... x... x... |
+  D
+    kick    | x... .... x... .... | x... .... x... .... |
+    snare   | o.o. x.o. o.oo x.o. | o.o. x.o. oooo x... |
+    ride    | x... x.x. x... x.x. | x... x.x. x... x.x. |
+  fill
+    kick    | x... .... x... .... |
+    snare   | .... x... x.xx x.X. |
+  fill
+    kick    | x... .... x... .... |
+    snare   | .... x... oooo xxX. |
+  fill
+    kick    | x... .... x... x... |
+    snare   | .... x.x. .... .... |
+    cowbell | .... .... x.x. x... |
+  ending
+    crash   | X... .... .... .... |
+    kick    | X... .... .... .... |
+
+part bass   line   play upright-bass  range E1-A2  volume 90  loose 3  vary 1
+  A weight 2
+    notes   | 1--- --.. 5--- --.. | 1--- --.. e--- --.. |
+  A
+    notes   | 1--- --.. e--- --.. | 1--- --.. 3--- >--. |
+  B
+    notes   | 1--- --.. 5--- --.. | 1--- --.. 5--- >--. |
+  B
+    notes   | 1--- --.. 5--- --.. | 1--- 3--- 5--- >--- |
+  C
+    notes   | 1--- ---. 5--- ---. | 1--- ---. 5--- ---. |
+  D
+    notes   | 1--- 1--- 5--- 5--- | 1--- 3--- 5--- >--- |
+  D
+    notes   | 1--- --.. 5--- --.. | 8--- 7--- 5--- >--- |
+  fill
+    notes   | 1--- --.. 5--- >--- |
+  fill
+    notes   | 1--- 2--- 3--- >--- |
+  ending
+    notes   | 1--- .... .... .... |
+
+part left   line   play piano  range C2-E3  volume 72  loose 3  vary 1  pan -12
+  A
+    notes   | 1--- .... 5--- .... |
+  A
+    notes   | 1--- .... 5--- .... | 1--- .... 3--- 5--. |
+  B
+    notes   | 1--- .... 5--- .... |
+  C
+    notes   | 1--- .... 5--- .... |
+  D
+    notes   | 1--- .... 5--- .... | 1--- 2--- 3--- 5--- |
+  D
+    notes   | 1--- .... 5--- .... |
+  ending
+    notes   | 1--- .... .... .... |
+
+part piano  chords play piano  range A3-F5  voices 4  volume 68  loose 3  vary 2  strum 8  pan -8
+  A weight 3
+    hits    | .... x--. .... x--. | .... x--. .... x--. |
+  A
+    hits    | .... x--. ..o- x--. | .... x--. .... x--. |
+  B weight 2
+    hits    | .... x--. .... x--. | .... x--. ..o- x--. |
+  B
+    hits    | .... x-o- .... x--. | .... x-o- .... x--. |
+  C
+    hits    | .... o--- .... o--- |
+  D
+    hits    | .... x--. .... x-x- | .... x--. ..x- x--. |
+  D
+    hits    | .... x--. ..x- x--. |
+  fill
+    hits    | .... x--. ..x- x--. |
+  ending
+    hits    | X--. .... .... .... |
+
+part banjo  chords play steel-guitar  range E4-C6  voices 3  volume 54  loose 3  vary 2  strum 12  pan 45
+  A
+    hits    | x-.. x-.. x-.. x-.. |
+  A
+    hits    | x-.. x-o- x-.. x-o- | x-.. x-o- x-.. x-.. |
+  B
+    hits    | x-.. x-o- x-.. x-o- |
+  B
+    hits    | x-.. x-o- ..x- x-.. | x-.. x-o- x-.. x-o- |
+  D
+    hits    | x-o- x-o- x-o- x-o- |
+  D
+    hits    | x-.. xox- x-.. xox- |
+  ending
+    hits    | X-.. .... .... .... |
+
+part clarinet line play clarinet  range C5-C6  volume 56  loose 4  vary 1  hold  pan 28
+  B
+    notes   | .... .... 5-3- 5-8- | 5--- ---- --.. .... |
+  B
+    notes   | .... .... .... .... | .... 8-5- 3-5- 8-.. |
+  C
+    notes   | 3--- ---- ---- ---- | 5--- ---- 3--- ---- |
+  C
+    notes   | 5--- ---- ---- ---- | 3--- ---- ---- ---- |
+  D
+    notes   | 5-3- 5-8- 5-3- 5-8- | 5--- 3--- 5--- 8--- |
+  D
+    notes   | 8--- --5- 3-5- 8-5- | 3-5- 8-5- 3--- ---- |
+
+part trumpet line  play trumpet  range G4-G5  volume 60  loose 4  vary 1  pan 12
+  A every 8
+    notes   | .... ..5- 3-5- 8-.. |
+  B every 4
+    notes   | .... .... ..5- 8-.. |
+  D
+    notes   | 1--- ---- 3--- 5--- | 8--- ---- 5--- --.. |
+  D
+    notes   | 5--- --3- 5--- ---- | 8--- --7- 5--- --.. |
+
+part brass  chords play brass  range C4-C6  voices 3  volume 52  loose 3  vary 1  pan -25
+  D
+    hits    | .... .... .... .... | ..x- .... ..x- x-.. |
+  D
+    hits    | x--- --.. .... .... | .... .... ..x- x-.. |
+  ending
+    hits    | X--. .... .... .... |

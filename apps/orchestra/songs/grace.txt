@@ -1,0 +1,20 @@
+title     Amazing Grace
+key       G
+tempo     96
+style     waltz
+choruses  2
+intro     2
+ending    on
+take      1
+meter     3/4
+
+A | G | G | G | C |
+  | G | G | Em | D |
+B | D7 | G | G7 | C |
+  | G | Em | G D7 D7 | G |
+
+melody    violin 80
+tune | r:2 D4:1 | G4:2 B4:1/2 G4:1/2 | B4:2 A4:1 | G4:2 E4:1 |
+tune | D4:2 D4:1 | G4:2 B4:1/2 G4:1/2 | B4:2 A4:1 | D5:3~ |
+tune | D5:2 B4:1 | D5:2 B4:1/2 G4:1/2 | B4:2 A4:1 | G4:2 E4:1 |
+tune | D4:2 D4:1 | G4:2 B4:1/2 G4:1/2 | B4:2 A4:1 | G4:3 |

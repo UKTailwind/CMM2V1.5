@@ -1,0 +1,19 @@
+title     Ode to Joy
+key       D
+tempo     112
+style     pop
+choruses  2
+intro     2
+ending    on
+take      1
+
+A | D    | A7   | D    | D A7  |
+  | D    | A7   | D    | A7 D  |
+B | A7 D | A7 D | A7 D | E7 A7 |
+A | D    | A7   | D    | A7 D  |
+
+melody    violin 88
+tune | F#4 F#4 G4 A4 | A4 G4 F#4 E4 | D4 D4 E4 F#4 | F#4:3/2 E4:1/2 E4:2 |
+tune | F#4 F#4 G4 A4 | A4 G4 F#4 E4 | D4 D4 E4 F#4 | E4:3/2 D4:1/2 D4:2 |
+tune | E4 E4 F#4 D4 | E4 F#4:1/2 G4:1/2 F#4 D4 | E4 F#4:1/2 G4:1/2 F#4 E4 | D4 E4 A3:2 |
+tune | F#4 F#4 G4 A4 | A4 G4 F#4 E4 | D4 D4 E4 F#4 | E4:3/2 D4:1/2 D4:2 |

@@ -1,0 +1,19 @@
+title     House of the Rising Sun
+key       Am
+tempo     116
+style     rock
+choruses  2
+intro     2
+ending    on
+take      1
+
+A | Am  | C D | F   | F  |
+  | Am  | C   | E7  | Am |
+B | C D | F   | F   | Am |
+  | Dm  | E7  | Am  | E7 |
+
+melody    alto-sax 90
+tune | A4:2 B4 C5 | E5:2 D5:2 | A4:4 | r:3 A5 |
+tune | A5:2 A5 G5 | E5:4 | r:3 A5 | A5:2 A5 G5 |
+tune | E5 E5 D5:2 | A4:4 | r:2 A4 A4 | C5:2 B4 A4 |
+tune | A4:4 | r:1 G#4 G#4 A4 | A4:4 | r:4 |

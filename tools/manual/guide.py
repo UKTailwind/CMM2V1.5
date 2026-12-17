@@ -1,6 +1,8 @@
-"""guide.py [loadable|pc386|cc|apps|threads]: a companion manual, made in the user manual's template: Colour Maximite 2 Loadable
+"""guide.py [loadable|pc386|cc|apps|threads|orchestra|orchestra-pico]: a companion manual, made in the user manual's template: Colour Maximite 2 Loadable
 Programs (docs/loadable/, the default), Colour Maximite 2 386 PC Emulator (docs/pc386/), Colour Maximite 2 C Compiler
-(docs/cc/), Colour Maximite 2 App User Guide (docs/apps/) or MMBasic Threads User Manual (docs/threads/). Its title page, styles,
+(docs/cc/), Colour Maximite 2 App User Guide (docs/apps/), MMBasic Threads User Manual (docs/threads/) or The Maximite
+Orchestra User Manual (docs/orchestra/; its pictures are made by apps/orchestra/host/manual_shots.py), and orchestra-pico its PicoMite edition
+(docs/orchestra/pico/, whose text apps/orchestra/host/pico_text.py makes). Its title page, styles,
 page size and footer, with the guide's own front matter, a table of contents and a chapter for each file of the
 guide's text/ (written by chapter.py --docx --rawcode). Run it again after an edit; then tools/manual/word.ps1
 docs/loadable/Colour_Maximite_2_Loadable_Programs.docx docs/loadable/...pdf (or the pc386 guide's) makes the PDF.
@@ -207,7 +209,7 @@ APPS = {                                                # guide.py apps: all the
     'DIR': os.path.join(ROOT, 'docs', 'apps'),
     'OUT': os.path.join(ROOT, 'docs', 'apps', 'Colour_Maximite_2_App_User_Guide.docx'),
     'NAME': 'Colour Maximite 2 App User Guide',
-    'DATE': '16 December 2026',
+    'DATE': '17 December 2026',
     'TITLE': {
         'User Manual': 'App User Guide',
         'MMBasic Ver': 'The programs that come with the Colour Maximite 2',
@@ -218,7 +220,7 @@ APPS = {                                                # guide.py apps: all the
     },
     'ABOUT': ('This guide is for anyone using the programs that come with the Colour Maximite 2: MicroPython, Doom, '
               'Heretic, Hexen, Quake, ScummVM, the NES, ZX Spectrum, Amstrad CPC, Commodore 64, Atari 8-bit, Apple //e, Amiga 500, TRS-80, BBC Micro, Jupiter Ace, Dragon, MSX, Acorn Atom and Acorn Electron emulators, CP/M, '
-              'the 386 PC, the C compiler, the VT100 terminal, zeptoforth, the WordGrinder word processor, the sc-im spreadsheet, curl, the web browser, the internet radio, the neural networks and GitHub. It covers installing each one, starting it, its '
+              'the 386 PC, the C compiler, the VT100 terminal, zeptoforth, the WordGrinder word processor, the sc-im spreadsheet, curl, the web browser, the internet radio, The Maximite Orchestra, the neural networks and GitHub. It covers installing each one, starting it, its '
               'keys and leaving it. It assumes you can use the MMBasic command prompt and copy files to the SD card.'),
     'SUPPORT': ('Questions should be raised on the Back Shed forum ( http://www.thebackshed.com/forum/Microcontrollers ), '
                 'and problems with the programs reported as issues of the repository above.'),
@@ -260,6 +262,44 @@ THREADS = {                                             # guide.py threads: thre
 }
 
 
+ORCHESTRA = {                                           # guide.py orchestra: The Maximite Orchestra, for users
+    'DIR': os.path.join(ROOT, 'docs', 'orchestra'),
+    'OUT': os.path.join(ROOT, 'docs', 'orchestra', 'The_Maximite_Orchestra_User_Manual.docx'),
+    'NAME': 'The Maximite Orchestra User Manual',
+    'DATE': '17 December 2026',
+    'TITLE': {
+        'User Manual': 'The Maximite Orchestra',
+        'MMBasic Ver': 'A band for your songs, and how to write its styles',
+        'Matches firmware': 'For firmware 8.00.00RC2 and later',
+        'Geoff Graham': 'Peter Mather',
+        'For updates to this manual': 'The firmware, the program and this manual are at',
+        'http://geoffg.net': 'https://github.com/UKTailwind/CMM2V1.5',
+    },
+    'ABOUT': ('This manual is for users of The Maximite Orchestra, a program for the Colour Maximite 2 that plays your songs with a '
+              'band. It covers installing and starting it, making a first song, a way of working that gets the best out of it, '
+              'its four screens, and the files that hold its styles: how to change one, how to write a new one, and everything '
+              'that can be in them. It needs no knowledge of music, and assumes only that you can use the MMBasic command '
+              'prompt and copy files to the SD card.'),
+    'SUPPORT': ('Questions should be raised on the Back Shed forum ( http://www.thebackshed.com/forum/Microcontrollers ), '
+                'and problems with the program reported as issues of the repository above.'),
+    'COPYRIGHT': ('This manual is copyright 2026 Peter Mather and is distributed under a Creative Commons '
+                  'Attribution-NonCommercial-ShareAlike 3.0 Australia license (CC BY-NC-SA 3.0), as the user manual is. '
+                  'The program, its styles and its instruments have their own licences (see Appendix C).'),
+    'SUBJECT': 'A band that plays your songs on the Colour Maximite 2, and its style files',
+    'TITLE_ADD': {},
+}
+
+ORCHESTRA_PICO = dict(                                  # guide.py orchestra-pico: the same, for the PicoMite
+    ORCHESTRA, DIR=os.path.join(ROOT, 'docs', 'orchestra', 'pico'),
+    OUT=os.path.join(ROOT, 'docs', 'orchestra', 'pico', 'The_Maximite_Orchestra_PicoMite_User_Manual.docx'),
+    NAME='The Maximite Orchestra User Manual, PicoMite Edition',
+    TITLE=dict(ORCHESTRA['TITLE'], **{'Colour Maximite 2': 'PicoMite', 'MMBasic Ver': 'A band for your songs, and how to write its styles', 'Matches firmware': 'For PicoMite firmware V8.00.00RC6 and later',
+                                      'For updates to this manual': 'The program and this manual are at',
+                                      'http://geoffg.net': 'https://github.com/UKTailwind/CMM2V1.5/releases/tag/orchestra'}),
+    ABOUT=ORCHESTRA['ABOUT'].replace('a program for the Colour Maximite 2 that', 'a program for the PicoMite with HDMI and PSRAM that'),
+    SUBJECT='A band that plays your songs on the PicoMite, and its style files')
+
+
 def main():
     which = sys.argv[1] if len(sys.argv) > 1 else 'loadable'
     if which == 'pc386':
@@ -270,14 +310,18 @@ def main():
         globals().update(APPS)
     elif which == 'threads':
         globals().update(THREADS)
+    elif which == 'orchestra':
+        globals().update(ORCHESTRA)
+    elif which == 'orchestra-pico':
+        globals().update(ORCHESTRA_PICO)
     elif which != 'loadable':
-        sys.exit('guide.py [loadable|pc386|cc|apps|threads]')
+        sys.exit('guide.py [loadable|pc386|cc|apps|threads|orchestra|orchestra-pico]')
     os.makedirs(DIR, exist_ok=True)
     files = sorted(glob.glob(os.path.join(DIR, 'text', '*.md')))
     titles = [open(f, encoding='utf-8').readline()[2:].strip() for f in files]
     skeleton(titles)
     r = subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chapter.py'),
-                        '--docx', OUT, '--rawcode'] + (['--keep'] if which == 'apps' else []) + files)
+                        '--docx', OUT, '--rawcode'] + (['--keep'] if which in ('apps', 'orchestra', 'orchestra-pico') else []) + files)
     sys.exit(r.returncode)
 
 

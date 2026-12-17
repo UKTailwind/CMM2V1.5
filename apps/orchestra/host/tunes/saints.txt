@@ -1,0 +1,14 @@
+title     When the Saints
+key       G
+tempo     120
+style     bossa
+choruses  1
+intro     0
+ending    on
+take      1
+
+melody    flute 90
+tune | r:1 G4 B4 C5 | D5:4 | r:1 G4 B4 C5 | D5:4 |
+tune | r:1 G4 B4 C5 | D5:2 B4:2 | G4:2 B4:2 | A4:4 |
+tune | r:1 B4 B4 A4 | G4:3 G4 | B4:2 D5 D5 | D5 C5:3 |
+tune | r:2 B4 C5 | D5:2 B4:2 | G4:2 A4:2 | G4:4 |

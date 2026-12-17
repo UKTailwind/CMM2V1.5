@@ -1,0 +1,119 @@
+' Waltz for The Maximite Orchestra, the first style in three. The language is in docs/Orchestra_Styles.md.
+' The bass has one, guitar and brushes two and three; the accordion fills in, and strings and violin come with B.
+
+style   Waltz
+meter   3/4
+tempo   80-190 usual 116
+grid    12                          ' cells in a bar: sixteenths, four to a beat
+build   18
+
+part drums  drums  kit brush  volume 80  loose 4  vary 4
+  A weight 2
+    kick    | x... .... .... | x... .... .... |
+    snare   | .... o... o... | .... o... o.o. |
+    hat     | .... x... x... | .... x... x... |
+  A
+    kick    | x... .... .... | x... .... ..o. |
+    snare   | .... o... o... | .... o.o. o... |
+    hat     | x... x... x... | x... x.o. x... |
+  A chorus last
+    ride    | x... x... x.o. | x... x.o. x... |
+    pedal   | .... x... x... | .... x... x... |
+    kick    | x... .... .... | x... .... ..x. |
+    snare   | .... o... o... | .... o... o.oo |
+  B weight 2
+    ride    | x... x... x... | x... x... x.o. |
+    pedal   | .... x... x... | .... x... x... |
+    kick    | x... .... .... | x... .... .... |
+    snare   | .... x... o... | .... x... o.o. |
+  B
+    ride    | x... x.o. x... | x... x... x.o. |
+    pedal   | .... x... x... | .... x... x... |
+    kick    | x... .... ..x. | x... .... .... |
+    snare   | .... x... o... | .... o.o. x... |
+  B first
+    crash   | o... .... .... | .... .... .... |
+    ride    | .... x... x... | x... x... x.o. |
+    pedal   | .... x... x... | .... x... x... |
+    kick    | x... .... .... | x... .... .... |
+  fill
+    kick    | x... .... .... |
+    snare   | .... x.o. xxxx |
+  fill
+    kick    | x... .... x... |
+    snare   | .... x... .... |
+    hightom | .... ..x. .... |
+    lowtom  | .... .... x.x. |
+  ending
+    crash   | x... .... .... |
+    kick    | x... .... .... |
+
+part bass   line   play upright-bass  range E1-A2  volume 86  loose 4  vary 2  hold
+  A weight 3
+    notes   | 1--- ---- ---- | e--- ---- ---- |
+  A
+    notes   | 1--- ---- ---- | 5--- ---- >--- |
+  A chorus 2+
+    notes   | 1--- ---- ---- | e--- f--- >--- |
+  B weight 2
+    notes   | 1--- ---- 5--- | e--- ---- >--- |
+  B
+    notes   | 1--- 3--- 5--- | 8--- 5--- >--- |
+  fill
+    notes   | 1--- 2--- 3--- |
+  fill
+    notes   | 1--- 5--- >--- |
+  ending
+    notes   | 1--- ---- ---- |
+
+part guitar chords play nylon-guitar  range E3-E5  voices 4  volume 66  loose 4  vary 3  strum 16  pan -35
+  A weight 3
+    hits    | .... x--. x--. | .... x--. x--. |
+  A
+    hits    | .... x--. x-o- | .... x--. x--. |
+  B weight 2
+    hits    | .... x--. x--. | .... x--. x-o- |
+  B
+    hits    | .... x-o- x--. | .... x-o- x-o- |
+  ending
+    hits    | x--- ---- ---- |
+
+part accordion chords play accordion  range C4-C6  voices 3  volume 54  loose 4  vary 4  hold  pan 30
+  A
+    hits    | o... .... .... |
+  A
+    hits    | o... .... .... | .... o... o... |
+  A chorus 2+
+    hits    | x... .... .... | .... o... x... |
+  B
+    hits    | x... .... o... | o... .... .... |
+  B
+    hits    | x... .... .... | x... o... o... |
+  ending
+    hits    | x... .... .... |
+
+part strings chords play warm-strings  range G3-G5  voices 4  volume 48  loose 2  vary 3  legato  pan -10
+  A chorus 2+
+    hits    | o... .... .... |
+  B
+    hits    | o... .... .... |
+  B chorus last
+    hits    | x... .... .... |
+  intro
+    hits    | o... .... .... |
+  ending
+    hits    | o... .... .... |
+
+part violin line   play violin  range G4-E6  volume 52  loose 5  vary 2  hold  pan 45
+  A every 4
+    notes   | .... 5-6- 8--- |
+  A every 4
+    notes   | .... 3--- 5--- |
+  A chorus last
+    notes   | 5--- ---- ---- | 3--- ---- 2--- |
+  B
+    notes   | 8--- ---- 7--- | 5--- ---- ---- |
+  B
+    notes   | 3--- ---- 5--- | 8--- ---- 5--- |
+  ending
+    notes   | 5--- ---- 8--- |

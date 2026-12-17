@@ -1,0 +1,17 @@
+title     Twinkle Twinkle
+key       C
+tempo     120
+style     bossa
+choruses  1
+intro     0
+ending    on
+take      1
+
+  | C | F C | F C | G7 C |
+  | G7 | C G7 | C F | C G7 |
+  | C | F C | F C | G7 C |
+
+melody    flute 90
+tune | C4:1 C4:1 G4:1 G4:1 | A4:1 A4:1 G4:2 | F4:1 F4:1 E4:1 E4:1 | D4:1 D4:1 C4:2 |
+tune | G4:1 G4:1 F4:1 F4:1 | E4:1 E4:1 D4:2 | G4:1 G4:1 F4:1 F4:1 | E4:1 E4:1 D4:2 |
+tune | C4:1 C4:1 G4:1 G4:1 | A4:1 A4:1 G4:2 | F4:1 F4:1 E4:1 E4:1 | D4:1 D4:1 C4:2 |

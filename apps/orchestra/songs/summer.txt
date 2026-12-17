@@ -1,0 +1,14 @@
+' A 16-bar song to try styles with (written for this, not a known tune)
+title     Summer Rain
+key       C
+tempo     128
+style     bossa
+choruses  3
+intro     2
+ending    on
+take      1                         ' another number, another performance
+
+A | Cmaj7      | Am7     | Dm7       | G7    |
+  | Cmaj7      | Am7     | Fmaj7     | G7    |
+B | Fmaj7      | Fm6     | C/E       | A7    |
+  | Dm7        | G7sus4 G7 | C6      | G7    |

@@ -1,0 +1,125 @@
+' Slow Ballad for The Maximite Orchestra. The language is in docs/Orchestra_Styles.md.
+' The electric piano ripples in the verse; the drums come fully in at B, with the strings; the choir waits for the last chorus.
+
+style   Slow Ballad
+meter   4/4
+tempo   56-96 usual 72
+grid    16
+build   20
+
+part drums  drums  kit standard  volume 76  loose 4  vary 4
+  A weight 2
+    hat     | x.o. x.o. x.o. x.o. | x.o. x.o. x.o. x.oo |
+    kick    | x... .... ..x. .... | x... ...x ..x. .... |
+    rim     | .... x... .... x... | .... x... .... x... |
+  A
+    hat     | x.o. x.o. x.oo x.o. | x.o. x.o. x.o. x.o. |
+    kick    | x... .... x.x. .... | x... .... ..x. ..x. |
+    rim     | .... x... .... x... | .... x... .... x... |
+  A chorus last
+    ride    | x.o. x.o. x.o. x.o. | x.o. x.o. x.o. x.o. |
+    kick    | x... ...x ..x. .... | x... ...x x.x. .... |
+    snare   | .... x... .... x... | .... x..o .o.. x... |
+  B first
+    crash   | x... .... .... .... | .... .... .... .... |
+    ride    | ..o. x.o. x.o. x.o. | x.o. x.o. x.o. x.o. |
+    kick    | x... ...x ..x. .... | x... ...x x.x. .... |
+    snare   | .... x... .... x... | .... x... .... x..o |
+  B weight 2
+    ride    | x.o. x.o. x.o. x.o. | x.o. x.o. x.o. x.o. |
+    kick    | x... ...x ..x. .... | x... ...x x.x. .... |
+    snare   | .... x... .... x... | .... x... .o.. x..o |
+  B
+    hat     | x.oo x.oo x.oo x.oo | x.oo x.oo x.oo x.oo |
+    kick    | x... ..x. ..x. .... | x..x ...x ..x. .... |
+    snare   | .... x... .... x... | .... x... .... x... |
+  fill
+    hat     | x.o. x.o. .... .... |
+    kick    | x... ...x ..x. .... |
+    snare   | .... x... ..o. o.xx |
+  fill
+    hat     | x.o. x... .... .... |
+    kick    | x... .... x... .... |
+    snare   | .... x... .... .... |
+    hightom | .... ..x. x... .... |
+    midtom  | .... .... ..xx .... |
+    lowtom  | .... .... .... x.x. |
+  fill
+    hat     | x.o. x.o. x.o. x... |
+    kick    | x... .... ..x. .... |
+    rim     | .... x... .... .... |
+    crash   | .... .... .... ..o. |
+    snare   | .... .... .... o.oo |
+  ending
+    crash   | x... .... .... .... |
+    kick    | x... .... .... .... |
+
+part bass   line   play finger-bass  range E1-A2  volume 80  loose 4  vary 3  hold
+  A weight 2
+    notes   | 1--- ---- --1- ---- | 1--- ---- 5--- ---- |
+  A
+    notes   | 1--- ---1 --1- ---- | 1--- ---- --5- 3->- |
+  A simple
+    notes   | 1--- ---- ---- ---- |
+  B weight 2
+    notes   | 1--- ---1 --1- --5- | 1--- ---1 5--- --n- |
+  B
+    notes   | 1--- --5- --8- 5--- | 1--- ---1 --5- 6->- |
+  B
+    notes   | 1--- ---1 --1- 2-3- | 1--- ---5 8--- 5->- |
+  fill
+    notes   | 1--- ---1 5-3- 2->- |
+  fill
+    notes   | 1--- ---- 5--- 6->- |
+  ending
+    notes   | 1--- ---- ---- ---- |
+
+part piano  chords play electric-piano  range F3-C6  voices 4  volume 60  loose 4  vary 4  strum 12  hold  pan 25
+  A weight 2
+    hits    | x... .... o... .... | x... .... o... ..o. |
+  A
+    hits    | x... ..o. ..o. .... | x... .... ..o. .... |
+  A chorus 2+
+    hits    | x... ..o. ..x. ..o. | x... ..o. ..x. .o.n |
+  B weight 2
+    hits    | x... o... x... o... | x... o... x... o.o. |
+  B
+    hits    | x... ..x. ..o. x... | x... ..x. ..o. x.o. |
+  ending
+    hits    | x... .... .... .... |
+
+part guitar line   play nylon-guitar  range E3-G5  volume 62  loose 5  vary 2  hold  pan -40
+  A weight 2
+    notes   | 1.5. 8.5. 3.5. 8.5. | 1.5. 8.5. 3.5. 2.3. |
+  A
+    notes   | ..5. 8.5. ..3. 5.8. | ..5. 8.5. 7.5. 3.5. |
+  A
+    notes   | 1.35 8... 5.3. 5... | 1.35 8... 5.3. 2... |
+  B weight 2
+    notes   | 1358 5358 1358 5358 | 1358 5358 1358 5323 |
+  B
+    notes   | 1.58 3.58 1.58 3.58 | 1.58 3.58 8.53 2.35 |
+  ending
+    notes   | 1.3. 5.8. 3... .... |
+
+part strings chords play warm-strings  range G3-A5  voices 4  volume 52  loose 2  vary 3  legato  pan -10
+  A chorus 2+
+    hits    | o... .... .... .... |
+  B
+    hits    | x... .... .... .... |
+  intro
+    hits    | o... .... .... .... |
+  ending
+    hits    | o... .... .... .... |
+
+part bells  line   play vibraphone  range C5-C7  volume 42  loose 5  vary 4  hold  pan 55
+  A every 4
+    notes   | .... .... 5.3. 8... |
+  A every 4
+    notes   | .... ..5. 7... 5... |
+  B every 2
+    notes   | .... .... ..5. 8.5. |
+  B every 2
+    notes   | .... 8... 7.5. 3... |
+  ending
+    notes   | .... .... 5... 8... |

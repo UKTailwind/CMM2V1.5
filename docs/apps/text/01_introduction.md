@@ -1,6 +1,6 @@
 # Introduction
 
-Your Colour Maximite 2 can run much more than MMBasic. This guide covers the programs that come with the firmware: games, emulators, a C compiler, MicroPython, Forth, a terminal, a word processor, a spreadsheet, a web browser, an internet radio that also plays podcasts, curl for fetching from the internet, zip, unzip, gzip and tar for archives, neural networks that recognise digits drawn on the screen and what is in a photograph, and GitHub, to keep your programs on the internet. It tells you how to install each one, start it, use it and leave it.
+Your Colour Maximite 2 can run much more than MMBasic. This guide covers the programs that come with the firmware: games, emulators, a C compiler, MicroPython, Forth, a terminal, a word processor, a spreadsheet, a web browser, an internet radio that also plays podcasts, a band that plays your songs, curl for fetching from the internet, zip, unzip, gzip and tar for archives, neural networks that recognise digits drawn on the screen and what is in a photograph, and GitHub, to keep your programs on the internet. It tells you how to install each one, start it, use it and leave it.
 
 You do not need to be a programmer to use any of them, apart from the C compiler, MicroPython and zeptoforth. If you want to write programs of this kind yourself, that is what the companion manual *Colour Maximite 2 Loadable Programs* is for.
 
@@ -39,10 +39,11 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | zip, unzip, gzip, tar | Make and unpack .zip, .gz, .tar and .tar.gz archives | A:/zip |
 | Web browser | Shows web pages from the internet, with their pictures, and follows links with the mouse | A:/browser |
 | Internet Radio | Plays internet radio stations and podcasts through the Colour Maximite 2's own sound | A:/radio |
+| The Maximite Orchestra | Plays your songs with a band: you touch the chords and choose a style | A:/orchestra |
 | Neural networks | Recognises a digit you draw and what is in a photograph, and shows a network learning | A:/nn |
 | GitHub | Keeps a folder of the SD card in step with a repository on GitHub (the GIT command) | A:/git |
 
-All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3, and the Jupiter Ace, the Dragon, the MSX and the Electron on a Generation 1 and a Generation 3. The Acorn Atom has been run on a Generation 1 alone. The neural networks run on every generation, and need firmware 8.00.00RC3 or later for the NN command. GitHub's GIT command needs the Wi-Fi and firmware 8.00.00RC4 or later, and runs on every generation. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
+All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3, and the Jupiter Ace, the Dragon, the MSX and the Electron on a Generation 1 and a Generation 3. The Acorn Atom has been run on a Generation 1 alone. The Maximite Orchestra has been run on a Generation 1 and a Generation 3. The neural networks run on every generation, and need firmware 8.00.00RC3 or later for the NN command. GitHub's GIT command needs the Wi-Fi and firmware 8.00.00RC4 or later, and runs on every generation. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
 
 ## Installing the Programs
 
@@ -144,6 +145,7 @@ Programs differ in how you leave them, as an emulator has to pass most keys on t
 | zip, unzip, gzip, tar | They end when they have finished. Ctrl-C stops them, leaving nothing half written |
 | Web browser | Ctrl-C, or the button at the right of its bar |
 | Internet Radio | Q, or Ctrl-C |
+| The Maximite Orchestra | Its Quit button, which asks first if anything is not saved, or Ctrl-C, which does not |
 | GitHub (GIT) | Each GIT command ends when it has finished. Ctrl-C stops one part way |
 
 When a program ends, MMBasic tidies up after it: its files are closed, its sound is stopped, its I/O pins are released, and the video mode, font, colours and palette are put back.
@@ -152,7 +154,7 @@ When a program ends, MMBasic tidies up after it: its files are closed, its sound
 
 **The keyboard and mouse.** All the programs use a USB keyboard. Those that use a mouse take a USB mouse, or a PS/2 mouse set up with OPTION MOUSE.
 
-**A USB touch screen.** From firmware 8.00.00RC2 MMBasic gives a program the touch screen as well as the keyboard and the mouse: where the screen is touched, in the pixels of the video mode the program is using, and whether it is touched now. It is the USB touch screen that MMBasic itself uses for TOUCH(), the GUI controls and its on-screen keyboard (see USB Touch Screen in the chapter Keyboard, Mouse and Gamepad of the User Manual): a touch monitor, or a touch panel with a USB controller, used as soon as it is plugged in, with no option to set. The internet radio is the first program to use it, and can be worked with no keyboard at all (see With a Touch Screen in its chapter); the other programs take no notice of one. With firmware before 8.00.00RC2 no program sees the touch screen. A touch monitor that is also the display may drop its touch for a moment when a program changes the video mode, and finds it again by itself.
+**A USB touch screen.** From firmware 8.00.00RC2 MMBasic gives a program the touch screen as well as the keyboard and the mouse: where the screen is touched, in the pixels of the video mode the program is using, and whether it is touched now. It is the USB touch screen that MMBasic itself uses for TOUCH(), the GUI controls and its on-screen keyboard (see USB Touch Screen in the chapter Keyboard, Mouse and Gamepad of the User Manual): a touch monitor, or a touch panel with a USB controller, used as soon as it is plugged in, with no option to set. The internet radio (see With a Touch Screen in its chapter) and The Maximite Orchestra use it, and can be worked with no keyboard at all; the other programs take no notice of one. With firmware before 8.00.00RC2 no program sees the touch screen. A touch monitor that is also the display may drop its touch for a moment when a program changes the video mode, and finds it again by itself.
 
 **USB gamepads.** The NES, Spectrum, CPC, C64, Atari, Apple //e, TRS-80, BBC Micro, MSX, Atom and Electron emulators use them. A DualShock 3 sends nothing until its PS button has been pressed. A generic pad is usually a low speed device, and has to go straight into the Colour Maximite 2, not through a hub.
 

@@ -118,3 +118,6 @@ apps/msx/out/
 apps/electron/esp32electron/
 apps/electron/esp32emu/
 apps/electron/out/
+# The Maximite Orchestra (apps/orchestra): MuseScore_General.sf2 as fetched, and what its tools and tests make
+apps/orchestra/soundfont/
+apps/orchestra/out/

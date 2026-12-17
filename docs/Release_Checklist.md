@@ -98,6 +98,8 @@ screen). Check each title page's version and date, and the bookmarks.
 | Colour_Maximite_2_C_Compiler.pdf | docs/cc/text | `python tools/manual/guide.py cc`, then word.ps1 |
 | Colour_Maximite_2_386_PC_Emulator.pdf | docs/pc386/text | `python tools/manual/guide.py pc386`, then word.ps1 |
 | Stepper_Reference.pdf | docs/Stepper_Reference.pdf (tracked) | docs/stepper/generate_stepper_pdf.py, only when STEPPER changes |
+| The_Maximite_Orchestra_User_Manual.pdf | docs/orchestra/text; its pictures by apps/orchestra/host/manual_shots.py, its examples tried by check_manual.py there | `python tools/manual/guide.py orchestra`, then word.ps1 |
+| The_Maximite_Orchestra_PicoMite_User_Manual.pdf | The same text, with the differences listed in apps/orchestra/host/pico_text.py; its pictures by manual_shots.py pico | `python apps/orchestra/host/pico_text.py`, `python tools/manual/guide.py orchestra-pico`, then word.ps1 |
 | MMBasic_Threads_User_Manual.pdf | docs/threads/text | `python tools/manual/guide.py threads`, then word.ps1 (from 8.00.00b5; Colour_Maximite_2_Threads_User_Manual.pdf in 8.00.00b5 itself) |
 
 - [ ] **The User Manual: every chapter and every reference section rebuilt at every release**, not only those this

@@ -1,0 +1,55 @@
+' The Maximite Orchestra's demonstration: the Demo button on the Song screen, or RUN "A:/orchestra/orchestra.app", -demo
+' Each line is when and what. When: +2 is two seconds after the line before; 53.3 is the third beat of bar 53 of the music.
+' What: say TEXT / SECOND LINE, tap BUTTON, tap Solo PLAYER, slide PLAYER 60, open SONG, new, style NAME, stop. Yours to change.
+
+' ---- four taps make a band play ----
++0      new
++0      style bossa
++0      say The Maximite Orchestra / A band for your tunes, on a Colour Maximite 2
++4      say Tap some chords... / Each of these buttons fits the key
++1.5    tap C
++1.2    tap Am
++1.2    tap F
++1.2    tap G
++1.5    say ...and the band plays them / Four taps. That is a song
++1.2    tap Play
+4       say Guitar, piano, bass, drums, vibes and strings / With an introduction and an ending of their own
+11.3    stop
+
+' ---- the rag ----
++0      open maximite_rag
++0      say The Maximite Rag / Written for this program and this computer
++3      tap Play
+2       say An introduction: the piano alone
+5       say The first strain, with the band / Each box is a bar; the letters on the left mark the parts
+13      say The band is not playing a recording / It reads the chords, and varies what it does with them
+18      say Listen for its name at the end of each part... / "Max-i-mite... Rag!"
+20.4    tap Melody
+21.3    say The second strain, in the minor / The tune: one tap a note, or play along and record it
+29      say Orange names above, green dots on the keys: / the chord of the moment, to show which notes fit
+36.1    tap Band
+37      say The first strain again, and the band itself / Each player has a volume, an instrument and a manner
+40.1    tap Solo banjo
+40.3    say Solo: just the banjo
+42.3    tap Solo banjo
+43.2    say ...and everyone back / Every player can be louder, softer, busier or silent
+44.1    slide banjo 85
+45.3    slide clarinet 80
+47.1    tap Plays piano
+48      say Now the trio, in a new key... / and why not in a new style?
+51.1    tap Bossa Nova
+53.1    say The same tune as a bossa nova / The style changed while it played, on the bar
+61      say Eight styles so far, and each is a text file / You can write your own
+67.3    tap Swing
+69.1    say ...or as swing / Other players, other rhythms, the same chords
+77      say The speed, the key and the instruments can change too
+83.4    tap Ragtime
+85.1    say And back to ragtime for the finish / The band stops and starts as the chords tell it to
+87.1    tap Song
+88.1    say The whole song on one line / Tap it anywhere to play from there
+94      say Save it as a sound file or a MIDI file / to use anywhere else
+100     say One last time... / "Max-i-mite..."
+102.3   say "...Rag!"
+
++5      say The Maximite Orchestra / Touch the screen: it is your turn
++9      open maximite_rag

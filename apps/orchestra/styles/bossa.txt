@@ -1,0 +1,209 @@
+' Bossa Nova for The Maximite Orchestra. The language is described in docs/Orchestra_Styles.md.
+' Most patterns are two bars long: the bossa rhythm takes two bars to come round.
+' The band grows: the first chorus is guitar, bass, drums and soft piano; the strings and congas join in the second;
+' the last has the ride cymbal and everyone busier.
+
+style   Bossa Nova
+meter   4/4
+tempo   100-160 usual 128
+grid    8                           ' cells in a bar: eighth notes
+swing   50                          ' even eighths
+build   18                          ' the last chorus is this much louder than the first, in hundredths
+
+part drums  drums  kit brush  volume 74  loose 3  vary 4
+  A weight 2
+    hat     | xoxo xoxo | xoxo xoxo |
+    kick    | x..x x..x | x..x x..x |
+    rim     | x..x ..x. | ..x. .x.. |
+  A
+    hat     | xoxo xoxx | oxxo xoxo |
+    kick    | x..x x..x | x..x x..x |
+    rim     | ..x. .x.. | x..x ..x. |
+  A
+    hat     | xoxo xoxo | xoxx oxxo |
+    kick    | x..x x..x | x..x x.xx |
+    rim     | x..x ..x. | .x.. x..x |
+  A chorus last
+    ride    | xoxx oxxo | xoxx oxxo |
+    pedal   | ..x. ..x. | ..x. ..x. |
+    kick    | x..x x..x | x..x x..x |
+    rim     | x..x ..x. | ..x. .x.. |
+    snare   | .o.. .o.o | .o.o ..o. |
+  A chorus last
+    ride    | xoxo xxxo | xoxx oxox |
+    pedal   | ..x. ..x. | ..x. ..x. |
+    kick    | x..x x.xx | x..x x..x |
+    rim     | ..x. .x.. | x..x ..x. |
+    snare   | ...o ..o. | .o.. o..o |
+  B weight 2
+    ride    | xoxo xoxo | xoxo xoxo |
+    pedal   | ..x. ..x. | ..x. ..x. |
+    kick    | x..x x..x | x..x x..x |
+    rim     | x..x ..x. | ..x. .x.. |
+  B
+    ride    | xoxx oxxo | xoxo xoxx |
+    pedal   | ..x. ..x. | ..x. ..x. |
+    kick    | x..x x..x | x..x x.xx |
+    rim     | ..x. .x.. | x..x ..x. |
+    snare   | .o.. ..o. | ...o .o.. |
+  fill
+    hat     | xoxo .... |
+    kick    | x..x x..x |
+    snare   | .... oxoX |
+  fill
+    hat     | xoxo x... |
+    kick    | x..x x..x |
+    hightom | .... .x.. |
+    lowtom  | .... ..xX |
+  fill
+    hat     | xoxo xox. |
+    kick    | x..x x..x |
+    rim     | x..x ..x. |
+    open    | .... ...x |
+  fill chorus 2+
+    ride    | xo.. .... |
+    kick    | x..x x..x |
+    snare   | ..xo xx.. |
+    midtom  | .... ..x. |
+    lowtom  | .... ...X |
+  fill chorus 2+
+    ride    | xoxo .... |
+    kick    | x..x x..X |
+    snare   | ...o xoxX |
+    crash   | .... .... |
+  ending
+    crash   | X... .... |
+    kick    | X... .... |
+
+part congas drums  kit brush  volume 52  loose 4  vary 6  pan -50
+  A chorus 2+
+    shaker  | xoxo xoxo | xoxo xoxo |
+    hiconga | ..x. .o.. | ..x. .ox. |
+    loconga | .... ..xx | .... ...x |
+  A chorus 2+
+    shaker  | xoxo xoxo | xoxo xoxo |
+    hiconga | ..x. ..o. | .ox. .... |
+    loconga | ...x ...x | .... .xx. |
+  B
+    shaker  | xoxo xoxo | xoxo xoxo |
+    triangle| x... .... | ...x .... |
+    hiconga | ..x. .ox. | ..x. ..o. |
+    loconga | .... ...x | ...x ..xx |
+
+part bass   line   play upright-bass  range E1-A2  volume 86  loose 4  vary 4  hold
+  A weight 2
+    notes   | 1--e e--1 | 1--e e--1 |
+  A
+    notes   | 1--5 5--1 | 1--e e-5> |
+  A
+    notes   | 1--1 e--e | 1--5 3-2> |
+  A
+    notes   | 1--e 1-.e | 1--e e--n |
+  A chorus last
+    notes   | 1-.1 5-35 | 1--5 3-2> |
+  A chorus last
+    notes   | 1--5 8-5. | 1-e- 5-3> |
+  A chorus last
+    notes   | 1--e e-.1 | 1-35 6-5> |
+  A simple
+    notes   | 1--- e--- | 1--- e--- |
+  B weight 2
+    notes   | 1--5 8--5 | 1--e e--n |
+  B
+    notes   | 1--5 3--5 | 1-.1 5-3> |
+  B
+    notes   | 1--e 1--5 | 8--5 3-2> |
+  B simple
+    notes   | 1--- 5--- | 1--- 5--- |
+  fill
+    notes   | 1--e e-5> |
+  fill
+    notes   | 1-3- 5-6> |
+  fill
+    notes   | 8--5 3-2> |
+  ending
+    notes   | 1--- ---- |
+
+part guitar chords play nylon-guitar  range E3-F5  voices 4  volume 70  loose 5  vary 6  strum 16  hold  pan -35
+  A weight 2
+    hits    | x..x ..x. | .x.. x..n |
+  A
+    hits    | x.x. .x.x | .x.x ..x. |
+  A
+    hits    | x..x .x.. | x.x. .x.n |
+  A
+    hits    | .x.x ..x. | x..x ..xn |
+  A chorus last
+    hits    | x.xo x.xo | .x.x o.xn |
+  A chorus last
+    hits    | xo.x .ox. | x.xo .x.n |
+  A simple
+    hits    | x... x... | x... x... |
+  B weight 2
+    hits    | x..x .x.. | .x.x ..xn |
+  B
+    hits    | x.x. x..x | ..x. .x.n |
+  B
+    hits    | x.ox .ox. | x..x .oxn |
+  ending
+    hits    | X... .... |
+
+part piano  chords play electric-piano  range A3-C6  voices 4  volume 58  loose 5  vary 6  hold  pan 35
+  A weight 2
+    hits    | o... .... | ..o. .... |
+  A
+    hits    | ..x. .... | o... ..o. |
+  A
+    hits    | o... ..o. | .... o... |
+  A chorus 2+
+    hits    | ..x. .x.. | x... ..on |
+  A chorus 2+
+    hits    | x..x .... | ..x. x... |
+  A chorus 2+
+    hits    | .x.. x... | ..x. .x.n |
+  A busy
+    hits    | .ox. .o.x | ..x. .oxn |
+  B
+    hits    | x... ..x. | .x.. x..n |
+  B
+    hits    | ..x. x... | x..x .... |
+  B chorus last
+    hits    | x.ox ..x. | .x.x ..xn |
+  ending
+    hits    | x... .... |
+
+part vibes  line   play vibraphone  range C5-C7  volume 46  loose 6  vary 5  hold  pan 50
+  A every 4
+    notes   | ..35 7.5. |
+  A every 4
+    notes   | .... 5378 |
+  A every 4
+    notes   | ..8. 7.5. |
+  A chorus 2+
+    notes   | .... .... | .... .... |
+  A chorus 2+
+    notes   | ..5. .3.. | .... .... |
+  B
+    notes   | ..3. 5.7. | 8... .... |
+  B
+    notes   | .... ..57 | 8.7. 5... |
+  B every 4
+    notes   | .357 8... |
+  ending
+    notes   | ..35 8... |
+
+part strings chords play warm-strings  range G3-G5  voices 4  volume 50  loose 2  vary 3  legato  pan -10
+  A chorus 2
+    hits    | o... .... |
+  A chorus last
+    hits    | x... .... |
+  A busy
+    hits    | o... .... |
+  B
+    hits    | o... .... |
+  B chorus last
+    hits    | x... .... |
+  intro
+    hits    | o... .... |
+  ending
+    hits    | o... .... |
