@@ -31,7 +31,7 @@ enum { NONE, SHIELD, TITLE, KEY, TEMPO, STYLE, TAB1, TAB2, TAB3, TAB4, PLAY, HER
        SONG = 120, KEYS = 150, TEMPOS = 180, ROOT = 190, KINDS = 210, FILES = 250, LETTER = 300, TUNES = 400, NTOOL = 420, TUNER = 440,
        FIND = 480, GRID = 498, PIANO, SLIDE = 520, MUTE = 540, SOLO = 560, LEVEL = 580, WHO = 600, STYLES = 620, HOW = 650, FORM = 690, BARS = 1000 };   /* (with room between
        for each one's buttons: a number used twice does two things) */
-enum { P_NONE, P_OPEN, P_NAME, P_KEY, P_TEMPO, P_STYLE, P_ANY, P_BASS, P_QUIT, P_NEW, P_ALIGN, P_TUNER, P_FIND, P_EXPORT, P_TROUBLE, P_DEMO };
+enum { P_NONE, P_OPEN, P_NAME, P_KEY, P_TEMPO, P_STYLE, P_ANY, P_BASS, P_QUIT, P_NEW, P_ALIGN, P_TUNER, P_FIND, P_EXPORT, P_MOD, P_MODGO, P_TROUBLE, P_DEMO };
 
 typedef struct { int16_t x, y, w, h, id; uint16_t flags; uint8_t kind, a, b; uint32_t rgb; char text[44], sub[26]; } widget;
 static widget wid[200], was[200];
@@ -1348,11 +1348,12 @@ static void build_song(void) {
     words(880, 188, "Make a file of it", 0);
     button(878, 222, 378, 84, "WAV file", "sound, to play anywhere", HOW + 17, song.nbars ? 0 : DIM);
     button(878, 316, 378, 84, "MIDI file", "notes for other programs", HOW + 16, song.nbars ? 0 : DIM);
-    words(880, 418, "They go on the card in", SMALL);
+    button(878, 410, 378, 84, "MOD file...", "music for your own game", HOW + 18, song.nbars ? 0 : DIM);
+    words(880, 512, "They go on the card in", SMALL);
     snprintf(s, sizeof(s), "%.30sexport/", folder);
-    words(880, 440, s, SMALL);
-    words(880, 480, "Players that are off are left out.", SMALL);
-    words(880, 502, "With Solo on, only that one is in it.", SMALL);
+    words(880, 534, s, SMALL);
+    words(880, 574, "Players that are off are left out.", SMALL);
+    words(880, 596, "With Solo on, only that one is in it.", SMALL);
 }
 
 static void build_transport(void) {
@@ -1409,6 +1410,7 @@ static void build_transport(void) {
 }
 
 static int find_key[3], find_minor[3], find_pick;
+static int mod_small, mod_round = 1;                    /* what the MOD file is to be */
 static void window(int x, int y, int w, int h, const char *title) {
     put_w(W_PANEL, 0, 0, 0, 0, NULL, NULL, SHIELD, 0, C_PANEL);   /* (it catches the taps outside the window) */
     put_w(W_PANEL, x, y, w, h, NULL, NULL, NONE, 0, C_PANEL);
@@ -1433,6 +1435,26 @@ static void build_panel(void) {
         }
         words(216, 426, "Put it right, then choose it again.", SMALL);
         put_w(W_BUTTON, 846, 450, 220, 64, "Close", NULL, CLOSE, 0, C_GO);
+        break; }
+    case P_MOD:
+        window(240, 130, 800, 460, "Make a MOD file");
+        words(268, 196, "For PLAY MODFILE, in your own programs.", SMALL);
+        button(264, 232, 368, 84, "Full", "32 channels: best sound", HOW + 12, mod_small ? 0 : ON);
+        button(648, 232, 368, 84, "Small", "16 channels: half as big", HOW + 13, mod_small ? ON : 0);
+        button(264, 332, 368, 84, "Over and over", "for a game: no ending", HOW + 14, mod_round ? ON : 0);
+        button(648, 332, 368, 84, "As it is", "with its ending, if any", HOW + 15, mod_round ? 0 : ON);
+        words(268, 434, mod_round ? "Intro once, then round until PLAY STOP." : "From start to end, as the WAV file.", SMALL);
+        put_w(W_BUTTON, 572, 500, 220, 64, "Make it", NULL, HOW + 19, 0, C_GO);
+        button(806, 500, 210, 64, "Cancel", NULL, CLOSE, 0);
+        break;
+    case P_MODGO: {
+        const int done = export_mod_done();
+        window(290, 220, 700, 250, "Making a MOD file");
+        put_w(W_PANEL, 326, 310, 628, 28, NULL, NULL, NONE, 0, C_PAD);
+        if(done > 0) put_w(W_PANEL, 330, 314, done * 620 / 100, 20, NULL, NULL, NONE, 0, 0x4BA3D8);
+        snprintf(s, sizeof(s), "The instruments: %d%%", done);
+        put_w(W_LABEL, 330, 360, 380, 30, s, NULL, NONE, 0, C_TEXT);
+        put_w(W_BUTTON, 734, 380, 220, 64, "Stop", NULL, CLOSE, 0, C_STOP);
         break; }
     case P_EXPORT: {
         const uint32_t ms = export_wav_ms(), all = song_ms();
@@ -1763,8 +1785,17 @@ static const char *export_path(const char *ext) {
     return path;
 }
 static void export_said(const char *ext) { snprintf(message, sizeof(message), "Made export/%.20s.%s", file[0] ? file : "new_song", ext); message_till = plat_us() + 8000000; }
+static void as_mixed(uint8_t *level, uint8_t *volume) { /* the players as they are heard now */
+    for(int p = 0; p < style->nparts; p++) {
+        const mix_t *m = song_mix(&song, style->part[p].name, 0);
+        level[p] = m && m->level ? m->level : NORMAL;
+        volume[p] = (m && m->off) || (solo[0] && strcmp(solo, style->part[p].name)) ? 0 : m && m->volume >= 0 ? m->volume : style->part[p].volume;
+    }
+}
 static void song_act(int i) {
     static const int intro[] = {0, 1, 2, 4};
+    uint8_t level[MAXPARTS], volume[MAXPARTS];
+    const int tune = !tune_off() && (!solo[0] || !strcmp(solo, "melody"));
     char error[80];
     if(i == 0 || i == 1) { const int n = song.choruses + (i ? 1 : -1); if(n >= 1 && n <= 8) { remember(); song.choruses = n; band_changed(); } }
     else if(i >= 2 && i <= 5) { remember(); song.intro = intro[i - 2]; }
@@ -1774,13 +1805,18 @@ static void song_act(int i) {
     else if(i == 11) { remember(); song.take = song.take % 99 + 1; }
     else if(song.nbars == 0) say("The song is empty");
     else if(i == 16) {
-        uint8_t level[MAXPARTS], volume[MAXPARTS];
-        for(int p = 0; p < style->nparts; p++) {
-            const mix_t *m = song_mix(&song, style->part[p].name, 0);
-            level[p] = m && m->level ? m->level : NORMAL;
-            volume[p] = (m && m->off) || (solo[0] && strcmp(solo, style->part[p].name)) ? 0 : m && m->volume >= 0 ? m->volume : style->part[p].volume;
-        }
-        if(export_midi(export_path("mid"), &song, style, level, volume, !tune_off() && (!solo[0] || !strcmp(solo, "melody")), error)) say(error); else export_said("mid");
+        as_mixed(level, volume);
+        if(export_midi(export_path("mid"), &song, style, level, volume, tune, error)) say(error); else export_said("mid");
+    } else if(i == 12 || i == 13) mod_small = i == 13;
+    else if(i == 14 || i == 15) mod_round = i == 14;
+    else if(i == 18) panel = P_MOD;
+    else if(i == 19) {
+        panel = P_NONE;
+        if(recording) record_stop();
+        band_stop();
+        if(band_loading(NULL)) { say("Wait until the band has loaded"); return; }
+        as_mixed(level, volume);
+        if(export_mod_start(export_path("mod"), &song, style, level, volume, tune, mod_small, mod_round, error)) say(error); else panel = P_MODGO;
     } else if(i == 17) {
         if(recording) record_stop();
         band_stop();
@@ -1788,14 +1824,15 @@ static void song_act(int i) {
         if(export_wav_start(export_path("wav"), &song, error)) say(error); else panel = P_EXPORT;
     }
 }
-static void export_on(void) {                           /* a little more of the WAV file, between two looks at the screen */
+static void export_on(void) {                           /* a little more of the WAV or MOD file, between two looks at the screen */
     char error[80];
     const uint64_t until = plat_us() + 60000;
+    const int mod = panel == P_MODGO;
     for(int i = 0; i < 12 && plat_us() < until; i++) {
-        const int more = export_wav(error);
+        const int more = mod ? export_mod(error) : export_wav(error);
         if(more > 0) continue;
         panel = P_NONE;
-        if(more) say(error); else export_said("wav");
+        if(more) say(error); else export_said(mod ? "mod" : "wav");
         return;
     }
 }
@@ -2093,6 +2130,11 @@ static void keys(void) {
             continue;
         }
         if(k == 27) { if(typed[0]) typed[0] = 0; else if(panel) { panel = P_NONE; after_save = P_NONE; trouble_in[0] = 0; } else if(recording) record_stop(); else if(pick_lo >= 0) pick_lo = pick_hi = -1; else if(tlo >= 0) tlo = -1; else if(tsel >= 0) tsel = -1; else if(band_playing()) band_stop(); continue; }
+        if(panel == P_MOD) {                            /* full, small, over and over, as it is; Enter makes it */
+            const char *o = k ? strchr("fsoa\r\n", k) : NULL;
+            if(o) act(HOW + (o[0] == '\r' || o[0] == '\n' ? 19 : 12 + (int)strlen("fsoa") - (int)strlen(o) + 2));
+            continue;
+        }
         if(panel) continue;
         if(k == 9) { act(TAB1 + (tab + 1) % 4); continue; }     /* (Tab: the next screen) */
         if(tab == 2 && (k == 0x80 || k == 0x81)) {      /* (the band's screen: the arrows go through the styles) */
@@ -2103,7 +2145,7 @@ static void keys(void) {
             }
             continue;
         }
-        if(tab == 3 && (k == 'm' || k == 'w')) { act(HOW + (k == 'm' ? 16 : 17)); continue; }
+        if(tab == 3 && (k == 'm' || k == 'w' || k == 'o')) { act(HOW + (k == 'm' ? 16 : k == 'w' ? 17 : 18)); continue; }
         if(tab >= 2 && k != ' ' && k != 26 && k != 25 && k != 19) continue;
         if(tab == 1) {                                  /* the tune: letters are notes, 1 to 5 the lengths */
             int last = tsel >= 0 ? tsel : before(tcur), p = last >= 0 ? song.note[last].pitch : octave + 12;
@@ -2198,7 +2240,7 @@ void ui_demo(void) { demo_again = 1; demo_start(); }
 
 int ui_step(void) {
     const char *e;
-    if(plat_poll()) { export_wav_stop(); return 1; }
+    if(plat_poll()) { export_wav_stop(); export_mod_stop(); return 1; }
     band_tick();
     if((e = band_error()) != NULL) say(e);
     keys();
@@ -2206,7 +2248,9 @@ int ui_step(void) {
     pointer();
     if(heard_note >= 0 && plat_us() > heard_till) hear_note(-1);
     if(trouble_in[0] && panel == P_NONE) panel = P_TROUBLE;
-    if(panel == P_EXPORT) export_on(); else export_wav_stop();      /* (its window closed: the file goes) */
+    if(panel != P_EXPORT) export_wav_stop();            /* (its window closed: the file goes) */
+    if(panel != P_MODGO) export_mod_stop();
+    if(panel == P_EXPORT || panel == P_MODGO) export_on();
     show();
     return leaving;
 }

@@ -569,6 +569,35 @@ void band_export_end(void) {
     plat_unlock();
 }
 
+static int full_volume = 100;                           /* what band_master was given */
+static int one_by_one;                                  /* 1 from band_tones(1) to band_tones(0) */
+int band_tones(int on) {
+    if(on) {
+        band_stop();
+        if(band_loading(NULL) || cur.st == NULL) return -1;
+        plat_lock();
+        exporting = one_by_one = 1;
+        plat_unlock();
+        smp_volume(1);
+        for(int p = 0; p < cur.st->nparts; p++) smp_channel(channel_of(&cur, p), 64, 64, 0);
+        smp_channel(TUNE, 64, 64, 0);
+    } else if(one_by_one) {                             /* (a WAV file being made is not its business) */
+        one_by_one = 0;
+        for(int p = 0; p < cur.st->nparts; p++) mix_part(&cur, p);
+        mix_tune(0);
+        smp_volume(full_volume / 100.0f);
+        band_export_end();
+    }
+    return 0;
+}
+void band_tone(int part, int note, int vel) {
+    static int16_t lost[SMP_BLOCK * 2];
+    smp_quiet();
+    for(int i = 0; i < (int)rate / 12; i += SMP_BLOCK) make(lost, SMP_BLOCK);
+    smp_note_on(part < 0 ? TUNE : channel_of(&cur, part), note, vel);
+}
+void band_tone_more(int16_t *buf, int frames) { make(buf, frames); }
+
 void band_hear(const cell *c) {
     static int last[8], nlast;
     uint32_t t = now + 64, step = rate * 9 / 1000;
@@ -631,7 +660,7 @@ void band_mix(int part, int volume, int level) {
     mix_part(&cur, part);
     if(volume == 0) { plat_lock(); smp_let(channel_of(&cur, part)); plat_unlock(); }
 }
-void band_master(int volume) { smp_volume(volume / 100.0f); }
+void band_master(int volume) { full_volume = volume; smp_volume(volume / 100.0f); }
 
 void band_init(int r, int voices, const char *where) {
     rate = r;

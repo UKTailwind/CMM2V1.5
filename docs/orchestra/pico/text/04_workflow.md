@@ -86,7 +86,7 @@ Put the tune on an instrument that nobody else is playing. It will be heard at a
 
 **Save before you experiment.** Save the song under a new name, such as my song 2, and try anything you like on the copy.
 
-A **WAV file** is the finished sound. A **MIDI file** is for carrying on in other music software, with a track for each player. To take the sound to a mixing program instead, use **Solo** on the Band screen and make a WAV file of each player in turn: they all start together, so they line up.
+A **WAV file** is the finished sound. A **MIDI file** is for carrying on in other music software, with a track for each player. A **MOD file** is music for a game: small, and it goes round for as long as you like. To take the sound to a mixing program instead, use **Solo** on the Band screen and make a WAV file of each player in turn: they all start together, so they line up.
 
 ## When Something Is Not Right
 

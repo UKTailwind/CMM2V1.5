@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 PICO = os.environ.get('PICO_REPO') or os.path.normpath(os.path.join(REPO, '..', '..', 'PicoMite', 'PicoMite'))
 src = lambda n: os.path.join(HERE, 'src', n)
-PROGRAM = ['main.c', 'ui.c', 'band.c', 'export.c', 'gfx.c', 'music.c', 'sampler.c', 'plat_both.c']
+PROGRAM = ['main.c', 'ui.c', 'band.c', 'export.c', 'mod.c', 'gfx.c', 'music.c', 'sampler.c', 'plat_both.c']
 WARN = ['--cflag=-O2', '--cflag=-Wall', '--cflag=-Wextra']
 
 

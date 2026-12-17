@@ -40,7 +40,7 @@ And the other two screens have these:
 {widths: 18,34}
 | On the other two | What it does |
 | Up and Down, on the Band screen | The style before or after in the list |
-| m and w, on the Song screen | Make a MIDI file or a WAV file |
+| m, w and o, on the Song screen | Make a MIDI file, a WAV file or a MOD file. For a MOD file, Enter then makes it |
 
 ## If Something Goes Wrong
 

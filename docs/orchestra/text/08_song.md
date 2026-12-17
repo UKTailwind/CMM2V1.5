@@ -15,6 +15,7 @@
 | 9 | The take: the same song, played a little differently |
 | 10 | Makes a WAV file |
 | 11 | Makes a MIDI file |
+| 12 | Makes a MOD file |
 
 ## Opening and Saving
 
@@ -52,4 +53,29 @@ PLAY MIDIFILE "A:/orchestra/export/summer.mid"
 
 That will sound much thinner than the WAV file: a MIDI file holds the notes and not the instruments.
 
-Both files have the song's file name and go in A:/orchestra/export. Making one again replaces the one before. Players that are off are left out of both.
+## Making a MOD File for a Game
+
+A **MOD file** has the notes and the sounds together, usually in less than a tenth of the room that a WAV file takes. MMBasic plays it while your program runs, so it is the one to choose for music in a game:
+
+```
+PLAY MODFILE "A:/orchestra/export/summer.mod"
+```
+
+**MOD file...** asks two things first.
+
+![](docs/orchestra/images/mod.png){width=13}
+
+{widths: 12,40}
+| Choice | What you get |
+| Full | 32 channels, and the best sound. A song of a minute or two is 400 to 800 KB. Playing it takes 20 to 25% of the processor |
+| Small | 16 channels, and shorter and duller sounds, in about half the room. It takes a little less of the processor. In a busy song some notes are cut short |
+| Over and over | For a game. The intro is played once. Then the song goes round without a gap, with no ending, until PLAY STOP |
+| As it is | From the intro to the ending. It starts again by itself unless you give PLAY MODFILE an interrupt, which is called when it ends |
+
+It takes a few seconds to make. The sounds are 8-bit and have no reverb, so it is a little rougher than the WAV file. Only one kind of song does not fit: one with more than about 500 bars, counting every time through.
+
+Other MOD players on a PC can play it if they know files of 16 and 32 channels. The trackers of the Amiga, which have four, cannot.
+
+## Where the Files Go
+
+All three kinds have the song's file name and go in A:/orchestra/export. Making one again replaces the one before. Players that are off are left out.

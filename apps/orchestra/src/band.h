@@ -36,4 +36,9 @@ void band_master(int volume);                           /* 0-100 */
 int  band_export(const song_t *s);                      /* 0, or -1: an instrument is still loading, or there is nothing to play */
 int  band_export_piece(int16_t *buf, int frames);       /* the next ones (a multiple of 64): fewer than asked at the end */
 void band_export_end(void);
+
+/* the instruments one note at a time, dry, for a MOD file's sounds (mod.c) */
+int  band_tones(int on);                                /* 1 begins (-1: an instrument is still loading), 0 ends */
+void band_tone(int part, int note, int vel);            /* a note of a player's (-1: the tune's), what sounded before gone */
+void band_tone_more(int16_t *buf, int frames);          /* its sound (a multiple of 64) */
 #endif

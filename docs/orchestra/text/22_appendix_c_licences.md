@@ -7,6 +7,6 @@
 | The lettering | The DejaVu fonts: their own licence, free to use, copy and change. It is in the folder licences |
 | The other songs | Traditional, or long out of copyright |
 
-A song that you write is yours, and so is any WAV or MIDI file that you make of it. The instruments' licence lets you use their sound in anything, sold or free.
+A song that you write is yours, and so is any WAV, MIDI or MOD file that you make of it. The instruments' licence lets you use their sound in anything, sold or free. A MOD file has some of the sounds themselves in it, so if you give one away, in a game for example, put a copy of the instruments' licence with it, from the folder licences.
 
 The source of the program, with the tools that made the instruments, is in the folder apps/orchestra of the firmware's repository, https://github.com/UKTailwind/CMM2V1.5.

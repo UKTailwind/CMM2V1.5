@@ -32,7 +32,9 @@ CHANGES = {
 '08_song.md': [
     ('a song of a minute takes about 20 seconds on a Generation 3', 'a song of a minute takes about half a minute'),
     ('Music programs read it, and so does MMBasic, on its own FM synthesiser:\n\n```\nPLAY MIDIFILE "A:/orchestra/export/summer.mid"\n```\n\nThat will sound much thinner than the WAV file:',
-     'Music programs on a PC read it, and a Colour Maximite 2 plays it with PLAY MIDIFILE. The PicoMite\'s MMBasic has no player for these files. It will not sound like the WAV file:')],
+     'Music programs on a PC read it, and a Colour Maximite 2 plays it with PLAY MIDIFILE. The PicoMite\'s MMBasic has no player for these files. It will not sound like the WAV file:'),
+    ('Playing it takes 20 to 25% of the processor', 'Playing it takes about 15% of the processor'),
+    ('It takes a few seconds to make.', 'It takes about 15 seconds to make.')],
 '09_changing_styles.md': [
     ('\nEDIT "A:/', '\nEDIT FILE "A:/'),
     ('Press F1 to save it and leave the editor (not F2, which would try to run it as a BASIC program).', 'Press F1 to save it and leave the editor.')],

@@ -14,7 +14,7 @@ Everything is in one folder, orchestra. Unzip it to the root of the SD card, so 
 | demo.txt | What the demonstration does |
 | README.txt, licences | A short note, and the licences of the program's parts |
 | The_Maximite_Orchestra_User_Manual.pdf | This manual, to read on a PC |
-| export | The WAV and MIDI files that you make. The program makes this folder |
+| export | The WAV, MIDI and MOD files that you make. The program makes this folder |
 | orchestra.ini | What the program remembers: the last song, and how the touch screen is lined up. It makes this file too |
 
 The program uses the instruments that suit the machine. On a Generation 1 it uses inst_g1, so the same card works in either. If the card will only ever be used in a Generation 1 you can leave out the folder inst, and if it never will be you can leave out inst_g1.

@@ -4,7 +4,7 @@ The Maximite Orchestra, for the PicoMite
 A band for your songs. Touch some chords, choose a style and press Play: sampled
 drums, bass, guitar, piano, strings and others play them, with an introduction,
 fills and an ending. Add a tune, change the style while it plays, mix the band,
-and make a WAV or MIDI file of the result. It needs no knowledge of music.
+and make a WAV, MIDI or MOD file of the result. It needs no knowledge of music.
 
 What you need
 -------------
@@ -74,7 +74,7 @@ The program, its styles and its own songs are copyright 2026 Peter Mather, under
 the MIT licence. The instruments are made from MuseScore_General.sf2, by S.
 Christian Collins from the work of Frank Wen, Michael Cowgill and others, also
 under the MIT licence. The lettering is the DejaVu fonts. The licences folder
-has all three. Any song, WAV file or MIDI file that you make is yours.
+has all three. Any song, or WAV, MIDI or MOD file, that you make is yours.
 
 The latest version: https://github.com/UKTailwind/CMM2V1.5/releases/tag/orchestra
 Questions and problems: the Back Shed forum, https://www.thebackshed.com/forum

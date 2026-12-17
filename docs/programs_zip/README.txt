@@ -917,7 +917,7 @@ The Maximite Orchestra (Generation 1, 2 and 3)
 A band that plays your songs. Touch some chords, choose a style and press
 Play: sampled drums, bass, guitar, piano, strings and others play them, with
 an introduction, fills and an ending. Add a tune, change the style while it
-plays, mix the band, and make a WAV or MIDI file of the result. It needs no
+plays, mix the band, and make a WAV, MIDI or MOD file of the result. It needs no
 knowledge of music. It is worked with a USB touch screen or a mouse, on a
 monitor that accepts 1024 x 600.
 

@@ -25,7 +25,7 @@ If the song's speed is outside the new style's range the speed changes to the st
 
 The sliders act at once. What you set is kept in the song by the player's name, so a guitar that you have made louder is louder in every style that has a guitar.
 
-**Solo** is for listening, and is not saved with the song. It does act on files: a WAV or MIDI file made with Solo on has only that player in it.
+**Solo** is for listening, and is not saved with the song. It does act on files: a WAV, MIDI or MOD file made with Solo on has only that player in it.
 
 ## Simple, Normal and Busy
 

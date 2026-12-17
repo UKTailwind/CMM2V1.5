@@ -10,7 +10,6 @@
 #include <unistd.h>
 
 /* ---- MIDI ---- */
-typedef struct { int32_t t, n; uint8_t note, vel; uint16_t order; } sounded;    /* n: its length, -1 not ended yet */
 static sounded *heard;                                  /* one player's notes */
 static int      nheard, room, want, undone, full;
 static void on(int part, int32_t t, int note, int vel) {
@@ -32,6 +31,44 @@ static int by_time(const void *a, const void *b) {
     const sounded *x = a, *y = b;
     return x->t != y->t ? (x->t < y->t ? -1 : 1) : (int)x->order - (int)y->order;
 }
+
+int notes_of(arranger *a, const song_t *s, const style_t *st, const uint8_t *level, int p, const sounded **out) {
+    nheard = undone = full = 0;
+    want = p;
+    a->song = s; a->style = st; a->on = on; a->off = off; a->loop = 0;
+    for(int i = 0; i < MAXPARTS; i++) a->level[i] = level[i];
+    arr_order(a, -1);
+    if(p < st->nparts) {
+        arr_start(a);
+        for(int i = 0; i < a->nsteps; i++) arr_bar(a, i);
+        arr_end(a, a->nsteps);
+    } else for(int b = 0; b < a->nsteps; b++) {         /* the tune, each time through */
+        const int size = st->beats * UNITS, from = b * st->beats * TPB, bar = a->step[b].bar;
+        if(a->step[b].section == S_INTRO || bar < 0) continue;
+        for(int i = 0; i < s->nnotes; i++) {
+            const note_t *n = &s->note[i];
+            if(n->at < bar * size || n->at >= (bar + 1) * size) continue;
+            const int32_t t = from + (n->at - bar * size) * (TPB / UNITS);
+            const double t0 = arr_swing(st, t), t1 = arr_swing(st, t + n->len * (TPB / UNITS));
+            on(p, (int32_t)t0, n->pitch, n->vel);
+            if(nheard) heard[nheard - 1].n = (int32_t)((t1 - t0) * 0.97);
+        }
+    }
+    if(full) return -1;
+    int32_t next[128];
+    for(int i = 0; i < 128; i++) next[i] = 1 << 30;
+    if(nheard) qsort(heard, nheard, sizeof(sounded), by_time);
+    for(int i = nheard - 1; i >= 0; i--) {              /* (a note ends before it is struck again) */
+        sounded *n = &heard[i];
+        int32_t most = next[n->note] - n->t - 1;
+        if(n->n > most) n->n = most;
+        if(n->n < 1) n->n = 1;
+        next[n->note] = n->t;
+    }
+    *out = heard;
+    return nheard;
+}
+void notes_done(void) { free(heard); heard = NULL; room = 0; }
 
 typedef struct { int32_t t; uint8_t kind, a, b, c; } event;     /* kind: the order at one tick; 2 a note's end, 3 its start */
 static int by_event(const void *a, const void *b) {
@@ -58,7 +95,6 @@ static void track_end(long at) {
 int export_midi(const char *path, const song_t *s, const style_t *st, const uint8_t *level, const uint8_t *volume, int tune, char *error) {
     arranger *a = malloc(sizeof(arranger));
     int tracks = 1, bad = a == NULL;
-    heard = NULL; room = full = 0;
     if(tune) tune = s->nnotes > 0;
     for(int p = 0; p < st->nparts; p++) tracks += volume[p] > 0;
     tracks += tune;
@@ -77,39 +113,10 @@ int export_midi(const char *path, const song_t *s, const style_t *st, const uint
         const int drums = x && x->kind == DRUMS, ch = drums ? 9 : k < 9 ? k : k + 1, v = x ? volume[p] : s->loudness;
         const int low = x && x->kind == LINE && x->low < 45, program = x ? x->program : s->melody;
         k++;
-        nheard = undone = 0;
-        want = p;
-        a->song = s; a->style = st; a->on = on; a->off = off; a->loop = 0;
-        for(int i = 0; i < MAXPARTS; i++) a->level[i] = level[i];
-        arr_order(a, -1);
-        if(x) {
-            arr_start(a);
-            for(int i = 0; i < a->nsteps; i++) arr_bar(a, i);
-            arr_end(a, a->nsteps);
-        } else for(int b = 0; b < a->nsteps; b++) {     /* the tune, each time through */
-            const int size = st->beats * UNITS, from = b * st->beats * TPB, bar = a->step[b].bar;
-            if(a->step[b].section == S_INTRO || bar < 0) continue;
-            for(int i = 0; i < s->nnotes; i++) {
-                const note_t *n = &s->note[i];
-                if(n->at < bar * size || n->at >= (bar + 1) * size) continue;
-                const int32_t t = from + (n->at - bar * size) * (TPB / UNITS);
-                const double t0 = arr_swing(st, t), t1 = arr_swing(st, t + n->len * (TPB / UNITS));
-                on(p, (int32_t)t0, n->pitch, n->vel);
-                if(nheard) heard[nheard - 1].n = (int32_t)((t1 - t0) * 0.97);
-            }
-        }
-        event *e = malloc((2 * nheard + 1) * sizeof(event));
-        if(full || e == NULL) { free(e); bad = 1; break; }
-        int32_t next[128];
-        for(int i = 0; i < 128; i++) next[i] = 1 << 30;
-        if(nheard) qsort(heard, nheard, sizeof(sounded), by_time);
-        for(int i = nheard - 1; i >= 0; i--) {          /* (a note ends before it is struck again) */
-            sounded *n = &heard[i];
-            int32_t most = next[n->note] - n->t - 1;
-            if(n->n > most) n->n = most;
-            if(n->n < 1) n->n = 1;
-            next[n->note] = n->t;
-        }
+        const sounded *heard;
+        const int nheard = notes_of(a, s, st, level, p, &heard);
+        event *e = nheard < 0 ? NULL : malloc((2 * nheard + 1) * sizeof(event));
+        if(e == NULL) { bad = 1; break; }
         int ne = 0;
         for(int i = 0; i < nheard; i++) {
             int loud = heard[i].vel;
@@ -129,8 +136,7 @@ int export_midi(const char *path, const song_t *s, const style_t *st, const uint
         track_end(at);
         free(e);
     }
-    free(heard); free(a);
-    heard = NULL;
+    notes_done(); free(a);
     if(ferror(file)) { bad = 1; snprintf(error, 80, "The card would not take it"); } else if(bad) snprintf(error, 80, "There is no memory for it");
     if(fclose(file) && !bad) { bad = 1; snprintf(error, 80, "The card would not take it"); }
     if(bad) remove(path);

@@ -76,7 +76,7 @@ def pictures():
     go('summer', PLAY + 'wait 17500\n' + shot('chords'), {'chords': [(30, 144), (590, 92), (358, 92), (940, 168), (488, 372), (1262, 436), (864, 524), (1264, 584), (1066, 524), (1262, 524), (150, 662), (905, 650)]})
     go(rag, tab['melody'] + PLAY + 'wait 34000\n' + shot('melody'), {'melody': [(600, 90), (330, 240), (500, 360), (674, 362), (900, 362), (1226, 362), (640, 560), (250, 602), (488, 602), (746, 602), (1024, 602), (1264, 602)]})
     go(rag, tab['band'] + PLAY + 'wait 16000\n' + shot('band'), {'band': [(296, 188), (317, 96), (317, 150), (317, 320), (317, 496), (317, 554), (317, 612), (1222, 612)]})
-    go(rag, tab['song'] + PLAY + 'wait 45000\n' + shot('song'), {'song': [(640, 82), (404, 250), (404, 392), (404, 598), (846, 250), (846, 322), (846, 392), (846, 462), (846, 598), (1262, 264), (1262, 358)]})
+    go(rag, tab['song'] + PLAY + 'wait 45000\n' + shot('song'), {'song': [(640, 82), (404, 250), (404, 392), (404, 598), (846, 250), (846, 322), (846, 392), (846, 462), (846, 598), (1262, 264), (1262, 358), (1262, 452)]})
     go('summer', PLAY + 'wait 17500\n' + shot('cover'), {'cover': []})
     # a first song
     new = tab['song'] + 'tap @110,392\nwait 200\n'
@@ -94,6 +94,7 @@ def pictures():
     # the band's
     go('summer', tab['band'] + PLAY + 'wait 5000\ntap @150,308\nwait 60\n' + shot('style_coming') + 'wait 3000\n' + PLAY + 'wait 300\ntap @620,150\nwait 300\n' + shot('who_plays'), {'style_coming': [], 'who_plays': []})
     go('summer', tab['song'] + 'tap @1067,264\nwait 60\n' + shot('wav'), {'wav': []})
+    go('summer', tab['song'] + 'tap @1067,452\nwait 300\n' + shot('mod'), {'mod': []})
     go('grace', PLAY + 'wait 9000\n' + shot('waltz'), {'waltz': []})
     go('twinkle', tab['song'] + 'tap @310,322\nwait 300\n' + shot('open_song'), {'open_song': []})
     # a mistake in a style

@@ -13,7 +13,7 @@ You do not need to read music, or to know any harmony. The buttons for chords ar
 - **Change its style while it plays.** The new band comes in at a bar line, in time.
 - **Mix the band:** each player has a volume, an instrument of your choice, a Solo button, and can be asked to play more or less.
 - **Play the same song differently** each time you ask for a new take, as people do.
-- **Make a file of a song:** a WAV file of the sound, or a MIDI file of the notes for another program.
+- **Make a file of a song:** a WAV file of the sound, a MIDI file of the notes for another program, or a MOD file to play in a game of your own.
 - **Learn new styles.** A style is a text file, and half of this manual is about changing them and writing your own.
 
 ## What It Is Not
