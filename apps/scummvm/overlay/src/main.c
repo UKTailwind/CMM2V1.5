@@ -60,7 +60,8 @@ void cabal_swap_buffers(void) {
 
 /* ---- CMM2: the display (the HDMI driver's calls) ----------------------------------------------------------------- */
 
-#define CMM2_NEWLIB_HEAP (512u * 1024u)        // the heap newlib keeps (its own buffers, before the "PSRAM" is ready)
+#define CMM2_NEWLIB_HEAP (64u * 1024u)         // the heap newlib keeps (its own buffers, before the "PSRAM" is ready). It was
+                                               // 512 KB, of which it used 1 (17 Dec 2026): a G1 needs the rest for Full Throttle
 
 static cmm2_video v;
 static int res_w = 320, res_h = 240;

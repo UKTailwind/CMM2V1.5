@@ -666,11 +666,20 @@ static void sdio_slower(uint32_t sector)
 
 /*----------------------------------------------------------------------------------------------------------------------
  Mount
+
+ It takes many commands, most of them ACMD41 asking whether the card is ready, and it ended at the first reply that was
+ lost or damaged: on wiring where that happens now and then, a card that reads (a read is tried four times) might not be
+ mounted (a PicoMite user's board, 17 December 2026; its aa3a1e5). So a few lost replies in a row are allowed while the
+ card gets ready, and the whole is done up to MOUNT_TRIES times, but not after a second: a card that never gets ready, or
+ whose data lines are not all connected, takes that long to fail once.
 ----------------------------------------------------------------------------------------------------------------------*/
-DSTATUS sdio_disk_initialize(void)
+#define MOUNT_TRIES 4
+#define MOUNT_LOST 4                            /* replies lost one after another before the card is taken not to answer */
+
+static DSTATUS sdio_mount(void)
 {
     uint32_t r, div25, div50;
-    int v2;
+    int v2, lost = 0;
     unsigned long long limit;
     SDCardStat |= STA_NOINIT;
     if (SDCardStat & STA_NODISK)
@@ -694,7 +703,13 @@ DSTATUS sdio_disk_initialize(void)
     limit = mSecTimer + 1000;
     do
     {
-        if (sdio_acmd(41, v2 ? 0x50FF8000 : 0x00FF8000, R_48RAW, &r, 0) || mSecTimer > limit)
+        if (!sdio_acmd(41, v2 ? 0x50FF8000 : 0x00FF8000, R_48RAW, &r, 0))
+            lost = 0;
+        else if (++lost > MOUNT_LOST)
+            goto fail;
+        else
+            r = 0;                                              /* ask again */
+        if (mSecTimer > limit)
             goto fail;
     } while (!(r & 0x80000000u));
     card_ocr = r;
@@ -734,6 +749,14 @@ DSTATUS sdio_disk_initialize(void)
     return SDCardStat;
 fail:
     calibrating = 0;
+    return SDCardStat;
+}
+
+DSTATUS sdio_disk_initialize(void)
+{
+    unsigned long long limit = mSecTimer + 1000;
+    for (int i = 0; i < MOUNT_TRIES && (sdio_mount() & (STA_NOINIT | STA_NODISK)) == STA_NOINIT && mSecTimer < limit; i++)
+        ;
     return SDCardStat;
 }
 

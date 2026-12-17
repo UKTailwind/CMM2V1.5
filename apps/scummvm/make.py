@@ -1,8 +1,8 @@
 """make.py: builds apps/scummvm/out/scummvm.app, ScummVM for the CMM2 from frank-quest (rh1tech's port of Cabal,
 a fork of ScummVM, to the RP2350), which is fetched the first time into apps/scummvm/frank-quest (git ignores it) at
 the commit below. Its engines (AGI, SCI, SCUMM v1-v7, GOB, KYRA), ScummVM's core and its own main loop are built
-unaltered, from the source lists in its CMakeLists.txt. What touches the RP2350 is replaced by a file of the same path in
-overlay/ (the display, input, sound, files and the PSRAM heap, on the loader's services), and stub/ holds the few Pico
+from the source lists in its CMakeLists.txt, unaltered but for the files in overlay/. What touches the RP2350 is
+replaced by a file of the same path in overlay/ (the display, input, sound, files and the PSRAM heap, on the loader's services), and stub/ holds the few Pico
 SDK headers the engines include. Its selector and welcome screen are there too, with one game added (dgc64: Another DG
 Game, a public-domain SCI fan game shipped as an example) and a game named after RUN's comma started at once. The
 program is GPL-2.0-or-later, as ScummVM is: its source must go with any copy given out (frank-quest's, at that commit,
@@ -12,6 +12,10 @@ The sound stream's fill, which runs ScummVM's mixer, is an interrupt and may cal
 overlay files keep the speech off the SD card while it plays (the PicoMite's fix, 23 Nov 2026): audio/decoders/
 voc.cpp reads each VOC stream (the talkies' MONSTER.SOU, Kyrandia's speech) into memory when it is made, and
 frank_quest_fs.c refuses a file call made in an interrupt, counts it, and reports the count on the next call.
+
+Three files of engines/scumm are for Full Throttle, which wants more memory than there is (the PicoMite's fix, 17 Dec
+2026): resource.cpp keeps its resources within the heap, and sound.cpp and imuse_digi/dimuse_sndmgr.cpp play its long
+tunes from the card. And frank_quest_new.cpp ends the program, with a message, when new has no memory left: it hung.
 
 Built --vram, so that a G1 runs it too (3 Nov 2026): a G1 loads it at 0xD0000000 into one area, as a G2's 8 MB, of
 its display memory and the heap's bottom (about 7 MB at the prompt). A G2 loads it into its 8 MB as before.

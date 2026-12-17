@@ -4,7 +4,7 @@ The FM command opens a full screen, two panel file manager in the style of the c
 
 ![](docs/manual/images/fm.png){width=14}
 
-Each panel shows the contents of one directory. Pressing A, B or C switches the active panel between the drives: A: (or B:) is the SD card and C: is a USB flash drive. The panel header shows the drive, the current path and the active filter, and the highlighted panel is the active one - all file operations apply to it. Files can be marked with the space bar (shown with a leading *) so that copy and delete operations work on several files at once, and each panel can have a wildcard filter (eg, *.BAS) and its own sort order. The status line at the bottom shows the result of the last operation.
+Each panel shows the contents of one directory. Pressing A, B or C switches the active panel between the drives: A: (or B:) is the SD card and C: is a USB flash drive. The panel header shows the drive, the current path and the active filter, and the highlighted panel is the active one - all file operations apply to it. Files can be marked with the space bar (shown with a leading *) so that copy, move and delete operations work on several files at once, and each panel can have a wildcard filter (eg, *.BAS) and its own sort order. The status line at the bottom shows the result of the last operation.
 
 Pressing ENTER on a directory opens it; on a .BAS file it runs the program, and the file manager returns with its state when the program ends (if the program stops with an error, the error is shown on the file manager's status line); on an audio file (WAV, FLAC, MP3 or MOD) it plays the file in the background while the file manager remains usable; and on an image file (BMP, JPG or PNG) it displays a full screen preview on a graphical display.
 
@@ -34,7 +34,7 @@ The file manager remembers its state (paths, selection, sort order and filters) 
 | Mark all / clear all marks | * / \ |
 | Play the marked audio files as a track list | ENTER or F2 (when every marked item is an audio file) |
 | Copy the selected or marked items to the other panel | F5 or Y |
-| Move the selected item to the other panel | M |
+| Move the selected or marked items to the other panel | M |
 | Delete the selected or marked items | DEL |
 | Recursive delete (including directories) | X |
 | Rename the selected item | R |
@@ -47,7 +47,7 @@ The file manager remembers its state (paths, selection, sort order and filters) 
 | Volume down / volume up | F7 or - / F8 or + |
 | Previous / next track of a track list | , or < / . or > |
 
-Notes: a file copy overwrites the destination without asking and a directory copy is recursive and works across drives. DEL only deletes empty directories - use X (which asks for two confirmations) to remove a directory and its contents. M moves within the same drive only; to move between drives use copy (F5) then delete (DEL). CTRL-C is ignored while the file manager is active, except in the LIST viewer where it exits the listing.
+Notes: a file copy overwrites the destination without asking and a directory copy is recursive and works across drives. DEL only deletes empty directories - use X (which asks for two confirmations) to remove a directory and its contents. M moves files to another drive as well, but not directories: if there is one among the items, none of them is moved. Copy a directory with F5 and then remove it with X instead. When several items are marked, M stops at the first that cannot be moved, and the status line says why. CTRL-C is ignored while the file manager is active, except in the LIST viewer where it exits the listing.
 
 FM starts by clearing the variables and the other memory left by the last program to run, as EDIT does, so the file manager and its editor always have the memory they need.
 
