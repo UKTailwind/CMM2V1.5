@@ -1242,10 +1242,23 @@ void SystemClock_Config(void)
      ready, 11 Dec 2026) left the PLLs off and the CPU on the HSI's 64 MHz: USART1, the console, is on PLL2 and said
      nothing, and the LTDC with no pixel clock stalled the bus at its first register. So: the HSI divided by 8, the
      same 8 MHz reference, and every PLL as it would have been (PllRefDiv, ltdc.c's PLL3_Config too) */
+  /* HSERDY by itself is no proof of a clock: on a Generation 1 whose crystal makes no cycles at all the video's edges,
+     about 46 kHz on PH0, set it, it stayed set through a reset (with HSEON clear), and the start then hung with no
+     console and no warning (17 Dec 2026). So PLL1 has to lock to the HSE as well, which a working clock always does */
   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
   RCC_OscInitStruct.HSEState = RCC_HSE_ON;
-  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
+  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
+  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
+  RCC_OscInitStruct.PLL.PLLM = 1;
+  RCC_OscInitStruct.PLL.PLLN = (MAINCLOCKSPEED>>2);
+  RCC_OscInitStruct.PLL.PLLP = 2;
+  RCC_OscInitStruct.PLL.PLLQ = 20;
+  RCC_OscInitStruct.PLL.PLLR = 2;
+  RCC_OscInitStruct.PLL.PLLRGE = RCC_PLL1VCIRANGE_3;
+  RCC_OscInitStruct.PLL.PLLVCOSEL = RCC_PLL1VCOWIDE;
+  RCC_OscInitStruct.PLL.PLLFRACN = 0;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK) {
+    __HAL_RCC_PLL_DISABLE();                                        // (its source can only be changed with it off)
     __HAL_RCC_HSE_CONFIG(RCC_HSE_OFF);
     HseFailed = 1;
     PllRefDiv = 8;
