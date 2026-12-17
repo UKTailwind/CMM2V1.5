@@ -274,6 +274,31 @@ starts Bluetooth and runs a Classic inquiry and an LE scan together, then asks t
 - **The manual** (2757a99): the chapter Bluetooth after WiFi and Internet Functions (the PicoMite's Bluetooth Versions,
   for the CMM2), the reference entries, the introduction and Appendix N; the PDF rebuilt (329 pages, 710 bookmarks).
 
+## Step 6: a USB Bluetooth dongle (17 December 2026)
+
+Peter: one CYW43 cannot play an internet radio station to a Bluetooth speaker, as the WiFi and Bluetooth share its air. A
+USB dongle "would be better" than a second CYW43. Done on the PicoMite first (its 2eb3345), then here.
+
+- **What is shared:** bluetooth/BTController.c (which radio BTstack runs on, its transport and run loop, in the place of
+  this port's btstack_cyw43.c, btstack_hci_transport_cyw43.c and btstack_run_loop_cmm2.c) and input/USBBluetooth.c (the
+  TinyUSB class driver, and a Realtek's firmware from A:/btfw), copied by tools/port_bt.py with the rest.
+- **The flash:** there was 2 KB in each of the three places. The CYW43's firmware is now raw LZMA behind an ARM Thumb filter
+  (tools/fwpack.py), unpacked by Src/net/unlzma.c in place of puff: 124,648 bytes, not 146,165. .net has 19 KB free.
+- **Bluetooth's 64 KB** is taken when a dongle arrives if OPTION RADIO has not taken it at start-up (WebMite_cmm2.c's
+  BtService, Memory.c's HeapTake), or later if a program has those pages.
+- **Loadable programs:** Bluetooth is now polled while one runs, from its own polls and from the pump that serves the
+  network every 5 ms (LoaderNet.c), with or without the WiFi. A program's sound goes to the speaker (Loader.c puts each
+  1024 frames in BtRing as they are made), but not when the speaker is on the module's chip and the WiFi is connected.
+- **USB:** the dongle's waiting bulk IN is tried once a frame (hcd_dwc2_edpt_pace: Middlewares/Third_Party/tinyusb/README.md).
+- **A speaker that has forgotten us:** flashing wipes the options, so a speaker that called before OPTION DISK LOAD met a
+  board without its key, and dropped its own. BTstack kept the refused link, and each later try timed out on it (0x69). The
+  link is now dropped, the console says so, and BLUETOOTH CONNECT pairs again without the speaker's pairing mode.
+- **Tested on a G3** with a TP-Link UB500 on a hub and the speaker SWL-BT, the counters read through the ST-Link: BBC Radio 3
+  at 320 kbit/s for 3 minutes, the radio's screen with searches and changes of station, a MOD, tones and speech, and Doom for
+  a minute with the radio chip off: nothing lost while playing (up to 0.3 s while a program loads). Peter: the sound, the dongle pulled out and put back, and a
+  Bluetooth keyboard at the prompt and in a program all work. Not tried: a G1 or G2, a Classic keyboard, a mouse, a game
+  controller or a serial device on a dongle, and any other dongle.
+
 ## The questions as asked
 
 1. **The licence:** BTstack's non-commercial condition on the CMM2 (as now for cyw43-driver), or ask BlueKitchen

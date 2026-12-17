@@ -126,12 +126,22 @@ uint32_t *volatile BtRing;                                          // the pairs
 volatile uint32_t BtRingW;                                          // the interrupt's next write
 volatile uint32_t bt_audio_underruns;                               // (BLUETOOTH STATUS)
 
+// a loadable program's own sound is kept to the DACs: the speaker is on the module's chip and the WiFi is connected. The chip
+// cannot carry both (docs/Bluetooth_Plan.md): the internet radio stopped and started on the DACs too. The speaker's stream is
+// then suspended after 1 s (AUDIO_BLUETOOTH_IDLE, BTMite_cmm2.h), which gives the WiFi the air. On a USB dongle it is played.
+int BtStreamHeld(void) {
+    extern volatile int WIFIconnected;
+    return CurrentlyPlaying == P_STREAM && BTController == BTC_CHIP && WIFIconnected;
+}
+
 // PLAY has a sound running that the audio interrupt makes (the speaker's stream is suspended after OPTION AUDIO
 // BLUETOOTH's idle seconds without one: BTAudio.c)
 bool bt_audio_playing(void) {
     switch (CurrentlyPlaying) {
+    case P_STREAM:
+        return !BtStreamHeld();
     case P_TONE: case P_SOUND: case P_WAV: case P_FLAC: case P_MP3: case P_MOD: case P_TTS: case P_ARRAY:
-    case P_SAMPLE: case P_BBC: case P_OPL: case P_STREAM:
+    case P_SAMPLE: case P_BBC: case P_OPL:
         return true;
     default:
         return false;

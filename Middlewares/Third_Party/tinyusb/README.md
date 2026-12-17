@@ -84,6 +84,12 @@ disconnect, slave-mode periodic scheduling).
   endpoint, `hcd_edpt_clear_stall()` for the host's toggle, then the IN armed
   again. It was left alone, so the port received nothing more. The PicoMite's
   `cdc_host.patch` still leaves it alone: to be fixed there with the clock work.
+- `src/portable/synopsys/dwc2/hcd_dwc2.c`: `hcd_dwc2_edpt_pace()` (17 Dec 2026),
+  for a USB Bluetooth dongle's bulk IN, which waits for data all the time. In
+  slave mode a NAKed bulk IN is two interrupts and is tried again at once, one
+  every few microseconds for as long as it waits. An endpoint set with this is
+  tried again at the next frame's SOF instead (`nak_pace`, `nak_held`), its
+  channel kept. Every other endpoint is as it was. Not upstream.
 
 ## The low-speed patch
 

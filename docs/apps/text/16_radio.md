@@ -144,7 +144,7 @@ RUN "A:/radio/radio.app", http://stream.example.com/station.m3u8 -back 30
 
 The sound comes from the audio socket, and on a Generation 3 through HDMI as well.
 
-It does not go to a Bluetooth speaker: with OPTION AUDIO BLUETOOTH set, the radio still plays from the audio socket. And a Bluetooth speaker that is set up but switched off costs the radio its Wi-Fi for several seconds in each minute, while the Colour Maximite 2 looks for the speaker: the radio goes quiet and then catches up. OPTION AUDIO DAC stops that.
+With OPTION AUDIO BLUETOOTH set and a USB Bluetooth dongle plugged in, it is played through the Bluetooth speaker as well (see A USB Bluetooth Dongle in the chapter Bluetooth of the User Manual). Without a dongle it is not: the Wi-Fi module cannot carry a station and the speaker's sound at once, so the radio plays from the audio socket only. And without a dongle a Bluetooth speaker that is set up but switched off costs the radio its Wi-Fi for several seconds in each minute, while the Colour Maximite 2 looks for the speaker: the radio goes quiet and then catches up. OPTION AUDIO DAC stops that.
 
 ## Certificates and the Clock
 

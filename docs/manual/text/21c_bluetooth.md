@@ -19,7 +19,7 @@ With Bluetooth on, on a Generation 1 or 2, the module's four pins (32, 33, 38 an
 
 ## A USB Bluetooth Dongle
 
-The module's one radio has to share its time between the WiFi and Bluetooth. That is enough for a keyboard, but not for an internet radio station played through a Bluetooth speaker. A USB Bluetooth dongle is a second radio: with one plugged in, all of the Bluetooth goes through the dongle, and the module is left to the WiFi. Everything in this chapter works the same way with either. A Colour Maximite 2 without the WiFi module can use Bluetooth through a dongle too.
+The module's one radio has to share its time between the WiFi and Bluetooth. That is enough for a keyboard, but not for an internet radio station played through a Bluetooth speaker, so without a dongle the sound that a loadable program makes for itself goes to the speaker only while the WiFi is not connected. A USB Bluetooth dongle is a second radio: with one plugged in, all of the Bluetooth goes through the dongle, and the module is left to the WiFi. Everything in this chapter works the same way with either. A Colour Maximite 2 without the WiFi module can use Bluetooth through a dongle too.
 
 Plug the dongle into the USB socket, or into a USB hub beside the keyboard. After a second or two "USB Bluetooth dongle connected" is shown at the command prompt. No option is needed, and OPTION RADIO WEB (what OPTION WIFI gives) is the best setting with one, as it leaves the module's own Bluetooth off.
 
@@ -33,7 +33,7 @@ Bluetooth keeps 64KB of the memory for BASIC's variables for itself (MM.INFO(HEA
 
 When a device is paired, the keys that let it reconnect are stored with the options, so a paired device reconnects by itself after a restart or a power cycle. Saving them rewrites the flash that holds the options, which takes about 1.3 seconds, during which everything else waits. OPTION RESET deletes all the pairings, as does BLUETOOTH FORGET (see below); OPTION DISK SAVE and OPTION DISK LOAD keep them.
 
-Bluetooth carries on while a loadable program (a .app file) runs: a Bluetooth keyboard types into it, and its sound is played through the speaker. The messages that a device has connected or disconnected wait until the program ends, and so does the saving of a new pairing. On a Generation 1 with the WiFi on, a loadable program built to use the video memory is lent the network's memory, and the radio is started again from the beginning when it ends; the Bluetooth devices then connect again by themselves.
+Bluetooth carries on while a loadable program (a .app file) runs: a Bluetooth keyboard types into it, and its sound is played through the speaker (see A USB Bluetooth Dongle, above, for the one exception). The messages that a device has connected or disconnected wait until the program ends, and so does the saving of a new pairing. On a Generation 1 with the WiFi on, a loadable program built to use the video memory is lent the network's memory, and the radio is started again from the beginning when it ends; the Bluetooth devices then connect again by themselves.
 
 ## Keyboards and Mice
 

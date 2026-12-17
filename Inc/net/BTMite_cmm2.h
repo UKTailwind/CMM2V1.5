@@ -28,7 +28,8 @@ static inline uint32_t to_ms_since_boot(absolute_time_t t) { return (uint32_t)(t
 
 /* ---- the PicoMite's io/Audio.h, Hardware_Includes.h and input/KeyboardMap.h ---- */
 #define AUDIO_BLUETOOTH (Option.audio_bluetooth != 0)
-#define AUDIO_BLUETOOTH_IDLE (Option.audio_bluetooth - 1)
+int BtStreamHeld(void);                         // (Src/net/bt/BTMite_cmm2.c: a program's sound kept off the module's chip)
+#define AUDIO_BLUETOOTH_IDLE (BtStreamHeld() ? 1 : Option.audio_bluetooth - 1)
 #define RADIO_WIFI_OFF 1
 #define RADIO_BT_OFF 2
 #define PC3_WIFI_ON (!(Option.Radio & RADIO_WIFI_OFF))
