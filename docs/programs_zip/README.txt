@@ -155,6 +155,10 @@ back. Alt-1 to 9 save and Ctrl-1 to 9 restore at once, in the same slots. You
 cannot save during a cutscene. The Sierra games use their own screens: F5
 saves and F7 restores. Gobliiins and Kyrandia save from their own menus.
 
+Replaced on 17 December 2026: Full Throttle no longer runs out of memory,
+which stopped it or the computer. Its long tunes are played from the card, and
+there is more memory for the games.
+
 Three free games are included:
 
   quest/freddy    Freddy Pharkas, Frontier Pharmacist: the interactive demo

@@ -6,6 +6,8 @@
 
 *Updated 17 December 2026: The Maximite Orchestra, a band that plays your songs, has joined the programs zip, and so have a short Getting Started and roms.bas, which fetches the ROMs that some of the emulators need (see The programs). The zip, the User Manual, the App User Guide and these notes are replaced. The firmware and every other program are unchanged.*
 
+*Updated again later on 17 December 2026: The Maximite Orchestra makes MOD files, for music in a game, and ScummVM no longer runs out of memory in Full Throttle (see The programs). The zip and these notes are replaced. The firmware and every other program are unchanged.*
+
 This is the fourth release candidate of MMBasic 8.00 for the Colour Maximite 2. Please report problems on the Back Shed forum.
 
 The same firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
@@ -133,9 +135,14 @@ Added on 16 December 2026, after the release:
 
 Added on 17 December 2026, after the release:
 
-- **orchestra** (new): The Maximite Orchestra, which plays your songs with a band. Touch some chords, choose one of eight styles and press Play: sampled drums, bass, guitar, piano, strings and others play them, with an introduction, fills and an ending. It is worked with a USB touch screen or a mouse, takes a tune as well, and makes WAV and MIDI files. Its own manual is in its folder, and it has a chapter in the App User Guide. It is also a release of its own, orchestra, with a version for the PicoMite.
+- **orchestra** (new): The Maximite Orchestra, which plays your songs with a band. Touch some chords, choose one of eight styles and press Play: sampled drums, bass, guitar, piano, strings and others play them, with an introduction, fills and an ending. It is worked with a USB touch screen or a mouse, takes a tune as well, and makes WAV, MIDI and MOD files. Its own manual is in its folder, and it has a chapter in the App User Guide. It is also a release of its own, orchestra, with a version for the PicoMite.
 - **roms.bas** (new): run it once the Wi-Fi is set up, and it fetches the files that some of the emulators need and that cannot be in the zip: the ROMs of the Dragon, the Acorn Atom, the Acorn Electron, the TRS-80, the MSX and the Atari, the TRS-80's free system disks, and the game data of Hexen's demo. It uses curl, unzip and tar from the same zip, takes the files from the places that the App User Guide names, and says which are there and which are not. The ROMs are still copyright: it asks first whether you may have them.
 - **GETTING_STARTED.txt** (new): five steps from the zip to a running program.
+
+Replaced later on 17 December 2026:
+
+- **orchestra** makes MOD files. MOD file... on its Song screen writes the song for PLAY MODFILE, with 32 channels, or with 16 in about half the room. It can go round and round with no ending, for a game. Its manual says how.
+- **quest**: ScummVM no longer runs out of memory in Full Throttle. Its long tunes are played from the SD card as they are needed, and not loaded whole. The games have about 770 KB more memory, and the engine keeps within what there is. If a game does run out, ScummVM usually says so and ends, where it could hang. It has been run with ScummVM's demo of Full Throttle, on a Generation 1, where the old one crashed after 25 seconds, and on a Generation 3. The full game has not been tried on a Colour Maximite 2.
 
 Every other program is the file of 8.00.00RC3's zip: none has changed. The four emulators that joined it on 15 December, ace, dragon, msx and electron, are described in 8.00.00RC3's notes.
 
