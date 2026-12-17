@@ -243,6 +243,17 @@ static bool cond_streaming(void) { return spk_state == SPK_STREAMING || spk_stat
 static bool cond_not_streaming(void) { return spk_state != SPK_STREAMING; }
 static bool cond_released(void) { return spk_state == SPK_NONE; }
 
+/* A connection to the speaker that failed once the link was up: the link is dropped (from bt_audio_service(), not from inside
+   btstack's report of it). btstack keeps it, and the speaker, which has refused it, answers nothing more on it: every later
+   try then timed out (0x69) and hid the reason. */
+static bd_addr_t failed_addr;
+static volatile bool drop_failed_link;
+static bool forgotten_told; /* the notice that the speaker has forgotten us, given once */
+static bool cond_failed_link_down(void)
+{
+    return !drop_failed_link && hci_connection_for_bd_addr_and_type(failed_addr, BD_ADDR_TYPE_ACL) == NULL;
+}
+
 /* Major device class Audio/Video (0x04): speakers, headphones, car kits. */
 static bool cod_is_audio(uint32_t cod)
 {
@@ -597,6 +608,13 @@ static void a2dp_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *
             spk_last_status = status;
             a2dp_cid = 0;
             spk_state = SPK_NONE;
+            a2dp_subevent_signaling_connection_established_get_bd_addr(packet, failed_addr);
+            drop_failed_link = true;
+            if (status == L2CAP_CONNECTION_PIN_OR_LINK_KEY_MISSING && !spk_pairing_allowed && !forgotten_told && !CurrentLinePtr)
+            {
+                forgotten_told = true;
+                bt_notice("Bluetooth speaker has forgotten this pairing: use BLUETOOTH CONNECT\r\n> ");
+            }
             break;
         }
         a2dp_cid = a2dp_subevent_signaling_connection_established_get_a2dp_cid(packet);
@@ -669,6 +687,7 @@ static void a2dp_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *
         media_mtu = (uint16_t)(a2dp_max_media_payload_size(a2dp_cid, local_seid) + BTA_RTP_HEADER_SIZE);
         spk_new_stream = true;
         spk_state = SPK_OPEN;
+        forgotten_told = false;
         remember_speaker(speaker_addr);
         if (!spk_pairing_allowed && !CurrentLinePtr && !spk_reopen_quiet)
             bt_notice("Bluetooth speaker connected\r\n> "); /* it reconnected by itself */
@@ -1013,6 +1032,15 @@ void bt_audio_service(void)
     static uint32_t last_us, last_active_ms, start_requested_ms;
     static uint32_t hold_until_ms, next_reopen_ms, reopen_backoff_ms;
     static bool start_requested, reopen_hold;
+    if (bta_ready && drop_failed_link)
+    {
+        bta_lock();
+        hci_connection_t *link = hci_connection_for_bd_addr_and_type(failed_addr, BD_ADDR_TYPE_ACL);
+        if (link && spk_state == SPK_NONE)
+            gap_disconnect(link->con_handle);
+        drop_failed_link = false;
+        bta_unlock();
+    }
     if (!bta_ready || !AUDIO_BLUETOOTH)
         return;
     uint32_t now_ms = to_ms_since_boot(get_absolute_time());
@@ -1472,6 +1500,7 @@ static void bta_connect(unsigned char *tp)
     if (answered && spk_state == SPK_NONE && spk_last_status == L2CAP_CONNECTION_PIN_OR_LINK_KEY_MISSING)
     { /* the speaker no longer has its half of the pairing (it was reset, or has paired with too many others since): it is
          being connected by name or address, so it is paired again */
+        bta_wait(cond_failed_link_down, 3000);
         bta_lock();
         gap_drop_link_key_for_bd_addr(addr);
         status = a2dp_source_establish_stream(addr, &a2dp_cid);
