@@ -151,13 +151,17 @@ static void reserve_pins(void);
 // with no module answering: the network block given back to the heap, SPI2 off, and pins 32, 33, 38 and 40 as they are
 // without OPTION WIFI (not configured), so that the header's passed-through pins work as before. (A G3 V1.2's module
 // is on the board, on SPI6: the connector's pins and SPI2 were never Wi-Fi's there.)
-static void release_all(void) {
+static void release_net(void) {
     void *b = NetBlock;
     NetBlock = NULL;
     if (b && !G1Hardware) FreeMemory(b);                // (a G1's is display memory, not the heap's)
-    b = BtBlock;                                        // (Bluetooth's is the heap's on every generation)
+}
+static void release_bt(void) {
+    void *b = BtBlock;                                  // (Bluetooth's is the heap's on every generation)
     BtBlock = NULL;
     if (b) FreeMemory(b);
+}
+static void release_pins(void) {
     if (RM2OnBoard) {
         SPI6->CR1 = 0;
         GPIOF->BSRR = 1u << (8 + 16);                   // the module off (WL_ON, PF8), as pin 32 freed turns the
@@ -168,6 +172,42 @@ static void release_all(void) {
     ExtCfg(33, EXT_NOT_CONFIG, 0);
     ExtCfg(38, EXT_NOT_CONFIG, 0);
     ExtCfg(40, EXT_NOT_CONFIG, 0);
+}
+static void release_all(void) {
+    release_net();
+    release_bt();
+    release_pins();
+}
+
+/* ---- the USB Wi-Fi adapter (Src/net/USBWiFi_cmm2.c, usbwifi/CMM2_Plan.md in the PicoMite's repository) ----
+   A G1 or G2 (or a G3 before V1.2) whose add-on module did not answer takes a Pico W or Pico 2 W on USB instead (Peter,
+   18 Dec 2026, C2: "which ever is easiest to code", so the module is looked for first, as before). One that is set up
+   by then is taken at once; otherwise the start goes on without waiting, and it is looked for once more 5 s later (C3:
+   "don't wait but set a timer for say 5 seconds and re-evaluate then"), from WebPoll. Its network block stays out of
+   the heap until then: lwIP's buffers are in it with the adapter too. No Bluetooth comes from it (C4). */
+extern int WifiOnAdapter;                               // (uw_dispatch.c: every network call to the adapter's)
+extern bool usbwifi_here(void);                         // (USBWiFi_cmm2.c: set up and answering)
+static uint32_t adapter_look_ms;                        // when to look for it again (0: not to)
+#define ADAPTER_LOOK_MS 5000
+
+static int adapter_start(void) {
+    WifiOnAdapter = 1;
+    if (cyw43_arch_init_with_country(wifi_country_to_cyw43(Option.wifi_country_code)) != 0) {
+        WifiOnAdapter = 0;
+        return 0;
+    }
+    cyw43_arch_enable_sta_mode();
+    MMPrintString("WiFi on the USB adapter\r\n");
+    startupcomplete = 1;
+    WebConnect();
+    return 1;
+}
+
+static void adapter_look(void) {
+    adapter_look_ms = 0;
+    if (usbwifi_here() && adapter_start()) return;
+    MMPrintString("WiFi not found\r\n");
+    release_net();
 }
 // a G3 V1.2 built without its RM2 module (the straps, PF6 and PF9 low, say it is on the board, and nothing answered):
 // OPTION RADIO NONE saved, as a board with no module has by default, so that later starts do not look for it again and
@@ -205,6 +245,14 @@ void WebStart(void) {
     if (!up) {
         MMPrintString("WiFi module not found\r\n");
         cyw43_arch_deinit();
+        if (wifi && !RM2OnBoard) {              // the USB Wi-Fi adapter instead, now or in 5 s (above)
+            release_bt();                       // (as before: no module, no Bluetooth block)
+            release_pins();                     // (the connector's four pins free again: the module is not there)
+            if (usbwifi_here() && adapter_start()) return;
+            adapter_look_ms = cyw43_hal_ticks_ms() + ADAPTER_LOOK_MS;
+            if (!adapter_look_ms) adapter_look_ms = 1;
+            return;
+        }
         release_all();                          // the board as without OPTION WIFI: the block back in the heap,
         if (RM2OnBoard) radio_none();           // SPI2 off and the four pins free again; a G3 V1.2 without its module:
         return;                                 // OPTION RADIO NONE
@@ -323,6 +371,11 @@ static void web_log_link(void) {
 }
 
 void WebPoll(void) {
+    if (adapter_look_ms && !WebBusy && !WebInCallback && (int32_t)(cyw43_hal_ticks_ms() - adapter_look_ms) >= 0) {
+        WebBusy = 1;
+        adapter_look();                         // (the USB Wi-Fi adapter's second look, 5 s after the start)
+        WebBusy = 0;
+    }
     if (WebBusy || WebInCallback || NetHold || !(WIFIconnected || WebScanActive)) return;
     WebBusy = 1;
     ProcessWeb(1);

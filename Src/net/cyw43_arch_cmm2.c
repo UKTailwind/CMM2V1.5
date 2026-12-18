@@ -57,8 +57,8 @@ uint32_t cyw43_cmm2_rand(void) {
     return RNG->DR;
 }
 
-int cyw43_arch_init(void) {
-    cyw43_init(&cyw43_state);
+// lwIP started, once, in the network block: the module's start and the USB Wi-Fi adapter's (USBWiFi_cmm2.c) both
+void cmm2_lwip_init_once(void) {
 #if CYW43_LWIP
     static bool done_lwip_init;
     if (!done_lwip_init && NetBlock != NULL) {  // (lwIP's heap is the network block: none with the WiFi's half off)
@@ -66,6 +66,11 @@ int cyw43_arch_init(void) {
         done_lwip_init = true;
     }
 #endif
+}
+
+int cyw43_arch_init(void) {
+    cyw43_init(&cyw43_state);
+    cmm2_lwip_init_once();
 #if CYW43_ENABLE_BLUETOOTH
     // as pico-sdk's cyw43_arch_init (cyw43_arch_poll.c): BTstack set up on the same chip, with OPTION RADIO's half on
     if (RadioBt() && !bt_inited)
