@@ -7,7 +7,7 @@ The Bluetooth is the PicoMite's, the code of its Bluetooth host versions (PicoMi
 
 ## Turning Bluetooth On
 
-With a USB Bluetooth dongle there is nothing to turn on (see A USB Bluetooth Dongle, below). Otherwise Bluetooth needs the WiFi module (see The WiFi Module in the chapter WiFi and Internet Functions), and is turned on with OPTION RADIO at the command prompt:
+With a USB Bluetooth dongle there is nothing to turn on (see A USB Bluetooth Dongle, below). Otherwise Bluetooth needs the WiFi module (see The WiFi Module in the chapter WiFi and Internet Functions: the USB Wi-Fi adapter has no Bluetooth), and is turned on with OPTION RADIO at the command prompt:
 
 ```
 OPTION RADIO BLUETOOTH

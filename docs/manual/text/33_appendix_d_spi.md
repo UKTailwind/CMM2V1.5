@@ -4,7 +4,7 @@
 
 The Serial Peripheral Interface (SPI) communications protocol is used to send and receive data between integrated circuits. The command SPI refers to channel 1 and SPI2 refers to channel 2. SPI2 is not listed below however it is available on the Colour Maximite 2 and has an identical syntax (its function is SPI2()).
 
-On a Generation 1 or 2 with OPTION WIFI set, SPI2 belongs to the WiFi module and cannot be opened (see the chapter WiFi and Internet Functions). A Generation 3's WiFi has a bus of its own, so SPI2 can be used with the WiFi on.
+On a Generation 1 or 2 with OPTION WIFI set, SPI2 belongs to the WiFi module and cannot be opened (see the chapter WiFi and Internet Functions). A Generation 3's WiFi has a bus of its own, and the USB Wi-Fi adapter uses the USB, so with either SPI2 can be used with the WiFi on.
 
 ## I/O Pins
 

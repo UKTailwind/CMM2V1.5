@@ -2,7 +2,7 @@
 
 === MM.ADDRESS$
 --- keep
-__WITH THE WIFI MODULE ONLY__ The IP address of the sender of the last UDP datagram, or of the broker of the last MQTT message, received.
+__WITH THE WIFI ONLY__ The IP address of the sender of the last UDP datagram, or of the broker of the last MQTT message, received.
 
 === MM.CMDLINE$
 --- keep
@@ -93,7 +93,7 @@ The current background and foreground colours (see COLOUR).  BCOLOR and FCOLOR a
 MM.INFO$(BLUETOOTH SPEAKER)
 MM.INFO$(BLUETOOTH SERIAL)
 --- keep
-__WITH THE WIFI MODULE ONLY__ The address of the connected Bluetooth keyboard (a Bluetooth LE one first, then the Classic one), speaker or serial device (COM8), as "AA:BB:CC:DD:EE:FF", or an empty string if none is connected (see the chapter Bluetooth).
+__WITH BLUETOOTH ONLY__ The address of the connected Bluetooth keyboard (a Bluetooth LE one first, then the Classic one), speaker or serial device (COM8), as "AA:BB:CC:DD:EE:FF", or an empty string if none is connected (see the chapter Bluetooth).
 
 =+= MM.INFO(BOOT COUNT)
 --- keep
@@ -191,7 +191,7 @@ The unique 12 byte ID of the processor as a string of 24 hexadecimal digits, and
 
 =+= MM.INFO$(IP ADDRESS)
 --- keep
-__WITH THE WIFI MODULE ONLY__ The Colour Maximite 2's IP address on the WiFi network, or "0.0.0.0" while it is not connected.
+__WITH THE WIFI ONLY__ The Colour Maximite 2's IP address on the WiFi network, or "0.0.0.0" while it is not connected.
 
 =+= MM.INFO$(KEYBOARD)
 --- keep
@@ -207,7 +207,7 @@ The number of lines of source code in the program in program memory: the lines r
 
 =+= MM.INFO(MAX CONNECTIONS)
 --- keep
-__WITH THE WIFI MODULE ONLY__ The number of connections that the TCP server can have at once (8).  A WEB TCP INTERRUPT subroutine goes through connections 1 to MM.INFO(MAX CONNECTIONS) with WEB TCP READ.
+__WITH THE WIFI ONLY__ The number of connections that the TCP server can have at once (8).  A WEB TCP INTERRUPT subroutine goes through connections 1 to MM.INFO(MAX CONNECTIONS) with WEB TCP READ.
 
 =+= MM.INFO(MAX GP)
 --- keep
@@ -319,16 +319,16 @@ The free space, in bytes, of the firmware's own heap, which the audio, the JSON 
 
 =+= MM.INFO(TCP PORT)
 --- keep
-__WITH THE WIFI MODULE ONLY__ The TCP server's port, set by OPTION TCP SERVER PORT, or 0 if there is none.
+__WITH THE WIFI ONLY__ The TCP server's port, set by OPTION TCP SERVER PORT, or 0 if there is none.
 
 =+= MM.INFO(TCP REQUEST n)
 --- keep
-__WITH THE WIFI MODULE ONLY__ True if the TCP server's connection ‘n’ (1 to MM.INFO(MAX CONNECTIONS)) has a request waiting.
+__WITH THE WIFI ONLY__ True if the TCP server's connection ‘n’ (1 to MM.INFO(MAX CONNECTIONS)) has a request waiting.
 
 =+= MM.INFO(TCPIP STATUS)
 MM.INFO(WIFI STATUS)
 --- keep
-__WITH THE WIFI MODULE ONLY__ The state of the network connection (TCPIP STATUS) and of the WiFi connection (WIFI STATUS):
+__WITH THE WIFI ONLY__ The state of the network connection (TCPIP STATUS) and of the WiFi connection (WIFI STATUS):
 {l=720}0  WiFi is down
 {l=720}1  Connected to the WiFi
 {l=720}2  Connected to the WiFi, but with no IP address (TCPIP STATUS only)
@@ -339,7 +339,7 @@ __WITH THE WIFI MODULE ONLY__ The state of the network connection (TCPIP STATUS)
 
 =+= MM.INFO(TELNET)
 --- keep
-__WITH THE WIFI MODULE ONLY__ 1 while a Telnet client is connected to the console, otherwise 0.  It reports the connection, not the setting: it is 0 whenever nothing is connected, even with OPTION TELNET CONSOLE ON or ONLY.
+__WITH THE WIFI ONLY__ 1 while a Telnet client is connected to the console, otherwise 0.  It reports the connection, not the setting: it is 0 whenever nothing is connected, even with OPTION TELNET CONSOLE ON or ONLY.
 
 =+= MM.INFO(THREAD)
 MM.INFO(THREAD n)
@@ -361,7 +361,7 @@ The height of the tiles in the 1-bit colour depth (see TILE).
 
 =+= MM.INFO(UDP PORT)
 --- keep
-__WITH THE WIFI MODULE ONLY__ The UDP server's port, set by OPTION UDP SERVER PORT, or 0 if there is none.
+__WITH THE WIFI ONLY__ The UDP server's port, set by OPTION UDP SERVER PORT, or 0 if there is none.
 
 =+= MM.INFO(UPTIME)
 --- keep
@@ -384,7 +384,7 @@ The number of variables in use: the global variables and the local variables of 
 
 === MM.MESSAGE$
 --- keep
-__WITH THE WIFI MODULE ONLY__ The contents of the last UDP datagram or MQTT message received (up to 255 characters).
+__WITH THE WIFI ONLY__ The contents of the last UDP datagram or MQTT message received (up to 255 characters).
 
 === MM.MOUSE
 --- keep
@@ -398,7 +398,7 @@ Following a 1-Wire reset (ONEWIRE RESET, or ONEWIRE READ or WRITE with a reset) 
 
 === MM.TOPIC$
 --- keep
-__WITH THE WIFI MODULE ONLY__ The topic of the last MQTT message received.
+__WITH THE WIFI ONLY__ The topic of the last MQTT message received.
 
 === MM.USB
 --- keep

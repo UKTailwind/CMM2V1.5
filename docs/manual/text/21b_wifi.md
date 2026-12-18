@@ -1,7 +1,7 @@
 # WiFi and Internet Functions
 
 
-With the WiFi module, which is on the board of a Generation 3 and plugs into the rear I/O connector of a Generation 1 or 2, the Colour Maximite 2 can join a WiFi network and use the Internet. It can serve web pages, fetch data from web sites (with or without encryption), send and receive UDP messages, use an MQTT broker, get the time from a time server, and give its console to a remote terminal over Telnet. A PC can copy files to and from it with TFTP.
+With the WiFi module, which is on the board of a Generation 3 and plugs into the rear I/O connector of a Generation 1 or 2, or on a Generation 1 or 2 a USB Wi-Fi adapter (see The USB Wi-Fi Adapter), the Colour Maximite 2 can join a WiFi network and use the Internet. It can serve web pages, fetch data from web sites (with or without encryption), send and receive UDP messages, use an MQTT broker, get the time from a time server, and give its console to a remote terminal over Telnet. A PC can copy files to and from it with TFTP.
 
 The networking is the PicoMite's: the WebMite firmware's code, unchanged, with the same WEB commands, options and functions. A program written for a WebMite runs as it does there, apart from the I/O pins it uses (see Differences from the WebMite at the end of this chapter).
 
@@ -25,9 +25,34 @@ The module carries a Raspberry Pi RM2, the WiFi chip of the Raspberry Pi Pico W 
 
 The connector of a Generation 1 is the Generation 2's turned through 180 degrees (see External I/O Connector in the chapter Hardware Features), so the module plugs onto a Generation 1 the other way round: its pin 1 always goes to the connector's pin 1. Plugged in the wrong way round it would put 3.3V and 5V on I/O pins.
 
-Without OPTION WIFI the module is switched off and the four pins are free for other uses. With OPTION WIFI set the four pins and SPI2 belong to the WiFi: SETPIN refuses them ("Pin 32 is reserved on startup"), the SPI2 command cannot open SPI2, and GP10 and GP11, the PicoMite names that refer to pins 40 and 38, go with them. If OPTION WIFI is set and no module answers at start-up, the Colour Maximite 2 prints "WiFi module not found", gives back the memory and the pins, and carries on without the network.
+Without OPTION WIFI the module is switched off and the four pins are free for other uses. With OPTION WIFI set the four pins and SPI2 belong to the WiFi: SETPIN refuses them ("Pin 32 is reserved on startup"), the SPI2 command cannot open SPI2, and GP10 and GP11, the PicoMite names that refer to pins 40 and 38, go with them. If OPTION WIFI is set and no module answers at start-up, the Colour Maximite 2 prints "WiFi module not found", gives back the pins and looks for a USB Wi-Fi adapter instead (see The USB Wi-Fi Adapter); with none it gives back the memory as well and carries on without the network.
 
 The link to the chip runs at 24MHz on a Generation 2, and at 20MHz on a Generation 1 running at 400MHz.
+
+## The USB Wi-Fi Adapter
+
+A Generation 1 or 2 without the module can use a USB Wi-Fi adapter instead: a Raspberry Pi Pico W or Pico 2 W running the adapter's firmware, plugged into a USB socket. The adapter does the networking itself, the encryption of secure connections included, and the Colour Maximite 2 gives it its work over the USB, so the WEB commands, options and functions are the same as with the module and a program does not know which it has. It uses none of the rear I/O connector's pins: with the adapter pins 32, 33, 38 and 40 and SPI2 stay free.
+
+To make an adapter, hold down the Pico's BOOTSEL button while plugging it into a PC, and copy the adapter's firmware to the drive that appears: the file for a Pico W or the one for a Pico 2 W, both posted with the Colour Maximite 2's firmware. The Pico starts again as the adapter. Plug it into the Colour Maximite 2's USB socket, or into a hub with the keyboard. While it sends it can take a few hundred milliamps from the USB, so a hub with its own power supply is the safer choice.
+
+OPTION WIFI is set as for the module (see Connecting to a WiFi Network, below). At start-up the Colour Maximite 2 looks for the module first, and if one answers it is used and the adapter is left alone. Without a module it prints "WiFi module not found", then "WiFi on the USB adapter" as soon as it finds the adapter ready, and joins the network as usual:
+
+```
+WiFi module not found
+WiFi on the USB adapter
+CMM2074F690F connecting to WiFi...
+Connected 192.168.1.157
+```
+
+An adapter that is still starting when the Colour Maximite 2 looks for it is looked for again five seconds later, while the Colour Maximite 2 carries on to the prompt. If there is none then either it prints "WiFi not found" and carries on without the network; an adapter plugged in after that is used from the next start.
+
+Things to know about the adapter:
+
+- Downloads run at about 450KB/s, with or without encryption, on a Pico W or a Pico 2 W (the module on a Generation 3 is about twice as fast). A secure connection takes about half a second to open on a Pico 2 W and a little more on a Pico W.
+- The encryption and the certificates that WEB TLS CA loads are the adapter's: they take none of the Colour Maximite 2's memory.
+- The adapter restarts itself if it ever stops (it has a watchdog of its own), and the Colour Maximite 2 then joins the network again by itself, in about five seconds. Connections that were open are lost: the program's next WEB command on them gives an error. The web server, Telnet and TFTP carry on. Certificates loaded by WEB TLS CA are lost with it, and the next secure connection stops with "Run WEB TLS CA again: the Wi-Fi adapter has started again".
+- Bluetooth does not come from the adapter: on a Generation 1 or 2 it needs the module or a USB Bluetooth dongle (see the chapter Bluetooth).
+- The memory the network keeps is the same as with the module (see Memory, below).
 
 ## Memory
 
@@ -36,7 +61,7 @@ With OPTION WIFI set the network keeps 128KB of memory for itself, from start-up
 - On a Generation 2 or 3 it comes from the memory for BASIC's variables (MM.INFO(HEAP) is 128KB less).
 - On a Generation 1 it is the top 128KB of the video memory, so that the memory for variables, which the loadable programs need, stays as it was. Some modes and colour depths then have one page fewer: MODE 9,16 has one page instead of two, 14,12 and 14,16 have two instead of three, 9,8 and 12,8 three instead of four, and 8,12, 8,16 and 18,8 four instead of five. LIST PAGES and MM.INFO(MAX PAGES) show the pages there are.
 
-A secure (TLS) connection also takes some of the memory for variables while it is open, as do the buffers of the web server's connections while it uses them, and the certificates that WEB TLS CA loads take about 480KB of it until WEB TLS NOVERIFY, RUN, CHAIN or NEW (after which WEB TLS CA must be run again before a TLS connection).
+With the module, a secure (TLS) connection also takes some of the memory for variables while it is open, as do the buffers of the web server's connections while it uses them, and the certificates that WEB TLS CA loads take about 480KB of it until WEB TLS NOVERIFY, RUN, CHAIN or NEW (after which WEB TLS CA must be run again before a TLS connection).
 
 While a loadable program (a .app file) runs, the firmware keeps the network going, so the connection stays up, but a BASIC program's WEB interrupts wait until it ends, and a request to its web server is refused meanwhile with "404 not found". A loadable program can use the network itself: the web browser, which shows web pages on the Colour Maximite 2's own screen, and curl, which fetches files and pages and sends forms, are two that come with the firmware (see the companion manual Colour Maximite 2 App User Guide in Appendix O). On a Generation 1, a loadable program built to use the video memory (for example Doom or the computer emulators) is lent the network's memory as well, so the network stops while it runs, and when it ends the network is started again from the beginning, as at power up, and joins the WiFi network again: about seven seconds. Interrupts that a BASIC program set with the WEB commands are kept.
 

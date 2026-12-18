@@ -147,7 +147,7 @@ Leaving the option OFF also means that nothing changes by itself, but then MMBas
 
 ## Setting the Clock from the Internet
 
-With the WiFi module (see the chapter *WiFi and Internet Functions*) the WEB NTP command sets the clock from a time server:
+With the WiFi, the module or the USB Wi-Fi adapter (see the chapter *WiFi and Internet Functions*), the WEB NTP command sets the clock from a time server:
 
 ```
 > WEB NTP
