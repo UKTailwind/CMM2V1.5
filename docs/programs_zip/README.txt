@@ -1,4 +1,4 @@
-Loadable programs for the Colour Maximite 2, firmware 8.00.00RC4
+Loadable programs for the Colour Maximite 2, firmware 8.00.00RC5
 ================================================================
 
 These programs are written in C and C++ and run with MMBasic's RUN command
@@ -46,11 +46,10 @@ Copy everything here to the root of the SD card, keeping the folders:
   A:/sql/                     SQLite, the database engine of MMBasic's SQL
                               command, with a sample database
   A:/curl/                    curl, which fetches files and pages from the
-                              internet and sends forms (with the WiFi module)
-  A:/browser/                 a web browser (Generation 2 or 3, with the WiFi
-                              module)
+                              internet and sends forms (with the WiFi)
+  A:/browser/                 a web browser (Generation 2 or 3, with the WiFi)
   A:/radio/                   internet radio stations and podcasts (with the
-                              WiFi module)
+                              WiFi)
   A:/orchestra/               The Maximite Orchestra, a band that plays your
                               songs (with a USB touch screen or a mouse)
   A:/zip/                     zip, unzip, gzip and tar, for .zip, .gz, .tar
@@ -61,7 +60,7 @@ Copy everything here to the root of the SD card, keeping the folders:
                               learn, and four networks for the NN command
   A:/git/                     the module of MMBasic's GIT command, which keeps a
                               folder of the SD card in step with a repository
-                              on GitHub (with the WiFi module)
+                              on GitHub (with the WiFi)
   A:/licences/                the licences of the programs and games
 
 They need firmware 7.00.00RC0 or later, pc386 needs 7.00.00RC1 or later, and
@@ -86,11 +85,13 @@ orchestra needs 8.00.00RC2 or later.
 nn needs 8.00.00RC3 or later (nn_digits.bas runs on 8.00.00RC2 as well).
 ace, dragon, msx and electron have been tried on 8.00.00RC3 and RC4.
 git needs 8.00.00RC4 or later.
-All of them run on 8.00.00RC4. New since 8.00.00RC3: the git folder (see
-GitHub below). No other program has changed. The ace, dragon, msx and
-electron folders joined 8.00.00RC3's zip on 15 December 2026, and the atom
-folder this one on 16 December. atom has been tried on 8.00.00RC4. The
-orchestra folder joined it on 17 December.
+All of them run on 8.00.00RC5. Changed since 8.00.00RC4: radio, which lists
+a podcast's newest 100 episodes, not 20, and plays through a Bluetooth
+speaker with a USB Bluetooth dongle. No other program has changed. The atom
+and orchestra folders joined 8.00.00RC4's zip on 16 and 17 December 2026.
+The WiFi, which curl, the browser, the radio and git need, is the WiFi
+module or, from 8.00.00RC5, a USB Wi-Fi adapter on a board without the
+module (see the User Manual).
 A Generation 3 runs them as a Generation 2 does, with the picture and the
 sound through HDMI.
 
@@ -846,8 +847,8 @@ New in 8.00.00b5: the sample's column cpu is named processor, as on the
 PicoMite. computers.bas and computers.db go together, so copy both.
 
 
-curl (Generation 1 and 2, with the WiFi module)
------------------------------------------------
+curl (Generation 1 and 2, with the WiFi)
+----------------------------------------
   RUN "A:/curl/curl.app", -o page.html https://example.com/
 
 curl 8.23.0, the curl of almost every other computer, with the same
@@ -860,8 +861,8 @@ set, so that the Colour Maximite 2 has joined your network, and firmware
 error codes.
 
 
-Web browser (Generation 2 or 3, with the WiFi module)
------------------------------------------------------
+Web browser (Generation 2 or 3, with the WiFi)
+----------------------------------------------
   MODE 9,16
   RUN "A:/browser/browser.app"
 
@@ -877,28 +878,31 @@ needs OPTION WIFI and firmware 8.00.00b7 or later. The App User Guide's
 chapter The Web Browser has the rest.
 
 
-Internet radio (Generation 2 and 3, with the WiFi module)
----------------------------------------------------------
+Internet radio (Generation 2 and 3, with the WiFi)
+--------------------------------------------------
   RUN "A:/radio/radio.app"
   RUN "A:/radio/radio.app", http://stream.example.com/live.mp3
 
 Internet radio stations and podcasts through the Colour Maximite 2's own
 sound: the audio socket, and HDMI as well on a Generation 3. It finds
 stations in the radio-browser directory and podcasts in Apple's, keeps
-your favourites, and plays a podcast's episode while it downloads it to
-the card. It plays MP3 and AAC (AAC-LC and HE-AAC), sent as a plain stream
-or as HLS, at the best rate a station has: BBC Radio 3 at 320 kbit/s in
-stereo. On a station that keeps what it has sent, as the BBC's do for
-about six hours, the B key goes back by minutes or to a time of day, so a
-concert can be heard from its start. Its screen is in MODE 7, worked from
-the keyboard or from a terminal on the console; an address after the
-comma plays that station at once, without the screen. The radio keeps its
-lists in its folder (stations.txt, with the volume), and the episodes it
-downloads in A:/radio/pod, about 1 MB for each minute. cacert.pem, beside
-radio.app, is curl's, for the stations over HTTPS. It does not play to a
-Bluetooth speaker. It needs OPTION WIFI and firmware 8.00.00b7 or later,
-and has been run on a Generation 2 and a Generation 3. The App User
-Guide's chapter Internet Radio has the keys and the options.
+your favourites, and lists a podcast's newest 100 episodes and plays one
+while it downloads it to the card. It plays MP3 and AAC (AAC-LC and
+HE-AAC), sent as a plain stream or as HLS, at the best rate a station has:
+BBC Radio 3 at 320 kbit/s in stereo. On a station that keeps what it has
+sent, as the BBC's do for about six hours, the B key goes back by minutes
+or to a time of day, so a concert can be heard from its start. Its screen
+is in MODE 7, worked from the keyboard or from a terminal on the console;
+an address after the comma plays that station at once, without the screen.
+The radio keeps its lists in its folder (stations.txt, with the volume),
+and the episodes it downloads in A:/radio/pod, about 1 MB for each minute.
+cacert.pem, beside radio.app, is curl's, for the stations over HTTPS. With
+a USB Bluetooth dongle and OPTION AUDIO BLUETOOTH it plays through a
+Bluetooth speaker as well; not with the WiFi module's own Bluetooth, as
+one radio cannot carry a station and the speaker's sound at once. It needs
+OPTION WIFI and firmware 8.00.00b7 or later, and has been run on a
+Generation 2 and a Generation 3. The App User Guide's chapter Internet
+Radio has the keys and the options.
 
 New in 8.00.00RC2: with a USB touch screen plugged in the radio lays its
 screen out for a finger, with two rows of buttons for what the keys do,
@@ -988,8 +992,8 @@ chapter Neural Networks has the rest, and the User Manual's chapter
 Neural Networks tells you how to write your own.
 
 
-GitHub (Generation 1, 2 and 3, with the WiFi module)
-----------------------------------------------------
+GitHub (Generation 1, 2 and 3, with the WiFi)
+---------------------------------------------
   GIT CLONE "yourname/yourrepo"
 
 The GIT command of firmware 8.00.00RC4 copies a repository from GitHub into a
