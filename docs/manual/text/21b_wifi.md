@@ -125,6 +125,22 @@ TFTP -i IP-Addr GET filename
 
 A file goes into, or comes from, the current directory. A name can start with a drive (A:/, B:/ or C:/) to choose another.
 
+The Colour Maximite 2 can also be the client, and fetch a file from a TFTP server or send one to it:
+
+```
+WEB TFTP GET server$, remote$ [, local$] [, ASCII]
+WEB TFTP PUT server$, local$ [, remote$] [, ASCII]
+```
+
+server$ is the server's IP address or name (it is on port 69). remote$ is the file's name as the server knows it, and local$ the file here, which can start with a drive. Either name can be left out: it is then the last part of the other. For example:
+
+```
+WEB TFTP GET "192.168.1.10", "games/frogger.bas"
+WEB TFTP PUT "192.168.1.10", "A:/data/log.txt", "log.txt"
+```
+
+Transfers are binary, unless ASCII is given: the server then converts a text file's line ends, so that one from a Linux server arrives with CR LF and goes back with LF. A GET writes the file under its name with ".part" added and renames it only when all of it has arrived, so a GET that fails or is stopped leaves a file of the same name as it was. A server that stops answering is given up after about 12 seconds ("TFTP timeout"), and one that refuses says why ("TFTP server error: File not found"). Ctrl-C stops a transfer and tells the server. The Colour Maximite 2's own TFTP server works at the same time, and OPTION TFTP OFF turns off only the server.
+
 ## Getting the Time
 
 The WEB NTP command sets the clock from a time server on the Internet, which also shows that the Internet can be reached (the chapter *Time and Date* describes the clock, time zones and daylight saving in full):

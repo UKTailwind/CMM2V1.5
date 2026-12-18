@@ -22,6 +22,9 @@ Mechanical changes only, so that a later PicoMite's network code can be taken by
   - OPTION WIFI's default host name: CMM2 and the board's ID, not PICO (Peter, 17 Dec 2026)
   - the WEB commands' waits: each poll followed by NetYield(), so that a program's other threads run meanwhile
     (tools/net_yield.py, docs/Threads_Plan.md Stage 4b)
+  - MMtftpclient.c (WEB TFTP GET): its ".part" file named from the full path with its drive, as getfullfilename gives
+    it here (Inc/net/WebMite_cmm2.h), not from a drive number, whose 0 is the PicoMite's flash drive (LittleFS); the
+    CMM2's A: to C: are all FatFS
 Everything else the PicoMite's own headers and core give these files comes from Inc/net/WebMite_cmm2.h, which
 CMakeLists.txt makes their first include (-include). Then build, and check on the board.
 """
@@ -59,6 +62,9 @@ AHEAD = {'tftp.c': 'armed only once the file is open',     # the transfer's time
          'MMtcpserver.c': 'tcp_server_stream',             # WEB TRANSMIT FILE at the connection's own pace
          'MMntp.c': 'NtpService'}                          # WEB NTP sets UTC and takes no offset; the start-up's
                                                            # query without the wait (Src/Clock.c, 10 Dec 2026)
+# file -> [(the PicoMite's text, the CMM2's)]: changes for one file only, each of which must be found
+FILE_REWRITES = {'MMtftpclient.c': [("        part[0] = 'A' + drive;\n        part[1] = ':';\n        strcpy(part + 2, q);\n",
+                                     "        strcpy(part, q); // (the CMM2: q has its drive: getfullfilename, Inc/net/WebMite_cmm2.h)\n")]}
 LFS_EOF = re.compile(r'\(\(filesource\[fn\] == FLASHFILE\) && \(lfs_file_tell\(&lfs, FileTable\[fn\]\.lfsptr\) == '
                      r'lfs_file_size\(&lfs, FileTable\[fn\]\.lfsptr\)\)\) \|\|\s*'
                      r'\(\(filesource\[fn\] != FLASHFILE\) && (f_eof\(FileTable\[fn\]\.fptr\))\)')
@@ -70,6 +76,12 @@ for f in files:
     if mark and mark not in t and os.path.exists(have) and mark in rd(have):
         print(f, "KEPT AS IT IS: the CMM2's is ahead of the PicoMite's (no '%s' there)" % mark)
         continue
+    for a, b in FILE_REWRITES.get(os.path.basename(f), []):
+        nl = '\r\n' if '\r\n' in t else '\n'
+        a, b = a.replace('\n', nl), b.replace('\n', nl)
+        assert t.count(a) == 1, '%s: a CMM2 change no longer matches' % f
+        t = t.replace(a, b)
+        n.append('CMM2 change')
     t, k = LFS_EOF.subn(lambda m: m.group(1), t)
     if k:
         n.append('LittleFS end-of-file test x%d' % k)

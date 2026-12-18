@@ -312,6 +312,7 @@ void BtPoll(void) {
 // longjmp. Its flag was left set, and the network was then not polled again until the next restart.
 void NetErrorRelease(void) {
     BtBusy = WebBusy = WebInCallback = 0;
+    tftp_client_stop();                 // a WEB TFTP transfer an error ended: its socket and file (the PicoMite's do_end)
 }
 
 // from the loader as it clears up after a program (Loader.c): 1, no poll of the network and so no error from it, which
@@ -662,6 +663,7 @@ void WebClearIO(void) {
     if (!startupcomplete) return;
     closeMQTT();
     close_tcpclient();
+    tftp_client_stop();                                 // (WEB TFTP's socket, and its file if CloseAllFiles has not)
 }
 
 // RUN, with a program to run (Commands.c): the web server's connections from before closed, as the PicoMite's
