@@ -28,7 +28,8 @@ static inline uint32_t to_ms_since_boot(absolute_time_t t) { return (uint32_t)(t
 
 /* ---- the PicoMite's io/Audio.h, Hardware_Includes.h and input/KeyboardMap.h ---- */
 #define AUDIO_BLUETOOTH (Option.audio_bluetooth != 0)
-#define AUDIO_BLUETOOTH_IDLE (Option.audio_bluetooth - 1)
+int BtStreamHeld(void);                         // (Src/net/bt/BTMite_cmm2.c: a program's sound kept off the module's chip)
+#define AUDIO_BLUETOOTH_IDLE (BtStreamHeld() ? 1 : Option.audio_bluetooth - 1)
 #define RADIO_WIFI_OFF 1
 #define RADIO_BT_OFF 2
 #define PC3_WIFI_ON (!(Option.Radio & RADIO_WIFI_OFF))
@@ -69,5 +70,14 @@ void process_mouse_input(int16_t x_delta, int16_t y_delta, int8_t wheel_delta, u
 bool bt_audio_playing(void);
 void bt_audio_pull(int16_t *pcm, int frames, uint32_t out_rate);
 extern volatile uint32_t bt_audio_underruns;
+
+/* ---- a USB Bluetooth dongle (picomite/BTController.c and USBBluetooth.c): the PicoMite's CMakeLists.txt and
+   Hardware_Includes.h ---- */
+#define USBBLUETOOTH 1
+bool hcd_dwc2_edpt_pace(uint8_t dev_addr, uint8_t ep_addr);   // (TinyUSB's hcd_dwc2.c, the CMM2's addition)
+#define usbbt_pace hcd_dwc2_edpt_pace
+#define __not_in_flash_func(f) f
+extern volatile int LoaderActive;               // (Src/Loader.c: a loadable program runs)
+#include "picomite/BTController.h"
 
 #endif

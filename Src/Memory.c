@@ -1099,6 +1099,14 @@ static void HeapMark(void *addr, int size) {
     if(!inram && addr < minMMheap) minMMheap = addr;
 }
 
+// size bytes of the SDRAM heap at a fixed place marked used, if they are all free: 1, or 0 if any is in use (Bluetooth's
+// block, when a USB dongle is plugged in: WebMite_cmm2.c's BtService)
+int HeapTake(void *addr, int size) {
+    for(int k = 0; k < size; k += RAMPAGESIZE) if(SDBitsGet((char *)addr + k) & PUSED) return 0;
+    HeapMark(addr, size);
+    return 1;
+}
+
 // the tables made for the program in ProgMemory forgotten: a heap wipe took their blocks, or ProgMemory is another
 // program now (SlotProgramLeave, ImageSlots.c: their blocks go with the next wipe)
 void ProgramCachesForget(void) {

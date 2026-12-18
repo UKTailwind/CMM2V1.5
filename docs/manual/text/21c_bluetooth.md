@@ -1,13 +1,13 @@
 # Bluetooth
 
 
-The WiFi module's chip is a Bluetooth radio as well. With it the Colour Maximite 2 can use Bluetooth keyboards, mice and game controllers, play its sound through a Bluetooth speaker or headphones, and use a Bluetooth serial device, such as a GPS receiver or a serial module, as the serial port COM8. The WiFi and Bluetooth can be used at the same time.
+The WiFi module's chip is a Bluetooth radio as well, and a USB Bluetooth dongle can be used in its place. With either the Colour Maximite 2 can use Bluetooth keyboards, mice and game controllers, play its sound through a Bluetooth speaker or headphones, and use a Bluetooth serial device, such as a GPS receiver or a serial module, as the serial port COM8. The WiFi and Bluetooth can be used at the same time.
 
 The Bluetooth is the PicoMite's, the code of its Bluetooth host versions (PicoMiteRP2350BTH, PicoMiteHDMIBTH and PicoMitePC3) unchanged, with the same BLUETOOTH command, options and functions. The differences are listed at the end of this chapter.
 
 ## Turning Bluetooth On
 
-Bluetooth needs the WiFi module (see The WiFi Module in the chapter WiFi and Internet Functions). It is turned on with OPTION RADIO at the command prompt:
+With a USB Bluetooth dongle there is nothing to turn on (see A USB Bluetooth Dongle, below). Otherwise Bluetooth needs the WiFi module (see The WiFi Module in the chapter WiFi and Internet Functions), and is turned on with OPTION RADIO at the command prompt:
 
 ```
 OPTION RADIO BLUETOOTH
@@ -17,13 +17,23 @@ OPTION RADIO says which halves of the chip are used: BOTH (the WiFi and Bluetoot
 
 With Bluetooth on, on a Generation 1 or 2, the module's four pins (32, 33, 38 and 40) belong to the radio as described in the chapter WiFi and Internet Functions; a Generation 3's module uses none of the connector's pins. If no module answers at start-up the Colour Maximite 2 prints "WiFi module not found" and carries on without the radio; a Generation 3 built without its module also sets OPTION RADIO NONE (see The WiFi Module in the chapter WiFi and Internet Functions).
 
+## A USB Bluetooth Dongle
+
+The module's one radio has to share its time between the WiFi and Bluetooth. That is enough for a keyboard, but not for an internet radio station played through a Bluetooth speaker, so without a dongle the sound that a loadable program makes for itself goes to the speaker only while the WiFi is not connected. A USB Bluetooth dongle is a second radio: with one plugged in, all of the Bluetooth goes through the dongle, and the module is left to the WiFi. Everything in this chapter works the same way with either. A Colour Maximite 2 without the WiFi module can use Bluetooth through a dongle too.
+
+Plug the dongle into the USB socket, or into a USB hub beside the keyboard. After a second or two "USB Bluetooth dongle connected" is shown at the command prompt. No option is needed, and OPTION RADIO WEB (what OPTION WIFI gives) is the best setting with one, as it leaves the module's own Bluetooth off.
+
+The dongle tested is the TP-Link UB500. It and others that use Realtek's RTL8761B need two files, which hold the dongle's own software, in the folder btfw of the SD card: A:/btfw/rtl8761bu_fw.bin and A:/btfw/rtl8761bu_config.bin. They are loaded into the dongle each time it starts. If they are missing the dongle is not used, and the message "USB Bluetooth dongle not used" names the file it needs. Other dongles that follow the Bluetooth standard (those with a CSR8510, for example) need no files and should work, but have not been tested.
+
+If the module's Bluetooth is on (OPTION RADIO BOTH or BLUETOOTH) it is used when there is no dongle: plugging a dongle in moves Bluetooth to the dongle, and pulling it out moves it back. Each radio keeps its own pairings, so a speaker or keyboard must be paired once with each. The first line of BLUETOOTH STATUS says which is in use.
+
 ## Memory and Pairings
 
-Bluetooth keeps 64KB of the memory for BASIC's variables for itself (MM.INFO(HEAP) is 64KB less), on every generation, from start-up until it is turned off. It holds the connections' data and the speaker's sound.
+Bluetooth keeps 64KB of the memory for BASIC's variables for itself (MM.INFO(HEAP) is 64KB less), on every generation. It holds the connections' data and the speaker's sound. With OPTION RADIO BOTH or BLUETOOTH it is taken from start-up until Bluetooth is turned off; otherwise it is taken when a USB dongle is plugged in, and kept until the next restart. If a program is using that memory at the time, the dongle starts when the program ends.
 
 When a device is paired, the keys that let it reconnect are stored with the options, so a paired device reconnects by itself after a restart or a power cycle. Saving them rewrites the flash that holds the options, which takes about 1.3 seconds, during which everything else waits. OPTION RESET deletes all the pairings, as does BLUETOOTH FORGET (see below); OPTION DISK SAVE and OPTION DISK LOAD keep them.
 
-Bluetooth is not serviced while a loadable program (a .app file) runs: a Bluetooth keyboard does not type into it, and a speaker plays nothing. On a Generation 1 with the WiFi on, a loadable program built to use the video memory is lent the network's memory, and the radio is started again from the beginning when it ends; the Bluetooth devices then connect again by themselves.
+Bluetooth carries on while a loadable program (a .app file) runs: a Bluetooth keyboard types into it, and its sound is played through the speaker (see A USB Bluetooth Dongle, above, for the one exception). The messages that a device has connected or disconnected wait until the program ends, and so does the saving of a new pairing. On a Generation 1 with the WiFi on, a loadable program built to use the video memory is lent the network's memory, and the radio is started again from the beginning when it ends; the Bluetooth devices then connect again by themselves.
 
 ## Keyboards and Mice
 
@@ -71,7 +81,7 @@ GAMEPAD INTERRUPT ENABLE 3, sub calls the subroutine whenever anything on the co
 
 ## Speakers and Headphones
 
-The sound can be sent to a Bluetooth speaker or headphones (anything that supports the A2DP profile, which is almost every Bluetooth speaker). Everything the PLAY command makes is played through it: tones, sounds, WAV, FLAC, MP3 and MOD files, arrays, samples, speech, the OPL synthesiser and BBC sounds. The audio output of the Colour Maximite 2 plays it as well. The sound of a loadable program that sends its own stream (the emulators and games) is not played through the speaker.
+The sound can be sent to a Bluetooth speaker or headphones (anything that supports the A2DP profile, which is almost every Bluetooth speaker). Everything the PLAY command makes is played through it: tones, sounds, WAV, FLAC, MP3 and MOD files, arrays, samples, speech, the OPL synthesiser and BBC sounds, and so is the sound that a loadable program makes for itself (the internet radio, the emulators and games). The audio output of the Colour Maximite 2 plays it as well.
 
 First select Bluetooth for the sound. The command is entered at the command prompt and saved, so it is needed once (the Colour Maximite 2 then restarts):
 
@@ -164,5 +174,5 @@ BLUETOOTH FORGET deletes the stored pairings of every device, and BLUETOOTH FORG
 - OPTION RADIO is the PicoMitePC3's, with NONE the default (the module is an option on a Generation 1 or 2), and OPTION WIFI turns the WiFi's half on.
 - OPTION AUDIO DAC, not OPTION AUDIO DISABLE, ends the sound to Bluetooth, and the Colour Maximite 2's audio output plays the sound as well.
 - A Bluetooth LE game controller is channel 3 only while no USB game controller has it.
-- Bluetooth is not serviced while a loadable program runs.
+- The files for a Realtek USB dongle are in A:/btfw on the SD card, where the PicoMite has them on its A: drive in the flash.
 - The console over Bluetooth (the PicoMiteRP2350BT version) is not available.

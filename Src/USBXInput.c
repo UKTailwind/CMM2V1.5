@@ -181,7 +181,22 @@ static void xinput_close(uint8_t daddr) {
     }
 }
 
-static const usbh_class_driver_t xinput_driver = {
+// a USB Bluetooth dongle: Src/net/bt/picomite/USBBluetooth.c
+bool usbbt_init(void);
+bool usbbt_deinit(void);
+uint16_t usbbt_open(uint8_t rhport, uint8_t daddr, const tusb_desc_interface_t *itf, uint16_t max_len);
+bool usbbt_set_config(uint8_t daddr, uint8_t itf_num);
+bool usbbt_xfer_cb(uint8_t daddr, uint8_t ep_addr, xfer_result_t result, uint32_t xferred_bytes);
+void usbbt_close(uint8_t daddr);
+// the USB Wi-Fi adapter (a Pico W or Pico 2 W running the PicoMite's usbwifi/dongle): Src/net/USBWiFi_cmm2.c
+bool usbwifi_init(void);
+bool usbwifi_deinit(void);
+uint16_t usbwifi_open(uint8_t rhport, uint8_t daddr, const tusb_desc_interface_t *itf, uint16_t max_len);
+bool usbwifi_set_config(uint8_t daddr, uint8_t itf_num);
+bool usbwifi_xfer_cb(uint8_t daddr, uint8_t ep_addr, xfer_result_t result, uint32_t n);
+void usbwifi_close(uint8_t daddr);
+
+static const usbh_class_driver_t app_drivers[] = {{
     .name = "XINPUT",
     .init = xinput_init,
     .deinit = xinput_deinit,
@@ -189,11 +204,27 @@ static const usbh_class_driver_t xinput_driver = {
     .set_config = xinput_set_config,
     .xfer_cb = xinput_xfer_cb,
     .close = xinput_close
-};
+}, {
+    .name = "BLUETOOTH",
+    .init = usbbt_init,
+    .deinit = usbbt_deinit,
+    .open = usbbt_open,
+    .set_config = usbbt_set_config,
+    .xfer_cb = usbbt_xfer_cb,
+    .close = usbbt_close
+}, {
+    .name = "USBWIFI",
+    .init = usbwifi_init,
+    .deinit = usbwifi_deinit,
+    .open = usbwifi_open,
+    .set_config = usbwifi_set_config,
+    .xfer_cb = usbwifi_xfer_cb,
+    .close = usbwifi_close
+}};
 
 usbh_class_driver_t const *usbh_app_driver_get_cb(uint8_t *driver_count) {
-    *driver_count = 1;
-    return &xinput_driver;
+    *driver_count = sizeof(app_drivers) / sizeof(app_drivers[0]);
+    return app_drivers;
 }
 
 // GAMEPAD HAPTIC on an Xbox pad: its motors, sent when they change (from USBGamepadTask, outside the callbacks)

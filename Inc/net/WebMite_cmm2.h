@@ -173,6 +173,8 @@ bool mqtt_tls_open(void); // an MQTT connection over TLS is open (TLS builds onl
 
 /* TFTP functions */
 int cmd_tftp_server_init(void);
+void cmd_tftp_client(unsigned char *tp); // WEB TFTP GET / PUT (MMtftpclient.c)
+void tftp_client_stop(void);
 
 /* TLS functions */
 int cmd_tls(void);
@@ -268,6 +270,21 @@ uint32_t wifi_country_to_cyw43(unsigned char idx);
 const char *wifi_country_to_string(unsigned char idx);
 int wifi_country_from_string(const char *iso);
 extern int FatFSFileSystem;                     // (TFTP's drive: the CMM2's are all FatFS, so 1)
+/* WEB TFTP GET's file (MMtftpclient.c). The PicoMite's getfullfilename gives the path without its drive, and the drive
+   in FatFSFileSystem, 0 being its flash drive (LittleFS). The CMM2's drives, A: to C:, are all FatFS: here q keeps its
+   drive ("A:/dir/name", as FatFs takes it) and the drive is 1, so the client renames and deletes with FatFs and never
+   takes the LittleFS branch (tools/port_net.py names the ".part" file from q). */
+void getfullfilepath(char *p, char *q);         // (Src/FileIO.c)
+void DrivePath(char *out);
+static inline void getfullfilename(char *p, char *q)
+{
+    getfullfilepath(p, q);
+    DrivePath(q);
+    FatFSFileSystem = 1;
+}
+#define FatFSFileSystemSave FatFSFileSystem
+#define lfs_rename(l, a, b) (-1)
+#define lfs_remove(l, a) (-1)
 extern char id_out[12];                         // (the board's ID, the default host name's end)
 int SDCardConfigured(void);
 

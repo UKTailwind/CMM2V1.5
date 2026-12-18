@@ -2,6 +2,7 @@
 Peter: port PicoMite code intact).
 
   PicoMite bluetooth/BTKeyboard.c .h, BTClassicKeyboard.c .h, BTSerial.c .h, BTAudio.c .h   -> Src/net/bt/picomite/
+  PicoMite bluetooth/BTController.c .h, input/USBBluetooth.c (a USB Bluetooth dongle)        -> Src/net/bt/picomite/
   PicoMite bluetooth/btstack_config.h                                                        -> Src/net/bt/picomite/
                                                     (Inc/net/btstack_config.h includes it, then the CMM2's additions)
 
@@ -14,6 +15,9 @@ Mechanical changes only, so that a later PicoMite's Bluetooth code can be taken 
   - __wrap_pico_flash_bank_instance -> pico_flash_bank_instance: the PicoMite links with --wrap so that pico-sdk's
     btstack_cyw43.c takes the bond store from Option.bt_tlv; the CMM2's own btstack_cyw43 (Src/net/bt) calls it by
     its plain name
+  - the other __wrap_ names of BTController.c likewise: it has btstack_cyw43_init() and the rest by their plain names, in
+    pico-sdk's files' place
+  - USBBluetooth.c: its firmware is read from the SD card by FatFs (FW_FILES, below) where the PicoMite's A: is LittleFS
   - SaveOptions() -> BtSaveOptions() where BTKeyboard.c saves the pairings (bt_tlv_save, from the Bluetooth poll):
     the CMM2's (Src/net/bt/BTMite_cmm2.c) waits and tries again when there is no RAM for sector 2's copy just then
     (a G1 running a program), where SaveOptions would end the program with an error
@@ -44,10 +48,45 @@ def wr(path, text):
 dst = os.path.join(cmm2, 'Src', 'net', 'bt', 'picomite')
 os.makedirs(dst, exist_ok=True)
 FILES = ['BTKeyboard.c', 'BTKeyboard.h', 'BTClassicKeyboard.c', 'BTClassicKeyboard.h', 'BTSerial.c', 'BTSerial.h',
-         'BTAudio.c', 'BTAudio.h', 'btstack_config.h']
+         'BTAudio.c', 'BTAudio.h', 'BTController.c', 'BTController.h', 'btstack_config.h', '../input/USBBluetooth.c']
 REWRITES = [('SaveOptions()', 'SaveOptions(1)'), ('    SaveOptions(1);', '    BtSaveOptions();'), ('SoftReset(SOFT_RESET)', 'SoftReset()'),
             ('routinechecks()', 'routinechecks(0)'),
-            ('__wrap_pico_flash_bank_instance', 'pico_flash_bank_instance'), ('COM7', 'COM8')]
+            ('__wrap_pico_flash_bank_instance', 'pico_flash_bank_instance'), ('COM7', 'COM8'),
+            ('__wrap_btstack_cyw43_', 'btstack_cyw43_'), ('__wrap_cyw43_bluetooth_hci_process', 'cyw43_bluetooth_hci_process'),
+            ('"bluetooth/BTController.h"', '"BTController.h"')]
+# USBBluetooth.c's four file functions, on the SD card. FatFs alone, with the file's record in Bluetooth's heap: the dongle
+# may be plugged in while a loadable program runs, where BasicFileOpen's errors ("Too many files open", no memory) would
+# end the program
+FW_FILES = '''static FIL *fw_file;
+
+static bool fw_open(const char *name)
+{
+    extern int InitACard(void);
+    if (!InitACard() || (fw_file = malloc(sizeof(FIL))) == NULL)
+        return false;
+    if (f_open(fw_file, name, FA_READ) == FR_OK)
+        return true;
+    free(fw_file);
+    return false;
+}
+
+static int fw_at(uint32_t pos, uint8_t *b, int n) // n bytes from pos
+{
+    UINT got;
+    return f_lseek(fw_file, pos) == FR_OK && f_read(fw_file, b, n, &got) == FR_OK ? (int)got : -1;
+}
+
+static uint32_t fw_size(void)
+{
+    return f_size(fw_file);
+}
+
+static void fw_close(void)
+{
+    f_close(fw_file);
+    free(fw_file);
+}
+'''
 commit = subprocess.run(['git', '-C', pico, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
 for f in FILES:
     t = rd(os.path.join(pico, 'bluetooth', f))
@@ -59,6 +98,11 @@ for f in FILES:
     t, ys = net_yield.add_yields(t, f, net_yield.BT)
     if ys:
         n.append('NetYield x%d' % len(ys))
-    wr(os.path.join(dst, f), t)
+    if f.endswith('USBBluetooth.c'):
+        i, j = t.index('static int fw_fnbr;'), t.index('/* ---- */')
+        nl = '\r\n' if '\r\n' in t else '\n'
+        t = t[:i] + FW_FILES.replace('\n', nl) + t[j:]
+    assert '&lfs' not in t, f + ': a LittleFS call the CMM2 has not'
+    wr(os.path.join(dst, os.path.basename(f)), t)
     print(f, ('(' + ', '.join(n) + ')') if n else '')
 print('from the PicoMite at', commit)

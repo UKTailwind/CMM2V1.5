@@ -81,7 +81,8 @@ static ln_sock lns[LN_SOCKS];
 
 extern int startupcomplete;                     // (WebMite_cmm2.c: the radio started, with OPTION WIFI)
 extern volatile int WIFIconnected, LastWifiErr;
-extern void WebPoll(void);
+extern void WebPoll(void), BtPoll(void);
+extern int BtStarted;
 
 static int ln_errno(err_t e) {
     switch (e) {
@@ -192,7 +193,7 @@ static void ln_udp_recv(void *arg, struct udp_pcb *pcb, struct pbuf *p, const ip
    and the FPU's, pumps the network (LoaderNetPumpRun: net_poll's own LoaderNetPoll) on the program's stack, and goes
    back to where the program was. Not while an instruction of an IT block or a load or store of several registers is
    under way (the next tick tries again). A long service (a file read) pumps between its pieces: LoaderNetPumpDue. */
-#define PUMP_MS 5
+#define PUMP_MS 5                               // (and Bluetooth's poll with it, the network up or not: 17 Dec 2026)
 extern volatile int LoaderActive;               // (Loader.c: a program runs)
 static volatile uint32_t pump_lo, pump_hi;       // the program's code (Loader.c: its image, or its flash if XIP)
 static volatile int pump_pending;                // a pump asked for and not yet run
@@ -219,8 +220,10 @@ void LoaderNetProgramEnd(void) {
 static int pump_due(void) {
     extern uint32_t cyw43_cmm2_last_call_ms(void);
     extern int WebNetHeld(void);
-    return startupcomplete && WIFIconnected && !WebNetHeld() &&
-           (uint32_t)(cyw43_hal_ticks_ms() - cyw43_cmm2_last_call_ms()) >= PUMP_MS;
+    extern volatile uint32_t BtLastPoll;        // (Bluetooth, with or without the network: WebMite_cmm2.c)
+    if (WebNetHeld()) return 0;
+    return (startupcomplete && WIFIconnected && (uint32_t)(cyw43_hal_ticks_ms() - cyw43_cmm2_last_call_ms()) >= PUMP_MS) ||
+           (BtStarted && (uint32_t)(cyw43_hal_ticks_ms() - BtLastPoll) >= PUMP_MS);
 }
 
 // from the 1 ms tick, while a program runs
@@ -313,6 +316,7 @@ __attribute__((naked, used)) void LoaderNetPumpEntry(void) {
 
 /* ---- the services ---- */
 int LoaderNetPoll(void) {
+    if (BtStarted) BtPoll();                    // (Bluetooth: a program's sound to a speaker, and its keyboard)
     if (!startupcomplete) return 0;
     WebPoll();
     struct netif *n = netif_list;

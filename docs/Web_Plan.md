@@ -370,7 +370,7 @@ In this order (15 Nov), each built and checked on the G3 before the next:
     prompt; the block back in the heap (the same size as without OPTION WIFI), the four pins Unused and SPI2 free,
     the WEB commands "WiFi radio not running"; the options are kept for when the module is back. The try costs well
     under a second, and drives the four pins briefly at start-up.
-- **The host name:** OPTION WIFI's default is "PICO" and the board's ID (PICO0131697F on this G3), as on the PicoMite.
+- **The host name:** OPTION WIFI's default is "CMM2" and the board's ID (CMM20131697F on this G3). Until 17 December 2026 it was "PICO" and the ID, as on the PicoMite; a board with that name saved takes the new one by itself.
 - **UDP, MQTT and TFTP from the PC (15 Nov):** MM.MESSAGE$, MM.ADDRESS$ and MM.TOPIC$ added (overlaid MM. functions,
   after MM.MOUSE). Python at both ends, nothing installed (the firewall's python.exe rule lets the CMM2 reach the PC):
   - **UDP** (tests/wifi/udptest.bas, pcudp.py; OPTION UDP SERVER PORT 5005): every datagram received with its sender,

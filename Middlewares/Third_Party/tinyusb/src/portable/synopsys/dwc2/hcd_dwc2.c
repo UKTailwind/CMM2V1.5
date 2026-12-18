@@ -91,7 +91,8 @@ typedef struct {
     uint32_t aborting        : 1; // periodic DMA channel is waiting for its automatic halt
     uint32_t periodic_phase  : 1; // periodic transfer phase is established
     uint32_t xfer_pending    : 1; // periodic transfer waiting for its service interval
-    // uint32_t : 4;
+    uint32_t nak_pace        : 1; // CMM2: a bulk IN tried again once a frame, not at once (hcd_dwc2_edpt_pace)
+    // uint32_t : 3;
   };
 
   uint32_t uframe_countdown; // micro-frame count down to transfer for periodic, only need 19-bit
@@ -102,6 +103,20 @@ typedef struct {
 } hcd_endpoint_t;
 
 // Additional info for each channel when it is active
+/* CMM2, 18 Dec 2026: a slave-mode IN asks for its next packet from the receive handler, and only after a whole one, as
+   ST's HAL does (HCD_RXQLVL_IRQHandler), not from the channel's ACK interrupt. The ACK can be seen by an interrupt that
+   has not yet popped the packet it acknowledges (GINTSTS is sampled once as the handler starts, HCINT is read live), and
+   if that packet was short, ending the transfer, one more IN token went out: the device's next transfer's first packet
+   was taken into this one, past its end. A USB network adapter (CDC-NCM) sends its blocks back to back, so a block was
+   lost that way (the RP2350 PicoMite's host lost them through its own driver's fault the same day). 0: as before, with
+   the counters below only (to measure it). */
+#ifndef CMM2_DWC2_REARM_ON_DATA
+#define CMM2_DWC2_REARM_ON_DATA 1
+#endif
+// CMM2: short packets received (a transfer's end), packets received in a transfer after its short one (should be none),
+// and packets that did not fit the buffer (dropped)
+volatile uint32_t cmm2_usb_rx_short, cmm2_usb_rx_after_short, cmm2_usb_rx_overflow;
+
 typedef struct {
   volatile bool allocated;
   uint8_t ep_id;
@@ -118,7 +133,9 @@ typedef struct {
   uint16_t fifo_bytes;     // bytes written/read from/to FIFO (may not be transferred on USB bus).
   uint8_t  retry_disabled; // 1: channel was disabled to throttle a split retry (NAK in / XactErr out); re-arm on its halt
   uint8_t  dterr_count;    // CMM2: data toggle errors in a row on a slave-mode IN (handle_channel_in_slave)
+  uint8_t  nak_held;       // CMM2: 1 a paced bulk IN, halted until the next frame's SOF tries it again (hcd_dwc2_edpt_pace)
   uint8_t  dup_accept;     // CMM2: 1 the PID is to be turned over at the retry, 2 the packet that then comes is a repeat: dropped
+  uint8_t  short_seen;     // CMM2: a short packet (or ZLP) has ended this transfer: nothing more should come
   volatile bool aborting;  // periodic DMA abort waiting for the channel's automatic halt
 } hcd_xfer_t;
 
@@ -358,7 +375,17 @@ static void edpt_close(dwc2_regs_t *dwc2, uint8_t ep_id) {
     hcd_xfer_t *xfer = &_hcd_data.xfer[ch_id];
     if (xfer->allocated && xfer->ep_id == ep_id) {
       dwc2_channel_t *channel = &dwc2->channel[ch_id];
+      const uint32_t gahbcfg  = dwc2->gahbcfg;   // CMM2: a paced IN halted until the next frame (nak_held) has no halt to
+      dwc2->gahbcfg           = gahbcfg & ~GAHBCFG_GINT; // come: its channel is free now
+      const bool held         = xfer->nak_held;
       xfer->closing           = 1;
+      if (held) {
+        channel_dealloc(dwc2, ch_id);
+      }
+      dwc2->gahbcfg = gahbcfg;
+      if (held) {
+        break;
+      }
       channel_disable(dwc2, channel);
       return; // only 1 active channel per endpoint
     }
@@ -907,7 +934,23 @@ static void periodic_xfer_defer(dwc2_regs_t* dwc2, hcd_endpoint_t* edpt, uint32_
   dwc2->gahbcfg = gahbcfg;
 }
 
+static bool edpt_xfer_masked(uint8_t rhport, uint8_t dev_addr, uint8_t ep_addr, uint8_t * buffer, uint16_t buflen);
+
+/* CMM2, 18 Dec 2026: with the controller's interrupt masked, as the SOF interrupt starts transfers too
+   (edpt_xfer_kickoff): channel_alloc's test and claim of a free channel, and channel_xfer_start's read-modify-writes of
+   GINTMSK and HAINTMSK, could be interrupted by it, so both took the same channel (the main loop's clear wiping the
+   interrupt's transfer), or an SOFM the interrupt had just set was written back clear (a deferred interrupt endpoint
+   then never started again) */
 bool hcd_edpt_xfer(uint8_t rhport, uint8_t dev_addr, uint8_t ep_addr, uint8_t * buffer, uint16_t buflen) {
+  dwc2_regs_t* dwc2 = DWC2_REG(rhport);
+  const uint32_t gahbcfg = dwc2->gahbcfg;
+  dwc2->gahbcfg = gahbcfg & ~GAHBCFG_GINT;
+  const bool result = edpt_xfer_masked(rhport, dev_addr, ep_addr, buffer, buflen);
+  dwc2->gahbcfg = gahbcfg;
+  return result;
+}
+
+static bool edpt_xfer_masked(uint8_t rhport, uint8_t dev_addr, uint8_t ep_addr, uint8_t * buffer, uint16_t buflen) {
   dwc2_regs_t* dwc2 = DWC2_REG(rhport);
   const uint8_t ep_num = tu_edpt_number(ep_addr);
   const uint8_t ep_dir = tu_edpt_dir(ep_addr);
@@ -1036,6 +1079,18 @@ bool hcd_setup_send(uint8_t rhport, uint8_t dev_addr, const uint8_t setup_packet
   return hcd_edpt_xfer(rhport, dev_addr, 0, (uint8_t*)(uintptr_t) setup_packet, 8);
 }
 
+/* CMM2, 17 Dec 2026 (a USB Bluetooth dongle). A bulk IN waiting for data the device has not got is NAKed, and in slave
+   mode each NAK is two interrupts (the NAK, then the channel's halt) and the next try at once: one every few
+   microseconds for as long as it waits. A flash drive answers in the time of a read, but a Bluetooth dongle is read
+   from all the time and has something to say now and then. An endpoint set so here is tried again at the next frame:
+   1 ms at most before a first packet is seen, and the rest of its transfer follows at the bus's speed. */
+bool hcd_dwc2_edpt_pace(uint8_t dev_addr, uint8_t ep_addr) {
+  const uint8_t ep_id = edpt_find_opened(dev_addr, tu_edpt_number(ep_addr), tu_edpt_dir(ep_addr), false);
+  TU_VERIFY(ep_id < CFG_TUH_DWC2_ENDPOINT_MAX);
+  _hcd_data.edpt[ep_id].nak_pace = 1;
+  return true;
+}
+
 // clear stall, data toggle is also reset to DATA0
 bool hcd_edpt_clear_stall(uint8_t rhport, uint8_t dev_addr, uint8_t ep_addr) {
   (void) rhport;
@@ -1094,6 +1149,16 @@ static void channel_xfer_in_retry(dwc2_regs_t* dwc2, uint8_t ch_id, uint32_t hci
       // already halted, de-allocate channel (called from DMA isr)
       channel_dealloc(dwc2, ch_id);
     }
+  } else if (edpt->nak_pace) {
+    // CMM2: at the next frame (handle_sof_irq): the channel stays this transfer's, halted
+    const uint32_t gahbcfg = dwc2->gahbcfg;
+    dwc2->gahbcfg = gahbcfg & ~GAHBCFG_GINT;
+    xfer->nak_held = 1;
+    if (0 == (dwc2->gintmsk & GINTMSK_SOFM)) {
+      dwc2->gintsts = GINTSTS_SOF;
+      dwc2->gintmsk |= GINTMSK_SOFM;
+    }
+    dwc2->gahbcfg = gahbcfg;
   } else {
     // for control/bulk: retry immediately
     channel_send_in_token(dwc2, channel, false);
@@ -1140,6 +1205,15 @@ static void handle_rxflvl_irq(uint8_t rhport) {
       }
       TU_ASSERT(xfer->ep_id < CFG_TUH_DWC2_ENDPOINT_MAX,);
       hcd_endpoint_t* edpt = &_hcd_data.edpt[xfer->ep_id];
+      const uint16_t ep_size = edpt->hcchar_bm.ep_size;
+
+      if (xfer->short_seen) {
+        cmm2_usb_rx_after_short++;
+      }
+      if (byte_count < ep_size) {
+        cmm2_usb_rx_short++;
+        xfer->short_seen = 1;
+      }
 
       if (xfer->dup_accept == 2) {
         // CMM2: the repeat of a packet already taken (see handle_channel_in_slave's data toggle error): not data
@@ -1147,14 +1221,28 @@ static void handle_rxflvl_irq(uint8_t rhport) {
         for (uint16_t count = 0; count < byte_count; count += sizeof(uint32_t)) {
           (void) dwc2->fifo[0][0];
         }
-        break;
-      }
-
-      if (byte_count > 0) {
+      } else if ((uint32_t) xfer->xferred_bytes + byte_count > edpt->buflen) {
+        // CMM2: more than the buffer has room for (it was written past its end): dropped
+        cmm2_usb_rx_overflow++;
+        for (uint16_t count = 0; count < byte_count; count += sizeof(uint32_t)) {
+          (void) dwc2->fifo[0][0];
+        }
+      } else if (byte_count > 0) {
         tu_hwfifo_read(dwc2->fifo[0], edpt->buffer + xfer->xferred_bytes, byte_count, NULL);
         xfer->xferred_bytes += byte_count;
         xfer->fifo_bytes = byte_count;
       }
+#if CMM2_DWC2_REARM_ON_DATA
+      {
+        // CMM2: the next packet asked for here, after a whole one, while the transfer wants more (see the top)
+        dwc2_channel_t* channel = &dwc2->channel[ch_id];
+        const dwc2_channel_tsize_t hctsiz = {.value = channel->hctsiz};
+        const dwc2_channel_split_t hcsplt = {.value = channel->hcsplt};
+        if (!hcsplt.split_en && byte_count == ep_size && hctsiz.packet_count > 0) {
+          channel_send_in_token(dwc2, channel, false);
+        }
+      }
+#endif
       break;
     }
 
@@ -1326,6 +1414,7 @@ static bool handle_channel_in_slave(dwc2_regs_t* dwc2, uint8_t ch_id, uint32_t h
       }
     } else {
       // ACK with data
+#if !CMM2_DWC2_REARM_ON_DATA
       const uint16_t remain_packets = hctsiz.packet_count;
       if (remain_packets > 0) {
         // still more packet to receive, also reset to start split
@@ -1333,6 +1422,8 @@ static bool handle_channel_in_slave(dwc2_regs_t* dwc2, uint8_t ch_id, uint32_t h
         channel->hcsplt = hcsplt.value;
         channel_send_in_token(dwc2, channel, false);
       }
+#endif
+      // (CMM2: the next packet is asked for by the receive handler, after a whole one: CMM2_DWC2_REARM_ON_DATA)
     }
   } else if (hcint & HCINT_HALTED) {
     channel->hcintmsk &= ~HCINT_HALTED;
@@ -1764,6 +1855,15 @@ static bool handle_sof_irq(uint8_t rhport, bool in_isr) {
 
         more_isr = more_isr || edpt->xfer_pending;
       }
+    }
+  }
+
+  // CMM2: the paced bulk INs that were NAKed in the last frame, tried again (hcd_dwc2_edpt_pace)
+  for (uint8_t ch_id = 0; ch_id < dwc2_channel_count(dwc2); ch_id++) {
+    hcd_xfer_t* xfer = &_hcd_data.xfer[ch_id];
+    if (xfer->allocated && xfer->nak_held && !xfer->aborting && !xfer->closing) {
+      xfer->nak_held = 0;
+      channel_send_in_token(dwc2, &dwc2->channel[ch_id], false);
     }
   }
 

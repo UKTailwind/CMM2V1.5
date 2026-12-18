@@ -111,7 +111,6 @@ SECTIONS
     *Third_Party/lwip/*(.text .text* .rodata .rodata*)
     *Third_Party/mbedtls/*(.text .text* .rodata .rodata*)
     *Src/net/*(.text .text* .rodata .rodata*)
-    *Third_Party/puff/*(.text .text* .rodata .rodata*)   /* (zlib's puff: the chip's firmware inflated, 16 Nov 2026) */
     *Third_Party/btstack/*(.text .text* .rodata .rodata*)   /* Bluetooth (docs/Bluetooth_Plan.md); Src/net/bt is Src/net */
     . = ALIGN(4);
     _enet = .;
@@ -310,7 +309,7 @@ SECTIONS
     *Third_Party/lwip/*(.data .data*)
     *Third_Party/mbedtls/*(.data .data*)
     *Third_Party/btstack/*(.data .data*)
-    *Src/net/*(.data .data*)
+    *Src/net/*(EXCLUDE_FILE(*USBBluetooth*) .data EXCLUDE_FILE(*USBBluetooth*) .data*)
     . = ALIGN(4);
     _enetdata = .;
   } >RAM_D2 AT> NETFLASH
@@ -322,7 +321,8 @@ SECTIONS
     *Third_Party/lwip/*(.bss .bss* COMMON)
     *Third_Party/mbedtls/*(.bss .bss* COMMON)
     *Third_Party/btstack/*(.bss .bss* COMMON)
-    *Src/net/*(.bss .bss* COMMON)
+    *Src/net/*(EXCLUDE_FILE(*USBBluetooth*) .bss EXCLUDE_FILE(*USBBluetooth*) .bss* COMMON)   /* (a USB dongle's
+                                                stay as TinyUSB's do, when a G1's WebGiveBack sets the rest again) */
     . = ALIGN(4);
     _enetbss = .;
   } >RAM_D2

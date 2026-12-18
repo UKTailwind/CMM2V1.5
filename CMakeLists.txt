@@ -89,7 +89,6 @@ target_include_directories(${TARGET} PRIVATE
     Middlewares/Third_Party/lwip/src/include
     Middlewares/Third_Party/lwip/src/apps/altcp_tls
     Middlewares/Third_Party/mbedtls/include
-    Middlewares/Third_Party/puff                    # (zlib's inflater, for the chip's compressed firmware)
     # Bluetooth (docs/Bluetooth_Plan.md, step 3): BTstack (tools/port_btstack.py) and the PicoMite's BT host code (Src/net/bt)
     Middlewares/Third_Party/btstack/src
     Middlewares/Third_Party/btstack/platform/embedded
@@ -190,6 +189,69 @@ target_link_options(${TARGET} PRIVATE
     -static
     -Wl,-Map=${CMAKE_BINARY_DIR}/${TARGET}.map
     -Wl,--wrap=cyw43_cb_process_ethernet    # (Src/net/cyw43_arch_cmm2.c)
+    # the USB Wi-Fi adapter's stand-ins for lwIP, mbedTLS and the radio, or the real ones (Src/net/uw_dispatch.c)
+    -Wl,--wrap=tcp_new_ip_type
+    -Wl,--wrap=tcp_new
+    -Wl,--wrap=tcp_arg
+    -Wl,--wrap=tcp_recv
+    -Wl,--wrap=tcp_sent
+    -Wl,--wrap=tcp_err
+    -Wl,--wrap=tcp_poll
+    -Wl,--wrap=tcp_accept
+    -Wl,--wrap=tcp_setprio
+    -Wl,--wrap=tcp_bind
+    -Wl,--wrap=tcp_listen_with_backlog_and_err
+    -Wl,--wrap=tcp_listen_with_backlog
+    -Wl,--wrap=tcp_connect
+    -Wl,--wrap=tcp_write
+    -Wl,--wrap=tcp_output
+    -Wl,--wrap=tcp_recved
+    -Wl,--wrap=tcp_close
+    -Wl,--wrap=tcp_shutdown
+    -Wl,--wrap=tcp_abort
+    -Wl,--wrap=tcp_tcp_get_tcp_addrinfo
+    -Wl,--wrap=udp_new_ip_type
+    -Wl,--wrap=udp_new
+    -Wl,--wrap=udp_bind
+    -Wl,--wrap=udp_connect
+    -Wl,--wrap=udp_disconnect
+    -Wl,--wrap=udp_recv
+    -Wl,--wrap=udp_sendto
+    -Wl,--wrap=udp_send
+    -Wl,--wrap=udp_remove
+    -Wl,--wrap=raw_new
+    -Wl,--wrap=raw_bind
+    -Wl,--wrap=raw_recv
+    -Wl,--wrap=raw_sendto
+    -Wl,--wrap=raw_remove
+    -Wl,--wrap=dns_gethostbyname
+    -Wl,--wrap=dns_getserver
+    -Wl,--wrap=dns_setserver
+    -Wl,--wrap=netif_set_addr
+    -Wl,--wrap=dhcp_start
+    -Wl,--wrap=dhcp_stop
+    -Wl,--wrap=altcp_tls_free_config
+    -Wl,--wrap=altcp_tls_create_config_client
+    -Wl,--wrap=altcp_tls_wrap
+    -Wl,--wrap=altcp_tls_context
+    -Wl,--wrap=mbedtls_ssl_set_hostname
+    -Wl,--wrap=mbedtls_ssl_conf_authmode
+    -Wl,--wrap=cyw43_arch_poll
+    -Wl,--wrap=cyw43_arch_init
+    -Wl,--wrap=cyw43_arch_init_with_country
+    -Wl,--wrap=cyw43_arch_deinit
+    -Wl,--wrap=cyw43_arch_enable_sta_mode
+    -Wl,--wrap=cyw43_arch_disable_sta_mode
+    -Wl,--wrap=cyw43_arch_wifi_connect_timeout_ms
+    -Wl,--wrap=cyw43_arch_gpio_put
+    -Wl,--wrap=cyw43_arch_gpio_get
+    -Wl,--wrap=cyw43_wifi_pm
+    -Wl,--wrap=cyw43_wifi_link_status
+    -Wl,--wrap=cyw43_tcpip_link_status
+    -Wl,--wrap=cyw43_wifi_leave
+    -Wl,--wrap=cyw43_wifi_get_rssi
+    -Wl,--wrap=cyw43_ioctl
+    -Wl,--wrap=cyw43_wifi_scan
     -Wl,--gc-sections
     # Same as "-u _printf_float -u _scanf_float" (written this way because
     # CMake merges repeated "-u" options). The CubeIDE Debug configuration

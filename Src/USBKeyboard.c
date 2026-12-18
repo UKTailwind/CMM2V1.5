@@ -286,6 +286,9 @@ static void EpFullService(void)
 	MMPrintString("]\r\n");
 }
 
+void USBTask(void);
+bool usbbt_claimed(uint8_t daddr);
+
 /* tuh_task() must not run inside itself; the guard is a second line of
    defence behind the callbacks not printing (USBMessage). */
 void CheckKeyboard(void)
@@ -294,7 +297,7 @@ void CheckKeyboard(void)
 	if (!USBenabled || busy)
 		return;
 	busy = true;
-	tuh_task();
+	USBTask(); /* tuh_task(), but not from inside itself (Src/net/bt/picomite/USBBluetooth.c: a Bluetooth dongle's poll) */
 	hid_app_task();
 	CdcService();
 	usblog_drain();
@@ -332,7 +335,9 @@ void tuh_mount_cb(uint8_t dev_addr)
 	for (int i = 0; i < HID_SLOTS; i++)
 		if (HID[i].active && HID[i].Device_address == dev_addr)
 			return;
-	if (dev_addr == ignored_daddr || tuh_msc_mounted(dev_addr) || XInputClaimed(dev_addr))
+	extern bool usbwifi_claimed(uint8_t daddr);	// (Src/net/USBWiFi_cmm2.c: the USB Wi-Fi adapter)
+	if (dev_addr == ignored_daddr || tuh_msc_mounted(dev_addr) || XInputClaimed(dev_addr) || usbbt_claimed(dev_addr) ||
+	    usbwifi_claimed(dev_addr))
 		return;
 	for (uint8_t i = 0; i < CFG_TUH_CDC; i++)
 	{

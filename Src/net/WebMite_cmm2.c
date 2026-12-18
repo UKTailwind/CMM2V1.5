@@ -17,6 +17,7 @@
 #include "Hardware_Includes.h"
 #include <time.h>
 #include "NetBlock.h"
+#include "picomite/BTController.h"                // (Src/net/bt/picomite: a USB Bluetooth dongle)
 #include "pico/cyw43_arch.h"
 #include "lwip/netif.h"
 #include "picomite/WiFi.h"
@@ -99,11 +100,20 @@ void NetClockSet(long long utc) {
     TimeOffsetToUptime = (int64_t)utc - (int64_t)(time_us_64() / 1000000);
 }
 
+/* ---- the board's name on the network ---- */
+// the board's ID, which OPTION WIFI's default host name ends with. That name is CMM2 and the ID: it was the PicoMite's, PICO
+// and the ID, until 17 Dec 2026, so one saved before then is put right as the options are loaded (LoadOptions, flash.c). A
+// name the user gave is left as it is.
+void WebNameSet(void) {
+    uint32_t w = HAL_GetUIDw0() ^ HAL_GetUIDw1() ^ HAL_GetUIDw2();
+    sprintf(id_out, "%08lX", (unsigned long)w);
+    if (!memcmp(Option.hostname, "PICO", 4) && !strcmp((char *)Option.hostname + 4, id_out)) memcpy(Option.hostname, "CMM2", 4);
+}
+
 /* ---- the network block ---- */
 // at start-up, before the first InitHeap: the block's place when OPTION WIFI is set (a G2 or G3)
 void WebBlockSet(void) {
-    uint32_t w = HAL_GetUIDw0() ^ HAL_GetUIDw1() ^ HAL_GetUIDw2();
-    sprintf(id_out, "%08lX", (unsigned long)w);         // (OPTION WIFI's default host name ends with it)
+    WebNameSet();
     NetBlock = NULL;
     if (*Option.SSID && RadioWifiOn())                  // (a G1: the display memory's top 128 KB, Memory.h)
         NetBlock = (uint8_t *)(G1Hardware ? G1_NET_BLOCK : SDRAMEXEC - NET_BLOCK_SIZE);
@@ -141,13 +151,17 @@ static void reserve_pins(void);
 // with no module answering: the network block given back to the heap, SPI2 off, and pins 32, 33, 38 and 40 as they are
 // without OPTION WIFI (not configured), so that the header's passed-through pins work as before. (A G3 V1.2's module
 // is on the board, on SPI6: the connector's pins and SPI2 were never Wi-Fi's there.)
-static void release_all(void) {
+static void release_net(void) {
     void *b = NetBlock;
     NetBlock = NULL;
     if (b && !G1Hardware) FreeMemory(b);                // (a G1's is display memory, not the heap's)
-    b = BtBlock;                                        // (Bluetooth's is the heap's on every generation)
+}
+static void release_bt(void) {
+    void *b = BtBlock;                                  // (Bluetooth's is the heap's on every generation)
     BtBlock = NULL;
     if (b) FreeMemory(b);
+}
+static void release_pins(void) {
     if (RM2OnBoard) {
         SPI6->CR1 = 0;
         GPIOF->BSRR = 1u << (8 + 16);                   // the module off (WL_ON, PF8), as pin 32 freed turns the
@@ -158,6 +172,42 @@ static void release_all(void) {
     ExtCfg(33, EXT_NOT_CONFIG, 0);
     ExtCfg(38, EXT_NOT_CONFIG, 0);
     ExtCfg(40, EXT_NOT_CONFIG, 0);
+}
+static void release_all(void) {
+    release_net();
+    release_bt();
+    release_pins();
+}
+
+/* ---- the USB Wi-Fi adapter (Src/net/USBWiFi_cmm2.c, usbwifi/CMM2_Plan.md in the PicoMite's repository) ----
+   A G1 or G2 (or a G3 before V1.2) whose add-on module did not answer takes a Pico W or Pico 2 W on USB instead (Peter,
+   18 Dec 2026, C2: "which ever is easiest to code", so the module is looked for first, as before). One that is set up
+   by then is taken at once; otherwise the start goes on without waiting, and it is looked for once more 5 s later (C3:
+   "don't wait but set a timer for say 5 seconds and re-evaluate then"), from WebPoll. Its network block stays out of
+   the heap until then: lwIP's buffers are in it with the adapter too. No Bluetooth comes from it (C4). */
+extern int WifiOnAdapter;                               // (uw_dispatch.c: every network call to the adapter's)
+extern bool usbwifi_here(void);                         // (USBWiFi_cmm2.c: set up and answering)
+static uint32_t adapter_look_ms;                        // when to look for it again (0: not to)
+#define ADAPTER_LOOK_MS 5000
+
+static int adapter_start(void) {
+    WifiOnAdapter = 1;
+    if (cyw43_arch_init_with_country(wifi_country_to_cyw43(Option.wifi_country_code)) != 0) {
+        WifiOnAdapter = 0;
+        return 0;
+    }
+    cyw43_arch_enable_sta_mode();
+    MMPrintString("WiFi on the USB adapter\r\n");
+    startupcomplete = 1;
+    WebConnect();
+    return 1;
+}
+
+static void adapter_look(void) {
+    adapter_look_ms = 0;
+    if (usbwifi_here() && adapter_start()) return;
+    MMPrintString("WiFi not found\r\n");
+    release_net();
 }
 // a G3 V1.2 built without its RM2 module (the straps, PF6 and PF9 low, say it is on the board, and nothing answered):
 // OPTION RADIO NONE saved, as a board with no module has by default, so that later starts do not look for it again and
@@ -195,6 +245,14 @@ void WebStart(void) {
     if (!up) {
         MMPrintString("WiFi module not found\r\n");
         cyw43_arch_deinit();
+        if (wifi && !RM2OnBoard) {              // the USB Wi-Fi adapter instead, now or in 5 s (above)
+            release_bt();                       // (as before: no module, no Bluetooth block)
+            release_pins();                     // (the connector's four pins free again: the module is not there)
+            if (usbwifi_here() && adapter_start()) return;
+            adapter_look_ms = cyw43_hal_ticks_ms() + ADAPTER_LOOK_MS;
+            if (!adapter_look_ms) adapter_look_ms = 1;
+            return;
+        }
         release_all();                          // the board as without OPTION WIFI: the block back in the heap,
         if (RM2OnBoard) radio_none();           // SPI2 off and the four pins free again; a G3 V1.2 without its module:
         return;                                 // OPTION RADIO NONE
@@ -205,23 +263,46 @@ void WebStart(void) {
         WebConnect();
     }
     if (bt) {
-        extern void bt_keyboard_init(void);     // (Src/net/bt/picomite/BTKeyboard.c: the PicoMite's Bluetooth host)
-        extern int BtStarted;
-        bt_keyboard_init();
-        BtStarted = 1;
+        extern void btc_chip_ready(void);       // (bt/picomite/BTController.c: the Bluetooth host is started on it by
+        btc_chip_ready();                       // BtService, unless there is a USB dongle)
     }
+}
+
+/* ---- the Bluetooth host's start, and a USB dongle (17 Dec 2026, docs/Bluetooth_Plan.md) ----
+   From the main loop's full checks. Bluetooth's block is taken at start-up with OPTION RADIO's half on (WebBlockSet); for a
+   dongle without it, it is taken when the dongle comes, if those pages of the heap are free: if a program has them, the
+   dongle waits until it ends. Once taken it is kept until the next restart. */
+void BtService(void) {
+    extern bool usbbt_here(void);
+    extern void btc_service(void);
+    extern volatile int BTController;
+    extern int HeapTake(void *addr, int size);
+    extern int BtStarted;
+    static int heap_set;                        // (in the radio's bss: a G1's WebGiveBack clears it with BTstack's)
+    if (NetHold) return;
+    if (usbbt_here() && !RadioBtOn() && !heap_set) {
+        uint8_t *b = BtBlock ? BtBlock : (uint8_t *)(SDRAMEXEC - (G1Hardware ? 0 : NET_BLOCK_SIZE) - BT_BLOCK_SIZE);
+        if (BtBlock == NULL && !HeapTake(b, BT_BLOCK_SIZE)) return;
+        BtBlock = b;
+        BtHeapInit(BtBlock, BT_BLOCK_SIZE);
+        heap_set = 1;
+    }
+    btc_service();
+    BtStarted = BTController != 0;
 }
 
 /* ---- the Bluetooth poll ---- */
 // from routinechecks' full checks and CheckAbort (main.c), as the PicoMite PC3's ProcessBT(): the radio, BTstack's work,
 // the notices its callbacks posted, the pairings' save. Not again from inside itself, nor while a G1's display memory
-// is lent (WebLend), nor (main.c) while a loadable program runs, nor from a callback of the radio's poll, whichever
-// poll that is (WebInCallback: cyw43_arch_cmm2.c).
+// is lent (WebLend), nor from a callback of the radio's poll, whichever poll that is (WebInCallback: cyw43_arch_cmm2.c).
+// While a loadable program runs it is called from the program's own polls (Loader.c's poll, LoaderNet.c's net_poll).
 int BtStarted;
+volatile uint32_t BtLastPoll;                   // (the 1 ms tick's count at the last one: LoaderNet.c's pump_due)
 static int BtBusy, WebBusy;
 void BtPoll(void) {
     extern void bt_keyboard_poll(void);
     if (BtBusy || WebInCallback || NetHold || !BtStarted) return;
+    BtLastPoll = HAL_GetTick();
     BtBusy = 1;
     bt_keyboard_poll();
     BtBusy = 0;
@@ -231,6 +312,7 @@ void BtPoll(void) {
 // longjmp. Its flag was left set, and the network was then not polled again until the next restart.
 void NetErrorRelease(void) {
     BtBusy = WebBusy = WebInCallback = 0;
+    tftp_client_stop();                 // a WEB TFTP transfer an error ended: its socket and file (the PicoMite's do_end)
 }
 
 // from the loader as it clears up after a program (Loader.c): 1, no poll of the network and so no error from it, which
@@ -290,6 +372,11 @@ static void web_log_link(void) {
 }
 
 void WebPoll(void) {
+    if (adapter_look_ms && !WebBusy && !WebInCallback && (int32_t)(cyw43_hal_ticks_ms() - adapter_look_ms) >= 0) {
+        WebBusy = 1;
+        adapter_look();                         // (the USB Wi-Fi adapter's second look, 5 s after the start)
+        WebBusy = 0;
+    }
     if (WebBusy || WebInCallback || NetHold || !(WIFIconnected || WebScanActive)) return;
     WebBusy = 1;
     ProcessWeb(1);
@@ -322,7 +409,7 @@ int WebOption(char *cmdline) {
         else if (checkstring(tp, "BLUETOOTH")) radio = RADIO_WIFI_OFF;
         else if (checkstring(tp, "NONE")) radio = RADIO_WIFI_OFF | RADIO_BT_OFF;
         else error("Syntax: OPTION RADIO BOTH @ WEB @ BLUETOOTH @ NONE", '|', '|', '|');
-        if ((radio & RADIO_BT_OFF) && Option.audio_bluetooth) error("Audio is on Bluetooth (OPTION AUDIO)");
+        if ((radio & RADIO_BT_OFF) && Option.audio_bluetooth && BTController != BTC_DONGLE) error("Audio is on Bluetooth (OPTION AUDIO)");
         Option.Radio = radio;
         SaveOptions(1);
         SoftReset();
@@ -348,7 +435,7 @@ int WebOption(char *cmdline) {
         if ((p = checkstring(tp, "BLUETOOTH"))) {
             int idle = 60;
             if (*p && *p != '\'') idle = getint((unsigned char *)p, 0, 250);
-            if (!RadioBtOn()) error("Bluetooth is off (OPTION RADIO)");
+            if (!btc_available()) error("Bluetooth is off (OPTION RADIO)");
             if (Option.audio_bluetooth) {                       // already the output: only the timeout changes
                 Option.audio_bluetooth = idle + 1;
                 SaveOptions(1);
@@ -576,6 +663,7 @@ void WebClearIO(void) {
     if (!startupcomplete) return;
     closeMQTT();
     close_tcpclient();
+    tftp_client_stop();                                 // (WEB TFTP's socket, and its file if CloseAllFiles has not)
 }
 
 // RUN, with a program to run (Commands.c): the web server's connections from before closed, as the PicoMite's
@@ -613,6 +701,7 @@ void WebLend(void) {
 void WebGiveBack(void) {
     extern char _sinetdata[], _snetdata[], _enetdata[], _snetbss[], _enetbss[];
     char *t = TCPreceiveInterrupt, *u = UDPinterrupt, *m = MQTTInterrupt;
+    uint8_t *block = BtBlock;
     if (!NetHold) return;
     memcpy(_snetdata, _sinetdata, _enetdata - _snetdata);   // (Bluetooth's heap too: WebStart starts it again)
     memset(_snetbss, 0, _enetbss - _snetbss);                       // (NetHold 0 again)
@@ -621,5 +710,6 @@ void WebGiveBack(void) {
     MQTTInterrupt = m;
     ExtCurrentConfig[32] = ExtCurrentConfig[33] = ExtCurrentConfig[38] = ExtCurrentConfig[40] = EXT_NOT_CONFIG;   // as at
     WebBlockSet();                                  // power up: WebStart reserves them again (ExtCfg refuses a pin that
+    if (BtBlock == NULL) BtBlock = block;           // (a USB dongle's, taken since: still marked in the heap)
     WebStart();                                     // is boot-reserved already), or frees them with no module
 }

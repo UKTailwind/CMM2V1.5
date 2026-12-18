@@ -20,7 +20,6 @@
 #include "NetBlock.h"
 #if CYW43_ENABLE_BLUETOOTH
 #include "pico/btstack_cyw43.h"
-#include "btstack_run_loop_cmm2.h"
 int RadioBt(void);                              // (OPTION RADIO: Bluetooth's half on; Src/net/WebMite_cmm2.c)
 static bool bt_inited;
 #endif
@@ -58,8 +57,8 @@ uint32_t cyw43_cmm2_rand(void) {
     return RNG->DR;
 }
 
-int cyw43_arch_init(void) {
-    cyw43_init(&cyw43_state);
+// lwIP started, once, in the network block: the module's start and the USB Wi-Fi adapter's (USBWiFi_cmm2.c) both
+void cmm2_lwip_init_once(void) {
 #if CYW43_LWIP
     static bool done_lwip_init;
     if (!done_lwip_init && NetBlock != NULL) {  // (lwIP's heap is the network block: none with the WiFi's half off)
@@ -67,6 +66,11 @@ int cyw43_arch_init(void) {
         done_lwip_init = true;
     }
 #endif
+}
+
+int cyw43_arch_init(void) {
+    cyw43_init(&cyw43_state);
+    cmm2_lwip_init_once();
 #if CYW43_ENABLE_BLUETOOTH
     // as pico-sdk's cyw43_arch_init (cyw43_arch_poll.c): BTstack set up on the same chip, with OPTION RADIO's half on
     if (RadioBt() && !bt_inited)
@@ -201,13 +205,7 @@ void cyw43_arch_poll(void) {
     if (NetBlock != NULL)
         sys_check_timeouts();
 #endif
-#if CYW43_ENABLE_BLUETOOTH
-    // BTstack's pending work (btstack_run_loop_cmm2.c), as pico-sdk's async context does it after the driver's poll:
-    // its data sources when the chip has flagged Bluetooth data, its callbacks and its timers
-    if (bt_inited)
-        btstack_run_loop_cmm2_poll();
-#endif
-    WebInCallback = was;
+    WebInCallback = was;                        // (BTstack's own work: btc_poll, bt/picomite/BTController.c)
 }
 
 // A packet handed to lwIP by the driver, the same (the linker's --wrap, CMakeLists.txt): it passes on what comes while it

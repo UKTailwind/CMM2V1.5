@@ -61,12 +61,12 @@ OPTION WIFI ssid$, password$ [, name$] [, country$]
 OPTION WIFI ssid$, password$, name$, ipaddress$, mask$, gateway$ [, country$]
 ```
 
-'name$' is the name the Colour Maximite 2 gives the network; without it a name is made from the processor's unique ID, such as PICO0131697F (the PicoMite's form). 'country$' is a two letter ISO country code (for example "GB", "DE" or "AU") that sets the WiFi's regulatory domain. The default, "XX" (worldwide), keeps the radio to the most cautious set of channels and transmit power; setting the local country is recommended, and is often needed to join a European router that uses channel 12 or 13. The second form gives a fixed IP address, mask and gateway instead of asking the router for an address (DHCP).
+'name$' is the name the Colour Maximite 2 gives the network; without it a name is made from the processor's unique ID, such as CMM20131697F. 'country$' is a two letter ISO country code (for example "GB", "DE" or "AU") that sets the WiFi's regulatory domain. The default, "XX" (worldwide), keeps the radio to the most cautious set of channels and transmit power; setting the local country is recommended, and is often needed to join a European router that uses channel 12 or 13. The second form gives a fixed IP address, mask and gateway instead of asking the router for an address (DHCP).
 
 The Colour Maximite 2 saves the option and restarts. The console is not lost, as it is on a PicoMite, and shows:
 
 ```
-PICO0131697F connecting to WiFi...
+CMM20131697F connecting to WiFi...
 Connected 192.168.1.106
 ```
 
@@ -124,6 +124,22 @@ TFTP -i IP-Addr GET filename
 ```
 
 A file goes into, or comes from, the current directory. A name can start with a drive (A:/, B:/ or C:/) to choose another.
+
+The Colour Maximite 2 can also be the client, and fetch a file from a TFTP server or send one to it:
+
+```
+WEB TFTP GET server$, remote$ [, local$] [, ASCII]
+WEB TFTP PUT server$, local$ [, remote$] [, ASCII]
+```
+
+server$ is the server's IP address or name (it is on port 69). remote$ is the file's name as the server knows it, and local$ the file here, which can start with a drive. Either name can be left out: it is then the last part of the other. For example:
+
+```
+WEB TFTP GET "192.168.1.10", "games/frogger.bas"
+WEB TFTP PUT "192.168.1.10", "A:/data/log.txt", "log.txt"
+```
+
+Transfers are binary, unless ASCII is given: the server then converts a text file's line ends, so that one from a Linux server arrives with CR LF and goes back with LF. A GET writes the file under its name with ".part" added and renames it only when all of it has arrived, so a GET that fails or is stopped leaves a file of the same name as it was. A server that stops answering is given up after about 12 seconds ("TFTP timeout"), and one that refuses says why ("TFTP server error: File not found"). Ctrl-C stops a transfer and tells the server. The Colour Maximite 2's own TFTP server works at the same time, and OPTION TFTP OFF turns off only the server.
 
 ## Getting the Time
 

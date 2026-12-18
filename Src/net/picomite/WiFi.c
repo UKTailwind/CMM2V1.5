@@ -103,6 +103,11 @@
        After WEB TLS CA loads a bundle, the config requires verification. */
     struct altcp_tls_config *picomite_tls_get_client_config(void)
     {
+        {   // (CMM2: the USB Wi-Fi adapter's, as the PicoMite's USBWIFI build: Src/net/USBWiFi_cmm2.c)
+            extern bool usbwifi_tls_config_lost(struct altcp_tls_config *conf);
+            if (usbwifi_tls_config_lost(picomite_tls_client_config)) // (its certificates were on the adapter)
+                error("Run WEB TLS CA again: the Wi-Fi adapter has started again");
+        }
         if (picomite_tls_client_config == NULL)
         {
             if (picomite_tls_verify_required) // (its CA bundle went with the heap: picomite_tls_heap_wipe)
@@ -523,7 +528,7 @@ void setwifi(unsigned char *tp)
     }
     else
     {
-        strcpy(hostname, "PICO");
+        strcpy(hostname, "CMM2");
         strcat(hostname, id_out);
     }
     int country_idx = -1;
@@ -798,6 +803,12 @@ void cmd_web(void)
         if (tp)
         {
                 cmd_udp(tp);
+                return;
+        }
+        tp = checkstring(cmdline, (unsigned char *)"TFTP"); // the client: WEB TFTP GET / PUT (MMtftpclient.c)
+        if (tp)
+        {
+                cmd_tftp_client(tp);
                 return;
         }
         if (cmd_mqtt())
