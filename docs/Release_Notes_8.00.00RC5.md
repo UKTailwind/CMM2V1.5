@@ -113,7 +113,7 @@ For those who build the firmware or study its source:
 
 CMM2_Programs_8.00.00RC5.zip is 8.00.00RC4's zip, as replaced on 17 December, with:
 
-- **radio:** a podcast's episodes are listed up to the newest 100, not 20. With a USB Bluetooth dongle and OPTION AUDIO BLUETOOTH the radio plays through the Bluetooth speaker.
+- **radio:** a podcast's episodes are listed up to the newest 100, not 20. With a USB Bluetooth dongle and OPTION AUDIO BLUETOOTH the radio plays through the Bluetooth speaker. A station with a long playlist, as the BBC's are (six hours of it), no longer holds the radio up between its frames: through a Bluetooth speaker it had played with gaps.
 - **README.txt** for this version.
 
 Posted with the firmware:
@@ -139,6 +139,8 @@ Posted with the firmware:
 **WEB TFTP** was tried on a Generation 1 through the adapter against a PC's server: files of 0 bytes, 512 bytes, 256KB and 1MB both ways, byte for byte; ASCII both ways; 15% of the packets lost; the errors; Ctrl-C; ON ERROR SKIP; the Colour Maximite 2's own server busy at the same time; and 40 transfers in a program with no memory lost. Between a Generation 2 (the adapter) and the Generation 3 (its module), each the other's server, every file arrived exact both ways.
 
 **The USB Bluetooth dongle** was tried on a Generation 3 with a TP-Link UB500 on a hub and a Bluetooth speaker: BBC Radio 3 at 320kbit/s for three minutes, the radio's screen with searches and changes of station, a MOD, tones and speech, Doom for a minute, the dongle pulled out and put back, and a Bluetooth keyboard at the prompt and in a program.
+
+**The programs zip's radio** played BBC Radio 3 (AAC at 322kbit/s) for a minute on the Generation 3 V1.0 through its Pico 2 W adapter, and quit cleanly. The zip's other programs are 8.00.00RC4's, unchanged, and run on the same services (version 27); they were not each started again on this firmware.
 
 **The USB host's fix** was tried on a Generation 3: a USB serial adapter looped back at 921,600 baud, 5MB both ways exact, with the Bluetooth dongle and the touch panel as before.
 
