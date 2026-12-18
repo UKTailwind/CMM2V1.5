@@ -11,10 +11,10 @@ The same firmware file runs on the Generation 1, the Generation 2 and the Genera
 - **WiFi for a board without the module: a USB Wi-Fi adapter,** on a Generation 1 or 2, or a Generation 3 made before V1.2. A Raspberry Pi Pico W or Pico 2 W, given the adapter's firmware that is posted with this release, plugged into the USB socket. The WEB commands, GIT, TFTP, Telnet and the loadable programs' networking (curl, the internet radio, the web browser) work as they do with the module.
 - **Bluetooth through a USB Bluetooth dongle,** such as the TP-Link UB500. It is a second radio, so an internet radio station plays through a Bluetooth speaker with the WiFi on, and a Colour Maximite 2 without the module has Bluetooth too.
 - **Bluetooth in loadable programs.** A Bluetooth keyboard types into them, and their sound plays through a Bluetooth speaker.
-- **WEB TFTP GET and PUT,** a TFTP client, as on the PicoMite.
+- **WEB TFTP GET and PUT,** a TFTP client, the PicoMite's.
 - **Fixes:** FM's M moves the marked files; a Bluetooth speaker that has forgotten its pairing can be paired again; two faults in the USB host; a Generation 1 whose crystal does not start; the SD card on SDIO.
 
-The PicoMite has the USB Wi-Fi adapter (its HDMIUSBWIFI build, for the Pico Computers), the USB Bluetooth dongle and the TFTP client too.
+The PicoMite's source has the USB Wi-Fi adapter (its HDMIUSBWIFI build, for the Pico Computers), the USB Bluetooth dongle and the TFTP client too, for its next release: its 8.00.00RC6, of 16 December, does not have them.
 
 ## Before you update
 
@@ -48,7 +48,7 @@ CMM2_Programs_8.00.00RC5.zip holds 8.00.00RC4's programs, with the radio updated
 
 A Generation 1 or 2 without the WiFi module, or a Generation 3 made before V1.2 (which has none on its board), can use a USB Wi-Fi adapter instead: a Raspberry Pi Pico W or Pico 2 W running the adapter's firmware. The adapter does the networking itself, the encryption of secure connections included, and the Colour Maximite 2 gives it its work over the USB. The WEB commands, options and functions are the same as with the module, and a program does not know which it has.
 
-- **To make one,** hold down the Pico's BOOTSEL button while plugging it into a PC, and copy the adapter's firmware to the drive that appears: usbwifi_adapter_picow_v0.5.uf2 for a Pico W, usbwifi_adapter_pico2w_v0.5.uf2 for a Pico 2 W. Both are posted with this release. The same adapter works with the PicoMite's HDMIUSBWIFI build.
+- **To make one,** hold down the Pico's BOOTSEL button while plugging it into a PC, and copy the adapter's firmware to the drive that appears: usbwifi_adapter_picow_v0.5.uf2 for a Pico W, usbwifi_adapter_pico2w_v0.5.uf2 for a Pico 2 W. Both are posted with this release. The same adapter works with the PicoMite's HDMIUSBWIFI build, from its next release.
 - **Plug it in** to the USB socket, or to a hub with the keyboard. While it sends it can take a few hundred milliamps from the USB, so a hub with its own power supply is the safer choice. It uses none of the rear I/O connector's pins: pins 32, 33, 38 and 40 and SPI2 stay free.
 - **OPTION WIFI** is set as for the module. At start-up the module is looked for first, and if one answers it is used and the adapter is left alone. Without a module the Colour Maximite 2 prints "WiFi module not found", then "WiFi on the USB adapter", and joins as usual. An adapter that is still starting is looked for again five seconds later, while the Colour Maximite 2 carries on to the prompt; if there is none then either it prints "WiFi not found". An adapter plugged in after that is used from the next start.
 - **Speed:** downloads at about 450KB a second with or without encryption, on a Pico W or a Pico 2 W. A secure connection takes about half a second to open.
