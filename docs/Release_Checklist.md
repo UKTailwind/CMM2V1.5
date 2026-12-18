@@ -197,6 +197,11 @@ screen). Check each title page's version and date, and the bookmarks.
 | Stepper_Reference.pdf | yes | unchanged |
 | Release_Notes_<version>_full.md | yes | Release_Notes_8.00.00b1.md |
 
+- [ ] From 8.00.00RC5, six more: the USB Wi-Fi adapter's usbwifi_adapter_picow_<v>.uf2 and usbwifi_adapter_pico2w_<v>.uf2
+      with usbwifi_adapter_LICENCES.txt (the licences of the Pico SDK, TinyUSB, lwIP, Mbed TLS and the CYW43 driver, in
+      full), and the USB Bluetooth dongle's rtl8761bu_fw.bin and rtl8761bu_config.bin, unchanged from linux-firmware's
+      rtl_bt, with LICENCE.rtlwifi-firmware.txt (its LICENSES folder). RC5's are in
+      VSCode-STM32/usb-wifi-dongle/release_8.00.00RC5_assets, with SHA256SUMS.txt.
 - [ ] Download every asset back from the draft and compare its sha256 with the local file.
 - [ ] Publish at Peter's word: `gh release edit v<version> --draft=false` (the tag is made then, at the target).
 - [ ] After publishing, check the release page: pre-release or not, Latest or not, the assets, the body.

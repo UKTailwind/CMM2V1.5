@@ -1,7 +1,7 @@
 # WiFi and Internet Functions
 
 
-With the WiFi module, which is on the board of a Generation 3 and plugs into the rear I/O connector of a Generation 1 or 2, or on a Generation 1 or 2 a USB Wi-Fi adapter (see The USB Wi-Fi Adapter), the Colour Maximite 2 can join a WiFi network and use the Internet. It can serve web pages, fetch data from web sites (with or without encryption), send and receive UDP messages, use an MQTT broker, get the time from a time server, and give its console to a remote terminal over Telnet. A PC can copy files to and from it with TFTP.
+With the WiFi module, which is on the board of a Generation 3 (from V1.2) and plugs into the rear I/O connector of a Generation 1 or 2, or a USB Wi-Fi adapter on a board without the module (see The USB Wi-Fi Adapter), the Colour Maximite 2 can join a WiFi network and use the Internet. It can serve web pages, fetch data from web sites (with or without encryption), send and receive UDP messages, use an MQTT broker, get the time from a time server, and give its console to a remote terminal over Telnet. A PC can copy files to and from it with TFTP.
 
 The networking is the PicoMite's: the WebMite firmware's code, unchanged, with the same WEB commands, options and functions. A program written for a WebMite runs as it does there, apart from the I/O pins it uses (see Differences from the WebMite at the end of this chapter).
 
@@ -11,7 +11,7 @@ The protocols are complex, and a program that runs unattended should be ready fo
 
 ## The WiFi Module
 
-A Generation 3 has the module on the board, joined to the processor by a bus of its own, so nothing is plugged in and the module uses none of the rear I/O connector's pins: with the WiFi on, pins 32, 33, 38 and 40 (and GP10 and GP11) and SPI2 stay free for other uses. The link to its chip runs at up to 30MHz. A Generation 3 can be built without its module: then the first start that looks for it (after OPTION WIFI, or OPTION RADIO with a half on) finds nothing, prints "WiFi module not found" and "No module on this board: OPTION RADIO NONE", sets OPTION RADIO NONE so that later starts do not look for it again, and carries on to the prompt. OPTION WIFI or OPTION RADIO turns the radio on again, once a module is fitted. The rest of this section is about the module for a Generation 1 or 2.
+A Generation 3 from V1.2 has the module on the board, joined to the processor by a bus of its own, so nothing is plugged in and the module uses none of the rear I/O connector's pins: with the WiFi on, pins 32, 33, 38 and 40 (and GP10 and GP11) and SPI2 stay free for other uses. The link to its chip runs at up to 30MHz. A Generation 3 can be built without its module: then the first start that looks for it (after OPTION WIFI, or OPTION RADIO with a half on) finds nothing, prints "WiFi module not found" and "No module on this board: OPTION RADIO NONE", sets OPTION RADIO NONE so that later starts do not look for it again, and carries on to the prompt. OPTION WIFI or OPTION RADIO turns the radio on again, once a module is fitted. The rest of this section is about the module for a Generation 1 or 2.
 
 The module carries a Raspberry Pi RM2, the WiFi chip of the Raspberry Pi Pico W (an Infineon CYW43439), with its own 3.3V supply taken from the 5V pin. It plugs onto the rear I/O connector and passes the connector through to a second connector on its back, so that other things can still be wired to the pins it does not use. It uses four pins:
 
@@ -31,7 +31,7 @@ The link to the chip runs at 24MHz on a Generation 2, and at 20MHz on a Generati
 
 ## The USB Wi-Fi Adapter
 
-A Generation 1 or 2 without the module can use a USB Wi-Fi adapter instead: a Raspberry Pi Pico W or Pico 2 W running the adapter's firmware, plugged into a USB socket. The adapter does the networking itself, the encryption of secure connections included, and the Colour Maximite 2 gives it its work over the USB, so the WEB commands, options and functions are the same as with the module and a program does not know which it has. It uses none of the rear I/O connector's pins: with the adapter pins 32, 33, 38 and 40 and SPI2 stay free.
+A Generation 1 or 2 without the module, or a Generation 3 made before V1.2 (which has none on its board), can use a USB Wi-Fi adapter instead: a Raspberry Pi Pico W or Pico 2 W running the adapter's firmware, plugged into a USB socket. The adapter does the networking itself, the encryption of secure connections included, and the Colour Maximite 2 gives it its work over the USB, so the WEB commands, options and functions are the same as with the module and a program does not know which it has. It uses none of the rear I/O connector's pins: with the adapter pins 32, 33, 38 and 40 and SPI2 stay free.
 
 To make an adapter, hold down the Pico's BOOTSEL button while plugging it into a PC, and copy the adapter's firmware to the drive that appears: the file for a Pico W or the one for a Pico 2 W, both posted with the Colour Maximite 2's firmware. The Pico starts again as the adapter. Plug it into the Colour Maximite 2's USB socket, or into a hub with the keyboard. While it sends it can take a few hundred milliamps from the USB, so a hub with its own power supply is the safer choice.
 
@@ -51,7 +51,7 @@ Things to know about the adapter:
 - Downloads run at about 450KB/s, with or without encryption, on a Pico W or a Pico 2 W (the module on a Generation 3 is about twice as fast). A secure connection takes about half a second to open on a Pico 2 W and a little more on a Pico W.
 - The encryption and the certificates that WEB TLS CA loads are the adapter's: they take none of the Colour Maximite 2's memory.
 - The adapter restarts itself if it ever stops (it has a watchdog of its own), and the Colour Maximite 2 then joins the network again by itself, in about five seconds. Connections that were open are lost: the program's next WEB command on them gives an error. The web server, Telnet and TFTP carry on. Certificates loaded by WEB TLS CA are lost with it, and the next secure connection stops with "Run WEB TLS CA again: the Wi-Fi adapter has started again".
-- Bluetooth does not come from the adapter: on a Generation 1 or 2 it needs the module or a USB Bluetooth dongle (see the chapter Bluetooth).
+- Bluetooth does not come from the adapter: it needs the module or a USB Bluetooth dongle (see the chapter Bluetooth).
 - The memory the network keeps is the same as with the module (see Memory, below).
 
 ## Memory

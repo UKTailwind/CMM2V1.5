@@ -7,7 +7,7 @@ The same firmware file runs on the Generation 1, the Generation 2 and the Genera
 
 8.00.00RC5 brings:
 
-• [B]WiFi for a Generation 1 or 2 without the module: a USB Wi-Fi adapter.[/B] A Raspberry Pi Pico W or Pico 2 W, given the adapter's firmware that is posted with this release, plugged into the USB socket. The WEB commands, GIT, TFTP, Telnet and the loadable programs' networking (curl, the internet radio, the web browser) work as they do with the module.
+• [B]WiFi for a board without the module: a USB Wi-Fi adapter,[/B] on a Generation 1 or 2, or a Generation 3 made before V1.2. A Raspberry Pi Pico W or Pico 2 W, given the adapter's firmware that is posted with this release, plugged into the USB socket. The WEB commands, GIT, TFTP, Telnet and the loadable programs' networking (curl, the internet radio, the web browser) work as they do with the module.
 • [B]Bluetooth through a USB Bluetooth dongle,[/B] such as the TP-Link UB500. It is a second radio, so an internet radio station plays through a Bluetooth speaker with the WiFi on, and a Colour Maximite 2 without the module has Bluetooth too.
 • [B]Bluetooth in loadable programs.[/B] A Bluetooth keyboard types into them, and their sound plays through a Bluetooth speaker.
 • [B]WEB TFTP GET and PUT,[/B] a TFTP client, as on the PicoMite.
@@ -40,7 +40,7 @@ CMM2_Programs_8.00.00RC5.zip holds 8.00.00RC4's programs, with the radio updated
 
 [SIZE=4][COLOR=BLUE][B]What is new[/B][/COLOR][/SIZE]
 [SIZE=3][B]The USB Wi-Fi adapter[/B][/SIZE]
-A Generation 1 or 2 without the WiFi module can use a USB Wi-Fi adapter instead: a Raspberry Pi Pico W or Pico 2 W running the adapter's firmware. The adapter does the networking itself, the encryption of secure connections included, and the Colour Maximite 2 gives it its work over the USB. The WEB commands, options and functions are the same as with the module, and a program does not know which it has.
+A Generation 1 or 2 without the WiFi module, or a Generation 3 made before V1.2 (which has none on its board), can use a USB Wi-Fi adapter instead: a Raspberry Pi Pico W or Pico 2 W running the adapter's firmware. The adapter does the networking itself, the encryption of secure connections included, and the Colour Maximite 2 gives it its work over the USB. The WEB commands, options and functions are the same as with the module, and a program does not know which it has.
 
 • [B]To make one,[/B] hold down the Pico's BOOTSEL button while plugging it into a PC, and copy the adapter's firmware to the drive that appears: usbwifi_adapter_picow_v0.5.uf2 for a Pico W, usbwifi_adapter_pico2w_v0.5.uf2 for a Pico 2 W. Both are posted with this release. The same adapter works with the PicoMite's HDMIUSBWIFI build.
 • [B]Plug it in[/B] to the USB socket, or to a hub with the keyboard. While it sends it can take a few hundred milliamps from the USB, so a hub with its own power supply is the safer choice. It uses none of the rear I/O connector's pins: pins 32, 33, 38 and 40 and SPI2 stay free.
@@ -48,12 +48,13 @@ A Generation 1 or 2 without the WiFi module can use a USB Wi-Fi adapter instead:
 • [B]Speed:[/B] downloads at about 450KB a second with or without encryption, on a Pico W or a Pico 2 W. A secure connection takes about half a second to open.
 • [B]Secure connections[/B] are made on the adapter: they, and the certificates that WEB TLS CA loads, take none of the Colour Maximite 2's memory.
 • [B]If the adapter restarts[/B] (it has a watchdog of its own), the Colour Maximite 2 joins the network again by itself, in about five seconds. Connections that were open are lost, and the program's next WEB command on them gives an error. The web server, Telnet and TFTP carry on. Certificates loaded by WEB TLS CA are lost too: the next secure connection stops with "Run WEB TLS CA again: the Wi-Fi adapter has started again".
-• [B]No Bluetooth[/B] comes from the adapter: on a Generation 1 or 2 Bluetooth needs the module or a USB Bluetooth dongle.
+• [B]No Bluetooth[/B] comes from the adapter: Bluetooth needs the module or a USB Bluetooth dongle.
 
 [SIZE=3][B]A USB Bluetooth dongle[/B][/SIZE]
 • [B]The module's one radio[/B] shares its time between the WiFi and Bluetooth, which is enough for a keyboard but not for an internet radio station played through a Bluetooth speaker. A USB Bluetooth dongle is a second radio: with one plugged in, all of the Bluetooth goes through it and the module is left to the WiFi. A Colour Maximite 2 without the module can use Bluetooth through a dongle too.
 • [B]Plug it in[/B] to the USB socket, or to a hub beside the keyboard: "USB Bluetooth dongle connected" is shown. No option is needed. OPTION RADIO WEB, which OPTION WIFI gives, is the best setting with one, as it leaves the module's own Bluetooth off.
-• [B]The dongle tested[/B] is the TP-Link UB500. It and others with Realtek's RTL8761B need two files in the folder btfw of the SD card, A:/btfw/rtl8761bu_fw.bin and A:/btfw/rtl8761bu_config.bin, which are loaded into the dongle each time it starts. They are Realtek's, and are in the Linux firmware collection (linux-firmware, folder rtl_bt). Without them the dongle is not used, and the message "USB Bluetooth dongle not used" names the file it needs. Other dongles that follow the Bluetooth standard need no files and should work, but have not been tried.
+• [B]The dongle tested[/B] is the TP-Link UB500. It and others with Realtek's RTL8761B need two files in the folder btfw of the SD card, A:/btfw/rtl8761bu_fw.bin and A:/btfw/rtl8761bu_config.bin, which are loaded into the dongle each time it starts. They are Realtek's, from the Linux firmware collection (linux-firmware, folder rtl_bt), and are posted with this release. Without them the dongle is not used, and the message "USB Bluetooth dongle not used" names the file it needs. Other dongles that follow the Bluetooth standard need no files and should work, but have not been tried.
+• [B]Which to buy:[/B] one with Realtek's RTL8761B, the UB500's chip, also listed as RTL8761BU or RTL8761BUV. Other dongles with it, such as the ASUS USB-BT500 and the TP-Link TL-UB250, use the same two files and should work, but have not been tried. Leave the TP-Link UB500 Plus and Bluetooth 5.3 or 5.4 dongles alone until one has been tried: their chips are not known, and a Realtek chip of another family is not given its firmware.
 • [B]With both:[/B] if the module's Bluetooth is on, it is used while there is no dongle. Plugging a dongle in moves Bluetooth to it, and pulling it out moves it back. Each radio keeps its own pairings. The first line of BLUETOOTH STATUS says which is in use.
 • [B]Memory:[/B] Bluetooth's 64KB is taken from the memory for variables when a dongle is plugged in, if OPTION RADIO has not taken it at start-up, and kept until the next restart. If a program is using that memory then, the dongle starts when the program ends.
 
@@ -80,7 +81,7 @@ The Colour Maximite 2 can now be the client: it fetches a file from a TFTP serve
 
 
 [SIZE=4][COLOR=BLUE][B]What behaves differently[/B][/COLOR][/SIZE]
-• [B]A Generation 1 or 2 with OPTION WIFI and no module[/B] now looks for the USB Wi-Fi adapter: without one it prints "WiFi not found" about five seconds after "WiFi module not found". The network's 128KB is given back only then, where 8.00.00RC4 gave it back at once.
+• [B]A board with OPTION WIFI and no module[/B] (a Generation 1 or 2, or a Generation 3 before V1.2) now looks for the USB Wi-Fi adapter: without one it prints "WiFi not found" about five seconds after "WiFi module not found". The network's 128KB is given back only then, where 8.00.00RC4 gave it back at once.
 • [B]A USB Bluetooth dongle takes Bluetooth over[/B] from the module's own while it is plugged in, and a device must be paired once with each.
 
 
@@ -103,16 +104,23 @@ CMM2_Programs_8.00.00RC5.zip is 8.00.00RC4's zip, as replaced on 17 December, wi
 • [B]radio:[/B] a podcast's episodes are listed up to the newest 100, not 20. With a USB Bluetooth dongle and OPTION AUDIO BLUETOOTH the radio plays through the Bluetooth speaker.
 • [B]README.txt[/B] for this version.
 
-Posted with the firmware, for the USB Wi-Fi adapter: [B]usbwifi_adapter_picow_v0.5.uf2[/B] (a Pico W) and [B]usbwifi_adapter_pico2w_v0.5.uf2[/B] (a Pico 2 W).
+Posted with the firmware:
+
+• [B]usbwifi_adapter_picow_v0.5.uf2[/B] and [B]usbwifi_adapter_pico2w_v0.5.uf2:[/B] the USB Wi-Fi adapter's firmware, for a Pico W and a Pico 2 W.
+• [B]usbwifi_adapter_LICENCES.txt:[/B] the licences of what the adapter's firmware is built from.
+• [B]rtl8761bu_fw.bin[/B] and [B]rtl8761bu_config.bin:[/B] Realtek's files for a USB Bluetooth dongle with an RTL8761B, such as the TP-Link UB500. Copy them to the folder btfw of the SD card (A:/btfw).
+• [B]LICENCE.rtlwifi-firmware.txt:[/B] Realtek's licence for those two files.
 
 
 [SIZE=4][COLOR=BLUE][B]Tested[/B][/COLOR][/SIZE]
-[B]The released file[/B] was written to a Generation 2 and a Generation 3 V1.2, the options kept. MM.VER gave 8.000055 on both. The Generation 3 joined its WiFi through its own module, with its USB serial adapter, Bluetooth dongle and touch panel all found, and the Generation 2 through a Pico W as the USB Wi-Fi adapter.
+[B]The released file[/B] was written to a Generation 1, a Generation 2, a Generation 3 V1.2 and a Generation 3 V1.0 (which has no module on its board), the options kept. MM.VER gave 8.000055 on all four. The Generation 3 V1.2 joined its WiFi through its own module, the others through a USB Wi-Fi adapter: the Generation 1 and the Generation 2 a Pico W, the Generation 3 V1.0 a Pico 2 W, with its USB serial adapter, Bluetooth dongle and touch panel beside it on the same USB.
 
-[B]The conformance suite[/B] (https://github.com/UKTailwind/mmbasic-conformance) was then run on both:
+[B]The conformance suite[/B] (https://github.com/UKTailwind/mmbasic-conformance) was then run on all four, the network's modules (curl, GIT, TFTP and the WEB client) passing through each one's WiFi:
 
-• [B]Generation 2[/B] with the Pico W adapter and no module: 87 modules, 2,178 checks passed and none failed, 4 skipped, in 8.5 minutes, the network's modules (curl, GIT, TFTP and the WEB client) through the adapter. The saved variables' test failed the first time with "Saved VARS corrupt - memory cleared", as the board had just been updated from 7.00.00b1 and held 7.00's leftovers; run again, it passed.
+• [B]Generation 1[/B] (400MHz) with the Pico W adapter: 87 modules, 2,183 checks passed and none failed, in 11 minutes. Six checks of pins, serial ports and services that need wiring this bench does not have were skipped.
+• [B]Generation 2[/B] with the Pico W adapter and no module: 87 modules, 2,178 checks passed and none failed, 4 skipped, in 8.5 minutes. The saved variables' test failed the first time with "Saved VARS corrupt - memory cleared", as the board had just been updated from 7.00.00b1 and held 7.00's leftovers; run again, it passed.
 • [B]Generation 3 V1.2[/B] with its own module: 87 modules, 2,166 checks passed and none failed, in 12 minutes. The neural network test was skipped, as its files were not on the card.
+• [B]Generation 3 V1.0[/B] with the Pico 2 W adapter: 87 modules, 2,162 checks passed and none failed, 5 skipped, in 12 minutes. One check of the suite's own failed at first, as it took the board's default font to be font 1 where this board's 1024x600 default mode has another; with the test put right it passed.
 
 [B]The USB Wi-Fi adapter[/B] was tried on a Generation 1 with a Pico 2 W and on a Generation 2 with a Pico W and a Pico 2 W: HTTPS downloads at 360 to 475KB a second, every byte checked; curl.app 2,000,000 bytes exact; the internet radio on BBC Radio 3; GIT CLONE, with the certificate checked on the adapter, and a CA bundle that does not cover a site refused; the web server sending to a PC at 700 to 810KB a second; WEB SCAN, WEB NTP, WEB PING, Telnet and TFTP; the adapter restarted by its watchdog (back in five seconds); an adapter that comes after "WiFi not found"; and a module and an adapter together on a Generation 2, where the module was used.
 
@@ -156,4 +164,4 @@ Posted with the firmware, for the USB Wi-Fi adapter: [B]usbwifi_adapter_picow_v0
 
 
 [SIZE=4][COLOR=BLUE][B]Licences[/B][/COLOR][/SIZE]
-The firmware's own licence (LICENSE) is unchanged. Src/net/unlzma.c, which replaces puff, is the firmware's own code, written from the LZMA specification (Igor Pavlov, public domain). The USB Wi-Fi adapter's firmware is built from the Raspberry Pi Pico SDK (BSD 3-clause), TinyUSB (MIT), lwIP (BSD), Mbed TLS (Apache 2.0) and the CYW43 driver, whose licence lets it be used with Raspberry Pi's own chips, as here. The Realtek files for the dongle are not in the zip: they are under Realtek's licence, in the Linux firmware collection.
+The firmware's own licence (LICENSE) is unchanged. Src/net/unlzma.c, which replaces puff, is the firmware's own code, written from the LZMA specification (Igor Pavlov, public domain). The USB Wi-Fi adapter's firmware is built from the Raspberry Pi Pico SDK (BSD 3-clause), TinyUSB (MIT), lwIP (BSD), Mbed TLS (Apache 2.0) and the CYW43 driver, whose licence lets it be used and given out with Raspberry Pi's own chips, as here; usbwifi_adapter_LICENCES.txt, posted with it, gives each licence in full. Realtek's two files for the dongle are posted as they are in the Linux firmware collection (linux-firmware), with Realtek's licence, LICENCE.rtlwifi-firmware.txt, which lets them be given out unchanged.
