@@ -419,13 +419,27 @@ static uint32_t rx_expect, ack_sent, nak_at = 0xFFFFFFFF, nak_us;
 static uint8_t rx_epoch;
 static uint32_t frames_bad, frames_gap; // (CRC or length wrong; one or more missing)
 
+/* A message that the next poll can send as well (an ACK, a window update): sent only if the last one has gone, never
+   waited for. While the adapter does a TLS handshake's arithmetic it takes nothing from the USB, for up to a second or
+   more, and waiting for it here (uw_send) stopped the main loop for that long, the poll's ACKs being sent every
+   millisecond: a Bluetooth speaker's stream (BtPoll), fed from the main loop, lost 1.4 s at a time. Found on the
+   PicoMite (18 December 2026, its net/USBWiFi.c, the same code). */
+static bool uw_send_now(uint8_t type, uint8_t sock, const void *hdr, uint16_t hlen)
+{
+    if (out_busy)
+        USBTask();
+    if (out_busy)
+        return false;
+    return uw_send(type, sock, hdr, hlen, NULL, 0, NULL, 0);
+}
+
 static void uw_ack(bool again)
 {
     uint8_t b[6];
     memcpy(b, &rx_expect, 4);
     b[4] = again;
     b[5] = rx_epoch;
-    if (uw_send(UW_ACK, 0, b, 6, NULL, 0, NULL, 0))
+    if (uw_send_now(UW_ACK, 0, b, 6))
         ack_sent = rx_expect;
 }
 
@@ -848,7 +862,7 @@ static void recved_flush(uw_tcp_t *t)
     if (t->recved && t->sock)
     {
         uint8_t b[2] = {(uint8_t)t->recved, (uint8_t)(t->recved >> 8)};
-        if (uw_send(UW_TCP_RECVED, t->sock, b, 2, NULL, 0, NULL, 0))
+        if (uw_send_now(UW_TCP_RECVED, t->sock, b, 2)) // (else at the next poll)
             t->recved = 0;
     }
 }

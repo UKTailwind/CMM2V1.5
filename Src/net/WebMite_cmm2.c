@@ -351,6 +351,12 @@ void NetYield(void) {
     extern int ThreadCount;
     extern void ThreadPoll(void);
     if (ThreadCount) ThreadPoll();
+    /* Bluetooth too (Peter, 18 December 2026): a WEB command's wait (Src/net/picomite/MMTCPclient.c's DNS, connect,
+       TLS open and reads) did not reach BtPoll, which routinechecks calls, so a speaker on a USB Bluetooth dongle
+       stopped for as long as it waited: 0.5-1.5 s for a TLS connection through the USB Wi-Fi adapter. BtPoll refuses
+       from inside itself, from a callback of the radio's poll and while a G1's display memory is lent. As the
+       PicoMite's NetYield (core/MMBasic.h, NETYIELD_BT). */
+    BtPoll();
 }
 
 // the link's changes to the radio's log (cyw43_driver_cmm2.c): the join's state (cyw43.h's WIFI_JOIN_STATE_*: 1, the
