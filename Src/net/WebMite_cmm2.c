@@ -156,10 +156,13 @@ static void release_net(void) {
     NetBlock = NULL;
     if (b && !G1Hardware) FreeMemory(b);                // (a G1's is display memory, not the heap's)
 }
+/* Bluetooth's block is kept with no module answering (19 December 2026): a USB dongle is Bluetooth without the module,
+   and WebStart has already set BTstack up over the block (BtHeapInit, then cyw43_arch_init). Given back, the block was
+   BASIC's memory while BTstack, started again on the dongle, still took from it: a program's large array overwrote it,
+   and a G2 with a USB Wi-Fi adapter and a dongle crashed in memset as RUN started a program, or Bluetooth stopped for
+   good the next time the speaker's stream started. With OPTION RADIO's Bluetooth half on, its 64 KB are Bluetooth's
+   from start-up, as the manual says; OPTION RADIO WEB or NONE gives them back. */
 static void release_bt(void) {
-    void *b = BtBlock;                                  // (Bluetooth's is the heap's on every generation)
-    BtBlock = NULL;
-    if (b) FreeMemory(b);
 }
 static void release_pins(void) {
     if (RM2OnBoard) {
@@ -280,7 +283,7 @@ void BtService(void) {
     extern int BtStarted;
     static int heap_set;                        // (in the radio's bss: a G1's WebGiveBack clears it with BTstack's)
     if (NetHold) return;
-    if (usbbt_here() && !RadioBtOn() && !heap_set) {
+    if (usbbt_here() && !RadioBtOn() && !heap_set) {   // (with Bluetooth's half on its block is kept: release_bt)
         uint8_t *b = BtBlock ? BtBlock : (uint8_t *)(SDRAMEXEC - (G1Hardware ? 0 : NET_BLOCK_SIZE) - BT_BLOCK_SIZE);
         if (BtBlock == NULL && !HeapTake(b, BT_BLOCK_SIZE)) return;
         BtBlock = b;

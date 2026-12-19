@@ -1603,6 +1603,8 @@ static int RunNameExpr(char *p, char *name) {
 void MIPS16 cmd_run(void) {
 	char *c;
 	ThreadMainOnly();                                               // (a thread cannot replace the program: Thread.c)
+	{ extern void bt_audio_stream_stop(void); bt_audio_stream_stop(); }   // a Bluetooth speaker's stream stopped, as the
+	                                                                // program's sounds are (BTAudio.c)
 	/* Erase the OSK and surrender the reserved strip up front. Calling
 	   this AFTER the conditional ClearScreen / library run below would let
 	   those paths trigger an OSK redraw via the ClearScreen hook, leaving

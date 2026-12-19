@@ -1251,6 +1251,23 @@ void bt_audio_init(void)
  * BLUETOOTH command
  * ============================================================================
  */
+/* RUN stops the speaker's stream as it stops every other sound (Peter, 19 December 2026: "Run should stop the stream as
+   it does every other ongoing activity"): the suspend that the idle time makes, as BLUETOOTH TEST's stop has it, and
+   waited for (a second at most), as a PLAY straight after a suspend not yet done went unanswered and the speaker was
+   connected again from the start. The next PLAY starts it again; with OPTION AUDIO BLUETOOTH 0 it starts again at once.
+   From cmd_run (Commands.c), before the program is loaded. */
+void bt_audio_stream_stop(void)
+{
+    if (!bta_ready || spk_state != SPK_STREAMING)
+        return;
+    tone_target = 0;
+    bta_lock();
+    if (a2dp_source_pause_stream(a2dp_cid, local_seid) == ERROR_CODE_SUCCESS)
+        pause_requested = true;
+    bta_unlock();
+    bta_wait(cond_not_streaming, 1000);
+}
+
 static void bta_require_ready(void)
 {
     if (!bta_ready || hci_get_state() != HCI_STATE_WORKING)
