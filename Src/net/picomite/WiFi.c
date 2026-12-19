@@ -362,8 +362,17 @@
             cyw43_arch_poll();
         }
         if (WebScanActive)
-            return; /* WEB SCAN: only the poll, so that nothing stops the scan with
-                       an error before it has put the radio back (see cmd_web) */
+        {
+            /* WEB SCAN: only the poll, so that nothing stops the scan with
+               an error before it has put the radio back (see cmd_web). The
+               next poll at the next millisecond: testcount was left at 0 here,
+               so the scan's wait loop polled on every one of its thousands of
+               calls a millisecond, and the USB Wi-Fi adapter's acknowledgements
+               crowded the USB that a Bluetooth dongle shares (19 December 2026:
+               a scan found nothing and the speaker dropped). */
+            testcount = 1;
+            return;
+        }
         /* No error while a loadable program runs, which polls here too: it
            would throw the program out. A client connection's error waits, for
            the BASIC program whose connection it was. */
@@ -747,6 +756,15 @@ void cmd_web(void)
                    the first results, which the console's output can poll in,
                    come out ahead of it. */
                 MMPrintString("\nPerforming wifi scan\r\n");
+                /* A Bluetooth speaker's stream stopped first, as RUN stops it (Peter, 19 December 2026: "The web scan
+                   should do the same as run and stop any ongoing stream"): on a G2 with a USB dongle beside the USB
+                   Wi-Fi adapter, a scan while it played found nothing and the speaker dropped. The next PLAY starts it
+                   again (BTAudio.c, in every build of the Colour Maximite 2; not under PICOMITEPC3, which this file
+                   does not see here: Inc/net/BTMite_cmm2.h defines it for the Bluetooth host's files). */
+                {
+                        extern void bt_audio_stream_stop(void);
+                        bt_audio_stream_stop();
+                }
 #ifdef PICOMITEPC3
                 /* With Bluetooth on, the chip shares the radio between it and
                    WiFi (btc_mode 1), and the scan reported networks at rssi 0,
@@ -766,8 +784,12 @@ void cmd_web(void)
                         sprintf(buff, "Failed to start scan: %d\r\n", err);
                         MMPrintString(buff);
                 }
-                Timer4 = 500;
-                while (Timer4)
+                /* Until the scan says it has finished (cyw43_wifi_scan_active), 500 ms at least, as before, and 5 s at
+                   most (19 December 2026): through the USB Wi-Fi adapter the results are fetched every 150 ms while
+                   the scan sweeps the channels, which takes more than 500 ms, so a scan slowed at all (a Bluetooth
+                   speaker on a dongle beside it) listed nothing. */
+                Timer4 = 5000;
+                while (Timer4 && (Timer4 > 4500 || cyw43_wifi_scan_active(&cyw43_state)))
                         if (startupcomplete)
                                 { ProcessWeb(0); NetYield(); }
                 WebScanActive = 0;
