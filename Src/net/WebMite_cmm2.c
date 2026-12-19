@@ -355,8 +355,14 @@ void NetYield(void) {
        TLS open and reads) did not reach BtPoll, which routinechecks calls, so a speaker on a USB Bluetooth dongle
        stopped for as long as it waited: 0.5-1.5 s for a TLS connection through the USB Wi-Fi adapter. BtPoll refuses
        from inside itself, from a callback of the radio's poll and while a G1's display memory is lent. As the
-       PicoMite's NetYield (core/MMBasic.h, NETYIELD_BT). */
-    BtPoll();
+       PicoMite's NetYield (core/MMBasic.h, NETYIELD_BT).
+       Once a millisecond at most (19 December 2026): a WEB command's wait loop (WEB SCAN's, ProcessWeb and NetYield over
+       and over for 500 ms) called it thousands of times a millisecond, and bt_keyboard_poll's own throttle lets one call
+       in a hundred through whatever the time, so the dongle's endpoints were polled so often that the USB Wi-Fi
+       adapter's frames on the same USB were lost: on a G2 with both, WEB SCAN found nothing, the dongle dropped off
+       the USB and came back, and once the board lost its network until it was restarted. As routinechecks's 1 ms tick. */
+    if (HAL_GetTick() != BtLastPoll)
+        BtPoll();
 }
 
 // the link's changes to the radio's log (cyw43_driver_cmm2.c): the join's state (cyw43.h's WIFI_JOIN_STATE_*: 1, the
