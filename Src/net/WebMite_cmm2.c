@@ -450,7 +450,7 @@ int WebOption(char *cmdline) {
         if ((p = checkstring(tp, "BLUETOOTH"))) {
             int idle = 60;
             if (*p && *p != '\'') idle = getint((unsigned char *)p, 0, 250);
-            if (!btc_available()) error("Bluetooth is off (OPTION RADIO)");
+            if (!btc_available()) error(RadioBtOn() ? "Bluetooth not available" : "Bluetooth is off (OPTION RADIO)");
             if (Option.audio_bluetooth) {                       // already the output: only the timeout changes
                 Option.audio_bluetooth = idle + 1;
                 SaveOptions(1);

@@ -1112,6 +1112,7 @@ void fun_pulsin(void) { //allowas timeouts up to 10 seconds
     if(argc >= 5) t1 = t2 = getint(argv[4], 5, 10000000);
     if(argc == 7) t2 = getint(argv[6], 5, 10000000);
     iret = -1;                                                      // in anticipation of a timeout
+    targ = T_INT;                                                   // (after the arguments, which may hold a function of another type: a timeout returns from below)
     writeusclock(0);
     if(polarity) {
         while(PinRead(pin)) if(readusclock() > t1) return;
@@ -1126,7 +1127,6 @@ void fun_pulsin(void) { //allowas timeouts up to 10 seconds
     }
     t1 = readusclock();
     iret = t1;
-    targ = T_INT;
 }
 
 

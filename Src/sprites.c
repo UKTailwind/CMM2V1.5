@@ -401,9 +401,9 @@ void fun_sprite(void){
         if(argc < 3) error("Syntax");
         if(*argv[2] == '#') argv[2]++;
         bnbr = getint(argv[2], 1, MAXBLITBUF - 1);
-        targ = T_INT;
         if(argc == 5) iret = blitbuff[bnbr].bgc[getint(argv[4], 0, 7)];
         else iret = SpriteBackground(bnbr);
+        targ = T_INT;                                               // (after the arguments: a function in them sets its own type)
         return;
     }
     if(checkstring(argv[0], "ST")){                                 // the PicoMite's static objects
@@ -420,6 +420,7 @@ void fun_sprite(void){
         else if(checkstring(argv[4], "H")) iret = s->active ? s->h : -1;
         else if(checkstring(argv[4], "A")) iret = s->active;
         else error("Syntax");
+        targ = T_INT;                                               // (again: the object's number may hold a function)
         return;
     }
     if(checkstring(argv[0], "W")) t=1;

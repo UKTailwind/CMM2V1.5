@@ -1260,6 +1260,8 @@ void bt_audio_stream_stop(void)
 {
     if (!bta_ready || spk_state != SPK_STREAMING)
         return;
+    extern void CloseAudio(int all); // (Src/Audio.c) the sound stopped first, as PLAY STOP does: a sound still playing
+    CloseAudio(1);                   // would start the paused stream again at once (the PicoMite's 71749fe)
     tone_target = 0;
     bta_lock();
     if (a2dp_source_pause_stream(a2dp_cid, local_seid) == ERROR_CODE_SUCCESS)
@@ -1654,6 +1656,20 @@ static void bta_forget(unsigned char *tp)
         one = true;
     }
     bta_require_ready();
+    /* The speaker's keys go only once nothing is connecting to it (19 December 2026). A FORGET made while the automatic
+       reconnect was paging it let that connection go on: it reached the speaker with no key left, the pairing it then
+       asked for was refused, and the speaker was handed an authentication failure (0x05) - the same as the stale-key
+       retries that left an SWL-BT locked up until it was turned off and on. So the retries are stopped, a connection
+       being made is let finish with the keys still there (a page takes 5.12 s at most), the one that comes of it is
+       ended below as a connected speaker is, and so is any other link to it (one the speaker started); then the keys
+       go. */
+    bool spk = !one || (have_remembered_speaker && memcmp(addr, remembered_speaker, sizeof(bd_addr_t)) == 0) ||
+               memcmp(addr, speaker_addr, sizeof(bd_addr_t)) == 0;
+    if (spk)
+    {
+        auto_reconnect = false;
+        bta_wait(cond_not_connecting, 8000);
+    }
     if ((spk_state == SPK_OPEN || spk_state == SPK_STREAMING || spk_state == SPK_LINKED) &&
         (!one || memcmp(addr, speaker_addr, sizeof(bd_addr_t)) == 0))
     {
@@ -1663,6 +1679,24 @@ static void bta_forget(unsigned char *tp)
         bta_unlock();
         bta_wait(cond_released, 5000);
         spk_quiet_release = false;
+    }
+    for (int i = 0; spk && i < 2; i++)
+    { /* any link to the speaker still up: the forgotten address, or else the remembered speaker's and the last one's */
+        const uint8_t *target = one ? addr : i == 0 ? remembered_speaker : speaker_addr;
+        if (!one && i == 0 && !have_remembered_speaker)
+            continue;
+        bta_lock();
+        hci_connection_t *link = hci_connection_for_bd_addr_and_type(target, BD_ADDR_TYPE_ACL);
+        if (link)
+        {
+            memcpy(failed_addr, target, sizeof(bd_addr_t));
+            gap_disconnect(link->con_handle);
+        }
+        bta_unlock();
+        if (link)
+            bta_wait(cond_failed_link_down, 3000);
+        if (one)
+            break;
     }
     bta_lock();
     bt_keyboard_forget(one ? addr : NULL);
@@ -1864,8 +1898,8 @@ void cmd_bluetooth(void)
 {
     unsigned char *tp;
 #ifdef PICOMITEPC3
-    if (!btc_available())
-        error("Bluetooth is off (OPTION RADIO)");
+    if (!btc_available()) // (on, but no radio runs: no dongle, no module; or off, as Serial.c says it)
+        error(RadioBtOn() ? "Bluetooth not available" : "Bluetooth is off (OPTION RADIO)");
 #endif
     if ((tp = checkstring(cmdline, (unsigned char *)"SCAN")))
         bta_scan(tp);

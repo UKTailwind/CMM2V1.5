@@ -172,17 +172,14 @@ void fun_inputstr(void) {
 	nbr = getint(argv[0], 1, MAXSTRLEN);
 	if(*argv[2] == '#') argv[2]++;
 	fnbr = getinteger(argv[2]);
+    targ = T_STR;                                                   // (after the arguments: a function in them, LEN in INPUT$(2 - LEN(a$), #0), sets its own type)
     if(fnbr == 0) {                                                 // accessing the console
         for(i = 1; i <= nbr && kbhitConsole(); i++)
             sret[i] = getConsole();                                 // get the char from the console input buffer and save in our returned string
     } else {
         if(fnbr < 1 || fnbr > MAXOPENFILES) error("File number");
         if(FileTable[fnbr].com == 0) error("File number is not open");
-        if(MMfeof(fnbr)){
-        	targ=T_STR;
-        	return;
-        }
-        targ = T_STR;
+        if(MMfeof(fnbr)) return;
         if(FileTable[fnbr].com > MAXCOMPORTS) {
             unsigned int got = 0;
             /* The characters in one f_read, which stops at the end of the file: the same characters as one
