@@ -5,6 +5,7 @@
    A wait looks after the USB devices (poll) every 10 ms at most, and the cursor's and text's blinking. */
 #include "curspriv.h"
 #include "cmm2.h"
+#include "pdccmm2.h"
 
 void PDC_check_for_blinking(void);              /* common/blink.c, in fb/pdcdisp.c */
 
@@ -39,6 +40,7 @@ void PDC_napms(int ms) {
         if(remains > 0) {
             cmm2->delay_us(1000 * remains);
             cmm2->poll();
+            PDC_cmm2_keys();
             t = PDC_millisecs();
         }
     } while(remains > 0);
@@ -54,6 +56,7 @@ void PDC_cmm2_poll(void) {
     if(now - last >= 4000) {
         last = now;
         cmm2->poll();
+        PDC_cmm2_keys();
     }
 }
 

@@ -14,6 +14,9 @@ void PDC_cmm2_mouse_show(int on);
    between keys: a key pressed and let go while poll() is not called is lost */
 void PDC_cmm2_poll(void);
 
+/* pdckbd.c: the keys the firmware has, taken into the port's queue with the keys held now: call it after each poll() */
+void PDC_cmm2_keys(void);
+
 /* pdcargs.c: words after RUN's comma that are the port's, not the program's: mode=N, font=WxH. Each is taken out of
    argv (argc returned less them) and set as PDC_MODE or PDC_FONT; PDC_CONFIG is set to the settings file beside the
    program (argv[0]'s folder, else the current directory), before the program can change directory. A program's
