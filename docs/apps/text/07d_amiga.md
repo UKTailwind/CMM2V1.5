@@ -15,22 +15,22 @@ If you have an Amiga, you can use its Kickstart and disks, saved as files with t
 
 ### Copying the Files from Amiga Forever
 
-Install Amiga Forever on a Windows PC. Its files are then in **C:\\Users\\Public\\Documents\\Amiga Files**. Copy these to the folder **A:/amiga** on the SD card:
+Install Amiga Forever on a Windows PC. Its files are then in **C:\Users\Public\Documents\Amiga Files**. Copy these to the folder **A:/amiga** on the SD card:
 
 {widths: 26,14,14}
 | Amiga Forever's file | What it is | Name on the card |
-| Shared\\rom\\amiga-os-130.rom | Kickstart 1.3 | amiga-os-130.rom (keep its name) |
-| Shared\\adf\\amiga-os-134-workbench.adf | The Workbench 1.3 disk | workbench.adf (or any name) |
+| Shared\rom\amiga-os-130.rom | Kickstart 1.3 | amiga-os-130.rom (keep its name) |
+| Shared\adf\amiga-os-134-workbench.adf | The Workbench 1.3 disk | workbench.adf (or any name) |
 
 The emulator looks for **amiga-os-130.rom** in its folder by itself, so keep that file's name exactly as it is.
 
-The other ROMs in Shared\\rom work too, with -kick (below): amiga-os-120.rom is Kickstart 1.2, and amiga-os-110-pal.rom and amiga-os-110-ntsc.rom are Kickstart 1.1. Leave out amiga-os-310-a1200.rom: it is for the Amiga 1200, a later machine with a different processor and chipset, and will not start here.
+The other ROMs in Shared\rom work too, with -kick (below): amiga-os-120.rom is Kickstart 1.2, and amiga-os-110-pal.rom and amiga-os-110-ntsc.rom are Kickstart 1.1. Leave out amiga-os-310-a1200.rom: it is for the Amiga 1200, a later machine with a different processor and chipset, and will not start here.
 
 An older edition of Amiga Forever may have its ROMs locked to it, in files 11 bytes longer than 256 KB. The emulator refuses those with a message giving their size. The current editions' ROMs are plain.
 
 ### Games and Demos from Amiga Forever
 
-The games and demos are in **Titles\\Games** and **Titles\\Demoscene**, one .rp9 file each. An .rp9 file is a zip file with the title's disk images in it:
+The games and demos are in **Titles\Games** and **Titles\Demoscene**, one .rp9 file each. An .rp9 file is a zip file with the title's disk images in it:
 
 1. Copy the .rp9 file somewhere and rename it to end .zip, or open it with 7-Zip.
 
