@@ -16,6 +16,10 @@ frank_quest_fs.c refuses a file call made in an interrupt, counts it, and report
 Three files of engines/scumm are for Full Throttle, which wants more memory than there is (the PicoMite's fix, 17 Dec
 2026): resource.cpp keeps its resources within the heap, and sound.cpp and imuse_digi/dimuse_sndmgr.cpp play its long
 tunes from the card. And frank_quest_new.cpp ends the program, with a message, when new has no memory left: it hung.
+More of the PicoMite's (22 Dec 2026): resource.cpp (and resource.h) discards old resources to keep some of the heap free,
+and when malloc or new finds no room (psram_allocator.c); imuse_digi/dimuse.cpp limits how much of a tune is queued;
+smush/smush_player.cpp plays the videos whose pictures aren't compressed (codec 20), which some copies of the game have,
+the motorcycle race's among them; and an engine's error() is said on the screen before the program ends.
 
 Built --vram, so that a G1 runs it too (3 Nov 2026): a G1 loads it at 0xD0000000 into one area, as a G2's 8 MB, of
 its display memory and the heap's bottom (about 7 MB at the prompt). A G2 loads it into its 8 MB as before.
@@ -88,7 +92,8 @@ def main():
         files.append(o if os.path.exists(o) else os.path.join(SRC, f))
     listfile = os.path.join(out, 'sources.txt')
     open(listfile, 'w').write('\n'.join(files) + '\n')
-    inc = [os.path.join(HERE, 'overlay', 'src'), os.path.join(HERE, 'overlay', 'drivers'), os.path.join(SRC, 'src'),
+    inc = [os.path.join(HERE, 'overlay', 'src'), os.path.join(HERE, 'overlay', 'drivers'),
+           os.path.join(HERE, 'overlay', 'src', 'engines'), os.path.join(SRC, 'src'),
            os.path.join(SRC, 'src', 'engines'), os.path.join(SRC, 'drivers'), os.path.join(HERE, 'stub')]
     cmd = [sys.executable, '-I', os.path.join(REPO, 'tools', 'sdk', 'build.py'), os.path.join(out, 'scummvm.app'),
            '--sources', listfile, '--api', '8', '--stack', '0x10000', '--vram']

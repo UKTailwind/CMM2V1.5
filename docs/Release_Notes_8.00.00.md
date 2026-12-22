@@ -120,9 +120,10 @@ CMM2_Programs_8.00.00RC5.zip is 8.00.00RC4's zip, as replaced on 17 December, wi
 - **radio:** a podcast's episodes are listed up to the newest 100, not 20. With a USB Bluetooth dongle and OPTION AUDIO BLUETOOTH the radio plays through the Bluetooth speaker. A station with a long playlist, as the BBC's are (six hours of it), no longer holds the radio up between its frames: through a Bluetooth speaker it had played with gaps.
 - **amiga:** the emulator reads .ipf disk images, the Software Preservation Society's format, which holds an original disk's own format and copy protection. They are used just as .adf files, by name or from the disk menu, once out of any .zip they came in, and are always write-protected. -slowdisk reads them at a real drive's speed, for a game that does not load otherwise. Two faults of the emulated 68000 that copy protections showed are put right.
 - **wordgrinder** and **scim:** Shift with the arrow keys, pressed quickly while the screen was still being drawn, could be taken as an odd character, which WordGrinder typed over the selected text. It no longer is; nor are Shift with Delete and with F1 to F12. On a French keyboard the pound and micro keys type their characters in both programs.
+- **quest:** ScummVM no longer stops at the start of Full Throttle's motorcycle race, with those copies of the game whose videos of it are not compressed. When memory is short, any of its SCUMM games now discards what it can load again and carries on, where a video or a sound that asked for memory ended it. When a game does end with an error, the error is shown on the screen for five seconds; it went only to the serial console.
 - **README.txt** for this version.
 
-**The zip was replaced on 22 December** with the Amiga emulator above, and again later that day with WordGrinder and sc-im. Its other programs are the same files: if you have the zip of 18 December, only amiga, wordgrinder/wordgrinder.app and scim/scim.app need copying again.
+**The zip was replaced on 22 December** with the Amiga emulator above, and twice more that day, with WordGrinder and sc-im and then with ScummVM. Its other programs are the same files: if you have the zip of 18 December, only amiga, wordgrinder/wordgrinder.app, scim/scim.app and quest/scummvm.app need copying again.
 
 Posted with the firmware:
 
@@ -148,7 +149,7 @@ Posted with the firmware:
 
 **The USB Bluetooth dongle** was tried on a Generation 3 with a TP-Link UB500 on a hub and a Bluetooth speaker: BBC Radio 3 at 320kbit/s for three minutes, the radio's screen with searches and changes of station, a MOD, tones and speech, Doom for a minute, the dongle pulled out and put back, and a Bluetooth keyboard at the prompt and in a program.
 
-**The programs zip's radio** played BBC Radio 3 (AAC at 322kbit/s) for a minute on the Generation 3 V1.0 through its Pico 2 W adapter, and quit cleanly. The zip's other programs, but for the Amiga emulator, WordGrinder and sc-im, are 8.00.00RC4's, unchanged, and run on the same services (version 27); they were not each started again on this firmware.
+**The programs zip's radio** played BBC Radio 3 (AAC at 322kbit/s) for a minute on the Generation 3 V1.0 through its Pico 2 W adapter, and quit cleanly. The zip's other programs, but for the Amiga emulator, WordGrinder, sc-im and ScummVM, are 8.00.00RC4's, unchanged, and run on the same services (version 27); they were not each started again on this firmware.
 
 **The Amiga emulator's .ipf disks** were tried on a Generation 2 with this firmware: Arkanoid, Bubble Bobble, Lemmings (with its change of disk), Lotus Turbo Challenge 2, Test Drive and Turrican, each for a minute or more, at 50 frames a second. In all 207 frames compared, the picture was the same as the emulator's on a PC. The games were not played through. An .adf demo, Mental Hangover, showed the same picture as on a PC and ran no slower than before. Not tried: .ipf files made with the newer SPS encoder, and disks with weak bits.
 

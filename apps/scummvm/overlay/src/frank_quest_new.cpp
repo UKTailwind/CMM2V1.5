@@ -24,20 +24,68 @@
 extern "C" {
 #include "psram_allocator.h"
 int printf(const char *, ...);
+int snprintf(char *, size_t, const char *, ...);
+}
+
+static bool in_interrupt() {
+    uint32_t ipsr;
+    __asm volatile("mrs %0, ipsr" : "=r"(ipsr));
+    return ipsr & 0x1ff;
+}
+
+// Said on the screen too, cleared and in BASIC's colours (the mode being set already keeps the game's, which may have none
+// to write in), for five seconds, as the prompt clears it. Not from an interrupt (the sound's mixing), which may not call
+// the display's services: false, and nothing is said
+bool cabal_say_on_screen(const char *text) {
+    if (in_interrupt()) return false;
+    cmm2_video v;
+    static uint8_t rgb[256 * 3];                        // (the colours are RGB332's)
+    for (int i = 0; i < 256; i++) {
+        rgb[i * 3] = (i >> 5) * 255 / 7;
+        rgb[i * 3 + 1] = (i >> 2 & 7) * 255 / 7;
+        rgb[i * 3 + 2] = (i & 3) * 255 / 3;
+    }
+    cmm2->video_mode(7, 8, &v);
+    cmm2->video_palette(0, 256, rgb);
+    cmm2->con_screen(1);
+    printf("\nScummVM: %s\n", text);
+    uint64_t start = cmm2->micros();
+    while (cmm2->micros() - start < 5000000) if (cmm2->poll()) break;       // (Ctrl-C: at once)
+    return true;
+}
+
+// In an interrupt it can neither be said nor the program ended: it stops there, and the firmware restarts and names
+// the program
+static void no_memory(unsigned size) {
+    static char text[80];
+    snprintf(text, sizeof text, "there is no memory left.\n%u bytes more were needed.", size);
+    if (!cabal_say_on_screen(text)) __builtin_trap();
+    exit(1);
+}
+
+// CMM2: the engines take it that malloc never fails (their asserts are not built in): they went on with a NULL, and what
+// followed was a picture not drawn, or a crash. So it is said and the program ends, as for new. psram_malloc has by then
+// discarded every resource it could. What can do without the memory calls psram_malloc itself
+static void *got(void *ptr, size_t size) {
+    if (!ptr && size && !in_interrupt()) no_memory((unsigned)size);
+    return ptr;
+}
+
+extern "C" {
 
 void *__wrap_malloc(size_t size) {
-    return psram_malloc(size);
+    return got(psram_malloc(size), size);
 }
 
 void *__wrap_calloc(size_t count, size_t size) {
     size_t total = count * size;
-    void *ptr = psram_malloc(total);
+    void *ptr = got(psram_malloc(total), total);
     if (ptr) memset(ptr, 0, total);
     return ptr;
 }
 
 void *__wrap_realloc(void *ptr, size_t size) {
-    return psram_realloc(ptr, size);
+    return got(psram_realloc(ptr, size), size);
 }
 
 void __wrap_free(void *ptr) {
@@ -45,25 +93,6 @@ void __wrap_free(void *ptr) {
 }
 
 } // extern "C"
-
-// Said on the screen too, cleared and in BASIC's colours (the mode being set already keeps the game's, which may have none
-// to write in), for five seconds, as the prompt clears it. The sound's mixing, an interrupt, can neither say it nor end the program: it stops there, and the
-// firmware restarts and names the program
-static void no_memory(unsigned size) {
-    uint32_t ipsr;
-    __asm volatile("mrs %0, ipsr" : "=r"(ipsr));
-    if (ipsr & 0x1ff) __builtin_trap();
-    cmm2_video v;
-    cmm2->video_mode(7, 8, &v);
-    uint8_t rgb[768], *c = rgb;
-    for (int i = 0; i < 256; i++) { *c++ = (i >> 5) * 255 / 7; *c++ = (i >> 2 & 7) * 255 / 7; *c++ = (i & 3) * 85; }
-    cmm2->video_palette(0, 256, rgb);
-    cmm2->con_screen(1);
-    printf("\nScummVM: there is no memory left.\n%u bytes more were needed.\n", size);
-    uint64_t start = cmm2->micros();
-    while (cmm2->micros() - start < 5000000) if (cmm2->poll()) break;       // (Ctrl-C: at once)
-    exit(1);
-}
 
 void* operator new(std::size_t size) {
     void* ptr = psram_malloc(size);
