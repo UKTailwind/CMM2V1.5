@@ -88,7 +88,9 @@ git needs 8.00.00RC4 or later.
 All of them run on 8.00.00RC5. Changed since 8.00.00RC4: radio, which lists
 a podcast's newest 100 episodes, not 20, and plays through a Bluetooth
 speaker with a USB Bluetooth dongle; and, from 22 December 2026, amiga, which
-reads .ipf disk images. No other program has changed. The atom
+reads .ipf disk images, and wordgrinder and scim, in which Shift with the arrow
+keys, pressed quickly, no longer types an odd character over the selected text.
+No other program has changed. The atom
 and orchestra folders joined 8.00.00RC4's zip on 16 and 17 December 2026.
 The WiFi, which curl, the browser, the radio and git need, is the WiFi
 module or, from 8.00.00RC5, a USB Wi-Fi adapter on a board without the
