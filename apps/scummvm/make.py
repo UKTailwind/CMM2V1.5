@@ -21,6 +21,8 @@ and when malloc or new finds no room (psram_allocator.c); imuse_digi/dimuse.cpp 
 smush/smush_player.cpp plays the videos whose pictures aren't compressed (codec 20), which some copies of the game have,
 the motorcycle race's among them; and an engine's error() is said on the screen before the program ends.
 
+overlay/scummvm_fixes.patch holds later fixes of ScummVM's to the SCUMM engine, whose source here is of November 2015.
+
 Built --vram, so that a G1 runs it too (3 Nov 2026): a G1 loads it at 0xD0000000 into one area, as a G2's 8 MB, of
 its display memory and the heap's bottom (about 7 MB at the prompt). A G2 loads it into its 8 MB as before.
 
@@ -30,7 +32,7 @@ dists/engine-data/KYRA.DAT in its directory), and at the CMM2's prompt:
     CHDIR "A:/quest"
     RUN "scummvm.app"                    (or RUN "scummvm.app", dott: that folder's game at once)
 """
-import os, re, subprocess, sys
+import os, re, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -74,6 +76,26 @@ def sources():
     return MAIN + [f for s in SETS for f in lists[s]]
 
 
+def patched(out):
+    """overlay/scummvm_fixes.patch, applied to copies of frank-quest's files in out/patched; a file is only written when it
+    changes, so that a build compiles no more than it must"""
+    patch, dest = os.path.join(HERE, 'overlay', 'scummvm_fixes.patch'), os.path.join(out, 'patched')
+    names = re.findall(r'^\+\+\+ b/(\S+)', open(patch, encoding='latin-1').read(), re.M)
+    with tempfile.TemporaryDirectory() as tmp:
+        for f in names:
+            os.makedirs(os.path.dirname(os.path.join(tmp, f)), exist_ok=True)
+            shutil.copyfile(os.path.join(SRC, f), os.path.join(tmp, f))
+        subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', '--whitespace=nowarn', patch], cwd=tmp, check=True)
+        for f in names:
+            new, to = open(os.path.join(tmp, f), 'rb').read(), os.path.join(dest, f)
+            if new == open(os.path.join(SRC, f), 'rb').read():
+                sys.exit('scummvm_fixes.patch did not change ' + f)
+            if not os.path.exists(to) or open(to, 'rb').read() != new:
+                os.makedirs(os.path.dirname(to), exist_ok=True)
+                open(to, 'wb').write(new)
+    return dest, names
+
+
 def main():
     if not os.path.isdir(SRC):
         subprocess.run(['git', 'clone', '-q', URL, SRC], check=True)
@@ -83,17 +105,19 @@ def main():
         sys.exit('%s is at %s, not %s' % (SRC, head.strip(), COMMIT))
     out = os.path.join(HERE, 'out')
     os.makedirs(out, exist_ok=True)
+    fixed, names = patched(out)
     files, seen = [], set()
     for f in sources():
         if f in seen:
             continue
         seen.add(f)
         o = os.path.join(HERE, 'overlay', f)
-        files.append(o if os.path.exists(o) else os.path.join(SRC, f))
+        files.append(o if os.path.exists(o) else os.path.join(fixed if f in names else SRC, f))
     listfile = os.path.join(out, 'sources.txt')
     open(listfile, 'w').write('\n'.join(files) + '\n')
     inc = [os.path.join(HERE, 'overlay', 'src'), os.path.join(HERE, 'overlay', 'drivers'),
-           os.path.join(HERE, 'overlay', 'src', 'engines'), os.path.join(SRC, 'src'),
+           os.path.join(HERE, 'overlay', 'src', 'engines'), os.path.join(fixed, 'src', 'engines'),
+           os.path.join(SRC, 'src'),
            os.path.join(SRC, 'src', 'engines'), os.path.join(SRC, 'drivers'), os.path.join(HERE, 'stub')]
     cmd = [sys.executable, '-I', os.path.join(REPO, 'tools', 'sdk', 'build.py'), os.path.join(out, 'scummvm.app'),
            '--sources', listfile, '--api', '8', '--stack', '0x10000', '--vram']
