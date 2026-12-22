@@ -40,7 +40,7 @@ The flash library is kept, and comes back with the options. .lib files and flash
 
 **Going back to 8.00.00RC4:** write it as you wrote this one, and OPTION DISK LOAD the options file. There the USB Wi-Fi adapter and the USB Bluetooth dongle are not used, and WEB TFTP is an error.
 
-CMM2_Programs_8.00.00RC5.zip holds 8.00.00RC4's programs, with the radio updated: see The programs.
+CMM2_Programs_8.00.00RC5.zip holds 8.00.00RC4's programs, with the radio and the Amiga emulator updated: see The programs.
 
 ## What is new
 
@@ -114,7 +114,10 @@ For those who build the firmware or study its source:
 CMM2_Programs_8.00.00RC5.zip is 8.00.00RC4's zip, as replaced on 17 December, with:
 
 - **radio:** a podcast's episodes are listed up to the newest 100, not 20. With a USB Bluetooth dongle and OPTION AUDIO BLUETOOTH the radio plays through the Bluetooth speaker. A station with a long playlist, as the BBC's are (six hours of it), no longer holds the radio up between its frames: through a Bluetooth speaker it had played with gaps.
+- **amiga:** the emulator reads .ipf disk images, the Software Preservation Society's format, which holds an original disk's own format and copy protection. They are used just as .adf files, by name or from the disk menu, once out of any .zip they came in, and are always write-protected. -slowdisk reads them at a real drive's speed, for a game that does not load otherwise. Two faults of the emulated 68000 that copy protections showed are put right.
 - **README.txt** for this version.
+
+**The zip was replaced on 22 December** with the Amiga emulator above. Its other programs are the same files: if you have the zip of 18 December, only the amiga folder needs copying again.
 
 Posted with the firmware:
 
@@ -140,7 +143,9 @@ Posted with the firmware:
 
 **The USB Bluetooth dongle** was tried on a Generation 3 with a TP-Link UB500 on a hub and a Bluetooth speaker: BBC Radio 3 at 320kbit/s for three minutes, the radio's screen with searches and changes of station, a MOD, tones and speech, Doom for a minute, the dongle pulled out and put back, and a Bluetooth keyboard at the prompt and in a program.
 
-**The programs zip's radio** played BBC Radio 3 (AAC at 322kbit/s) for a minute on the Generation 3 V1.0 through its Pico 2 W adapter, and quit cleanly. The zip's other programs are 8.00.00RC4's, unchanged, and run on the same services (version 27); they were not each started again on this firmware.
+**The programs zip's radio** played BBC Radio 3 (AAC at 322kbit/s) for a minute on the Generation 3 V1.0 through its Pico 2 W adapter, and quit cleanly. The zip's other programs, but for the Amiga emulator, are 8.00.00RC4's, unchanged, and run on the same services (version 27); they were not each started again on this firmware.
+
+**The Amiga emulator's .ipf disks** were tried on a Generation 2 with this firmware: Arkanoid, Bubble Bobble, Lemmings (with its change of disk), Lotus Turbo Challenge 2, Test Drive and Turrican, each for a minute or more, at 50 frames a second. In all 207 frames compared, the picture was the same as the emulator's on a PC. The games were not played through. An .adf demo, Mental Hangover, showed the same picture as on a PC and ran no slower than before. Not tried: .ipf files made with the newer SPS encoder, and disks with weak bits.
 
 **The USB host's fix** was tried on a Generation 3: a USB serial adapter looped back at 921,600 baud, 5MB both ways exact, with the Bluetooth dongle and the touch panel as before.
 
@@ -171,7 +176,7 @@ Posted with the firmware:
 ## The manuals
 
 - **The User Manual** is for 8.00.00RC5. New in it: The USB Wi-Fi Adapter, in the chapter WiFi and Internet Functions, and the other chapters that named only the module now name the adapter too; WEB TFTP GET and PUT, under File Transfer; A USB Bluetooth Dongle, and Bluetooth in loadable programs, in the chapter Bluetooth. In the reference, WITH THE WIFI ONLY (the WEB commands, GIT and the network's options and MM.INFOs: the module or the adapter) and WITH BLUETOOTH ONLY (the module or a dongle) take the place of WITH THE WIFI MODULE ONLY, which stays on OPTION RADIO (Appendix M).
-- **The App User Guide:** the zip's name, and the radio's 100 episodes and its Bluetooth speaker through a dongle.
+- **The App User Guide:** the zip's name, and the radio's 100 episodes and its Bluetooth speaker through a dongle. It was replaced on 22 December (its title page says 22 December), with the Amiga emulator's .ipf disks.
 - **Colour Maximite 2 Loadable Programs:** for firmware 8.00.00RC5, whose services are still version 27.
 - **The C Compiler guide:** the zip's name.
 - **The MMBasic Threads User Manual, the 386 PC Emulator guide, the Stepper reference and The Maximite Orchestra's manual** are unchanged.
