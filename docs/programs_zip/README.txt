@@ -87,7 +87,8 @@ ace, dragon, msx and electron have been tried on 8.00.00RC3 and RC4.
 git needs 8.00.00RC4 or later.
 All of them run on 8.00.00RC5. Changed since 8.00.00RC4: radio, which lists
 a podcast's newest 100 episodes, not 20, and plays through a Bluetooth
-speaker with a USB Bluetooth dongle. No other program has changed. The atom
+speaker with a USB Bluetooth dongle; and, from 22 December 2026, amiga, which
+reads .ipf disk images. No other program has changed. The atom
 and orchestra folders joined 8.00.00RC4's zip on 16 and 17 December 2026.
 The WiFi, which curl, the browser, the radio and git need, is the WiFi
 module or, from 8.00.00RC5, a USB Wi-Fi adapter on a board without the
@@ -564,6 +565,12 @@ Amiga 500 run.
 With no disk named after RUN's comma it starts with its disk menu: choose a
 disk with the arrow keys and Enter, and Boot it. RUN "amiga.app", game.adf
 starts that disk at once.
+
+Original disks as .ipf files (the Software Preservation Society's format, which
+holds a disk's own format and copy protection) are used just as .adf files, by
+name or from the menu. Unzip them first. They are always write-protected, so a
+game cannot save to them. -slowdisk reads them at a real drive's speed, for a
+game that does not load otherwise.
 
   F11             the disk menu, at any time: boot another disk, put one in
                   DF0 when a game asks for its next disk, or in DF1; make a
@@ -1190,8 +1197,10 @@ amiga.app         pico-amiga by drewpo28: GNU GPL version 3
                   licence (licences/Musashi-LICENSE.txt). Its source is
                   github.com/drewpo28/pico-amiga at the commit named in
                   apps/amiga/make.py of the firmware's repository, with the
-                  patch and the files in apps/amiga. No Kickstart, Workbench
-                  or other Amiga software comes with it.
+                  patches and the files in apps/amiga. Its .ipf reader
+                  follows MAME's (Olivier Galibert, BSD 3-clause) for the
+                  gaps and densities. No Kickstart, Workbench or other Amiga
+                  software comes with it.
 apple2.app        frank-apple by Mikhail Matveev, with Michel Pollet's MII: MIT
                   licence (licences/frank-apple-LICENSE.txt). Its source is
                   github.com/rh1tech/frank-apple at the commit named in

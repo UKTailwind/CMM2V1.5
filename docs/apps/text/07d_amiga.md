@@ -9,7 +9,7 @@ It runs on the Generation 2 only, and needs firmware 7.00.00RC5 or later: older 
 The emulator comes without the Amiga's own software. You need two things of your own:
 
 - **A Kickstart ROM**, the Amiga's operating system in ROM. Kickstart is still copyright, so it cannot be given away with the emulator. Kickstart 1.3 is the one the Amiga 500 had and the one to use.
-- **Disk images** (.adf files) of the Workbench disk and of the games and demos you want to run.
+- **Disk images** (.adf or .ipf files) of the Workbench disk and of the games and demos you want to run.
 
 If you have an Amiga, you can use its Kickstart and disks, saved as files with the usual Amiga tools. If you do not, we recommend **Amiga Forever** from Cloanto (www.amigaforever.com). It is the legal way to get Kickstart and Workbench today, and costs little. Its Value Edition, the least costly, has everything this emulator needs: Kickstart 1.3, the Workbench 1.3 disk, and over 50 games and demos.
 
@@ -40,6 +40,14 @@ The games and demos are in **Titles\\Games** and **Titles\\Demoscene**, one .rp9
 
 Only the titles made for the Amiga 500 run here. A title whose zip has a .hdf file (a hard disk) rather than .adf files, or which is marked for the Amiga 1200 or 4000, will not.
 
+### Original Disks: IPF Files
+
+An .adf file holds only what AmigaDOS would read from a disk. Many games were sold on disks with their own format or copy protection, which an .adf file cannot hold. An **.ipf** file, the Software Preservation Society's format, holds such a disk as it was made, its protection too, and the emulator reads it as the Amiga's own drive would.
+
+Copy .ipf files to the card and use them just as .adf files, by name or from the disk menu. If yours came in a .zip file, take the .ipf file out of it first: the emulator does not look inside a .zip.
+
+An .ipf disk is always write-protected, so a game cannot save its high scores or positions to it. If a game asks for a disk to save on, make a blank one from the disk menu.
+
 ## Starting It
 
 ```
@@ -59,13 +67,13 @@ The screen stays blank for a few seconds while the disk is read and the display 
 
 What the Amiga writes to a disk goes into its .adf file on the card, as it would onto a real floppy disk, so saved games, high scores and your own work last (see Saving Your Work, below).
 
-Disks load about four times as fast as on a real Amiga.
+Disks load up to four times as fast as on a real Amiga. If a game on an .ipf disk does not load, try -slowdisk (below), which reads it at the real speed.
 
 ### The Disk Menu
 
 Press **F11** at any time, in the middle of a game too, for the disk menu. The Amiga stops while it is up.
 
-The menu lists the disk images (.adf) and the folders in a folder of the card. At first that is the folder of the disk in DF0, or the folder the program started in; after that, the folder you last left it in. The disk in DF0 is marked DF0.
+The menu lists the disk images (.adf and .ipf) and the folders in a folder of the card. At first that is the folder of the disk in DF0, or the folder the program started in; after that, the folder you last left it in. The disk in DF0 is marked DF0.
 
 {widths: 18,34}
 | Keys | What they do |
@@ -99,6 +107,7 @@ Add any of these after the disks:
 | -kick file | Another Kickstart, such as -kick amiga-os-120.rom |
 | -df1 file | That disk in DF1, the second drive, at the start |
 | -wp | Every disk write-protected: nothing is written to the card |
+| -slowdisk | .ipf disks read at the speed of a real drive |
 
 For example:
 
@@ -170,6 +179,7 @@ On a Generation 2 with firmware 7.00.00RC5, the PAL Amiga in 576p:
 - **Demos:** Mental Hangover (Scoopex) and Arte (Sanity), the heaviest tried, at 50 frames a second all through with the sound on, and 242 (Virtual Dreams and Fairlight). D.O.S. (Andromeda) falls just short in a few places.
 - **Workbench 1.3**, with the mouse and the keyboard.
 - **Games from Amiga Forever**, each for a minute: Arkanoid, Aunt Arctic Adventure, Blasteroids, Datastorm, Exile, Gotcha, Lethal Xcess, Obsession Pinball, Pac-Mania, Rage, Statix, Toobin and Zoom! load and run at 50 frames a second. X-Balls and Logic load slowly through AmigaDOS, and had not finished in that minute. Tie Break shows only a black screen.
+- **Original disks (.ipf)**, on firmware 8.00.00RC5: Arkanoid, Bubble Bobble, Lemmings (two disks, with its Copylock protection), Lotus Turbo Challenge 2, Test Drive and Turrican. Each loads and runs at 50 frames a second for the minute or more it was given, with the same picture as the emulator gives on a PC in every frame compared. They were not played through. The newer kind of .ipf file (made with the SPS encoder), and disks with weak bits, have not been tried, as none of these is one.
 - **The keyboard, the mouse and a gamepad**, by hand, in Workbench and in games, and the disk menu.
 - **AmigaBASIC**, from a Workbench 1.3 Extras disk in DF1, running its Demo program.
 - **Saving:** a blank disk made from the menu and put in DF1; AmigaDOS wrote a file and a folder to it, and the .adf file, copied from the card to a PC, has them. With -wp the Amiga reported the disk write-protected, and the file was unchanged.
@@ -178,4 +188,4 @@ Titles made for later Amigas (the A1200 and A4000), and those on hard disk image
 
 ## Licences
 
-pico-amiga is under the GNU GPL version 3, and Musashi under the MIT licence. Kickstart, Workbench and the games are the property of their owners and do not come with the emulator.
+pico-amiga is under the GNU GPL version 3, and Musashi under the MIT licence. The .ipf reader is the Colour Maximite 2's own, with its rules for gaps and densities from MAME's (Olivier Galibert, BSD 3-clause). Kickstart, Workbench and the games are the property of their owners and do not come with the emulator.

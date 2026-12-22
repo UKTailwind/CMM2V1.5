@@ -16,7 +16,8 @@
      first disk given is in DF0 at power-on. F11 brings up the disk menu (below) at any time, and a program started
      with no disk starts with it. DF1, an external drive, takes a second disk (-df1, or the menu). What the Amiga writes to
      a disk goes into its .adf file on the card as well, so it lasts, as on a real disk; a read-only file, or any with
-     -wp, is a write-protected disk.
+     -wp, is a write-protected disk. An .ipf (ipf.c: a disk as it was mastered, its copy protection too) is always one;
+     -slowdisk reads it at a real drive's speed, not four times that.
    - The display, NTSC: MODE 8 (640 x 480 at 60 Hz, the Amiga's own rate) in depth 12, ARGB4444 on one layer, cut to a
      window of 640 x 474: the core's picture (237 rows of the NTSC beam, each two of the monitor's lines, 640 of its 720
      pixels: a low resolution pixel two wide), each frame shown at the monitor's next. -pal: 576p, 720 x 576 at 50 Hz (the
@@ -45,6 +46,7 @@
 #include <unistd.h>
 #include "cmm2.h"
 #include "amiga.h"
+#include "ipf.h"
 #include "uifont.h"                             /* pico-amiga's own menu font (src/pico/ui/UiFont.cpp's), by make.py */
 
 /* The processor's AXI RAM (512 KB at 0x24000000) holds the emulator's code and constants: Musashi's handlers, their
@@ -117,6 +119,7 @@ static uint8_t slow_ram[512 * 1024] __attribute__((aligned(32)));
 static amiga_row_t *ring;
 static amiga_row_t blank;                       /* a row a frame does not draw (a short frame's last): the border's */
 static uint16_t track[AMIGA_TRACK_WORDS];
+static uint8_t raw_bits[AMIGA_RAW_BITS / 8] __attribute__((aligned(4)));   /* an .ipf's track, as the core reads it */
 #define AFRAMES 8192                            /* the core's sound ring, stereo frames (a power of 2) */
 static int16_t aring[AFRAMES * 2];
 
@@ -565,9 +568,10 @@ static void ports(void) {
    (sync_disks), not at each of a track's eleven sectors. A file that cannot be opened for writing (read-only), or any
    with -wp, is a write-protected disk. One file is never in both drives: two writers ---- */
 #define DISK_BYTES 901120                       /* an ADF: 80 cylinders, 2 sides, 11 sectors of 512 bytes */
-typedef struct { uint8_t *img; int fh, dirty; char path[256]; } drive_t;   /* fh: the file open for writing (-1: none) */
+#define IMG_BYTES  0x180000                     /* a drive's memory: an .ipf is about 1 MB, its tracks' data and gaps */
+typedef struct { uint8_t *img; int fh, dirty; char path[256]; ipf_t ipf; } drive_t;   /* fh: the file open for writing (-1: none) */
 static drive_t drv[2] = { { NULL, -1, 0, "" }, { NULL, -1, 0, "" } };
-static int opt_wp;
+static int opt_wp, opt_slowdisk;
 static const char *opt_df1;
 static char mmsg[64];                           /* the disk menu's message (a disk that did not load) */
 static char cwd0[192] = "A:/";                  /* the folder the program started in */
@@ -576,6 +580,9 @@ static int disk_read(void *ctx, uint32_t off, void *dst, uint32_t len) {
     if (off + len > DISK_BYTES) return -1;
     memcpy(dst, d->img + off, len);
     return 0;
+}
+static int disk_raw(void *ctx, int cyl, int side, amiga_raw_track_t *t) {
+    return ipf_track(&((drive_t *)ctx)->ipf, cyl, side, t);
 }
 static int disk_write(void *ctx, uint32_t off, const void *src, uint32_t len) {
     drive_t *d = ctx;
@@ -635,29 +642,42 @@ static int drive_in(int n, const char *path, int boot) {
     if (drv[1 - n].path[0] && !strcasecmp(drv[1 - n].path, full)) drive_out(1 - n);   /* (out of the other drive) */
     drive_out(n);
     drive_t *d = &drv[n];
-    if (!d->img && !(d->img = cmm2->alloc(DISK_BYTES)) && !(d->img = malloc(DISK_BYTES))) {
+    if (!d->img && !(d->img = cmm2->alloc(IMG_BYTES)) && !(d->img = malloc(IMG_BYTES))) {
         printf("amiga: no room for a disk in DF%d\n", n);
         snprintf(mmsg, sizeof mmsg, "No room for a disk in DF%d", n);
         return 0;
     }
     int fh = opt_wp ? -1 : cmm2->file_open(full, CMM2_O_READ | CMM2_O_WRITE);
-    const int rw = fh >= 0;
+    int rw = fh >= 0;
     if (!rw) fh = cmm2->file_open(full, CMM2_O_READ);
     if (fh < 0) {
         printf("amiga: cannot open %s\n", full);
         snprintf(mmsg, sizeof mmsg, "Cannot open %s", b);
         return 0;
     }
-    if (cmm2->file_size(fh) < DISK_BYTES || cmm2->file_read(fh, d->img, DISK_BYTES) != DISK_BYTES) {
+    const int32_t size = (int32_t)cmm2->file_size(fh);
+    int ipf = 0;
+    if (size >= 12 && cmm2->file_read(fh, d->img, 12) == 12 && ipf_is(d->img, 12)) {
+        const char *err = size > IMG_BYTES ? "too big" : cmm2->file_read(fh, d->img + 12, (uint32_t)size - 12) != size - 12 ? "unreadable" :
+                          ipf_open(&d->ipf, d->img, (uint32_t)size);
+        if (err) {
+            cmm2->file_close(fh);
+            printf("amiga: %s is an IPF, but %s\n", full, err);
+            snprintf(mmsg, sizeof mmsg, "%s: an IPF, but %s", b, err);
+            return 0;
+        }
+        ipf = 1;
+        rw = 0;                                 /* (the original disk: write-protected) */
+    } else if (size < DISK_BYTES || cmm2->file_seek(fh, 0) < 0 || cmm2->file_read(fh, d->img, DISK_BYTES) != DISK_BYTES) {
         cmm2->file_close(fh);
-        printf("amiga: %s is not an ADF (880 KB)\n", full);
+        printf("amiga: %s is not an ADF (880 KB) or an IPF\n", full);
         snprintf(mmsg, sizeof mmsg, "%s is not a disk image", b);
         return 0;
     }
     if (rw) d->fh = fh;
     else cmm2->file_close(fh);
     snprintf(d->path, sizeof d->path, "%s", full);
-    amiga_disk_t ad = { disk_read, rw ? disk_write : NULL, d, DISK_BYTES };
+    amiga_disk_t ad = { disk_read, rw ? disk_write : NULL, d, DISK_BYTES, ipf ? disk_raw : NULL };
     amiga_insert_disk(n, &ad);
     if (boot) amiga_reset(true);
     printf("amiga: DF%d %s%s%s\n", n, full, rw ? "" : " (write-protected)", boot ? ", the Amiga restarted" : "");
@@ -729,7 +749,7 @@ static int format_adf(const char *path, const char *volume) {
 /* ---- the disk menu (Peter, 10 Nov 2026: "Can we modify the app so that a function key gives a dropdown of disks. This
    would be much more user friendly. The commodore 64 emulator does this well", "And, of course a way to return to the
    menu after playing a game"): F11 at any time, and at the start when DF0 has no disk. The Amiga stops while it is
-   up, and its sound with it. It lists a folder's disk images (.adf) and folders, the folder it was left in (at first
+   up, and its sound with it. It lists a folder's disk images (.adf, .ipf) and folders, the folder it was left in (at first
    DF0's, or the one the program started in), the disks in DF0 and DF1 marked, and a new blank disk to make there. A
    disk chosen is booted (the Amiga restarted with it in DF0, as at power-on), put in DF0 as a disk change (a game's
    next disk), or put in DF1 (a work disk beside Workbench). Drawn over the picture on the page shown, a line at a time
@@ -755,7 +775,7 @@ static char mtx[32][64], mrx[32][8];
 static uint16_t mfg[32], mbg[32];
 
 static int is_root(const char *d) { return d[0] && d[1] == ':' && (!d[2] || (d[2] == '/' && !d[3])); }
-static int is_adf(const char *n) { const size_t l = strlen(n); return l > 4 && !strcasecmp(n + l - 4, ".adf"); }
+static int is_disk(const char *n) { const size_t l = strlen(n); return l > 4 && (!strcasecmp(n + l - 4, ".adf") || !strcasecmp(n + l - 4, ".ipf")); }
 static int ment_cmp(const void *a, const void *b) {
     const ment_t *x = a, *y = b;
     if (x->kind != y->kind) return (int)y->kind - (int)x->kind;
@@ -779,7 +799,7 @@ static void menu_list(const char *select) {     /* mdir's folders and disk image
     else {
         static cmm2_dirent e;
         while (ment_n < MENU_MAX && cmm2->dir_read(h, &e) > 0) {
-            if (e.name[0] == '.' || (!e.is_dir && !is_adf(e.name)) || strlen(e.name) >= sizeof ments->name) continue;   /* (._ files a Mac leaves) */
+            if (e.name[0] == '.' || (!e.is_dir && !is_disk(e.name)) || strlen(e.name) >= sizeof ments->name) continue;   /* (._ files a Mac leaves) */
             strcpy(ments[ment_n].name, e.name);
             ments[ment_n++].kind = e.is_dir ? E_DIR : E_FILE;
             ment_disks++;
@@ -845,7 +865,7 @@ static void menu_draw(void) {
         }
         const int j = mtop + k;
         if (j >= ment_n) {
-            mset(i, M_BLUE, M_LIGHT, j == ment_n && !ment_disks ? "  No disk images (.adf) or folders here" : NULL, NULL);
+            mset(i, M_BLUE, M_LIGHT, j == ment_n && !ment_disks ? "  No disk images (.adf, .ipf) or folders here" : NULL, NULL);
             continue;
         }
         const ment_t *e = &ments[j];
@@ -1079,6 +1099,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "-sound")) opt_sound = 1;
         else if (!strcmp(argv[i], "-nosound")) opt_sound = 0;
         else if (!strcmp(argv[i], "-wp")) opt_wp = 1;
+        else if (!strcmp(argv[i], "-slowdisk")) opt_slowdisk = 1;
         else if (!strcmp(argv[i], "-df1") && i + 1 < argc) opt_df1 = argv[++i];
         else if (!strcmp(argv[i], "-pal")) opt_pal = opt_576 = 1;
         else if (!strcmp(argv[i], "-pal60")) opt_pal = 1, opt_576 = 0;
@@ -1093,7 +1114,7 @@ int main(int argc, char **argv) {
     if (!(cfg.rom = load_rom(kick, &cfg.rom_size))) return 1;
     if (ext && !(cfg.ext_rom = load_rom(ext, &cfg.ext_size))) return 1;
     if (!getcwd(cwd0, sizeof cwd0)) strcpy(cwd0, "A:/");
-    if (!(drv[0].img = cmm2->alloc(DISK_BYTES))) { printf("amiga: no room for a disk\n"); return 1; }
+    if (!(drv[0].img = cmm2->alloc(IMG_BYTES))) { printf("amiga: no room for a disk\n"); return 1; }
 
     cmm2_video v;
     if (cmm2->video_mode(VMODE, 12, &v) < 0) { printf("amiga: MODE %d in depth 12 refused\n", VMODE); return 1; }
@@ -1134,9 +1155,11 @@ int main(int argc, char **argv) {
     cfg.framebuffer = ring;
     cfg.audio_ring = aring; cfg.audio_frames = AFRAMES;
     cfg.track = track;
+    cfg.raw_bits = raw_bits;
     cfg.row_done = row_done;
     if (opt_stats && !opt_noprof) cfg.prof_clock = cycles;
     amiga_init(&cfg);
+    if (opt_slowdisk) amiga_set_raw_speed(1);
     amiga_set_drives(2);                        /* DF0 and DF1: the A500's own drive and an external one */
     cmm2->con_screen(0);                        /* (the console's text to the serial port only: the screen is the Amiga's) */
     if (ndisks) drive_in(0, disk[0], 0);        /* (one that will not load: the menu comes up, and says why) */

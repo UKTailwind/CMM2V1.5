@@ -10,7 +10,7 @@ that commit, and this directory). No Kickstart is built in: the user's own.
 
     python apps/amiga/make.py
 then put out/amiga.app in A:/amiga with a Kickstart (amiga-os-130.rom, Amiga Forever's Kickstart 1.3, or another by
--kick) and disk images (.adf), and at the CMM2's prompt:
+-kick) and disk images (.adf, .ipf), and at the CMM2's prompt:
     CHDIR "A:/amiga"
     RUN "amiga.app", game.adf
 """
@@ -89,7 +89,7 @@ def sources():
                                                                 'floppy', 'mem', 'paula', 'rtc', 'state')]
     M = os.path.join(SRC, 'external', 'musashi')
     out += [os.path.join(M, 'm68kcpu.c'), os.path.join(M, 'gen', 'm68kops.c'), os.path.join(M, 'softfloat', 'softfloat.c')]
-    out += [os.path.join(HERE, 'amiga_cmm2.c')]
+    out += [os.path.join(HERE, 'amiga_cmm2.c'), os.path.join(HERE, 'ipf.c')]
     return out
 
 
