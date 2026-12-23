@@ -24,6 +24,14 @@ A station's address after a comma plays that station at once, without the screen
 RUN "A:/radio/radio.app", http://stream.example.com/live.mp3
 ```
 
+From the release after 8.00.00RC5, -play and a station's name opens the screen with that station playing:
+
+```
+RUN "A:/radio/radio.app", "-play BBC Radio 4"
+```
+
+A favourite of that name is taken first. Capitals do not matter, nor does anything in brackets after the favourite's name, so "BBC Radio 3" plays a favourite called BBC Radio 3 (128k), and "BBC Radio 4" never plays BBC Radio 4 Extra. If none of your favourites fits, the directory is searched, and the station of that name is played, or else the first one it gives, the most listened to. An address can be given in place of a name. If the Wi-Fi has not joined your network yet, the radio waits for it and then plays, so this is the way to have a station playing at switch-on (see Starting a Program at Switch-On in the Introduction). A favourite is the surer choice there, as it does not need the directory to answer.
+
 ## The Screen
 
 The radio uses MODE 7, 320x240, so the monitor shows it large, and it has 53 characters to a line. It is worked from the keyboard, from a terminal on the serial console, or by touching it (see With a Touch Screen below).
@@ -171,7 +179,8 @@ After the address, or in place of it, there can be:
 
 {widths: 12,40}
 | Option | What it does |
-| -vol n | The volume, 0 to 100, for this run |
+| -play name | The screen, with the station of that name playing (see Starting It). The name is every word up to the next option |
+| -vol n | The volume, 0 to 100 |
 | -bw n | The highest bit rate, in bits a second, taken from an HLS station that offers several. It is 400000 unless you give it |
 | -back n | Starts a station n minutes behind its live broadcast, if it keeps that much (see Going Back) |
 | -text | Questions and answers at the console in place of the screen |
@@ -179,7 +188,7 @@ After the address, or in place of it, there can be:
 | -k | HTTPS stations are not checked against cacert.pem |
 
 ```
-RUN "A:/radio/radio.app", -vol 30
+RUN "A:/radio/radio.app", "-play BBC Radio 4 -vol 30"
 ```
 
 ## Speed
