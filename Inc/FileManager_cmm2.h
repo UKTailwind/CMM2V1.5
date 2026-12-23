@@ -40,7 +40,7 @@ typedef struct { int unused; } lfs_t, lfs_dir_t, lfs_file_t;
 struct lfs_info { int type; uint32_t size; char name[FF_MAX_LFN + 1]; };
 enum { LFS_TYPE_REG = 1, LFS_TYPE_DIR = 2 };
 enum { LFS_ERR_NOENT = -2, LFS_ERR_EXIST = -17, LFS_ERR_NOTEMPTY = -39 };
-enum { LFS_O_RDONLY = 1, LFS_O_WRONLY = 2, LFS_O_CREAT = 0x0100, LFS_O_TRUNC = 0x0400 };
+enum { LFS_O_RDONLY = 1, LFS_O_WRONLY = 2, LFS_O_CREAT = 0x0100, LFS_O_EXCL = 0x0200, LFS_O_TRUNC = 0x0400 };
 static lfs_t lfs;
 static inline int lfs_stat(lfs_t *l, const char *p, struct lfs_info *i) { return LFS_ERR_NOENT; }
 static inline int lfs_dir_open(lfs_t *l, lfs_dir_t *d, const char *p) { return LFS_ERR_NOENT; }
