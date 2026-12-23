@@ -52,7 +52,7 @@ CMM2_Programs_8.00.00RC5.zip holds 8.00.00RC4's programs, with the radio and the
 
 A Generation 1 or 2 without the WiFi module, or a Generation 3 made before V1.2 (which has none on its board), can use a USB Wi-Fi adapter instead: a Raspberry Pi Pico W or Pico 2 W running the adapter's firmware. The adapter does the networking itself, the encryption of secure connections included, and the Colour Maximite 2 gives it its work over the USB. The WEB commands, options and functions are the same as with the module, and a program does not know which it has.
 
-- **To make one,** hold down the Pico's BOOTSEL button while plugging it into a PC, and copy the adapter's firmware to the drive that appears: usbwifi_adapter_picow_v0.5.uf2 for a Pico W, usbwifi_adapter_pico2w_v0.5.uf2 for a Pico 2 W. Both are posted with this release. The same adapter works with the PicoMite's HDMIUSBWIFI build, from its next release.
+- **To make one,** hold down the Pico's BOOTSEL button while plugging it into a PC, and copy the adapter's firmware to the drive that appears: usbwifi_adapter_picow_v0.6.uf2 for a Pico W, usbwifi_adapter_pico2w_v0.6.uf2 for a Pico 2 W. Both are posted with this release. The same adapter works with the PicoMite's HDMIUSBWIFI build, from its next release.
 - **Plug it in** to the USB socket, or to a hub with the keyboard. While it sends it can take a few hundred milliamps from the USB, so a hub with its own power supply is the safer choice. It uses none of the rear I/O connector's pins: pins 32, 33, 38 and 40 and SPI2 stay free.
 - **OPTION WIFI** is set as for the module. At start-up the module is looked for first, and if one answers it is used and the adapter is left alone. Without a module the Colour Maximite 2 prints "WiFi module not found", then "WiFi on the USB adapter", and joins as usual. An adapter that is still starting is looked for again five seconds later, while the Colour Maximite 2 carries on to the prompt; if there is none then either it prints "WiFi not found". An adapter plugged in after that is used from the next start.
 - **Speed:** downloads at about 450KB a second with or without encryption, on a Pico W or a Pico 2 W. A secure connection takes about half a second to open.
@@ -127,7 +127,7 @@ CMM2_Programs_8.00.00RC5.zip is 8.00.00RC4's zip, as replaced on 17 December, wi
 
 Posted with the firmware:
 
-- **usbwifi_adapter_picow_v0.5.uf2** and **usbwifi_adapter_pico2w_v0.5.uf2:** the USB Wi-Fi adapter's firmware, for a Pico W and a Pico 2 W.
+- **usbwifi_adapter_picow_v0.6.uf2** and **usbwifi_adapter_pico2w_v0.6.uf2:** the USB Wi-Fi adapter's firmware, for a Pico W and a Pico 2 W.
 - **usbwifi_adapter_LICENCES.txt:** the licences of what the adapter's firmware is built from.
 - **rtl8761bu_fw.bin** and **rtl8761bu_config.bin:** Realtek's files for a USB Bluetooth dongle with an RTL8761B, such as the TP-Link UB500. Copy them to the folder btfw of the SD card (A:/btfw).
 - **LICENCE.rtlwifi-firmware.txt:** Realtek's licence for those two files.
