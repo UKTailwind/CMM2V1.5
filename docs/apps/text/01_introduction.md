@@ -129,7 +129,9 @@ OPTION AUTORUN ON
 CPU RESTART
 ```
 
-The Colour Maximite 2 restarts and starts the program. If OPTION WIFI is set it joins your network first, which takes a few seconds, or longer if the network cannot be found. When you leave the program you are at the command prompt, and can use MMBasic as usual.
+The Colour Maximite 2 restarts and starts the program. When you leave the program you are at the command prompt, and can use MMBasic as usual.
+
+**With Wi-Fi.** If OPTION WIFI is set, the Colour Maximite 2 joins your network as it starts. With firmware newer than 8.00.00RC5 it does not wait for that: the program starts at once, and it goes on trying to join in the background for as long as it takes. A program that needs the network waits for it where it first asks, for up to half a minute, so the programs in this guide need nothing added. With 8.00.00RC5 and older it joins first, which takes a few seconds, or longer if the network cannot be found, and then starts the program.
 
 Anything the program accepts after its name can be there too. This one plays a station as soon as the Colour Maximite 2 is switched on:
 
@@ -140,7 +142,7 @@ RUN "A:/radio/radio.app", http://stream.example.com/live.mp3
 - **To turn it off**, type OPTION AUTORUN OFF. NEW turns it off too, and so does a firmware update.
 - **To start a different program**, type EDIT "A:/AUTORUN.BAS" again and change it.
 - **If the program crashes**, the Colour Maximite 2 restarts, says so, and turns OPTION AUTORUN off, so that you are at the command prompt. If nobody will be there to start it again, use OPTION AUTORUN ON, NORESET instead: the program is then started again after a crash.
-- **If you cannot leave the program**, or it hangs, switch off, take out the SD card and switch on again. With no card there is nothing to run, so you are at the command prompt: type OPTION AUTORUN OFF and put the card back. If you use a serial console, pressing Ctrl-C there as the Colour Maximite 2 starts, while it is connecting to the WiFi, also stops it.
+- **If you cannot leave the program**, or it hangs, switch off, take out the SD card and switch on again. With no card there is nothing to run, so you are at the command prompt: type OPTION AUTORUN OFF and put the card back. If you use a serial console, pressing Ctrl-C there several times as the Colour Maximite 2 starts also stops it: the program is then not started. With 8.00.00RC5 and older, and Wi-Fi, there is also the time while it is connecting to the WiFi to do it in.
 - **To start it again whenever it is left**, put DO on the line before RUN and LOOP on the line after. Ctrl-C still goes back to the command prompt, in a program that can be left with it.
 
 If you have used a PicoMite, its way works as well: the same commands in a program of any name, then FLASH SAVE 1 and OPTION AUTORUN 1, which runs the program in flash slot 1 (FLASH OVERWRITE 1 changes what is in it). The Colour Maximite 2 keeps its flash slots on the SD card, so taking the card out stops this too.
