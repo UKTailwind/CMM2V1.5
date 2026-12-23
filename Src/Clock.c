@@ -411,8 +411,12 @@ void ClockGPS(long long utc, int ms, unsigned int age) {
    When the clock has a time, as it nearly always has, the request is sent and the start-up goes on (10 December 2026,
    as the PicoMite: a board on a network with no internet took 5 seconds longer to start). The clock is corrected when
    the answer comes (NtpService, from the routine checks), and nothing is said if none does */
+int ClockNtpWaits(void) {
+    return ClockLost;
+}
 void ClockBootNTP(void) {
     extern volatile int WIFIconnected;
+    extern int WifiJoinNTP;
     extern void NtpSetClock(int timeout);
     extern void NtpStart(void);
     extern bool optionsuppressstatus;
@@ -423,7 +427,11 @@ void ClockBootNTP(void) {
     uint32_t sub = DefinedSubFunMem;
     char *msg = MMErrMsg;
     volatile int failed = 0;
-    if(!WIFIconnected || Option.TimeZone == TIMEZONE_OFF) return;
+    if(Option.TimeZone == TIMEZONE_OFF) return;
+    if(!WIFIconnected) {                    // (the start-up does not wait for the join: from it, once it has: net/picomite/WiFi.c)
+        WifiJoinNTP = 1;
+        return;
+    }
     if(!ClockLost) { NtpStart(); return; }
     memcpy(save, ErrNext, sizeof(jmp_buf));
     OptionErrorSkip = 1;

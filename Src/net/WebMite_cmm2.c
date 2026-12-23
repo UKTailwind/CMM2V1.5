@@ -200,17 +200,21 @@ static int adapter_start(void) {
         return 0;
     }
     cyw43_arch_enable_sta_mode();
-    MMPrintString("WiFi on the USB adapter\r\n");
+    if (!CurrentLinePtr && !LoaderActive) MMPrintString("WiFi on the USB adapter\r\n");    // (not into a program's output)
     startupcomplete = 1;
-    WebConnect();
+    WebConnectBoot();
     return 1;
 }
 
 static void adapter_look(void) {
     adapter_look_ms = 0;
     if (usbwifi_here() && adapter_start()) return;
-    MMPrintString("WiFi not found\r\n");
+    if (!CurrentLinePtr && !LoaderActive) MMPrintString("WiFi not found\r\n");
     release_net();
+}
+
+int WebLooking(void) {
+    return adapter_look_ms != 0;
 }
 // a G3 V1.2 built without its RM2 module (the straps, PF6 and PF9 low, say it is on the board, and nothing answered):
 // OPTION RADIO NONE saved, as a board with no module has by default, so that later starts do not look for it again and
@@ -263,7 +267,7 @@ void WebStart(void) {
     reserve_pins();
     if (wifi) {
         startupcomplete = 1;
-        WebConnect();
+        WebConnectBoot();                       // (not waited for: Src/net/picomite/WiFi.c)
     }
     if (bt) {
         extern void btc_chip_ready(void);       // (bt/picomite/BTController.c: the Bluetooth host is started on it by
@@ -392,7 +396,7 @@ void WebPoll(void) {
         adapter_look();                         // (the USB Wi-Fi adapter's second look, 5 s after the start)
         WebBusy = 0;
     }
-    if (WebBusy || WebInCallback || NetHold || !(WIFIconnected || WebScanActive)) return;
+    if (WebBusy || WebInCallback || NetHold || !(WIFIconnected || WebScanActive || WifiJoining)) return;
     WebBusy = 1;
     ProcessWeb(1);
     NtpService();                                       // (the start-up's NTP, if its answer is still awaited: MMntp.c)
@@ -597,6 +601,7 @@ int WebInfo(char *ep) {
         return 1;
     }
     if (checkstring(ep, "IP ADDRESS")) {
+        if (CurrentLinePtr) WifiJoinWait(0);    // (a program's: the start-up's join, if its first try is still going on)
         /* no interface at all if the radio didn't start */
         strcpy((char *)sret, netif_list ? ip4addr_ntoa(netif_ip4_addr(netif_list)) : "0.0.0.0");
         CtoM(sret);
@@ -609,6 +614,7 @@ int WebInfo(char *ep) {
         return 1;
     }
     if (checkstring(ep, "WIFI STATUS")) {
+        if (CurrentLinePtr) WifiJoinWait(0);
         int live = startupcomplete ? cyw43_wifi_link_status(&cyw43_state, CYW43_ITF_STA) : CYW43_LINK_DOWN;
         if (live < 0) iret = live;
         else if (WIFIconnected) iret = live;
@@ -617,6 +623,7 @@ int WebInfo(char *ep) {
         return 1;
     }
     if (checkstring(ep, "TCPIP STATUS")) {
+        if (CurrentLinePtr) WifiJoinWait(0);
         iret = startupcomplete ? cyw43_tcpip_link_status(&cyw43_state, CYW43_ITF_STA) : CYW43_LINK_DOWN;
         targ = T_INT;
         return 1;

@@ -198,6 +198,17 @@ extern volatile int WebInCallback; // inside the radio's poll, where lwIP's call
 void WebHeartbeat(uint64_t timenow);
 void ProcessWeb(int mode);
 void WebConnect(void);
+/* the join, which the start-up does not wait for (Src/net/picomite/WiFi.c, WifiJoinWait) */
+void WebConnectBoot(void);        // the start-up's: the join started and not waited for
+extern volatile int WifiJoining;  // OPTION WIFI's network is being joined: the poll runs with no connection
+extern int WifiJoinNTP;           // the start-up's clock by NTP once it has joined
+bool WifiJoinFirst(void);         // the first try is going on, 30 s from the start of the join
+void WifiJoinWait(int say);       // that first try waited for, if there is one: the network is asked for
+void WifiJoinStop(void);          // the join ended: a program joins a network of its own
+int WebLooking(void);             // a USB Wi-Fi adapter is still to be looked for (WebMite_cmm2.c)
+void WebPoll(void);
+int ClockNtpWaits(void);          // (Src/Clock.c) the start-up's NTP waits for its answer: the clock had no time
+void ClockBootNTP(void);
 void web_async_set_error(const char *msg);
 void web_async_check_error(void);
 struct altcp_tls_config;

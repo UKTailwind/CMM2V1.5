@@ -174,6 +174,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 	extern void DS3231GetTime(void);                                // the counters from the DS3231, as local time (OPTION DS3231 ON)
 	extern void ClockGPS(long long utc, int ms, unsigned int age);  // a GPS fix's time into the clock, with a zone set
 	extern void ClockBootNTP(void);                                 // NTP at the start-up, with a zone set
+	extern int ClockNtpWaits(void);                                 // ...which waits for its answer: the clock had no time
 	extern void ClockOptionList(void);
 	extern int copy_clock(void);                                    // the DS3231's whole seconds in: 1 copied, 0 not (no sensible time), -1 no DS3231 answered
 	extern int ClockStart(int lost);                                // the start-up's check of the clocks: 1 to ask for the time

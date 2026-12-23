@@ -217,12 +217,13 @@ void LoaderNetProgramEnd(void) {
     pump_lo = pump_hi = 0;
 }
 
+static int net_poll_now(void);                  // (below: net_poll without its wait, which is the program's to ask for)
 static int pump_due(void) {
     extern uint32_t cyw43_cmm2_last_call_ms(void);
     extern int WebNetHeld(void);
     extern volatile uint32_t BtLastPoll;        // (Bluetooth, with or without the network: WebMite_cmm2.c)
     if (WebNetHeld()) return 0;
-    return (startupcomplete && WIFIconnected && (uint32_t)(cyw43_hal_ticks_ms() - cyw43_cmm2_last_call_ms()) >= PUMP_MS) ||
+    return (startupcomplete && (WIFIconnected || WifiJoining) && (uint32_t)(cyw43_hal_ticks_ms() - cyw43_cmm2_last_call_ms()) >= PUMP_MS) ||
            (BtStarted && (uint32_t)(cyw43_hal_ticks_ms() - BtLastPoll) >= PUMP_MS);
 }
 
@@ -233,20 +234,20 @@ void LoaderNetPumpTick(void) {
 
 // from a long service, in thread mode between its pieces (not from the network's own services)
 void LoaderNetPumpDue(void) {
-    if (LoaderActive && !pump_pending && pump_due()) LoaderNetPoll();
+    if (LoaderActive && !pump_pending && pump_due()) net_poll_now();
 }
 
 // as a program or a module is read from the card: the radio's poll alone, not ProcessWeb, whose errors ("No response to
 // request") would leave the file open and what has been taken for the program taken
 void LoaderNetLoadPump(void) {
     extern int WebNetHeld(void);
-    if (startupcomplete && WIFIconnected && !WebNetHeld()) cyw43_arch_poll();
+    if (startupcomplete && (WIFIconnected || WifiJoining) && !WebNetHeld()) cyw43_arch_poll();
 }
 
 // thread mode, from LoaderNetPumpEntry: the program's net_poll, for it
 void LoaderNetPumpRun(void) {
     pump_runs++;
-    LoaderNetPoll();
+    net_poll_now();
     pump_pending = 0;
 }
 
@@ -315,7 +316,7 @@ __attribute__((naked, used)) void LoaderNetPumpEntry(void) {
 }
 
 /* ---- the services ---- */
-int LoaderNetPoll(void) {
+static int net_poll_now(void) {
     if (BtStarted) BtPoll();                    // (Bluetooth: a program's sound to a speaker, and its keyboard)
     if (!startupcomplete) return 0;
     WebPoll();
@@ -323,9 +324,17 @@ int LoaderNetPoll(void) {
     return (WIFIconnected && n && netif_is_link_up(n) && !ip4_addr_isany_val(*netif_ip4_addr(n))) ? 2 : 1;
 }
 
+/* The services a program asks for the network with wait for the start-up's join, if its first try is still going on
+   (Src/net/picomite/WiFi.c): the start-up no longer waits for it (23 December 2026, as the PicoMite) */
+int LoaderNetPoll(void) {
+    WifiJoinWait(0);
+    return net_poll_now();
+}
+
 int LoaderNetJoin(const char *ssid, const char *password) {
     if (!startupcomplete) return -E_NODEV;
     if (ssid == NULL || !*ssid || strlen(ssid) > 32 || (password && strlen(password) > 63)) return -E_INVAL;
+    WifiJoinStop();                             // (OPTION WIFI's network, if it is still being joined)
     int open = password == NULL || !*password;
     cyw43_arch_enable_sta_mode();
     cyw43_wifi_pm(&cyw43_state, CYW43_NO_POWERSAVE_MODE);
@@ -343,12 +352,14 @@ int LoaderNetJoin(const char *ssid, const char *password) {
 
 int LoaderNetLeave(void) {
     if (!startupcomplete) return -E_NODEV;
+    WifiJoinStop();
     cyw43_wifi_leave(&cyw43_state, CYW43_ITF_STA);
     WIFIconnected = 0;
     return 0;
 }
 
 int LoaderNetIfconfig(uint8_t a[16]) {
+    WifiJoinWait(0);
     struct netif *n = netif_list;
     memset(a, 0, 16);
     if (!startupcomplete || n == NULL) return -E_NODEV;
@@ -381,6 +392,7 @@ int LoaderNetDns(const char *name, uint8_t ip[4]) {
         memcpy(ip, &a, 4);
         return 0;
     }
+    WifiJoinWait(0);
     if (!startupcomplete) return -E_NODEV;
     if (ln_dnsstate && strcmp(name, ln_dnsname) == 0) {
         if (ln_dnsstate == 1) return 1;
@@ -407,6 +419,7 @@ int LoaderNetDns(const char *name, uint8_t ip[4]) {
 }
 
 int LoaderSockOpen(int type) {
+    WifiJoinWait(0);
     if (!startupcomplete) return -E_NODEV;
     if (type != LN_TCP && type != LN_UDP) return -E_INVAL;
     int h = ln_new(type);

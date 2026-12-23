@@ -979,9 +979,14 @@ if(setjmp(mark) != 0) {
 	if(FindSubFun("MM.STARTUP", 0) >= 0) {
 	ExecuteProgram("MM.STARTUP\0");
 	}
-	{ extern void WebStart(void); WebStart(); }                      // OPTION WIFI: the radio up and the network joined, after the
-	                                                                // banner and before AUTORUN, as the PicoMite (Src/net)
-	ClockBootNTP();                                                 // and, with OPTION TIMEZONE set, the clock by NTP (Clock.c)
+	{ extern void WebStart(void); WebStart(); }                      // OPTION WIFI: the radio up, and the network being joined, which
+	                                                                // is not waited for, as the PicoMite (Src/net)
+	ClockBootNTP();                                                 // and, with OPTION TIMEZONE set, the clock by NTP once it has
+	                                                                // joined (Clock.c)
+	if(Option.Autorun && _excep_code != RESTART_NOAUTORUN && !crashed) {         // a program about to run has the clock right, if
+		extern int WifiJoinNTP; extern void WifiJoinWait(int say);  // NTP is all it can come from
+		if(WifiJoinNTP && ClockNtpWaits()) WifiJoinWait(1);
+	}
 	_excep_cause = CAUSE_NOTHING;
 	CrashBootDone = 1;
 	Crash.boots = 0;
@@ -3301,10 +3306,11 @@ void MX_TIM2_Init1(void){
 }
 
 extern volatile int WIFIconnected; extern int WebScanActive;          // the network (Src/net/WebMite_cmm2.c)
+extern volatile int WifiJoining;                                    // (Src/net/picomite/WiFi.c: being joined)
 extern void WebPoll(void); extern void WebConsolePutC(int c);
 extern int BtStarted; extern void BtPoll(void);                     // Bluetooth (Src/net/WebMite_cmm2.c, docs/Bluetooth_Plan.md)
 void CheckAbort(void) {
-	if((WIFIconnected || WebScanActive) && !LoaderActive) WebPoll();   // the network, at every call, as the PicoMite's
+	if((WIFIconnected || WebScanActive || WifiJoining) && !LoaderActive) WebPoll();   // the network, at every call, as the PicoMite's
 	if(BtStarted) BtPoll();                                        // and Bluetooth, as the PicoMite PC3's ProcessBT()
 	routinechecks(1);                                               // CheckAbort (its own pace: ProcessWeb, Src/net)
 	if(deferredcopy && pagesetdone){

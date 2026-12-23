@@ -4,7 +4,7 @@
 #define LOADERNET_H
 #include <stdint.h>
 
-int LoaderNetPoll(void);
+int LoaderNetPoll(void);    // (net_poll: waits for the start-up's join, if its first try is still going on)
 int LoaderNetJoin(const char *ssid, const char *password);
 int LoaderNetLeave(void);
 int LoaderNetIfconfig(uint8_t a[16]);
