@@ -3914,6 +3914,8 @@ static int fm_show_image_file(const fm_panel_t *panel, const fm_entry_t *entry, 
 
     if (fm_try_command(cmd_load, loadline, status, status_len))   // CMM2: LOAD BMP, JPG or PNG, its errors caught
     {
+        EnterLF();                                      // CMM2: the LF of the Enter that opened it (main.c), and a held
+        fm_flush_keyboard_buffer();                     // Enter's repeats: the first of them was the key that closed it
         fm_wait_for_escape();
         fm_flush_keyboard_buffer();
         snprintf(status, status_len, "%s", entry->name);

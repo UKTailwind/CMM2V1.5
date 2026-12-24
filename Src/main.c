@@ -3637,7 +3637,7 @@ void SerialConsolePutC(int c) {
 	   whatever read the console next: after an INPUT or a LINE INPUT, INKEY$ gave CHR$(10), so that "press any key" did
 	   not wait (the conformance tests, 11 December 2026). 1 if it was there. A terminal's LF may still be on its way: it
 	   has 3 ms, unless something else comes first, and one later than that is dropped by the next MMgetchar (prevchar) */
-	static int __attribute__((section(".extra"), noinline)) EnterLF(void) {
+	int __attribute__((section(".extra"), noinline)) EnterLF(void) {
 	    crseen = 0;
 	    InkeyTimer = 0;
 	    while(ConsoleRxBufHead == ConsoleRxBufTail && InkeyTimer < 3);
