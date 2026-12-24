@@ -6,6 +6,8 @@ This is the sixth release candidate of MMBasic 8.00 for the Colour Maximite 2. P
 
 The same firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
 
+**The firmware was replaced on the afternoon of 24 December.** In the first one, a picture opened from the file manager closed again at once. Nothing else has changed, and both say 8.00.00RC6. If you downloaded CMM2_MMBasic_8.00.00RC6.bin before 13:30 (UK time) on that day and look at pictures in FM, download it again. The SHA-256 checksum of the new file begins 313853cc, and of the first one aa720b9d.
+
 8.00.00RC6 brings:
 
 - **A start-up that does not wait for the WiFi.** The command prompt, or the program that OPTION AUTORUN starts, is there at once, and the network is joined in the background for as long as it takes. If a program of yours restarts the Colour Maximite 2 when it has no address, read Before you update.
@@ -73,6 +75,7 @@ A space can now be one of FIELD$'s delimiters. The fields are then words: a run 
 - **Copy, Duplicate and Move to another drive** replaced a file of the same name without a word. They now ask: Y replaces it, N leaves it and goes on, A replaces it and the rest without asking again, and Esc stops.
 - **New File (N)** emptied a file that had the name already. It now highlights the file instead, ready for F4.
 - **After a program** FM comes back to the file it was on by its name, where it had gone by its place in the list: a program that added or deleted a file brought FM back with another file highlighted, and F4 after an error opened that one.
+- **Pictures:** a .bmp, .jpg, .jpeg or .png file opened with Enter closed again as soon as it had loaded. It now stays until a key is pressed.
 
 ### WEB SCAN
 
@@ -129,6 +132,10 @@ Posted with the firmware:
 - **Generation 1** (400MHz) with a USB Wi-Fi adapter: 87 modules, 2,192 checks passed and none failed. Six checks of pins, serial ports and services that need wiring this bench does not have were skipped.
 - **Generation 2** with a USB Wi-Fi adapter: 87 modules, 2,194 checks passed and none failed, 4 skipped. The neural network test failed at first, as its module on the card was not one that this firmware could load; with the right file there it passed.
 - **Generation 3 V1.2** with its own module: 87 modules, 2,198 checks passed and none failed, none skipped. Two runs before it were cut short by an SD card that was not making contact, and one by a fault of the test bench's own.
+
+These three ran the first firmware. The one that replaced it, whose one difference is FM's pictures, was run on a Generation 3 with a USB Wi-Fi adapter: 87 modules, 2,194 checks passed and none failed, 4 skipped. The test of the keyword list was run again by itself, as the WiFi's messages had been printed in the middle of the list.
+
+**Pictures in FM** were tried on that Generation 3 from the serial console: seven files in BMP, JPG and PNG, from 8x8 to 1024x1024, stayed until a key was pressed, also with Enter repeating while they loaded. Not tried with a USB keyboard.
 
 **The background joining** was tried on a Generation 2 with the USB Wi-Fi adapter: joined 10 to 12 seconds after a restart, with the prompt or OPTION AUTORUN's program there before it; WEB PING and an address asked for before the adapter was found; Ctrl-C in those waits; the TCP, Telnet, UDP and TFTP servers reached from a PC with a program running; and the radio playing 11 seconds after a restart, started by AUTORUN.BAS. A Generation 1 with the adapter gave the prompt in under 3 seconds and had joined after 11. A Generation 3 V1.2 joined with its own module 7 seconds after a restart. Not tried: a weak signal.
 
