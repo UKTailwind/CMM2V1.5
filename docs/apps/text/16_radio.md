@@ -24,7 +24,7 @@ A station's address after a comma plays that station at once, without the screen
 RUN "A:/radio/radio.app", http://stream.example.com/live.mp3
 ```
 
-From the release after 8.00.00RC5, -play and a station's name opens the screen with that station playing:
+From 8.00.00RC6, -play and a station's name opens the screen with that station playing:
 
 ```
 RUN "A:/radio/radio.app", "-play BBC Radio 4"
@@ -44,7 +44,7 @@ The radio uses MODE 7, 320x240, so the monitor shows it large, and it has 53 cha
 
 What is playing goes on playing while you look through the lists, search, or read a podcast's episodes.
 
-From the release after 8.00.00RC5, the screen goes dim when nobody has touched it or pressed a key for a minute, to spare it: the same picture in darker colours, with the sound as it was. The next key or touch brings the colours back. A key also does what it always does. A touch only brings the colours back, so that a finger put anywhere to wake the screen does not stop the radio.
+From 8.00.00RC6, the screen goes dim when nobody has touched it or pressed a key for a minute, to spare it: the same picture in darker colours, with the sound as it was. The next key or touch brings the colours back. A key also does what it always does. A touch only brings the colours back, so that a finger put anywhere to wake the screen does not stop the radio.
 
 ## Stations
 

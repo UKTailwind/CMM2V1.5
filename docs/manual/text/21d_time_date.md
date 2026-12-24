@@ -155,7 +155,7 @@ ntp address 162.159.200.123
 got ntp response: 09/12/2026 12:52:28
 ```
 
-The clock is set to UTC and the time printed, and returned by TIME$ from then on, is local time by OPTION TIMEZONE. With a time zone set this also happens by itself each time the WiFi connects at power up, so a computer with WiFi and a time zone never needs its clock set. Power up does not wait for the time server: the clock is corrected a moment later, when the answer arrives, and nothing is said if none does. Only when the clock has lost its time does MMBasic wait for the answer, for up to five seconds, so that a program started by AUTORUN finds the date right.
+The clock is set to UTC and the time printed, and returned by TIME$ from then on, is local time by OPTION TIMEZONE. With a time zone set this also happens by itself each time the WiFi connects at power up, so a computer with WiFi and a time zone never needs its clock set. Power up does not wait for the time server: the clock is corrected a moment later, when the answer arrives, and nothing is said if none does. Only when the clock has lost its time does MMBasic wait for the answer, for up to five seconds. A program started by OPTION AUTORUN is then held until the network has been joined and the clock set, or for 30 seconds if the network cannot be joined, so that it finds the date right.
 
 WEB NTP takes no time offset: the time zone is OPTION TIMEZONE's. Programs written before that option gave one, as in WEB NTP 10, and that is now the error "Time offset not allowed: use OPTION TIMEZONE". Take the offset out and set the zone once with OPTION TIMEZONE, at the prompt or in the program. The offset's place is still there, left empty, when a time server is named:
 

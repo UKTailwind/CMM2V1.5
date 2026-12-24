@@ -41,10 +41,10 @@ OPTION WIFI is set as for the module (see Connecting to a WiFi Network, below). 
 WiFi module not found
 WiFi on the USB adapter
 CMM2074F690F connecting to WiFi...
-Connected 192.168.1.157
+WiFi connected 192.168.1.157
 ```
 
-An adapter that is still starting when the Colour Maximite 2 looks for it is looked for again five seconds later, while the Colour Maximite 2 carries on to the prompt. If there is none then either it prints "WiFi not found" and carries on without the network; an adapter plugged in after that is used from the next start.
+An adapter that is still starting when the Colour Maximite 2 looks for it is looked for again five seconds later, while the Colour Maximite 2 carries on to the prompt, or to the program that OPTION AUTORUN starts. A program that uses the network before that waits for it, as it does with the module. If there is no adapter then either, the Colour Maximite 2 carries on without the network, and prints "WiFi not found" if it is at the prompt; an adapter plugged in after that is used from the next start.
 
 Things to know about the adapter:
 
@@ -92,10 +92,10 @@ The Colour Maximite 2 saves the option and restarts. The console is not lost, as
 
 ```
 CMM20131697F connecting to WiFi...
-Connected 192.168.1.106
+WiFi connected 192.168.1.106
 ```
 
-The address is the one the router gave, and will vary from network to network. If the Colour Maximite 2 cannot connect it says "failed to connect." Then check the router's configuration:
+The address is the one the router gave, and will vary from network to network. The network is joined in the background: the command prompt is there, and can be used, before the last line is printed. If the Colour Maximite 2 has not connected after 30 seconds it says "WiFi not connected yet: still trying", and goes on trying for as long as it takes. If the router refuses the password it stops trying and says "WiFi not connected: wrong password": give the right one with OPTION WIFI, or try again with WEB CONNECT. The result is printed only at the command prompt, never into the output of a program that is running. If the connection fails, check the router's configuration:
 
 - The WiFi security must be WPA-PSK with TKIP or AES encryption (or both).
 - The WiFi must have a password.
@@ -110,16 +110,15 @@ The option is remembered: the Colour Maximite 2 joins the network at every start
 
 OPTION WIFI "", "" turns the WiFi off again (and restarts).
 
-The joining takes a few seconds and some routers need a second attempt, so a program started by OPTION AUTORUN should wait for the address at its start:
+A program started by OPTION AUTORUN does not need to wait for the network itself. It starts at once, while the network is still being joined, and its first WEB command, or the first time it uses MM.INFO(IP ADDRESS), MM.INFO(WIFI STATUS) or MM.INFO(TCPIP STATUS), waits until the network has been joined or 30 seconds have passed since the start. CTRL-C ends the wait. If the network has not been joined by then a WEB command that needs it stops with the error "WIFI not connected", while the Colour Maximite 2 goes on trying in the background. A program that can do nothing without the network can wait for as long as it takes like this:
 
 ```
-TIMER = 0
-DO WHILE MM.INFO(IP ADDRESS) = "0.0.0.0"
-  IF TIMER > 10000 THEN CPU RESTART
+DO WHILE MM.INFO(TCPIP STATUS) <> 3
+  PAUSE 1000
 LOOP
 ```
 
-This waits ten seconds for a connection and restarts the Colour Maximite 2 if there is still none.
+Earlier versions of this manual suggested restarting the Colour Maximite 2 with CPU RESTART if it had no address after ten seconds. Take that out of a program that has it: every restart begins the joining again, so with a weak signal the network might never be joined.
 
 The password need not be typed where others can see it. OPTION WIFI takes expressions, so the name and password can be kept in a file on the SD card (the name on its first line, the password on its second) and the option set from it with this line at the command prompt:
 
@@ -188,7 +187,7 @@ The time also goes into the real time clock. If the Internet cannot be reached W
 ON ERROR SKIP 3
 WEB NTP
 IF MM.ERRNO THEN WEB NTP
-IF MM.ERRNO THEN PRINT "Failure to connect to the Internet" : CPU RESTART
+IF MM.ERRNO THEN PRINT "Failure to connect to the Internet" : END
 ```
 
 WEB NTP is tried twice because the first attempt can fail by bad luck in the timing; the second normally works.

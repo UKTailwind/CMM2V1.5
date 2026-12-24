@@ -1,5 +1,5 @@
 {
- "version": "8.00.00RC4",
+ "version": "8.00.00RC6",
  "keywords": [
   {
    "table": "command",
@@ -287,7 +287,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3741,
+     "line": 3743,
      "via": [
       "cmd_call",
       "DefinedSubFun"
@@ -297,7 +297,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3743,
+     "line": 3745,
      "via": [
       "cmd_call",
       "DefinedSubFun"
@@ -307,14 +307,14 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3745,
+     "line": 3747,
      "via": [
       "cmd_call",
       "DefinedSubFun"
      ]
     }
    ],
-   "where": "Commands.c:1766"
+   "where": "Commands.c:1768"
   },
   {
    "table": "command",
@@ -330,11 +330,11 @@
      "kw": "VARS",
      "func": "cmd_clear",
      "file": "Commands.c",
-     "line": 4141,
+     "line": 4143,
      "via": []
     }
    ],
-   "where": "Commands.c:4139"
+   "where": "Commands.c:4141"
   },
   {
    "table": "command",
@@ -346,7 +346,7 @@
    "handler": "cmd_erase",
    "line": 414,
    "subkeywords": [],
-   "where": "Commands.c:4135"
+   "where": "Commands.c:4137"
   },
   {
    "table": "command",
@@ -362,11 +362,11 @@
      "kw": "DO",
      "func": "cmd_continue",
      "file": "Commands.c",
-     "line": 1744,
+     "line": 1746,
      "via": []
     }
    ],
-   "where": "Commands.c:1738"
+   "where": "Commands.c:1740"
   },
   {
    "table": "command",
@@ -414,7 +414,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3741,
+     "line": 3743,
      "via": [
       "cmd_dim"
      ]
@@ -423,7 +423,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3743,
+     "line": 3745,
      "via": [
       "cmd_dim"
      ]
@@ -432,13 +432,13 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3745,
+     "line": 3747,
      "via": [
       "cmd_dim"
      ]
     }
    ],
-   "where": "Commands.c:3836"
+   "where": "Commands.c:3838"
   },
   {
    "table": "command",
@@ -450,7 +450,7 @@
    "handler": "cmd_do",
    "line": 419,
    "subkeywords": [],
-   "where": "Commands.c:2815"
+   "where": "Commands.c:2817"
   },
   {
    "table": "command",
@@ -462,7 +462,7 @@
    "handler": "cmd_else",
    "line": 421,
    "subkeywords": [],
-   "where": "Commands.c:2142"
+   "where": "Commands.c:2144"
   },
   {
    "table": "command",
@@ -474,7 +474,7 @@
    "handler": "cmd_case",
    "line": 422,
    "subkeywords": [],
-   "where": "Commands.c:2348"
+   "where": "Commands.c:2350"
   },
   {
    "table": "command",
@@ -486,7 +486,7 @@
    "handler": "cmd_else",
    "line": 423,
    "subkeywords": [],
-   "where": "Commands.c:2142"
+   "where": "Commands.c:2144"
   },
   {
    "table": "command",
@@ -502,11 +502,11 @@
      "kw": "IS",
      "func": "cmd_select",
      "file": "Commands.c",
-     "line": 2265,
+     "line": 2267,
      "via": []
     }
    ],
-   "where": "Commands.c:2218"
+   "where": "Commands.c:2220"
   },
   {
    "table": "command",
@@ -530,7 +530,7 @@
    "handler": "cmd_case",
    "line": 427,
    "subkeywords": [],
-   "where": "Commands.c:2348"
+   "where": "Commands.c:2350"
   },
   {
    "table": "command",
@@ -542,7 +542,7 @@
    "handler": "cmd_endfun",
    "line": 429,
    "subkeywords": [],
-   "where": "Commands.c:3168"
+   "where": "Commands.c:3170"
   },
   {
    "table": "command",
@@ -554,7 +554,7 @@
    "handler": "cmd_return",
    "line": 430,
    "subkeywords": [],
-   "where": "Commands.c:3159"
+   "where": "Commands.c:3161"
   },
   {
    "table": "command",
@@ -582,7 +582,7 @@
      "kw": "NOEND",
      "func": "cmd_end",
      "file": "Commands.c",
-     "line": 2189,
+     "line": 2191,
      "via": []
     },
     {
@@ -676,7 +676,7 @@
      ]
     }
    ],
-   "where": "Commands.c:2187"
+   "where": "Commands.c:2189"
   },
   {
    "table": "command",
@@ -688,7 +688,7 @@
    "handler": "cmd_exitfor",
    "line": 434,
    "subkeywords": [],
-   "where": "Commands.c:2956"
+   "where": "Commands.c:2958"
   },
   {
    "table": "command",
@@ -700,7 +700,7 @@
    "handler": "cmd_return",
    "line": 435,
    "subkeywords": [],
-   "where": "Commands.c:3159"
+   "where": "Commands.c:3161"
   },
   {
    "table": "command",
@@ -712,7 +712,7 @@
    "handler": "cmd_endfun",
    "line": 436,
    "subkeywords": [],
-   "where": "Commands.c:3168"
+   "where": "Commands.c:3170"
   },
   {
    "table": "command",
@@ -724,7 +724,7 @@
    "handler": "cmd_exit",
    "line": 437,
    "subkeywords": [],
-   "where": "Commands.c:2965"
+   "where": "Commands.c:2967"
   },
   {
    "table": "command",
@@ -736,7 +736,7 @@
    "handler": "cmd_error",
    "line": 439,
    "subkeywords": [],
-   "where": "Commands.c:2974"
+   "where": "Commands.c:2976"
   },
   {
    "table": "command",
@@ -748,7 +748,7 @@
    "handler": "cmd_for",
    "line": 440,
    "subkeywords": [],
-   "where": "Commands.c:2493"
+   "where": "Commands.c:2495"
   },
   {
    "table": "command",
@@ -760,7 +760,7 @@
    "handler": "cmd_subfun",
    "line": 441,
    "subkeywords": [],
-   "where": "Commands.c:2991"
+   "where": "Commands.c:2993"
   },
   {
    "table": "command",
@@ -772,7 +772,7 @@
    "handler": "cmd_gosub",
    "line": 442,
    "subkeywords": [],
-   "where": "Commands.c:3021"
+   "where": "Commands.c:3023"
   },
   {
    "table": "command",
@@ -784,7 +784,7 @@
    "handler": "cmd_goto",
    "line": 443,
    "subkeywords": [],
-   "where": "Commands.c:1758"
+   "where": "Commands.c:1760"
   },
   {
    "table": "command",
@@ -808,7 +808,7 @@
    "handler": "cmd_if",
    "line": 445,
    "subkeywords": [],
-   "where": "Commands.c:1967"
+   "where": "Commands.c:1969"
   },
   {
    "table": "command",
@@ -832,7 +832,7 @@
    "handler": "cmd_lineinput",
    "line": 447,
    "subkeywords": [],
-   "where": "Commands.c:3605"
+   "where": "Commands.c:3607"
   },
   {
    "table": "command",
@@ -844,7 +844,7 @@
    "handler": "cmd_input",
    "line": 448,
    "subkeywords": [],
-   "where": "Commands.c:2373"
+   "where": "Commands.c:2375"
   },
   {
    "table": "command",
@@ -1114,7 +1114,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3741,
+     "line": 3743,
      "via": [
       "cmd_dim"
      ]
@@ -1123,7 +1123,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3743,
+     "line": 3745,
      "via": [
       "cmd_dim"
      ]
@@ -1132,13 +1132,13 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3745,
+     "line": 3747,
      "via": [
       "cmd_dim"
      ]
     }
    ],
-   "where": "Commands.c:3836"
+   "where": "Commands.c:3838"
   },
   {
    "table": "command",
@@ -1150,7 +1150,7 @@
    "handler": "cmd_loop",
    "line": 452,
    "subkeywords": [],
-   "where": "Commands.c:2902"
+   "where": "Commands.c:2904"
   },
   {
    "table": "command",
@@ -1162,7 +1162,7 @@
    "handler": "cmd_new",
    "line": 453,
    "subkeywords": [],
-   "where": "Commands.c:2588"
+   "where": "Commands.c:2590"
   },
   {
    "table": "command",
@@ -1174,7 +1174,7 @@
    "handler": "cmd_next",
    "line": 454,
    "subkeywords": [],
-   "where": "Commands.c:2617"
+   "where": "Commands.c:2619"
   },
   {
    "table": "command",
@@ -1190,53 +1190,53 @@
      "kw": "KEY",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3647,
+     "line": 3649,
      "via": []
     },
     {
      "kw": "ERROR",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3673,
+     "line": 3675,
      "via": []
     },
     {
      "kw": "ABORT",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3675,
+     "line": 3677,
      "via": []
     },
     {
      "kw": "CLEAR",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3682,
+     "line": 3684,
      "via": []
     },
     {
      "kw": "IGNORE",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3683,
+     "line": 3685,
      "via": []
     },
     {
      "kw": "RESTART",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3687,
+     "line": 3689,
      "via": []
     },
     {
      "kw": "SKIP",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3691,
+     "line": 3693,
      "via": []
     }
    ],
-   "where": "Commands.c:3641"
+   "where": "Commands.c:3643"
   },
   {
    "table": "command",
@@ -1264,18 +1264,18 @@
      "kw": "SAVE",
      "func": "cmd_read",
      "file": "Commands.c",
-     "line": 3181,
+     "line": 3183,
      "via": []
     },
     {
      "kw": "RESTORE",
      "func": "cmd_read",
      "file": "Commands.c",
-     "line": 3188,
+     "line": 3190,
      "via": []
     }
    ],
-   "where": "Commands.c:3175"
+   "where": "Commands.c:3177"
   },
   {
    "table": "command",
@@ -1299,7 +1299,7 @@
    "handler": "cmd_restore",
    "line": 459,
    "subkeywords": [],
-   "where": "Commands.c:3556"
+   "where": "Commands.c:3558"
   },
   {
    "table": "command",
@@ -1311,7 +1311,7 @@
    "handler": "cmd_return",
    "line": 460,
    "subkeywords": [],
-   "where": "Commands.c:3159"
+   "where": "Commands.c:3161"
   },
   {
    "table": "command",
@@ -1440,7 +1440,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3741,
+     "line": 3743,
      "via": [
       "cmd_dim"
      ]
@@ -1449,7 +1449,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3743,
+     "line": 3745,
      "via": [
       "cmd_dim"
      ]
@@ -1458,13 +1458,13 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3745,
+     "line": 3747,
      "via": [
       "cmd_dim"
      ]
     }
    ],
-   "where": "Commands.c:3836"
+   "where": "Commands.c:3838"
   },
   {
    "table": "command",
@@ -1476,7 +1476,7 @@
    "handler": "cmd_subfun",
    "line": 463,
    "subkeywords": [],
-   "where": "Commands.c:2991"
+   "where": "Commands.c:2993"
   },
   {
    "table": "command",
@@ -1492,25 +1492,25 @@
      "kw": "ON",
      "func": "cmd_trace",
      "file": "Commands.c",
-     "line": 2442,
+     "line": 2444,
      "via": []
     },
     {
      "kw": "OFF",
      "func": "cmd_trace",
      "file": "Commands.c",
-     "line": 2444,
+     "line": 2446,
      "via": []
     },
     {
      "kw": "LIST",
      "func": "cmd_trace",
      "file": "Commands.c",
-     "line": 2446,
+     "line": 2448,
      "via": []
     }
    ],
-   "where": "Commands.c:2441"
+   "where": "Commands.c:2443"
   },
   {
    "table": "command",
@@ -1522,7 +1522,7 @@
    "handler": "cmd_do",
    "line": 465,
    "subkeywords": [],
-   "where": "Commands.c:2815"
+   "where": "Commands.c:2817"
   },
   {
    "table": "command",
@@ -1534,7 +1534,7 @@
    "handler": "cmd_const",
    "line": 466,
    "subkeywords": [],
-   "where": "Commands.c:3947"
+   "where": "Commands.c:3949"
   },
   {
    "table": "command",
@@ -1547,7 +1547,7 @@
    "handler": "cmd_mid",
    "line": 467,
    "subkeywords": [],
-   "where": "Commands.c:3104"
+   "where": "Commands.c:3106"
   },
   {
    "table": "command",
@@ -1560,7 +1560,7 @@
    "handler": "cmd_lmid",
    "line": 468,
    "subkeywords": [],
-   "where": "Commands.c:3076"
+   "where": "Commands.c:3078"
   },
   {
    "table": "command",
@@ -6492,217 +6492,217 @@
      "kw": "WRITE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1338,
+     "line": 1339,
      "via": []
     },
     {
      "kw": "SHOW SAFE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1343,
+     "line": 1344,
      "via": []
     },
     {
      "kw": "SHOW",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1397,
+     "line": 1398,
      "via": []
     },
     {
      "kw": "HIDE ALL",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1434,
+     "line": 1435,
      "via": []
     },
     {
      "kw": "RESTORE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1450,
+     "line": 1451,
      "via": []
     },
     {
      "kw": "HIDE SAFE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1475,
+     "line": 1476,
      "via": []
     },
     {
      "kw": "HIDE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1494,
+     "line": 1495,
      "via": []
     },
     {
      "kw": "SWAP",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1524,
+     "line": 1525,
      "via": []
     },
     {
      "kw": "READ",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1567,
+     "line": 1568,
      "via": []
     },
     {
      "kw": "FRAMEBUFFER",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1585,
+     "line": 1586,
      "via": []
     },
     {
      "kw": "COPY",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1610,
+     "line": 1611,
      "via": []
     },
     {
      "kw": "LOADARRAY",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1649,
+     "line": 1650,
      "via": []
     },
     {
      "kw": "LOADPNG",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1652,
+     "line": 1653,
      "via": []
     },
     {
      "kw": "LOADBMP",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1655,
+     "line": 1656,
      "via": []
     },
     {
      "kw": "LOAD",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1658,
+     "line": 1659,
      "via": []
     },
     {
      "kw": "SET TRANSPARENT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1662,
+     "line": 1663,
      "via": []
     },
     {
      "kw": "STATIC CLEAR",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1664,
+     "line": 1665,
      "via": []
     },
     {
      "kw": "STATIC",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1666,
+     "line": 1667,
      "via": []
     },
     {
      "kw": "OFF",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1670,
+     "line": 1671,
      "via": []
     },
     {
      "kw": "STINTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1678,
+     "line": 1679,
      "via": []
     },
     {
      "kw": "NOSTINTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1682,
+     "line": 1683,
      "via": []
     },
     {
      "kw": "INTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1684,
+     "line": 1685,
      "via": []
     },
     {
      "kw": "NOINTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1690,
+     "line": 1691,
      "via": []
     },
     {
      "kw": "CLOSE ALL",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1694,
+     "line": 1695,
      "via": []
     },
     {
      "kw": "CLOSE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1697,
+     "line": 1698,
      "via": []
     },
     {
      "kw": "TRANSPARENCY",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1736,
+     "line": 1737,
      "via": []
     },
     {
      "kw": "NEXT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1753,
+     "line": 1754,
      "via": []
     },
     {
      "kw": "MOVE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1761,
+     "line": 1762,
      "via": []
     },
     {
      "kw": "SCROLLR",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1797,
+     "line": 1798,
      "via": []
     },
     {
      "kw": "SCROLL",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1953,
+     "line": 1954,
      "via": []
     },
     {
      "kw": "FLASH",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1178,
+     "line": 1179,
      "via": [
       "cmd_blit"
      ]
@@ -6711,7 +6711,7 @@
      "kw": "RESIZE",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1186,
+     "line": 1187,
      "via": [
       "cmd_blit"
      ]
@@ -6720,7 +6720,7 @@
      "kw": "COMPRESSED",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1191,
+     "line": 1192,
      "via": [
       "cmd_blit"
      ]
@@ -6729,7 +6729,7 @@
      "kw": "MEMORY",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1192,
+     "line": 1193,
      "via": [
       "cmd_blit"
      ]
@@ -6745,7 +6745,7 @@
      ]
     }
    ],
-   "where": "sprites.c:1332"
+   "where": "sprites.c:1333"
   },
   {
    "table": "command",
@@ -6984,7 +6984,7 @@
    "handler": "cmd_arrayset",
    "line": 556,
    "subkeywords": [],
-   "where": "Commands.c:4315"
+   "where": "Commands.c:4375"
   },
   {
    "table": "command",
@@ -6996,7 +6996,7 @@
    "handler": "cmd_arrayadd",
    "line": 557,
    "subkeywords": [],
-   "where": "Commands.c:4316"
+   "where": "Commands.c:4376"
   },
   {
    "table": "command",
@@ -7008,7 +7008,7 @@
    "handler": "cmd_arrayinsert",
    "line": 558,
    "subkeywords": [],
-   "where": "Commands.c:4317"
+   "where": "Commands.c:4377"
   },
   {
    "table": "command",
@@ -7020,7 +7020,7 @@
    "handler": "cmd_arrayslice",
    "line": 559,
    "subkeywords": [],
-   "where": "Commands.c:4318"
+   "where": "Commands.c:4378"
   },
   {
    "table": "command",
@@ -7033,7 +7033,7 @@
    "handler": "cmd_bitbyteflag",
    "line": 560,
    "subkeywords": [],
-   "where": "Commands.c:3040"
+   "where": "Commands.c:3042"
   },
   {
    "table": "command",
@@ -7045,7 +7045,7 @@
    "handler": "cmd_flags",
    "line": 561,
    "subkeywords": [],
-   "where": "Commands.c:3069"
+   "where": "Commands.c:3071"
   },
   {
    "table": "command",
@@ -7061,11 +7061,11 @@
      "kw": "PRESERVE",
      "func": "cmd_redim",
      "file": "Commands.c",
-     "line": 4087,
+     "line": 4089,
      "via": []
     }
    ],
-   "where": "Commands.c:4083"
+   "where": "Commands.c:4085"
   },
   {
    "table": "command",
@@ -7132,7 +7132,7 @@
      ]
     }
    ],
-   "where": "Commands.c:1706"
+   "where": "Commands.c:1708"
   },
   {
    "table": "command",
@@ -7542,7 +7542,7 @@
    "handler": "cmd_randomize",
    "line": 573,
    "subkeywords": [],
-   "where": "Commands.c:4695"
+   "where": "Commands.c:4755"
   },
   {
    "table": "command",
@@ -7554,7 +7554,7 @@
    "handler": "cmd_flush",
    "line": 574,
    "subkeywords": [],
-   "where": "SerialFileIO.c:434"
+   "where": "SerialFileIO.c:431"
   },
   {
    "table": "command",
@@ -7677,7 +7677,7 @@
      ]
     }
    ],
-   "where": "FileManager.c:3836"
+   "where": "FileManager.c:4077"
   },
   {
    "table": "command",
@@ -7793,217 +7793,217 @@
      "kw": "WRITE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1338,
+     "line": 1339,
      "via": []
     },
     {
      "kw": "SHOW SAFE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1343,
+     "line": 1344,
      "via": []
     },
     {
      "kw": "SHOW",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1397,
+     "line": 1398,
      "via": []
     },
     {
      "kw": "HIDE ALL",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1434,
+     "line": 1435,
      "via": []
     },
     {
      "kw": "RESTORE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1450,
+     "line": 1451,
      "via": []
     },
     {
      "kw": "HIDE SAFE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1475,
+     "line": 1476,
      "via": []
     },
     {
      "kw": "HIDE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1494,
+     "line": 1495,
      "via": []
     },
     {
      "kw": "SWAP",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1524,
+     "line": 1525,
      "via": []
     },
     {
      "kw": "READ",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1567,
+     "line": 1568,
      "via": []
     },
     {
      "kw": "FRAMEBUFFER",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1585,
+     "line": 1586,
      "via": []
     },
     {
      "kw": "COPY",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1610,
+     "line": 1611,
      "via": []
     },
     {
      "kw": "LOADARRAY",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1649,
+     "line": 1650,
      "via": []
     },
     {
      "kw": "LOADPNG",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1652,
+     "line": 1653,
      "via": []
     },
     {
      "kw": "LOADBMP",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1655,
+     "line": 1656,
      "via": []
     },
     {
      "kw": "LOAD",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1658,
+     "line": 1659,
      "via": []
     },
     {
      "kw": "SET TRANSPARENT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1662,
+     "line": 1663,
      "via": []
     },
     {
      "kw": "STATIC CLEAR",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1664,
+     "line": 1665,
      "via": []
     },
     {
      "kw": "STATIC",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1666,
+     "line": 1667,
      "via": []
     },
     {
      "kw": "OFF",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1670,
+     "line": 1671,
      "via": []
     },
     {
      "kw": "STINTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1678,
+     "line": 1679,
      "via": []
     },
     {
      "kw": "NOSTINTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1682,
+     "line": 1683,
      "via": []
     },
     {
      "kw": "INTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1684,
+     "line": 1685,
      "via": []
     },
     {
      "kw": "NOINTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1690,
+     "line": 1691,
      "via": []
     },
     {
      "kw": "CLOSE ALL",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1694,
+     "line": 1695,
      "via": []
     },
     {
      "kw": "CLOSE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1697,
+     "line": 1698,
      "via": []
     },
     {
      "kw": "TRANSPARENCY",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1736,
+     "line": 1737,
      "via": []
     },
     {
      "kw": "NEXT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1753,
+     "line": 1754,
      "via": []
     },
     {
      "kw": "MOVE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1761,
+     "line": 1762,
      "via": []
     },
     {
      "kw": "SCROLLR",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1797,
+     "line": 1798,
      "via": []
     },
     {
      "kw": "SCROLL",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1953,
+     "line": 1954,
      "via": []
     },
     {
      "kw": "FLASH",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1178,
+     "line": 1179,
      "via": [
       "cmd_blit"
      ]
@@ -8012,7 +8012,7 @@
      "kw": "RESIZE",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1186,
+     "line": 1187,
      "via": [
       "cmd_blit"
      ]
@@ -8021,7 +8021,7 @@
      "kw": "COMPRESSED",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1191,
+     "line": 1192,
      "via": [
       "cmd_blit"
      ]
@@ -8030,7 +8030,7 @@
      "kw": "MEMORY",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1192,
+     "line": 1193,
      "via": [
       "cmd_blit"
      ]
@@ -8046,7 +8046,7 @@
      ]
     }
    ],
-   "where": "sprites.c:1332"
+   "where": "sprites.c:1333"
   },
   {
    "table": "command",
@@ -8728,7 +8728,7 @@
    "handler": "cmd_cc",
    "line": 589,
    "subkeywords": [],
-   "where": "Loader.c:2482"
+   "where": "Loader.c:2486"
   },
   {
    "table": "command",
@@ -9876,7 +9876,7 @@
    "handler": "fun_acos",
    "line": 651,
    "subkeywords": [],
-   "where": "Functions.c:1515"
+   "where": "Functions.c:1527"
   },
   {
    "table": "token",
@@ -9890,7 +9890,7 @@
    "handler": "fun_abs",
    "line": 652,
    "subkeywords": [],
-   "where": "Functions.c:570"
+   "where": "Functions.c:582"
   },
   {
    "table": "token",
@@ -9903,7 +9903,7 @@
    "handler": "fun_asc",
    "line": 653,
    "subkeywords": [],
-   "where": "Functions.c:682"
+   "where": "Functions.c:694"
   },
   {
    "table": "token",
@@ -9916,7 +9916,7 @@
    "handler": "fun_asin",
    "line": 654,
    "subkeywords": [],
-   "where": "Functions.c:1498"
+   "where": "Functions.c:1510"
   },
   {
    "table": "token",
@@ -9929,7 +9929,7 @@
    "handler": "fun_atn",
    "line": 655,
    "subkeywords": [],
-   "where": "Functions.c:701"
+   "where": "Functions.c:713"
   },
   {
    "table": "token",
@@ -9942,7 +9942,7 @@
    "handler": "fun_atan2",
    "line": 656,
    "subkeywords": [],
-   "where": "Functions.c:706"
+   "where": "Functions.c:718"
   },
   {
    "table": "token",
@@ -9955,7 +9955,7 @@
    "handler": "fun_base",
    "line": 657,
    "subkeywords": [],
-   "where": "Functions.c:773"
+   "where": "Functions.c:785"
   },
   {
    "table": "token",
@@ -9981,7 +9981,7 @@
    "handler": "fun_chr",
    "line": 659,
    "subkeywords": [],
-   "where": "Functions.c:719"
+   "where": "Functions.c:731"
   },
   {
    "table": "token",
@@ -9996,7 +9996,7 @@
    "handler": "fun_ternary",
    "line": 660,
    "subkeywords": [],
-   "where": "Functions.c:1549"
+   "where": "Functions.c:1561"
   },
   {
    "table": "token",
@@ -10009,7 +10009,7 @@
    "handler": "fun_cint",
    "line": 661,
    "subkeywords": [],
-   "where": "Functions.c:730"
+   "where": "Functions.c:742"
   },
   {
    "table": "token",
@@ -10022,7 +10022,7 @@
    "handler": "fun_cos",
    "line": 662,
    "subkeywords": [],
-   "where": "Functions.c:742"
+   "where": "Functions.c:754"
   },
   {
    "table": "token",
@@ -10035,7 +10035,7 @@
    "handler": "fun_deg",
    "line": 663,
    "subkeywords": [],
-   "where": "Functions.c:753"
+   "where": "Functions.c:765"
   },
   {
    "table": "token",
@@ -10048,7 +10048,7 @@
    "handler": "fun_exp",
    "line": 664,
    "subkeywords": [],
-   "where": "Functions.c:765"
+   "where": "Functions.c:777"
   },
   {
    "table": "token",
@@ -10061,7 +10061,7 @@
    "handler": "fun_fix",
    "line": 665,
    "subkeywords": [],
-   "where": "Functions.c:977"
+   "where": "Functions.c:989"
   },
   {
    "table": "token",
@@ -10074,7 +10074,7 @@
    "handler": "fun_field",
    "line": 666,
    "subkeywords": [],
-   "where": "Functions.c:382"
+   "where": "Functions.c:384"
   },
   {
    "table": "token",
@@ -10087,7 +10087,7 @@
    "handler": "fun_inkey",
    "line": 667,
    "subkeywords": [],
-   "where": "Functions.c:1475"
+   "where": "Functions.c:1487"
   },
   {
    "table": "token",
@@ -10100,7 +10100,7 @@
    "handler": "fun_instr",
    "line": 668,
    "subkeywords": [],
-   "where": "Functions.c:817"
+   "where": "Functions.c:829"
   },
   {
    "table": "token",
@@ -10113,7 +10113,7 @@
    "handler": "fun_int",
    "line": 669,
    "subkeywords": [],
-   "where": "Functions.c:965"
+   "where": "Functions.c:977"
   },
   {
    "table": "token",
@@ -10126,7 +10126,7 @@
    "handler": "fun_len",
    "line": 670,
    "subkeywords": [],
-   "where": "Functions.c:1170"
+   "where": "Functions.c:1182"
   },
   {
    "table": "token",
@@ -10139,7 +10139,7 @@
    "handler": "fun_log",
    "line": 671,
    "subkeywords": [],
-   "where": "Functions.c:1185"
+   "where": "Functions.c:1197"
   },
   {
    "table": "token",
@@ -10152,7 +10152,7 @@
    "handler": "fun_mid",
    "line": 672,
    "subkeywords": [],
-   "where": "Functions.c:1194"
+   "where": "Functions.c:1206"
   },
   {
    "table": "token",
@@ -10165,7 +10165,7 @@
    "handler": "fun_pi",
    "line": 673,
    "subkeywords": [],
-   "where": "Functions.c:1218"
+   "where": "Functions.c:1230"
   },
   {
    "table": "token",
@@ -10178,7 +10178,7 @@
    "handler": "fun_pos",
    "line": 674,
    "subkeywords": [],
-   "where": "Functions.c:1443"
+   "where": "Functions.c:1455"
   },
   {
    "table": "token",
@@ -10191,7 +10191,7 @@
    "handler": "fun_rad",
    "line": 675,
    "subkeywords": [],
-   "where": "Functions.c:1231"
+   "where": "Functions.c:1243"
   },
   {
    "table": "token",
@@ -10204,7 +10204,7 @@
    "handler": "fun_schange",
    "line": 676,
    "subkeywords": [],
-   "where": "Functions.c:1142"
+   "where": "Functions.c:1154"
   },
   {
    "table": "token",
@@ -10217,7 +10217,7 @@
    "handler": "fun_rnd",
    "line": 677,
    "subkeywords": [],
-   "where": "Functions.c:1239"
+   "where": "Functions.c:1251"
   },
   {
    "table": "token",
@@ -10230,7 +10230,7 @@
    "handler": "fun_rnd",
    "line": 678,
    "subkeywords": [],
-   "where": "Functions.c:1239"
+   "where": "Functions.c:1251"
   },
   {
    "table": "token",
@@ -10243,7 +10243,7 @@
    "handler": "fun_sgn",
    "line": 679,
    "subkeywords": [],
-   "where": "Functions.c:1255"
+   "where": "Functions.c:1267"
   },
   {
    "table": "token",
@@ -10256,7 +10256,7 @@
    "handler": "fun_sin",
    "line": 680,
    "subkeywords": [],
-   "where": "Functions.c:1268"
+   "where": "Functions.c:1280"
   },
   {
    "table": "token",
@@ -10269,7 +10269,7 @@
    "handler": "fun_space",
    "line": 681,
    "subkeywords": [],
-   "where": "Functions.c:1362"
+   "where": "Functions.c:1374"
   },
   {
    "table": "token",
@@ -10282,7 +10282,7 @@
    "handler": "fun_sqr",
    "line": 682,
    "subkeywords": [],
-   "where": "Functions.c:1282"
+   "where": "Functions.c:1294"
   },
   {
    "table": "token",
@@ -10295,7 +10295,7 @@
    "handler": "fun_str",
    "line": 683,
    "subkeywords": [],
-   "where": "Functions.c:1374"
+   "where": "Functions.c:1386"
   },
   {
    "table": "token",
@@ -10308,7 +10308,7 @@
    "handler": "fun_string",
    "line": 684,
    "subkeywords": [],
-   "where": "Functions.c:1405"
+   "where": "Functions.c:1417"
   },
   {
    "table": "token",
@@ -10321,7 +10321,7 @@
    "handler": "fun_tab",
    "line": 685,
    "subkeywords": [],
-   "where": "Functions.c:1452"
+   "where": "Functions.c:1464"
   },
   {
    "table": "token",
@@ -10334,7 +10334,7 @@
    "handler": "fun_tan",
    "line": 686,
    "subkeywords": [],
-   "where": "Functions.c:1295"
+   "where": "Functions.c:1307"
   },
   {
    "table": "token",
@@ -10348,7 +10348,7 @@
    "handler": "fun_val",
    "line": 687,
    "subkeywords": [],
-   "where": "Functions.c:1304"
+   "where": "Functions.c:1316"
   },
   {
    "table": "token",
@@ -10445,7 +10445,7 @@
      ]
     }
    ],
-   "where": "Functions.c:1310"
+   "where": "Functions.c:1322"
   },
   {
    "table": "token",
@@ -10458,7 +10458,7 @@
    "handler": "fun_max_min",
    "line": 689,
    "subkeywords": [],
-   "where": "Functions.c:1532"
+   "where": "Functions.c:1544"
   },
   {
    "table": "token",
@@ -10475,81 +10475,81 @@
      "kw": "BIG",
      "func": "fun_bin2str",
      "file": "Functions.c",
-     "line": 502,
+     "line": 514,
      "via": []
     },
     {
      "kw": "DOUBLE",
      "func": "fun_bin2str",
      "file": "Functions.c",
-     "line": 504,
+     "line": 516,
      "via": []
     },
     {
      "kw": "SINGLE",
      "func": "fun_bin2str",
      "file": "Functions.c",
-     "line": 507,
+     "line": 519,
      "via": []
     },
     {
      "kw": "INT64",
      "func": "fun_bin2str",
      "file": "Functions.c",
-     "line": 512,
+     "line": 524,
      "via": []
     },
     {
      "kw": "INT32",
      "func": "fun_bin2str",
      "file": "Functions.c",
-     "line": 515,
+     "line": 527,
      "via": []
     },
     {
      "kw": "INT16",
      "func": "fun_bin2str",
      "file": "Functions.c",
-     "line": 519,
+     "line": 531,
      "via": []
     },
     {
      "kw": "INT8",
      "func": "fun_bin2str",
      "file": "Functions.c",
-     "line": 523,
+     "line": 535,
      "via": []
     },
     {
      "kw": "UINT64",
      "func": "fun_bin2str",
      "file": "Functions.c",
-     "line": 527,
+     "line": 539,
      "via": []
     },
     {
      "kw": "UINT32",
      "func": "fun_bin2str",
      "file": "Functions.c",
-     "line": 530,
+     "line": 542,
      "via": []
     },
     {
      "kw": "UINT16",
      "func": "fun_bin2str",
      "file": "Functions.c",
-     "line": 534,
+     "line": 546,
      "via": []
     },
     {
      "kw": "UINT8",
      "func": "fun_bin2str",
      "file": "Functions.c",
-     "line": 538,
+     "line": 550,
      "via": []
     }
    ],
-   "where": "Functions.c:485"
+   "where": "Functions.c:497"
   },
   {
    "table": "token",
@@ -10567,81 +10567,81 @@
      "kw": "BIG",
      "func": "fun_str2bin",
      "file": "Functions.c",
-     "line": 423,
+     "line": 435,
      "via": []
     },
     {
      "kw": "DOUBLE",
      "func": "fun_str2bin",
      "file": "Functions.c",
-     "line": 440,
+     "line": 452,
      "via": []
     },
     {
      "kw": "SINGLE",
      "func": "fun_str2bin",
      "file": "Functions.c",
-     "line": 444,
+     "line": 456,
      "via": []
     },
     {
      "kw": "INT64",
      "func": "fun_str2bin",
      "file": "Functions.c",
-     "line": 448,
+     "line": 460,
      "via": []
     },
     {
      "kw": "INT32",
      "func": "fun_str2bin",
      "file": "Functions.c",
-     "line": 452,
+     "line": 464,
      "via": []
     },
     {
      "kw": "INT16",
      "func": "fun_str2bin",
      "file": "Functions.c",
-     "line": 456,
+     "line": 468,
      "via": []
     },
     {
      "kw": "INT8",
      "func": "fun_str2bin",
      "file": "Functions.c",
-     "line": 460,
+     "line": 472,
      "via": []
     },
     {
      "kw": "UINT64",
      "func": "fun_str2bin",
      "file": "Functions.c",
-     "line": 464,
+     "line": 476,
      "via": []
     },
     {
      "kw": "UINT32",
      "func": "fun_str2bin",
      "file": "Functions.c",
-     "line": 468,
+     "line": 480,
      "via": []
     },
     {
      "kw": "UINT16",
      "func": "fun_str2bin",
      "file": "Functions.c",
-     "line": 472,
+     "line": 484,
      "via": []
     },
     {
      "kw": "UINT8",
      "func": "fun_str2bin",
      "file": "Functions.c",
-     "line": 476,
+     "line": 488,
      "via": []
     }
    ],
-   "where": "Functions.c:407"
+   "where": "Functions.c:419"
   },
   {
    "table": "token",
@@ -10660,7 +10660,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3741,
+     "line": 3743,
      "via": [
       "fun_call",
       "DefinedSubFun"
@@ -10670,7 +10670,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3743,
+     "line": 3745,
      "via": [
       "fun_call",
       "DefinedSubFun"
@@ -10680,7 +10680,7 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3745,
+     "line": 3747,
      "via": [
       "fun_call",
       "DefinedSubFun"
@@ -12542,7 +12542,7 @@
    "handler": "fun_eofloclof",
    "line": 721,
    "subkeywords": [],
-   "where": "SerialFileIO.c:263"
+   "where": "SerialFileIO.c:260"
   },
   {
    "table": "token",
@@ -12669,56 +12669,56 @@
      "kw": "L",
      "func": "fun_sprite",
      "file": "sprites.c",
-     "line": 429,
+     "line": 430,
      "via": []
     },
     {
      "kw": "C",
      "func": "fun_sprite",
      "file": "sprites.c",
-     "line": 430,
+     "line": 431,
      "via": []
     },
     {
      "kw": "V",
      "func": "fun_sprite",
      "file": "sprites.c",
-     "line": 431,
+     "line": 432,
      "via": []
     },
     {
      "kw": "T",
      "func": "fun_sprite",
      "file": "sprites.c",
-     "line": 432,
+     "line": 433,
      "via": []
     },
     {
      "kw": "E",
      "func": "fun_sprite",
      "file": "sprites.c",
-     "line": 433,
+     "line": 434,
      "via": []
     },
     {
      "kw": "D",
      "func": "fun_sprite",
      "file": "sprites.c",
-     "line": 434,
+     "line": 435,
      "via": []
     },
     {
      "kw": "N",
      "func": "fun_sprite",
      "file": "sprites.c",
-     "line": 436,
+     "line": 437,
      "via": []
     },
     {
      "kw": "S",
      "func": "fun_sprite",
      "file": "sprites.c",
-     "line": 437,
+     "line": 438,
      "via": []
     },
     {
@@ -12912,7 +12912,7 @@
    "handler": "fun_trim",
    "line": 727,
    "subkeywords": [],
-   "where": "Functions.c:649"
+   "where": "Functions.c:661"
   },
   {
    "table": "token",
@@ -13094,7 +13094,7 @@
    "handler": "fun_bitbyteflag",
    "line": 731,
    "subkeywords": [],
-   "where": "Functions.c:1115"
+   "where": "Functions.c:1127"
   },
   {
    "table": "token",

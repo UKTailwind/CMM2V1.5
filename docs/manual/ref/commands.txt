@@ -1403,6 +1403,7 @@ or
 LIST FLASH ALL
 --- keep
 Lists the program in program memory as MMBasic prepared it when it was loaded: without its comments, blank lines and unnecessary spaces, with the #INCLUDE files inserted and the #DEFINE substitutions made.  ALL lists without pauses.
+This listing writes ? as Print and adds spaces, so a line can be longer in it than it was when it was typed.  A line that would be more than 255 characters is listed in a short form, with ? for Print and without the spaces that are not needed.  It is the same line.
 
 =+= LIST FILES [fspec$] [, sort]
 --- keep
@@ -3330,7 +3331,8 @@ __WITH THE WIFI ONLY__ Closes the connection opened with WEB OPEN TCP CLIENT, WE
 
 === WEB CONNECT [ssid$, password$ [, name$] [, ipaddress$, mask$, gateway$] [, country$]]
 --- keep
-__WITH THE WIFI ONLY__ With no parameters, connects to the network set by OPTION WIFI if it is not connected (for example after the connection failed at start-up).  With them, connects to the network given and also sets OPTION WIFI to it, for the start-ups that follow.  The parameters are those of OPTION WIFI.  WEB CONNECT does not disconnect from a network that is already joined.
+__WITH THE WIFI ONLY__ With no parameters, connects to the network set by OPTION WIFI if it is not connected (for example after the password was refused at start-up).  With them, connects to the network given and also sets OPTION WIFI to it, for the start-ups that follow.  The parameters are those of OPTION WIFI.  WEB CONNECT does not disconnect from a network that is already joined.
+It waits up to 30 seconds for the connection and prints the result.  If there is no connection by then it goes on trying in the background, unless the password was refused.
 
 === WEB MQTT CLOSE
 --- keep
@@ -3380,6 +3382,7 @@ __WITH THE WIFI ONLY__ Pings ‘address$’ (a name or an IP address) with ICMP 
 === WEB SCAN [array%()]
 --- keep
 __WITH THE WIFI ONLY__ Lists the WiFi networks in range: their names, signal strengths, channels, MAC addresses and security.  With ‘array%()’ the list goes into it as a long string, otherwise it is printed on the console.  It can be used whether a network is joined or not.
+Each access point is listed separately, so a network that has a repeater is listed more than once.  A scan takes about a second.  A sound that is playing through a Bluetooth speaker is stopped first.
 
 === WEB TCP CLIENT READ buff%() [, timeout]
 --- keep

@@ -1,4 +1,4 @@
-Loadable programs for the Colour Maximite 2, firmware 8.00.00RC5
+Loadable programs for the Colour Maximite 2, firmware 8.00.00RC6
 ================================================================
 
 These programs are written in C and C++ and run with MMBasic's RUN command
@@ -85,14 +85,11 @@ orchestra needs 8.00.00RC2 or later.
 nn needs 8.00.00RC3 or later (nn_digits.bas runs on 8.00.00RC2 as well).
 ace, dragon, msx and electron have been tried on 8.00.00RC3 and RC4.
 git needs 8.00.00RC4 or later.
-All of them run on 8.00.00RC5. Changed since 8.00.00RC4: radio, which lists
-a podcast's newest 100 episodes, not 20, and plays through a Bluetooth
-speaker with a USB Bluetooth dongle; and, from 22 December 2026, amiga, which
-reads .ipf disk images, and wordgrinder and scim, in which Shift with the arrow
-keys, pressed quickly, no longer types an odd character over the selected text,
-and quest, whose ScummVM no longer stops at Full Throttle's motorcycle race and
-manages better when memory is short. No other program has changed. The atom
-and orchestra folders joined 8.00.00RC4's zip on 16 and 17 December 2026.
+All of them run on 8.00.00RC5 and later. Changed since 8.00.00RC5's zip of 22
+December 2026: radio, which starts with a station playing when it is given
+-play and the station's name, joins a station again by itself when it drops,
+and dims the screen when nobody has touched it or pressed a key for a minute.
+No other program has changed.
 The WiFi, which curl, the browser, the radio and git need, is the WiFi
 module or, from 8.00.00RC5, a USB Wi-Fi adapter on a board without the
 module (see the User Manual).

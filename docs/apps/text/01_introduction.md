@@ -47,7 +47,7 @@ All of them run on both the Generation 1 and the Generation 2, from the same fil
 
 ## Installing the Programs
 
-The programs are in the file CMM2_Programs_8.00.00RC5.zip, which is posted with the firmware.
+The programs are in the file CMM2_Programs_8.00.00RC6.zip, which is posted with the firmware.
 
 1. Update the firmware first. Some of these programs need the firmware of the same release.
 
@@ -131,7 +131,7 @@ CPU RESTART
 
 The Colour Maximite 2 restarts and starts the program. When you leave the program you are at the command prompt, and can use MMBasic as usual.
 
-**With Wi-Fi.** If OPTION WIFI is set, the Colour Maximite 2 joins your network as it starts. With firmware newer than 8.00.00RC5 it does not wait for that: the program starts at once, and it goes on trying to join in the background for as long as it takes. A program that needs the network waits for it where it first asks, for up to half a minute, so the programs in this guide need nothing added. With 8.00.00RC5 and older it joins first, which takes a few seconds, or longer if the network cannot be found, and then starts the program.
+**With Wi-Fi.** If OPTION WIFI is set, the Colour Maximite 2 joins your network as it starts. From 8.00.00RC6 it does not wait for that: the program starts at once, and it goes on trying to join in the background for as long as it takes. A program that needs the network waits for it where it first asks, for up to half a minute, so the programs in this guide need nothing added. The exception is a clock that has lost its time, with OPTION TIMEZONE set: the program then starts once the clock has been set from the network, or after half a minute. With 8.00.00RC5 and older it joins first, which takes a few seconds, or longer if the network cannot be found, and then starts the program.
 
 Anything the program accepts after its name can be there too. This one plays a station as soon as the Colour Maximite 2 is switched on:
 

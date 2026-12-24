@@ -114,7 +114,7 @@ A speaker that asks for a PIN when it pairs is given 0000. One that needs anothe
 BLUETOOTH CONNECT "Car Radio", "1234"
 ```
 
-The stream to the speaker starts as soon as it connects. It is suspended when nothing has played for 60 seconds, and started again by the next sound, which is then delayed slightly. The time is set by adding it to the option, for example OPTION AUDIO BLUETOOTH 10 (1 to 250 seconds, without a restart); OPTION AUDIO BLUETOOTH 0 keeps the stream running all the time, which avoids the delay but keeps the speaker awake. OPTION AUDIO DAC ends the sound to Bluetooth (with a restart). MM.INFO(OPTION AUDIO) returns "BLUETOOTH" while it is set.
+The stream to the speaker starts as soon as it connects. It is suspended when nothing has played for 60 seconds, and started again by the next sound, which is then delayed slightly. The time is set by adding it to the option, for example OPTION AUDIO BLUETOOTH 10 (1 to 250 seconds, without a restart); OPTION AUDIO BLUETOOTH 0 keeps the stream running all the time, which avoids the delay but keeps the speaker awake. RUN and WEB SCAN stop the sound and suspend the stream, and the next sound starts it again (with 0 it starts again at once). OPTION AUDIO DAC ends the sound to Bluetooth (with a restart). MM.INFO(OPTION AUDIO) returns "BLUETOOTH" while it is set.
 
 Bluetooth speakers buffer the sound, so it is heard a fraction of a second after it is played (typically 0.2 seconds, depending on the speaker): unnoticed with music, but a game's sound effects lag slightly behind the action. Encoding the sound for Bluetooth takes about 6% of a Generation 2's processor while the stream runs, so a program runs a little slower then.
 

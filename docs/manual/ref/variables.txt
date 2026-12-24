@@ -191,7 +191,7 @@ The unique 12 byte ID of the processor as a string of 24 hexadecimal digits, and
 
 =+= MM.INFO$(IP ADDRESS)
 --- keep
-__WITH THE WIFI ONLY__ The Colour Maximite 2's IP address on the WiFi network, or "0.0.0.0" while it is not connected.
+__WITH THE WIFI ONLY__ The Colour Maximite 2's IP address on the WiFi network, or "0.0.0.0" while it is not connected.  In a program it waits for a network that is still being joined in the first 30 seconds after a start (see Connecting to a WiFi Network in the chapter WiFi and Internet Functions).
 
 =+= MM.INFO$(KEYBOARD)
 --- keep
@@ -336,6 +336,7 @@ __WITH THE WIFI ONLY__ The state of the network connection (TCPIP STATUS) and of
 {l=720}-1  The connection failed
 {l=720}-2  No network of that name was found (it may be out of range, or down)
 {l=720}-3  The password was refused
+In a program both wait for a network that is still being joined, as MM.INFO$(IP ADDRESS) does.
 
 =+= MM.INFO(TELNET)
 --- keep
