@@ -58,7 +58,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "stm32h7xx.h"
 #include "stm32h7xx_hal.h"
 #include "Configuration.h"
-#include "gifdec.h"
+#include "Gif.h"
 #include "IOPorts.h"
 #include "Timers.h"
 #include "SPI-LCD.h"

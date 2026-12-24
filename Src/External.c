@@ -2155,15 +2155,7 @@ void ClearExternalIO(void) {
 
 	for(i = 0; i < NBR_PULSE_SLOTS; i++) PulseCnt[i] = 0;           // disable any pending pulse commands
     PulseActive = false;
-	if(gif!=NULL){
-		GifTimer=5000;
-		FileClose(giffnbr);
-		FreeMemorySafe((void*)&frame);
-		gd_close_gif(gif);
-		gif=NULL;
-		GifTimer=0;
-		giffnbr=0;
-	}
+	GifClose();                                                    // (an animated GIF's: Gif.c)
 	autocursor=0;
 	if(GuiClickPin) GuiClickPin = GuiClickPinInv = 0;              // GUI CLICK PIN's pin goes with the rest (the PicoMite's)
 	GuiClickEmulated = 0;                                           // (a programmed click's MsgBox refusal, the PicoMite's)

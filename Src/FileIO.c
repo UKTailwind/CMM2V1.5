@@ -65,7 +65,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "ff.h"
 #include "diskio.h"
 //#include "integer.h"
-#include "gifdec.h"
 #include "ltdc.h"
 #include "picojpeg.h"
 
@@ -117,9 +116,6 @@ extern int as_strcmpi (const char *s1, const char *s2);
 int jxpos=0, jypos=0;
 extern uint8_t *FontBuffer;
 extern RTC_HandleTypeDef hrtc;
-gd_GIF *gif=NULL;
-unsigned char *frame;
-int giffnbr=0,gifxOrigin, gifyOrigin;
 extern volatile uint8_t pagesetdone;
 char filepath[FF_MAX_LFN]="A:/";
 void DrivePath(char *out);
@@ -1926,80 +1922,6 @@ void LoadPNG(char *p) {
 	upng_free(upng);
 	clearrepeat();
 }
-void GIFcallback(void){
-	int ret;
-	int savey=optiony;
-	optiony=0;
-	gd_render_frame(gif,frame);
-	DrawBuffer(gifxOrigin, gifyOrigin, gifxOrigin+gif->width-1, gifyOrigin+gif->height-1,(char *)frame,2);
-	ret=gd_get_frame(gif);
-    GifTimer=gif->gce.delay*10;
-    if (ret == 0) {
-    	gd_rewind(gif);
-//    	ret=gd_get_frame(gif);
-//        GifTimer=gif->gce.delay*10;
-
-    }
-    optiony=savey;
-}
-void LoadGIF(char *p) {
-	int ret;
-	// get the command line arguments
-	getargs(&p, 5, ",");                                            // this MUST be the first executable line in the function
-    if(argc == 0 || gif!=NULL) {
-    	if(gif!=NULL){
-    		GifTimer=5000;
-    		FileClose(giffnbr);
-    		FreeMemorySafe((void*)&frame);
-    		gd_close_gif(gif);
-    		gif=NULL;
-    		GifTimer=0;
-    		giffnbr=0;
-    	}
-		if(argc==0)return;
-    }
-    if(!InitSDCard()) return;
-	int maxH=PageTable[WritePage].ymax;
-
-    p = getFstring(argv[0]);                                        // get the file name
-
-    gifxOrigin = gifyOrigin = 0;
-	if(argc >= 3) gifxOrigin = getinteger(argv[2]);                    // get the x origin (optional) argument
-	if(argc == 5) {
-		gifyOrigin = getinteger(argv[4]);                    // get the y origin (optional) argument
-		if(optiony) gifyOrigin=maxH-1-gifyOrigin;
-	}
-
-	// open the file
-	if(strchr(p, '.') == NULL) strcat(p, ".GIF");
-	giffnbr = FindFreeFileNbr();
-    if(!BasicFileOpen(p, giffnbr, FA_READ)) return;
-    GifTimer=0x5000;
-    gif = gd_open_gif(giffnbr);
-    frame = GetMemory(gif->width * gif->height * 3);
-	ret=gd_get_frame(gif);
-	routinechecks(1);
-	int savey=optiony;
-	optiony=0;
-	if(ret!=-1){
-		gd_render_frame(gif,frame);
-    	routinechecks(1);
-		DrawBuffer(gifxOrigin, gifyOrigin, gifxOrigin+gif->width-1, gifyOrigin+gif->height-1,(char *)frame,2);
-    	routinechecks(1);
-    	ret=gd_get_frame(gif);
-	}
-	if(ret<=0){
-		FileClose(giffnbr);
-		FreeMemorySafe((void*)&frame);
-		gd_close_gif(gif);
-		gif=NULL;
-		GifTimer=0;
-		giffnbr=0;
-		return;
-	}
-    optiony=savey;
-    GifTimer=gif->gce.delay*10;
-}
 #ifndef max
 #define max(a, b) (((a) > (b)) ? (a) : (b))
 #endif
@@ -2867,7 +2789,8 @@ int FindFreeFileNbr(void) {
 // this is called from cmd_pause(), the main ExecuteProgram() loop and the console's MMgetchar()
 extern volatile int audiofinished;
 void CheckSDCard(void) {
-	if(gif==NULL && CurrentlyPlaying == P_NOTHING && CurrentLinePtr)return;
+	if(GifOn && GifTimer==0) GifTick();                             // an animated GIF's next frame (Gif.c), card or no card
+	if(CurrentlyPlaying == P_NOTHING && CurrentLinePtr)return;
 	if(!MDD_SDSPI_CardDetectState()) {
 		if(!SDCardStat & STA_NOINIT){
 			mymemset(&FatFs,0,sizeof(FATFS));
@@ -2880,10 +2803,6 @@ void CheckSDCard(void) {
 	} else {
 		if(CurrentlyPlayinge == P_WAV || CurrentlyPlaying == P_WAV || CurrentlyPlaying == P_FLAC || CurrentlyPlaying == P_MP3 || CurrentlyPlaying == P_MOD || CurrentlyPlaying == P_ARRAY || CurrentlyPlaying == P_SAMPLE || CurrentlyPlaying == P_BBC || CurrentlyPlaying == P_OPL || audiofinished)
 			checkWAVinput();
-		if(GifTimer==0 && gif!=NULL){
-			GifTimer=5000;
-			GIFcallback();
-		}
 	}
 }
 

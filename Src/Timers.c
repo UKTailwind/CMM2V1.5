@@ -79,7 +79,7 @@ volatile unsigned int Timer1=0, Timer2=0, Timer4=0, Timer5=0, GUITimer1=0;		    
 volatile int ds18b20Timer = -1;
 volatile unsigned long long int mSecTimer = 0;								// this is used to count mSec
 volatile long long int nunTimer = 0;								// this is used to count mSec
-volatile int USBtime=0;
+volatile int USBtime=0;                                          // 1: the routine checks are due; 2: all but the keyboard's (main.c)
 volatile int Touchtime=0;
 volatile int second = 0;											// date/time counters
 volatile int minute = 0;

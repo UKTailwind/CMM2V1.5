@@ -111,6 +111,9 @@ SECTIONS
     *Third_Party/lwip/*(.text .text* .rodata .rodata*)
     *Third_Party/mbedtls/*(.text .text* .rodata .rodata*)
     *Src/net/*(.text .text* .rodata .rodata*)
+    *Third_Party/libnsgif/*(.text .text* .rodata .rodata*)  /* LOAD GIF and its decoder (24 Dec 2026): from statements and */
+    *Src/Gif.o(.text .text* .rodata .rodata*)               /* the full routine checks, as ProcessWeb is. Bank 1 is full */
+    *Src/Gif.c.obj(.text .text* .rodata .rodata*)
     *Third_Party/btstack/*(.text .text* .rodata .rodata*)   /* Bluetooth (docs/Bluetooth_Plan.md); Src/net/bt is Src/net */
     . = ALIGN(4);
     _enet = .;

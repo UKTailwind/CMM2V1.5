@@ -77,6 +77,7 @@ target_include_directories(${TARGET} PRIVATE
     Drivers/CMSIS/Device/ST/STM32H7xx/Include
     Drivers/CMSIS/Include
     Inc/Image
+    Middlewares/Third_Party/libnsgif
 )
 
 # Wi-Fi (docs/Web_Plan.md, step 2): cyw43-driver, lwIP and mbedTLS in Middlewares/Third_Party, at the commits the
@@ -118,6 +119,11 @@ set(PICOMITE_BT_SOURCES ${SOURCES})
 list(FILTER PICOMITE_BT_SOURCES INCLUDE REGEX "^Src/net/bt/picomite/")
 set_property(SOURCE ${PICOMITE_BT_SOURCES} APPEND PROPERTY COMPILE_OPTIONS -include BTMite_cmm2.h
     -Wno-pointer-sign -Wno-discarded-qualifiers)
+# LOAD GIF's decoder, libnsgif: its memory is MMBasic's heap, and it calls the routine checks (Inc/Gif.h, made its
+# first include); no asserts
+set(GIF_SOURCES ${SOURCES})
+list(FILTER GIF_SOURCES INCLUDE REGEX "^Middlewares/Third_Party/libnsgif/")
+set_property(SOURCE ${GIF_SOURCES} APPEND PROPERTY COMPILE_OPTIONS -DGIF_DECODER -DNDEBUG -include Gif.h)
 # BTstack and the Bluetooth glue (Src/net/bt) take their memory from Bluetooth's heap (Inc/net/bt_heap.h, made their
 # first include; the PicoMite's Bluetooth files have it through BTMite_cmm2.h)
 set(BT_HEAP_SOURCES ${SOURCES})

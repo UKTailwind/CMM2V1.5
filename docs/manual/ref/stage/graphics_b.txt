@@ -341,11 +341,11 @@ Loads the font contained in ‘file$’ and installs it as font #8.  If an exten
 The file has the format of an embedded font (see DEFINEFONT) except that no comments or blank lines are allowed, the first line must be `DefineFont #8` (spelt so), the first word must be on a line on its own and the following lines (except the last) must have exactly eight words per line.  See Embedded Fonts in the chapter *Graphics Functions*.
 You can convert font files designed for the original Colour Maximite using FontTweak, included in the Colour Maximite 2 download.
 
-# LOAD GIF (FileIO.c LoadGIF): as b14; x alone is accepted (argc 3), y only with x. An animation repeats (gd_rewind).
+# LOAD GIF (Gif.c LoadGIF): as b14; x alone is accepted (argc 3), y only with x. An animation repeats (GifFrame).
 === LOAD GIF [file$ [,x [,y]]]
 --- keep
 Loads a GIF image from ‘file$’ and draws it with its top left corner at ‘x’, ‘y’ (0, 0 if they are not specified).  If an extension is not specified “.GIF” will be added to the file name.
-GIFs can be a single image or animated.  If it is animated it will start playing in the background (ie, program execution will continue while it is playing) and repeat until it is stopped.  If an animated GIF is already running it will be replaced by the new one.  If LOAD GIF is used without any parameters it will stop the currently playing animated GIF.
+GIFs can be a single image or animated.  If it is animated it will start playing in the background (ie, program execution will continue while it is playing) and repeat until it is stopped.  If an animated GIF is already running it will be replaced by the new one.  If LOAD GIF is used without any parameters it will stop the currently playing animated GIF.  An animated GIF is held in memory while it plays: the size of its file, and 4 bytes for each pixel of the image (8 for some).  A delay of less than 20 ms between two images is taken as 100 ms, as web browsers do.
 
 # b14: "JPG images cannot use progressive encoding and are limited to being completely within the screen resolution";
 # MODE 2,16 and the hardware decoder. The code (FileIO.c cmd_LoadJPGImage) is the PicoMite's software decoder: the image

@@ -1484,7 +1484,7 @@ You can convert font files designed for the original Colour Maximite using FontT
 === LOAD GIF [file$ [,x [,y]]]
 --- keep
 Loads a GIF image from ‘file$’ and draws it with its top left corner at ‘x’, ‘y’ (0, 0 if they are not specified).  If an extension is not specified “.GIF” will be added to the file name.
-GIFs can be a single image or animated.  If it is animated it will start playing in the background (ie, program execution will continue while it is playing) and repeat until it is stopped.  If an animated GIF is already running it will be replaced by the new one.  If LOAD GIF is used without any parameters it will stop the currently playing animated GIF.
+GIFs can be a single image or animated.  If it is animated it will start playing in the background (ie, program execution will continue while it is playing) and repeat until it is stopped.  If an animated GIF is already running it will be replaced by the new one.  If LOAD GIF is used without any parameters it will stop the currently playing animated GIF.  An animated GIF is held in memory while it plays: the size of its file, and 4 bytes for each pixel of the image (8 for some).  A delay of less than 20 ms between two images is taken as 100 ms, as web browsers do.
 
 === LOAD JPG file$ [,x] [,y] [,mode] [,ximage] [,yimage] [,scale]
 ---

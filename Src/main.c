@@ -917,15 +917,7 @@ if(setjmp(mark) != 0) {
 	  FrameInterrupt=NULL;
 	  OnKeyOff();                                                   // ON KEY k: left armed, the prompt swallowed key k (issue #8)
 	  FastTickStop();                                               // SETTICK FAST's TIM13 (END, an error, Ctrl-C: up to 50 kHz on at the prompt)
-	  if(gif!=NULL){
-		GifTimer=5000;
-		FileClose(giffnbr);
-		FreeMemorySafe((void*)&frame);
-		gd_close_gif(gif);
-		gif=NULL;
-		GifTimer=0;
-		giffnbr=0;
-	  }
+	  GifClose();                                                   // an animated GIF ends with its program
 	  deferredcopy=0;
 	  if((Option.Console & 1) && !ConsoleUartUp){                    // (the console's UART runs on under OPTION CONSOLE SCREEN:
 		  SerialClose(Option.ConsolePort);                       // only stopped when a program opened its port)
@@ -3361,11 +3353,19 @@ static void SleepCheck(void){
 	}
 	SleepTimer=Option.sleep*1000*60;
 }
+// Due when the 1 ms tick has set USBtime to 1 (every OPTION USB POLLING ms). routinechecks(0), the keyboard's part alone,
+// is for the card's driver, inside a transfer, and the flash writer's loops, where the rest must not run (a WAV's refill
+// reads the card itself). It leaves USBtime 2: the rest is still due, at the next routinechecks(1) or CheckAbort. It
+// cleared it, so a command that reads the card a piece at a time and checks after each piece (LOAD PNG, LOAD BMP), or a
+// program that opens files, seldom found the checks due, and the sound's buffers were played again and again (24 Dec 2026)
 void routinechecks(int all){
-	if(USBtime){
+	int due=USBtime;
+	if(due==1 || (due && all)){
 		mT4IntEnable(0);
-		CheckKeyboard();
-		SleepCheck();
+		if(due==1){
+			CheckKeyboard();
+			SleepCheck();
+		}
 		if(all){
 			CheckSDCard();
 			extern volatile int CopyClockDue;
@@ -3378,7 +3378,7 @@ void routinechecks(int all){
 			else { extern void LoaderNetPumpDue(void); LoaderNetPumpDue(); }   // (a program's: if it is due, Src/net/LoaderNet.c)
 			                                                        // the flash writer's loops never ask for (bank 2 stalls)
 		}
-		USBtime=0;
+		USBtime=(all ? 0 : 2);
 		mT4IntEnable(1);
 	}
 }

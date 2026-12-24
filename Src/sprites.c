@@ -792,6 +792,7 @@ void loadpng(char *p){
         error("Image too large");
     }
     img = GetMemory(sw * sh * 4);
+    routinechecks(1);                                               // (clearing a big image takes ms: sound goes on)
     s_spritepng c = {.xoff = xoff, .yoff = yoff, .sw = sw, .sh = sh, .cutoff = cutoff, .remap = remap,
                      .transparent = 0x0F000000 | colours[t], .mask = SpriteMask(), .black = SpriteNative(0) & SpriteMask(),
                      .q = img};
@@ -799,6 +800,7 @@ void loadpng(char *p){
     if(upng_get_error(upng) != UPNG_EOK) FreeMemory(img);           // (not the sprite's: it stays free)
     upng_error_check(upng);
     upng_free(upng);
+    routinechecks(1);
     blitbuff[bnbr].blitbuffptr = (char *)img;
     blitbuff[bnbr].blitstoreptr = GetMemory(sw * sh * SPRITEBG);
     SpriteFields(bnbr, sw, sh);
@@ -852,6 +854,7 @@ void loadbmp(char *p){
         error("Image too large");
     }
     img = GetTempMemory(sw * sh * 4);                               // (freed after the statement, or by an error)
+    routinechecks(1);                                               // (clearing or copying a big image takes ms: sound goes on)
     bmprows.xoff = xoff;
     bmprows.yoff = yoff;
     bmprows.sw = sw;
@@ -862,8 +865,11 @@ void loadbmp(char *p){
     linecallback = NULL;
     FileClose(BMPfnbr);
     if(!r.success) error(r.errorMsg);                               // (the sprite stays free)
+    routinechecks(1);
     blitbuff[bnbr].blitbuffptr = GetMemory(sw * sh * 4);
+    routinechecks(1);
     memcpy(blitbuff[bnbr].blitbuffptr, img, sw * sh * 4);
+    routinechecks(1);
     blitbuff[bnbr].blitstoreptr = GetMemory(sw * sh * SPRITEBG);
     SpriteFields(bnbr, sw, sh);
 }

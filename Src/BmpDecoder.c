@@ -179,6 +179,7 @@ static LineStartTable *buildLineStartTable(int height, long dataStart)
         // Scan through RLE data and record line start positions
         while (!done && currentLine < height)
         {
+                routinechecks(1);                               // (sound goes on while the lines are found: the PicoMite's)
                 // Record current file position as start of this line
                 table->positions[currentLine] = dataStart;
 
@@ -298,6 +299,7 @@ static LineStartTable *buildLineStartTableRLE4(int height, long dataStart)
         // Scan through RLE data and record line start positions
         while (!done && currentLine < height)
         {
+                routinechecks(1);                               // (sound goes on while the lines are found: the PicoMite's)
                 // Record current file position as start of this line
                 table->positions[currentLine] = dataStart;
 

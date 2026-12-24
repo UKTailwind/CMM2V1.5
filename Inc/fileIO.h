@@ -115,9 +115,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     extern const char *FErrorMsg[];
     extern char *GetCWD(void);
     extern int strcicmp(char const *a, char const *b);
-    extern gd_GIF *gif;
-    extern unsigned char *frame;
-    extern int giffnbr;
     extern char filepath[FF_MAX_LFN];
     extern char fullpathname[FF_MAX_LFN];
     extern void InitFileIO(void);

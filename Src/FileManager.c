@@ -312,7 +312,8 @@ enum
     FM_IMAGE_NONE = 0,
     FM_IMAGE_BMP,
     FM_IMAGE_JPG,
-    FM_IMAGE_PNG
+    FM_IMAGE_PNG,
+    FM_IMAGE_GIF                                        // CMM2: LOAD GIF, an animation too
 };
 
 static int fm_name_image_type(const char *name)
@@ -327,6 +328,8 @@ static int fm_name_image_type(const char *name)
         return FM_IMAGE_JPG;
     if (fm_stricmp(dot, ".png") == 0)
         return FM_IMAGE_PNG;
+    if (fm_stricmp(dot, ".gif") == 0)
+        return FM_IMAGE_GIF;
     return FM_IMAGE_NONE;
 }
 
@@ -3886,37 +3889,19 @@ static int fm_show_image_file(const fm_panel_t *panel, const fm_entry_t *entry, 
 
     fm_set_default_drive_dir(panel);
 
-    if (image_type == FM_IMAGE_BMP)
+    static const char kinds[][4] = {"", "BMP", "JPG", "PNG", "GIF"};    // (FM_IMAGE_BMP and on)
+    if (snprintf(loadline, sizeof(loadline), "%s \"%s\"", kinds[image_type], full) >= (int)sizeof(loadline))
     {
-        if (snprintf(loadline, sizeof(loadline), "BMP \"%s\"", full) >= (int)sizeof(loadline))
-        {
-            snprintf(status, status_len, "Path too long");
-            return 1;
-        }
-    }
-    else if (image_type == FM_IMAGE_JPG)
-    {
-        if (snprintf(loadline, sizeof(loadline), "JPG \"%s\"", full) >= (int)sizeof(loadline))
-        {
-            snprintf(status, status_len, "Path too long");
-            return 1;
-        }
-    }
-    else
-    {
-        if (snprintf(loadline, sizeof(loadline), "PNG \"%s\"", full) >= (int)sizeof(loadline))
-        {
-            snprintf(status, status_len, "Path too long");
-            return 1;
-        }
+        snprintf(status, status_len, "Path too long");
+        return 1;
     }
 
-
-    if (fm_try_command(cmd_load, loadline, status, status_len))   // CMM2: LOAD BMP, JPG or PNG, its errors caught
+    if (fm_try_command(cmd_load, loadline, status, status_len))   // CMM2: LOAD BMP, JPG, PNG or GIF, its errors caught
     {
         EnterLF();                                      // CMM2: the LF of the Enter that opened it (main.c), and a held
         fm_flush_keyboard_buffer();                     // Enter's repeats: the first of them was the key that closed it
-        fm_wait_for_escape();
+        fm_wait_for_escape();                           // (an animated GIF plays meanwhile: its routine checks)
+        GifClose();
         fm_flush_keyboard_buffer();
         snprintf(status, status_len, "%s", entry->name);
     }
