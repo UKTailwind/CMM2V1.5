@@ -6,7 +6,10 @@ This is the sixth release candidate of MMBasic 8.00 for the Colour Maximite 2. P
 
 The same firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
 
-**The firmware was replaced on the afternoon of 24 December.** In the first one, a picture opened from the file manager closed again at once. Nothing else has changed, and both say 8.00.00RC6. If you downloaded CMM2_MMBasic_8.00.00RC6.bin before 13:30 (UK time) on that day and look at pictures in FM, download it again. The SHA-256 checksum of the new file begins 313853cc, and of the first one aa720b9d.
+**The firmware has been replaced twice, on 24 December,** and all three files say 8.00.00RC6. If you downloaded CMM2_MMBasic_8.00.00RC6.bin before 17:15 (UK time) on that day, download it again. The SHA-256 checksum of the file here now begins 7739e81e.
+
+- **The second** (from 13:13, 313853cc) stopped a picture opened from the file manager closing again at once, as it did in the first (aa720b9d).
+- **The third** (from 17:00, 7739e81e) keeps music playing while a picture loads, has a new LOAD GIF, and opens GIF files from the file manager. The User Manual was replaced with it.
 
 8.00.00RC6 brings:
 
@@ -14,6 +17,7 @@ The same firmware file runs on the Generation 1, the Generation 2 and the Genera
 - **Secure connections that open several times faster** with the WiFi module: about half a second or less, where they took three seconds.
 - **FIELD$ splits words:** a space can be a delimiter.
 - **The file manager asks before it replaces a file,** and comes back to the file it was on.
+- **Pictures:** music goes on while one loads. LOAD GIF has a new decoder, which a damaged file does not hang, and the file manager opens GIF files, animations included.
 - **Fixes:** a crash with a USB Wi-Fi adapter, a Bluetooth dongle and OPTION RADIO BOTH; long lines that overran the memory when they were listed; WEB SCAN beside a Bluetooth dongle; INPUT$, PULSIN and SPRITE( with a function among their arguments.
 - **The internet radio** starts with a station playing, joins a station again when it drops, and dims its screen.
 
@@ -76,6 +80,16 @@ A space can now be one of FIELD$'s delimiters. The fields are then words: a run 
 - **New File (N)** emptied a file that had the name already. It now highlights the file instead, ready for F4.
 - **After a program** FM comes back to the file it was on by its name, where it had gone by its place in the list: a program that added or deleted a file brought FM back with another file highlighted, and F4 after an error opened that one.
 - **Pictures:** a .bmp, .jpg, .jpeg or .png file opened with Enter closed again as soon as it had loaded. It now stays until a key is pressed.
+- **GIF files** open with Enter too. An animated one plays until a key is pressed.
+
+### LOAD GIF
+
+LOAD GIF has a new decoder, libnsgif, which the web browser program uses too.
+
+- **A damaged file, or one cut short,** could hang the Colour Maximite 2 until it was switched off. As much of the picture as the file has is now drawn, or LOAD GIF stops with "Invalid GIF file".
+- **GIF87a files** load. Only GIF89a files did.
+- **It is quicker:** a 640 by 480 picture took 105 ms, where it had taken 303.
+- **An animation** is read into memory whole, so it does not keep a file open or read the SD card while it plays.
 
 ### WEB SCAN
 
@@ -87,6 +101,7 @@ A space can now be one of FIELD$'s delimiters. The fields are then words: a run 
 
 - **A crash with no WiFi module and Bluetooth on:** on a board with OPTION RADIO BOTH, a USB Wi-Fi adapter and a USB Bluetooth dongle, a program with a large array could write over Bluetooth's memory, and the Colour Maximite 2 crashed or lost Bluetooth until a restart. With OPTION RADIO's Bluetooth half on, its 64KB is now kept from the start whether a module is there or not. OPTION RADIO WEB gives it back when there is no dongle.
 - **RUN with a Bluetooth speaker playing** stops the sound and the speaker's stream, as it stops everything else.
+- **Music while pictures load:** the sound's buffers were not refilled while the SD card was read, so MOD music stuttered during LOAD PNG and LOAD BMP, and in a program that opened files often. On a Generation 3 a MOD file kept 79% of its speed during LOAD PNG, 29% during LOAD BMP and 3% while files were opened and closed; it now keeps 99% or more in all three.
 - **Long lines:** a program line is held in a short form, and listing it writes ? as Print and adds spaces, so a line that fitted when it was typed could be more than 255 characters when it was listed, and was written past the end of its memory. LIST FLASH, FLASH LIST, RAM LIST, LIBRARY LIST, LIBRARY SAVE and OPTION PROFILING's listings were affected; plain LIST was not. Such a line is now listed in a short form, with ? for Print and without the spaces that are not needed, which is the same line.
 - **INPUT$ and PULSIN** with a function among their arguments could stop with "Internal fault 3(sorry)", and **SPRITE(B** and **SPRITE(ST** then gave the wrong answer.
 - **FIELD$** with an opening quote as the string's last character returned one character too many.
@@ -102,6 +117,8 @@ A space can now be one of FIELD$'s delimiters. The fields are then words: a run 
 - **FIELD$ with a space among its delimiters** gives other answers than before wherever two delimiters are side by side. The manual had said that a space could not be used.
 - **WEB SCAN** can list a network more than once.
 - **FM** asks a question where it asked none.
+- **LOAD GIF** needs memory for the whole file and 4 bytes for each pixel of the picture (8 for some animations). An animation keeps it until it is stopped.
+- **A GIF's delay of less than 20 ms** between two pictures is taken as 100 ms, as web browsers do.
 - **Secure connections with the module** support the curves that web servers use: P-256, P-384, P-521 and X25519. The 192 and 224 bit curves, secp256k1 and the Brainpool curves are no longer there. (The USB Wi-Fi adapter makes its own secure connections and has not changed.)
 
 ## Structural changes
@@ -111,6 +128,8 @@ For those who build the firmware or study its source:
 - **The joining** is a state machine polled with the network (Src/net/picomite/WiFi.c), the PicoMite's. WifiJoinWait is the wait that the WEB commands, MM.INFO and the loadable programs' services share.
 - **mbedTLS** is built with the NIST curves' own reduction and the big numbers' multiply in assembler (Inc/net/mbedtls_config.h).
 - **NetYield,** the network commands' wait, polls Bluetooth too, once a millisecond at most. The acknowledgements sent through the USB Wi-Fi adapter no longer wait for it.
+- **LOAD GIF** is Src/Gif.c, with libnsgif in Middlewares/Third_Party/libnsgif; gifdec.c is gone. tests/host/gif_host.c runs it on a PC.
+- **routinechecks(0),** which the SD card's driver calls, leaves the rest of the checks due, where it had marked them all as done.
 - **Unchanged:** the tokens (image format 7), the options (layout 9) and the loadable programs' services (version 27).
 
 ## The programs
@@ -133,9 +152,13 @@ Posted with the firmware:
 - **Generation 2** with a USB Wi-Fi adapter: 87 modules, 2,194 checks passed and none failed, 4 skipped. The neural network test failed at first, as its module on the card was not one that this firmware could load; with the right file there it passed.
 - **Generation 3 V1.2** with its own module: 87 modules, 2,198 checks passed and none failed, none skipped. Two runs before it were cut short by an SD card that was not making contact, and one by a fault of the test bench's own.
 
-These three ran the first firmware. The one that replaced it, whose one difference is FM's pictures, was run on a Generation 3 with a USB Wi-Fi adapter: 87 modules, 2,194 checks passed and none failed, 4 skipped. The test of the keyword list was run again by itself, as the WiFi's messages had been printed in the middle of the list.
+These three ran the first firmware. The second, whose one difference is FM's pictures, was run on a Generation 3 with a USB Wi-Fi adapter: 87 modules, 2,194 checks passed and none failed, 4 skipped. The test of the keyword list was run again by itself, as the WiFi's messages had been printed in the middle of the list. The third, the one here now, was run on the same Generation 3 with the same result: 87 modules, 2,194 checks passed and none failed, 4 skipped. The second and third have not been run on a Generation 1 or a Generation 2.
 
-**Pictures in FM** were tried on that Generation 3 from the serial console: seven files in BMP, JPG and PNG, from 8x8 to 1024x1024, stayed until a key was pressed, also with Enter repeating while they loaded. Not tried with a USB keyboard.
+**Pictures in FM** were tried on that Generation 3 from the serial console: seven files in BMP, JPG and PNG, from 8x8 to 1024x1024, stayed until a key was pressed, also with Enter repeating while they loaded. Two animated GIFs played until a key was pressed, also with music playing. Not tried with a USB keyboard.
+
+**LOAD GIF** was run on a PC with 3,000 GIF files made for it, every frame compared, and about 18,000 damaged or cut short: none hung it or wrote outside its memory. On the Generation 3 it was run 480 times in a row with music playing, one file in the round cut short, and left the memory as it was.
+
+**Music while pictures load** was timed on the Generation 3 with a MOD file, over LOAD PNG, JPG, BMP and GIF, the two SPRITE loads and the two saves. A WAV file was tried too; MP3 and FLAC files were not.
 
 **The background joining** was tried on a Generation 2 with the USB Wi-Fi adapter: joined 10 to 12 seconds after a restart, with the prompt or OPTION AUTORUN's program there before it; WEB PING and an address asked for before the adapter was found; Ctrl-C in those waits; the TCP, Telnet, UDP and TFTP servers reached from a PC with a program running; and the radio playing 11 seconds after a restart, started by AUTORUN.BAS. A Generation 1 with the adapter gave the prompt in under 3 seconds and had joined after 11. A Generation 3 V1.2 joined with its own module 7 seconds after a restart. Not tried: a weak signal.
 
@@ -164,7 +187,7 @@ These three ran the first firmware. The one that replaced it, whose one differen
 - **Connecting STM32CubeProgrammer to a running Generation 3 with the module on its board** stops the module's bus; a connection made in the middle of a busy download can leave the network needing a restart.
 - **Threads are new,** and do not reach loadable programs, the C compiler's programs or MicroPython. A statement that takes a long time holds every thread until it ends.
 - **A large loadable program on a Generation 1 after many BASIC programs** can stop with "Needs n KB, n KB free in one block"; it starts at once after a restart.
-- **A MOD file's music can repeat a short piece** during a single statement that runs for longer than 12 ms.
+- **A MOD file's music can repeat a short piece** during a single statement that runs for longer than 12 ms. LOAD and SAVE of pictures no longer do this. Copying a large file still does (the music runs at about half speed), and SPRITE LOADBMP does a little.
 - **Bluetooth game controllers** have not been tried with a real controller yet.
 - **MicroPython on a Generation 1** has about 1.6MB for Python.
 - **The WebMite's own example programs** have not all been tried yet.
@@ -173,7 +196,7 @@ These three ran the first firmware. The one that replaced it, whose one differen
 
 ## The manuals
 
-- **The User Manual** is for 8.00.00RC6. In the chapter WiFi and Internet Functions: the background joining, its messages, what a program needs to do, and the CPU RESTART loop taken out. FIELD$'s spaces; WEB CONNECT, WEB SCAN, OPTION WIFI and the MM.INFOs of the network; LIST FLASH's short form; FM's questions; what RUN and WEB SCAN do to a Bluetooth speaker; and when a program waits for the clock.
+- **The User Manual** is for 8.00.00RC6. In the chapter WiFi and Internet Functions: the background joining, its messages, what a program needs to do, and the CPU RESTART loop taken out. FIELD$'s spaces; WEB CONNECT, WEB SCAN, OPTION WIFI and the MM.INFOs of the network; LIST FLASH's short form; FM's questions and GIF files; LOAD GIF's memory and shortest delay; what RUN and WEB SCAN do to a Bluetooth speaker; and when a program waits for the clock.
 - **The App User Guide:** the radio's -play, its joining again and its dim screen; starting a program at switch-on; the zip's name.
 - **Colour Maximite 2 Loadable Programs:** which network services wait after a start, under The Services.
 - **The C Compiler guide:** the zip's name.
@@ -181,4 +204,4 @@ These three ran the first firmware. The one that replaced it, whose one differen
 
 ## Licences
 
-The firmware's own licence (LICENSE) is unchanged, and no third-party component has been added since 8.00.00RC5.
+The firmware's own licence (LICENSE) is unchanged. One third-party component has been added since 8.00.00RC5: libnsgif, NetSurf's GIF decoder, under the MIT licence (Middlewares/Third_Party/libnsgif/COPYING). It takes the place of gifdec.

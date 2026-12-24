@@ -1,0 +1,31 @@
+[CENTER][SIZE=5][COLOR=BLUE][B]Colour Maximite 2: MMBasic 8.00.00RC6 replaced (24 December)[/B][/COLOR][/SIZE][/CENTER]
+I have replaced the firmware file of 8.00.00RC6. If you downloaded it before 17:15 (UK time) today, please download it again. It still says 8.00.00RC6, so tell the files apart by the start of their SHA-256 checksums: the new one is [B]7739e81e[/B].
+
+https://github.com/UKTailwind/CMM2V1.5/releases/tag/v8.00.00RC6
+
+
+[SIZE=4][COLOR=BLUE][B]What has changed[/B][/COLOR][/SIZE]
+• [B]Music no longer stutters while a picture loads.[/B] This was the problem reported with MOD files and a large PNG. LOAD PNG and LOAD BMP were affected, and so were programs that open files often.
+• [B]LOAD GIF has a new decoder.[/B] A damaged or cut short GIF could hang the Colour Maximite 2. Now you get as much of the picture as the file has, or "Invalid GIF file". It is about three times as fast on a 640x480 picture, and the older GIF87a files load too.
+• [B]The file manager opens GIF files.[/B] Press Enter on one to see it. An animated GIF plays until you press a key.
+• [B]Pictures opened from the file manager stay on the screen[/B] until you press a key. In the very first RC6 they closed again at once. This was already put right in the file from 13:13 today.
+
+
+[SIZE=4][COLOR=BLUE][B]What to watch for[/B][/COLOR][/SIZE]
+• [B]An animated GIF is now held in memory while it plays:[/B] the size of its file, and 4 bytes for each pixel (8 for some). LOAD GIF without a file name stops it and gives the memory back.
+• [B]Very short GIF delays:[/B] a delay of less than 20 ms between two pictures is taken as 100 ms, as web browsers do, so a few animations will run at a different speed.
+• [B]Copying a large file still slows MOD music[/B] while it copies.
+
+
+[SIZE=4][COLOR=BLUE][B]To update[/B][/COLOR][/SIZE]
+Save your options first, as writing the firmware erases them:
+
+[CODE]OPTION DISK SAVE "A:/myoptions"[/CODE]
+
+Then write the firmware, and load them again:
+
+[CODE]OPTION DISK LOAD "A:/myoptions"[/CODE]
+
+The User Manual and the release notes have been replaced as well. The programs zip has not changed.
+
+The new firmware passed the full conformance tests on a Generation 3. I have not run it on a Generation 1 or 2, so reports from those are especially welcome.
