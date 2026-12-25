@@ -79,7 +79,7 @@ typedef struct {
 
 static ln_sock lns[LN_SOCKS];
 
-extern int startupcomplete;                     // (WebMite_cmm2.c: the radio started, with OPTION WIFI)
+extern int startupcomplete;                     // (WebMite_cmm2.c: the radio started, its WiFi half on)
 extern volatile int WIFIconnected, LastWifiErr;
 extern void WebPoll(void), BtPoll(void);
 extern int BtStarted;

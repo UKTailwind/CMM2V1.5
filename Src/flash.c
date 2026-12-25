@@ -571,6 +571,10 @@ void LoadOptions(void) {
     char font = Option.DefaultFont;
     OptionsFrom(FLASH_SAVED_OPTION_ADDR);
     if(font) Option.DefaultFont = font;
+    // a G3 V1.2 has its module on the board, so its default is OPTION RADIO WEB: WEB SCAN works before OPTION WIFI is set,
+    // as on the PicoMite (Peter, 25 Dec 2026). OPTION RADIO NONE, given, stays (RADIO_NONE_SET). With a network set and
+    // neither half on, NONE was given to an earlier firmware, which had no such mark: that stays too
+    if(RM2OnBoard && Option.Radio == (RADIO_WIFI_OFF | RADIO_BT_OFF) && !*Option.SSID) Option.Radio = RADIO_BT_OFF;
     extern void WebNameSet(void); WebNameSet();                     // (the board's old default name on the network: WebMite_cmm2.c)
 }
 
@@ -708,7 +712,7 @@ void ResetAllOptions(void) {
 	Option.layout = OPTION_LAYOUT;
 	mymemset((char *)Option.SSID, 0, (char *)&Option.end - (char *)Option.SSID);   // the WEB options: Wi-Fi off
 	Option.ServerResponceTime = Option.UDPServerResponceTime = 5000;
-	Option.Radio = RADIO_WIFI_OFF | RADIO_BT_OFF;                   // OPTION RADIO NONE: the module is optional
+	Option.Radio = RADIO_WIFI_OFF | RADIO_BT_OFF;                   // OPTION RADIO NONE: the module is optional (a G3 V1.2: WEB, LoadOptions)
 	Option.audio_bluetooth = 0;
 	mymemset((char *)Option.bt_tlv, 0xFF, sizeof(Option.bt_tlv));  // no pairings (BTstack's erased TLV)
 	Option.ModeDepth = 8;                                           // (OPTION DEFAULT MODE n, 16: 16)

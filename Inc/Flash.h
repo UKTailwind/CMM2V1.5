@@ -216,6 +216,8 @@ struct option_s {
 #define DefaultDepth() (Option.ModeDepth == 16 ? 16 : 8)   // the default mode's colour depth (OPTION DEFAULT MODE n, d)
 #define RADIO_WIFI_OFF 1                // Option.Radio (the PicoMite PC3's Hardware_Includes.h)
 #define RADIO_BT_OFF 2
+#define RADIO_NONE_SET 4                // with both of them: OPTION RADIO NONE was given, or a G3 V1.2 found no module.
+                                        // Without it they are only the default, which is WEB on a G3 V1.2 (LoadOptions)
 #define RadioWifiOn() (!(Option.Radio & RADIO_WIFI_OFF))
 #define RadioBtOn() (!(Option.Radio & RADIO_BT_OFF))
 // sizeof(struct option_s) at layout 3, which ended where SSID starts: OPTION DISK LOAD takes such a file too

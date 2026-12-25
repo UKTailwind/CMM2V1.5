@@ -751,7 +751,6 @@ void setwifi(unsigned char *tp)
     SaveOptions(1);
 }
 
-#ifdef PICOMITEPC3
 /* The radio chip's Bluetooth/WiFi coexistence mode (btc_mode, a bit mask:
    0 off, 1 time-division - the chip's default, 3 Bluetooth pre-empts WiFi;
    see BTAudio.c).  set: write *v; else read it into *v.  The driver's ioctl
@@ -768,10 +767,37 @@ static int btc_mode_rw(int set, uint32_t *v)
                 memcpy(v, buf, 4);
         return rc;
 }
-#endif
 char *scan_dest = NULL;
 volatile char *scan_dups = NULL;
 volatile int scan_size;
+/* With the module's Bluetooth on, the chip shares the radio between it and WiFi (btc_mode 1), and a scan reported
+   networks at rssi 0 and found fewer (the PicoMite PC3's; a G3 with OPTION RADIO BOTH, 25 December 2026). The sharing
+   is off for the scan, so WiFi has the radio to itself, and the mode it had is put back after it. A Bluetooth link
+   waits meanwhile. (A USB Bluetooth dongle is a radio of its own, and the USB Wi-Fi adapter refuses the call.) */
+static uint32_t btc_saved = 1;
+static int btc_changed;
+static void scan_coex_off(void)
+{
+        uint32_t off = 0;
+        btc_changed = RadioBtOn() && btc_mode_rw(0, &btc_saved) == 0 && btc_mode_rw(1, &off) == 0;
+}
+static void scan_coex_back(void)
+{
+        if (btc_changed)
+                btc_mode_rw(1, &btc_saved);
+        btc_changed = 0;
+}
+/* A scan that another thread cut short (its error, END or RUN, or a Ctrl-C, in the scan's NetYield): from the prompt
+   (main.c) and WebClearIO. WebScanActive stayed set, which holds back the start-up's join, and Bluetooth's mode off */
+void WebScanStop(void)
+{
+        if (!WebScanActive)
+                return;
+        WebScanActive = 0;
+        scan_dest = NULL;
+        FreeMemorySafe((void **)&scan_dups);
+        scan_coex_back();
+}
 static int scan_result(void *env, const cyw43_ev_scan_result_t *result)
 {
         if (result)
@@ -827,10 +853,8 @@ void cmd_web(void)
                 WifiJoinWait(!CurrentLinePtr); // (a USB Wi-Fi adapter not looked for yet: 5 s from the start)
         if (!startupcomplete) // the radio didn't start at boot: nothing here can reach it
         {
-#ifdef PICOMITEPC3
-                if (!PC3_WIFI_ON)
+                if (!RadioWifiOn()) // (the PicoMite PC3's; here in every build: NONE is a G1's and a G2's default)
                         error("WiFi is off (OPTION RADIO)");
-#endif
                 error("WiFi radio not running");
         }
 #ifdef PICOMITEPC3
@@ -943,22 +967,11 @@ void cmd_web(void)
                 /* A Bluetooth speaker's stream stopped first, as RUN stops it (Peter, 19 December 2026: "The web scan
                    should do the same as run and stop any ongoing stream"): on a G2 with a USB dongle beside the USB
                    Wi-Fi adapter, a scan while it played found nothing and the speaker dropped. The next PLAY starts it
-                   again (BTAudio.c, in every build of the Colour Maximite 2; not under PICOMITEPC3, which this file
-                   does not see here: Inc/net/BTMite_cmm2.h defines it for the Bluetooth host's files). */
+                   again (BTAudio.c). */
                 {
                         extern void bt_audio_stream_stop(void);
                         bt_audio_stream_stop();
                 }
-#ifdef PICOMITEPC3
-                /* With Bluetooth on, the chip shares the radio between it and
-                   WiFi (btc_mode 1), and the scan reported networks at rssi 0,
-                   found fewer and read them weaker than with Bluetooth off.
-                   Coexistence is off for the scan, so WiFi has the radio as on
-                   a WebMite, and the mode it had is put back after it.  A
-                   Bluetooth link waits meanwhile (a speaker's stream stops). */
-                uint32_t btc_saved = 1, btc_off = 0;
-                int btc_changed = PC3_BT_ON && btc_mode_rw(0, &btc_saved) == 0 && btc_mode_rw(1, &btc_off) == 0;
-#endif
                 if (WifiJoining == 1)
                 { /* the join going on from the poll gives the radio up to the scan, and is started again after it
                      (WifiJoinService waits while WebScanActive) */
@@ -967,6 +980,7 @@ void cmd_web(void)
                         wj.next = time_us_64() + 1000000;
                 }
                 WebScanActive = 1; // ProcessWeb must poll for the results even with no connection
+                scan_coex_off(); // (after WebScanActive, which keeps BTAudio.c from setting the mode meanwhile)
                 cyw43_wifi_scan_options_t scan_options = {0};
                 int err = cyw43_wifi_scan(&cyw43_state, &scan_options, NULL, scan_result);
                 if (err != 0)
@@ -983,11 +997,8 @@ void cmd_web(void)
                 while (Timer4 && (Timer4 > 4500 || cyw43_wifi_scan_active(&cyw43_state)))
                         if (startupcomplete)
                                 { ProcessWeb(0); NetYield(); }
+                scan_coex_back();
                 WebScanActive = 0;
-#ifdef PICOMITEPC3
-                if (btc_changed)
-                        btc_mode_rw(1, &btc_saved);
-#endif
                 if (scan_dest)
                 {
                         uint64_t *p = (uint64_t *)scan_dest;

@@ -778,7 +778,7 @@ initConsole();
 if(OptionConsole & 1)start_console();
 MS7210_Start();                                                     // a G3 (its MS7210 answers), before the first setmode
 InitDisplayOther();
-extern void WebBlockSet(void);                                      // the network block's place, with OPTION WIFI, kept out of
+extern void WebBlockSet(void);                                      // the network block's place, with the WiFi on, kept out of
 WebBlockSet();                                                      // the heap from the first InitHeap on (Src/net/WebMite_cmm2.c)
 InitHeap();
 InitBasic();
@@ -891,6 +891,7 @@ if(setjmp(mark) != 0) {
 	  ThreadsStopped();                                             // (after an error or Ctrl-C: where each thread was)
 	  int hadthreads = ThreadsEnd();                                // the program's threads end with it (Thread.c): this is
 	                                                                // the main stack, whichever thread stopped the program
+	  { extern void WebScanStop(void); WebScanStop(); }             // (a WEB SCAN that was cut short: net/picomite/WiFi.c)
 	  SerUSBPutS("\033[?25h");
 	  SerUSBPutS("\033[37m");
 	  SerUSBPutS("\033[m");
@@ -971,7 +972,7 @@ if(setjmp(mark) != 0) {
 	if(FindSubFun("MM.STARTUP", 0) >= 0) {
 	ExecuteProgram("MM.STARTUP\0");
 	}
-	{ extern void WebStart(void); WebStart(); }                      // OPTION WIFI: the radio up, and the network being joined, which
+	{ extern void WebStart(void); WebStart(); }                      // OPTION RADIO, WIFI: the radio up, and the network being joined, which
 	                                                                // is not waited for, as the PicoMite (Src/net)
 	ClockBootNTP();                                                 // and, with OPTION TIMEZONE set, the clock by NTP once it has
 	                                                                // joined (Clock.c)

@@ -2878,7 +2878,7 @@ SPI WRITE discards any data returned by the slave and SPI READ sends zeros while
 
 === SPI2
 --- keep
-The same set of commands as for SPI (above) but applying to the second SPI channel.  It shares its pins with COM2: the two cannot be open at the same time.  On a Generation 1 or 2 it belongs to the WiFi module while OPTION WIFI is set, and cannot then be opened.
+The same set of commands as for SPI (above) but applying to the second SPI channel.  It shares its pins with COM2: the two cannot be open at the same time.  On a Generation 1 or 2 it belongs to the WiFi module while the WiFi or Bluetooth is on (OPTION WIFI or OPTION RADIO), and cannot then be opened.
 
 === SPRITE
 ---
@@ -3381,8 +3381,8 @@ __WITH THE WIFI ONLY__ Pings ‘address$’ (a name or an IP address) with ICMP 
 
 === WEB SCAN [array%()]
 --- keep
-__WITH THE WIFI ONLY__ Lists the WiFi networks in range: their names, signal strengths, channels, MAC addresses and security.  With ‘array%()’ the list goes into it as a long string, otherwise it is printed on the console.  It can be used whether a network is joined or not.
-Each access point is listed separately, so a network that has a repeater is listed more than once.  A scan takes about a second.  A sound that is playing through a Bluetooth speaker is stopped first.
+__WITH THE WIFI ONLY__ Lists the WiFi networks in range: their names, signal strengths, channels, MAC addresses and security.  With ‘array%()’ the list goes into it as a long string, otherwise it is printed on the console.  It can be used whether a network is joined, or set by OPTION WIFI, or not: only the WiFi must be on, as it always is on a Generation 3 with the module on its board unless OPTION RADIO turned it off.  On any other board without OPTION WIFI, turn it on once with OPTION RADIO WEB.
+Each access point is listed separately, so a network that has a repeater is listed more than once.  A scan takes about a second.  A sound that is playing through a Bluetooth speaker is stopped first, and with the module's Bluetooth on (OPTION RADIO BOTH) a Bluetooth keyboard or other device waits until the scan ends.
 
 === WEB TCP CLIENT READ buff%() [, timeout]
 --- keep

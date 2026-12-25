@@ -111,11 +111,12 @@ void WebNameSet(void) {
 }
 
 /* ---- the network block ---- */
-// at start-up, before the first InitHeap: the block's place when OPTION WIFI is set (a G2 or G3)
+// at start-up, before the first InitHeap: the block's place when OPTION RADIO's WiFi half is on (a G2 or G3), with a
+// network to join or not: WEB SCAN needs none (Peter, 25 Dec 2026; it was only with OPTION WIFI set)
 void WebBlockSet(void) {
     WebNameSet();
     NetBlock = NULL;
-    if (*Option.SSID && RadioWifiOn())                  // (a G1: the display memory's top 128 KB, Memory.h)
+    if (RadioWifiOn())                                  // (a G1: the display memory's top 128 KB, Memory.h)
         NetBlock = (uint8_t *)(G1Hardware ? G1_NET_BLOCK : SDRAMEXEC - NET_BLOCK_SIZE);
     BtBlock = NULL;                                     // and Bluetooth's heap, below the network block's place
     if (RadioBtOn())
@@ -223,17 +224,19 @@ int WebLooking(void) {
 // sector's copy leaves the option set until the next start, which then tries again.
 static void radio_none(void) {
     extern int OptionSaveSoft;
-    Option.Radio = RADIO_WIFI_OFF | RADIO_BT_OFF;
+    Option.Radio = RADIO_WIFI_OFF | RADIO_BT_OFF | RADIO_NONE_SET;
     Option.audio_bluetooth = 0;
     OptionSaveSoft = 1;
     SaveOptions(1);
     MMPrintString("No module on this board: OPTION RADIO NONE\r\n");
 }
-// OPTION RADIO's halves (the PicoMite PC3's): the WiFi with OPTION WIFI set and its half on, Bluetooth with its own
-// (docs/Bluetooth_Plan.md). Both on the one chip: one cyw43_arch_init (which also sets BTstack up with Bluetooth's half
-// on: cyw43_arch_cmm2.c), then the WiFi's join and the Bluetooth host's start, as the PC3's main has them.
+// OPTION RADIO's halves (the PicoMite PC3's): the WiFi with its half on, Bluetooth with its own
+// (docs/Bluetooth_Plan.md). With no OPTION WIFI the WiFi is up and joins nothing (wj_connect, picomite/WiFi.c), as the
+// PicoMite's is: WEB SCAN lists the networks, and WEB CONNECT can join one. Both on the one chip: one cyw43_arch_init
+// (which also sets BTstack up with Bluetooth's half on: cyw43_arch_cmm2.c), then the WiFi's join and the Bluetooth
+// host's start, as the PC3's main has them.
 void WebStart(void) {
-    int wifi = *Option.SSID && RadioWifiOn(), bt = RadioBtOn() && BtBlock != NULL, up;
+    int wifi = RadioWifiOn(), bt = RadioBtOn() && BtBlock != NULL, up;
     if (!wifi && !bt) return;
     if (wifi && NetBlock == NULL) return;
     if (bt) BtHeapInit(BtBlock, BT_BLOCK_SIZE);         // (its heap, before cyw43_arch_init sets BTstack up)
@@ -418,7 +421,7 @@ int WebOption(char *cmdline) {
        up. With WEB or NONE the Bluetooth host is not started; with BLUETOOTH or NONE the WiFi is left down (no join,
        no servers) and the WEB commands refuse. The stored WiFi network and the Bluetooth pairings are kept. Saved,
        then a restart. On the CMM2, whose module is optional, NONE is the default, and OPTION WIFI turns the WiFi's
-       half on (docs/Bluetooth_Plan.md). */
+       half on (docs/Bluetooth_Plan.md); a G3 V1.2, with the module on its board, has WEB (LoadOptions, flash.c). */
     tp = checkstring(cmdline, "RADIO");
     if (tp) {
         uint8_t radio = 0;
@@ -426,7 +429,7 @@ int WebOption(char *cmdline) {
         if (checkstring(tp, "BOTH")) radio = 0;
         else if (checkstring(tp, "WEB")) radio = RADIO_BT_OFF;
         else if (checkstring(tp, "BLUETOOTH")) radio = RADIO_WIFI_OFF;
-        else if (checkstring(tp, "NONE")) radio = RADIO_WIFI_OFF | RADIO_BT_OFF;
+        else if (checkstring(tp, "NONE")) radio = RADIO_WIFI_OFF | RADIO_BT_OFF | RADIO_NONE_SET;
         else error("Syntax: OPTION RADIO BOTH @ WEB @ BLUETOOTH @ NONE", '|', '|', '|');
         if ((radio & RADIO_BT_OFF) && Option.audio_bluetooth && BTController != BTC_DONGLE) error("Audio is on Bluetooth (OPTION AUDIO)");
         Option.Radio = radio;
@@ -479,10 +482,9 @@ int WebOption(char *cmdline) {
     tp = checkstring(cmdline, "WIFI");
     if (tp) {
         setwifi((unsigned char *)tp);
-        if (*Option.SSID && !RadioWifiOn()) {           // a network given: the WiFi's half of OPTION RADIO on with it
-            Option.Radio &= ~RADIO_WIFI_OFF;
-            SaveOptions(1);
-        }
+        if (*Option.SSID) Option.Radio &= ~(RADIO_WIFI_OFF | RADIO_NONE_SET);   // a network given: the WiFi's half of
+        else if (!RM2OnBoard) Option.Radio |= RADIO_WIFI_OFF;   // OPTION RADIO on with it; OPTION WIFI "", "": off again, and
+        SaveOptions(1);                                 // its memory and pins free. A G3's own stays, for WEB SCAN
         SoftReset();
         return 1;
     }
@@ -557,9 +559,11 @@ void WebOptionList(void) {
         }
         MMPrintString("\r\n");
     }
-    // OPTION RADIO, unless it is what OPTION WIFI alone gives (the WiFi's half on with a network, Bluetooth's off)
-    if (Option.Radio != (RADIO_BT_OFF | (*Option.SSID ? 0 : RADIO_WIFI_OFF)))
-        PO2Str("RADIO", Option.Radio == 0 ? "BOTH" : Option.Radio == RADIO_BT_OFF ? "WEB" : Option.Radio == RADIO_WIFI_OFF ? "BLUETOOTH" : "NONE", 1);
+    // OPTION RADIO, unless it is what OPTION WIFI alone gives (the WiFi's half on with a network, and on a G3 V1.2 without
+    // one; Bluetooth's off)
+    int radio = Option.Radio & (RADIO_WIFI_OFF | RADIO_BT_OFF);
+    if (radio != (RADIO_BT_OFF | (*Option.SSID || RM2OnBoard ? 0 : RADIO_WIFI_OFF)))
+        PO2Str("RADIO", radio == 0 ? "BOTH" : radio == RADIO_BT_OFF ? "WEB" : radio == RADIO_WIFI_OFF ? "BLUETOOTH" : "NONE", 1);
     if (Option.audio_bluetooth) PO2Int("AUDIO BLUETOOTH", Option.audio_bluetooth - 1);
     if (Option.TCP_PORT && Option.ServerResponceTime != 5000) PO3Int("TCP SERVER PORT", Option.TCP_PORT, Option.ServerResponceTime);
     if (Option.TCP_PORT && Option.ServerResponceTime == 5000) PO2Int("TCP SERVER PORT", Option.TCP_PORT);
@@ -683,6 +687,7 @@ void WebClearIO(void) {
     UDPinterrupt = NULL;
     UDPreceive = false;
     if (!startupcomplete) return;
+    extern void WebScanStop(void); WebScanStop();       // (a WEB SCAN this program's RUN cut short: picomite/WiFi.c)
     closeMQTT();
     close_tcpclient();
     tftp_client_stop();                                 // (WEB TFTP's socket, and its file if CloseAllFiles has not)

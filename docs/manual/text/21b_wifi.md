@@ -11,7 +11,7 @@ The protocols are complex, and a program that runs unattended should be ready fo
 
 ## The WiFi Module
 
-A Generation 3 from V1.2 has the module on the board, joined to the processor by a bus of its own, so nothing is plugged in and the module uses none of the rear I/O connector's pins: with the WiFi on, pins 32, 33, 38 and 40 (and GP10 and GP11) and SPI2 stay free for other uses. The link to its chip runs at up to 30MHz. A Generation 3 can be built without its module: then the first start that looks for it (after OPTION WIFI, or OPTION RADIO with a half on) finds nothing, prints "WiFi module not found" and "No module on this board: OPTION RADIO NONE", sets OPTION RADIO NONE so that later starts do not look for it again, and carries on to the prompt. OPTION WIFI or OPTION RADIO turns the radio on again, once a module is fitted. The rest of this section is about the module for a Generation 1 or 2.
+A Generation 3 from V1.2 has the module on the board, joined to the processor by a bus of its own, so nothing is plugged in and the module uses none of the rear I/O connector's pins: with the WiFi on, pins 32, 33, 38 and 40 (and GP10 and GP11) and SPI2 stay free for other uses. The link to its chip runs at up to 30MHz. A Generation 3 can be built without its module: then the first start finds nothing, prints "WiFi module not found" and "No module on this board: OPTION RADIO NONE", sets OPTION RADIO NONE so that later starts do not look for it again, and carries on to the prompt. OPTION WIFI or OPTION RADIO turns the radio on again, once a module is fitted. With its module the radio is on from the first start (OPTION RADIO WEB is a Generation 3's default), so WEB SCAN works before a network is set; OPTION RADIO NONE turns it off. The rest of this section is about the module for a Generation 1 or 2.
 
 The module carries a Raspberry Pi RM2, the WiFi chip of the Raspberry Pi Pico W (an Infineon CYW43439), with its own 3.3V supply taken from the 5V pin. It plugs onto the rear I/O connector and passes the connector through to a second connector on its back, so that other things can still be wired to the pins it does not use. It uses four pins:
 
@@ -25,7 +25,7 @@ The module carries a Raspberry Pi RM2, the WiFi chip of the Raspberry Pi Pico W 
 
 The connector of a Generation 1 is the Generation 2's turned through 180 degrees (see External I/O Connector in the chapter Hardware Features), so the module plugs onto a Generation 1 the other way round: its pin 1 always goes to the connector's pin 1. Plugged in the wrong way round it would put 3.3V and 5V on I/O pins.
 
-Without OPTION WIFI the module is switched off and the four pins are free for other uses. With OPTION WIFI set the four pins and SPI2 belong to the WiFi: SETPIN refuses them ("Pin 32 is reserved on startup"), the SPI2 command cannot open SPI2, and GP10 and GP11, the PicoMite names that refer to pins 40 and 38, go with them. If OPTION WIFI is set and no module answers at start-up, the Colour Maximite 2 prints "WiFi module not found", gives back the pins and looks for a USB Wi-Fi adapter instead (see The USB Wi-Fi Adapter); with none it gives back the memory as well and carries on without the network.
+Until OPTION WIFI or OPTION RADIO turns it on, the module is switched off and the four pins are free for other uses. With the module on, the four pins and SPI2 belong to it: SETPIN refuses them ("Pin 32 is reserved on startup"), the SPI2 command cannot open SPI2, and GP10 and GP11, the PicoMite names that refer to pins 40 and 38, go with them. If the WiFi is on and no module answers at start-up, the Colour Maximite 2 prints "WiFi module not found", gives back the pins and looks for a USB Wi-Fi adapter instead (see The USB Wi-Fi Adapter); with none it gives back the memory as well and carries on without the network.
 
 The link to the chip runs at 24MHz on a Generation 2, and at 20MHz on a Generation 1 running at 400MHz.
 
@@ -56,7 +56,7 @@ Things to know about the adapter:
 
 ## Memory
 
-With OPTION WIFI set the network keeps 128KB of memory for itself, from start-up until OPTION WIFI is turned off:
+While the WiFi is on, the network keeps 128KB of memory for itself, from start-up until the WiFi is turned off. It is on when OPTION WIFI is set, and with OPTION RADIO WEB or BOTH whether a network is set or not. On a Generation 3 with its module on the board that is the default, and OPTION RADIO NONE gives the memory back:
 
 - On a Generation 2 or 3 it comes from the memory for BASIC's variables (MM.INFO(HEAP) is 128KB less).
 - On a Generation 1 it is the top 128KB of the video memory, so that the memory for variables, which the loadable programs need, stays as it was. Some modes and colour depths then have one page fewer: MODE 9,16 has one page instead of two, 14,12 and 14,16 have two instead of three, 9,8 and 12,8 three instead of four, and 8,12, 8,16 and 18,8 four instead of five. LIST PAGES and MM.INFO(MAX PAGES) show the pages there are.
@@ -65,9 +65,25 @@ With the module, a secure (TLS) connection also takes some of the memory for var
 
 While a loadable program (a .app file) runs, the firmware keeps the network going, so the connection stays up, but a BASIC program's WEB interrupts wait until it ends, and a request to its web server is refused meanwhile with "404 not found". A loadable program can use the network itself: the web browser, which shows web pages on the Colour Maximite 2's own screen, and curl, which fetches files and pages and sends forms, are two that come with the firmware (see the companion manual Colour Maximite 2 App User Guide in Appendix O). On a Generation 1, a loadable program built to use the video memory (for example Doom or the computer emulators) is lent the network's memory as well, so the network stops while it runs, and when it ends the network is started again from the beginning, as at power up, and joins the WiFi network again: about seven seconds. Interrupts that a BASIC program set with the WEB commands are kept.
 
+## Finding the WiFi Networks
+
+WEB SCAN lists the WiFi networks in range, with their signal strengths. It does not need a network to be set or joined, only the WiFi to be on, so it can be used to find the name to give OPTION WIFI:
+
+```
+WEB SCAN
+```
+
+A Generation 3 with its module on the board is ready for it from the first start. On any other board turn the WiFi on first, with this command at the command prompt (the Colour Maximite 2 restarts):
+
+```
+OPTION RADIO WEB
+```
+
+This is needed once, and not at all if OPTION WIFI is set already. Without it WEB SCAN stops with the error "WiFi is off (OPTION RADIO)".
+
 ## Connecting to a WiFi Network
 
-The WiFi is turned on with this command at the command prompt:
+A network is set, and the WiFi turned on if it is not on already, with this command at the command prompt:
 
 ```
 OPTION WIFI ssid$, password$
@@ -108,7 +124,7 @@ The option is remembered: the Colour Maximite 2 joins the network at every start
 192.168.1.106
 ```
 
-OPTION WIFI "", "" turns the WiFi off again (and restarts).
+OPTION WIFI "", "" forgets the network and turns the WiFi off again (and restarts). A Generation 3 with its module on the board forgets the network but leaves the WiFi on, joined to nothing, so that WEB SCAN still works: OPTION RADIO NONE turns it off.
 
 A program started by OPTION AUTORUN does not need to wait for the network itself. It starts at once, while the network is still being joined, and its first WEB command, or the first time it uses MM.INFO(IP ADDRESS), MM.INFO(WIFI STATUS) or MM.INFO(TCPIP STATUS), waits until the network has been joined or 30 seconds have passed since the start. CTRL-C ends the wait. If the network has not been joined by then a WEB command that needs it stops with the error "WIFI not connected", while the Colour Maximite 2 goes on trying in the background. A program that can do nothing without the network can wait for as long as it takes like this:
 
