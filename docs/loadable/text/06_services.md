@@ -37,7 +37,7 @@ con_putc and con_puts write to the console, as printf() does but without the C l
 
 con_getc returns the next key typed, from the serial console or a USB keyboard, or -1 if there is none: it never waits. Ordinary keys are their ASCII codes, and the others MMBasic's codes (the arrows are 128 to 131, the function keys F1 to F12 145 to 156 and so on: see Appendix I of the user manual). A USB keyboard's keys arrive only when poll() is called.
 
-con_screen(0) sends the console's output to the serial port only, so that a program's messages are not drawn over its display (and do not scroll it). con_screen(1), the setting at the start, sends it to both.
+con_screen(0) sends the console's output to the serial port only, so that a program's messages are not drawn over its display (and do not scroll it). The firmware's own messages, such as a USB device being plugged in, are kept off the screen with them; firmware 8.00.00RC6 and before still draws those. What basic_cmd prints is not affected. con_screen(1), the setting at the start, sends it to both, and so does the program's end.
 
 ## The Clock
 

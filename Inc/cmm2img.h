@@ -289,7 +289,9 @@ struct cmm2_services {
                                                   count; 0 if there is no mouse (m all 0) */
     void     (*mouse_set)(int x, int y);       /* its position moved there */
     void     (*con_screen)(int on);            /* 0: con_putc, con_puts (and so stdout) to the serial console only,
-                                                  not drawn over a program's display; 1 (the start): both */
+                                                  not drawn over a program's display, nor are the firmware's own
+                                                  messages (a USB device plugged in...), which 8.00.00RC6 and before
+                                                  still draw; 1 (the start): both */
     /* version 5 */
     int      (*break_take)(void);              /* 1 if Ctrl-C has been pressed since the last call, which clears it:
                                                   the program deals with it (a BASIC program that ran it goes on);

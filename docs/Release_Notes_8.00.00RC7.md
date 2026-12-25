@@ -7,6 +7,7 @@
 - **WEB SCAN before a network is set:** a Generation 3 with its WiFi module on the board can list the networks in range from its first start, and any other board after OPTION RADIO WEB.
 - **WEB SCAN with Bluetooth on** gives the true signal strengths.
 - **A PicoMite program** on the SD card is refused with a message that says what it is.
+- **The firmware's messages** are no longer drawn over a loadable program's picture.
 
 ## Before you update
 
@@ -42,6 +43,10 @@ With the module's own Bluetooth on (OPTION RADIO BOTH), about half of the signal
 ### A PicoMite program on the card
 
 The PicoMite's loadable programs and modules have the same names as the Colour Maximite 2's, and an SD card is easily moved from one to the other. RUN now says "This program is for the PicoMite, not the CMM2", and USER LOAD says the same of a module. They said "Not a loadable program" and "is not a module this firmware can load". The next PicoMite release says the same of a Colour Maximite 2 program.
+
+### The firmware's messages and a loadable program's picture
+
+A message from the firmware, such as a USB device being plugged in, was printed on the screen as well as the serial console, across whatever a loadable program was showing. The Orchestra had to run OPTION CONSOLE SERIAL to keep its picture clean. While a program keeps its own messages off the screen, as the emulators and games do, the firmware's now go to the serial console only. The console is as it was when the program ends. The next PicoMite release does the same.
 
 ## What behaves differently
 

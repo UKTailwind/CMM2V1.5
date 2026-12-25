@@ -113,7 +113,24 @@ uint64_t MicrosNow(void) {
 static int ldscreen;                                                // the console's output drawn on the screen too (con_screen)
 static void ld_putc(int c) { if(ldscreen) putConsole(c); else SerialConsolePutC(c); }
 static void ld_puts(const char *s) { if(ldscreen) MMPrintString((char *)s); else while(*s) SerialConsolePutC(*s++); }
-static void ld_conscreen(int on) { ldscreen = on != 0; }
+/* A program's con_screen(0) keeps the firmware's own messages (a USB device plugged in, a TFTP transfer) off the screen too,
+   as OPTION CONSOLE SERIAL does: they would be drawn over its picture. ldconbit is OptionConsole's screen bit, held here
+   meanwhile. BASIC has its console back when the program ends, and while basic_cmd and the like run (what those print or
+   set is the program's own doing). SetFont leaves the console's rows and columns alone with it off the screen */
+static int ldconbit;
+static int ld_conback(void) {                                       // 1 if it was off the screen
+    if(!ldconbit) return 0;
+    OptionConsole |= ldconbit;
+    ldconbit = 0;
+    FontMetrics(gui_font);
+    return 1;
+}
+static void ld_conoff(void) { ldconbit |= OptionConsole & 2; OptionConsole &= ~2; }
+static void ld_conscreen(int on) {
+    ldscreen = on != 0;
+    if(!LoaderActive) return;                                       // (a module, inside a statement: BASIC's console)
+    if(on) ld_conback(); else ld_conoff();
+}
 // Ctrl-C (version 5): taken by the program, which handles it, so MMAbort is cleared and the BASIC program goes on
 static int ld_breaktake(void) {
     int b = MMAbort != 0;
@@ -1245,10 +1262,11 @@ static void ld_basicbody(void *a) {
 }
 static int ld_interp(void (*body)(void *), void *a) {
     char save[TKNBUFSIZE], *cl = cmdline, *ctp = CmdTokenPtr, *ns = nextstmt;
-    int ct = cmdtoken, tg = targ, mark, r;
+    int ct = cmdtoken, tg = targ, mark, r, off = ld_conback();
     memcpy(save, tknbuf, TKNBUFSIZE);
     mark = TempMemoryMark();
     r = ld_try(body, a);
+    if(off) ld_conoff();
     ClearTempMemoryTo(mark);
     memcpy(tknbuf, save, TKNBUFSIZE);
     cmdline = cl; CmdTokenPtr = ctp; nextstmt = ns; cmdtoken = ct; targ = tg;
@@ -1335,8 +1353,9 @@ static void ld_execbody(void *a) {
 }
 static int ld_exec(char *tokens) {
     char *cl = cmdline, *ctp = CmdTokenPtr, *ns = nextstmt;
-    int ct = cmdtoken, tg = targ, mark = TempMemoryMark(), r;
+    int ct = cmdtoken, tg = targ, mark = TempMemoryMark(), r, off = ld_conback();
     r = ld_try(ld_execbody, tokens);
+    if(off) ld_conoff();
     ClearTempMemoryTo(mark);
     cmdline = cl; CmdTokenPtr = ctp; nextstmt = ns; cmdtoken = ct; targ = tg;
     return r;
@@ -2176,6 +2195,7 @@ static int ld_app(char *fname, const cmm2xip_header *xip, char *text, char *show
     ld_giveback(oldmin);
     ConsoleRxBufTail = ConsoleRxBufHead;                            // (the keys the program had, not typed into BASIC)
     ld_screenback();
+    ld_conback();                                                   // (after it: the font is BASIC's again)
     FreeMemory(argv);
     { extern void NetPollHold(int on); NetPollHold(0); }
     if(lderrorto) {                                                 // an error in it: on to where error() was going

@@ -190,7 +190,7 @@ Real music, through `oplplay.app` (`tools/sdk/examples/oplplay`, which renders M
 
 **The services, version 4: the mouse and a quiet console.**
 - `mouse(m)` gives MM.MOUSE's mouse: x and y in the screen's pixels, kept by the firmware's driver (clamped, and centred by a mode change), the buttons' bitmap and the wheel. `mouse_set(x, y)` moves it.
-- `con_screen(0)` sends con_putc and con_puts, and so stdout, to the serial console only. Otherwise a program's log is drawn over its display, and scrolls it. Each program starts with it on.
+- `con_screen(0)` sends con_putc and con_puts, and so stdout, to the serial console only. Otherwise a program's log is drawn over its display, and scrolls it. Each program starts with it on. The firmware's own messages follow it too (25 December 2026: `OptionConsole`'s screen bit is taken away meanwhile, and given back for basic_cmd, basic_eval, basic_prep and basic_exec and at the end), as on the PicoMite.
 
 **The SDK, for large programs.**
 - `build.py`:
