@@ -1417,7 +1417,7 @@
      "kw": "DEFINE",
      "func": "ProgramText",
      "file": "FileIO.c",
-     "line": 897,
+     "line": 893,
      "via": [
       "cmd_run",
       "FileLoadProgram"
@@ -2523,7 +2523,7 @@
      "kw": "IR",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2861,
+     "line": 2853,
      "via": [
       "cmd_setpin"
      ]
@@ -2532,7 +2532,7 @@
      "kw": "PWM",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2866,
+     "line": 2858,
      "via": [
       "cmd_setpin"
      ]
@@ -2541,7 +2541,7 @@
      "kw": "PWM1A",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2869,
+     "line": 2861,
      "via": [
       "cmd_setpin"
      ]
@@ -2550,7 +2550,7 @@
      "kw": "PWM1B",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2869,
+     "line": 2861,
      "via": [
       "cmd_setpin"
      ]
@@ -2559,7 +2559,7 @@
      "kw": "PWM2A",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2869,
+     "line": 2861,
      "via": [
       "cmd_setpin"
      ]
@@ -2568,7 +2568,7 @@
      "kw": "PWM2B",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2869,
+     "line": 2861,
      "via": [
       "cmd_setpin"
      ]
@@ -2577,7 +2577,7 @@
      "kw": "FFIN",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2872,
+     "line": 2864,
      "via": [
       "cmd_setpin"
      ]
@@ -2586,7 +2586,7 @@
      "kw": "COM1",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2875,
+     "line": 2867,
      "via": [
       "cmd_setpin"
      ]
@@ -2595,7 +2595,7 @@
      "kw": "COM2",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2875,
+     "line": 2867,
      "via": [
       "cmd_setpin"
      ]
@@ -2604,7 +2604,7 @@
      "kw": "I2C",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2875,
+     "line": 2867,
      "via": [
       "cmd_setpin"
      ]
@@ -2613,7 +2613,7 @@
      "kw": "I2C2",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2875,
+     "line": 2867,
      "via": [
       "cmd_setpin"
      ]
@@ -2622,7 +2622,7 @@
      "kw": "SPI",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2875,
+     "line": 2867,
      "via": [
       "cmd_setpin"
      ]
@@ -2631,7 +2631,7 @@
      "kw": "SPI2",
      "func": "PicoSetpin",
      "file": "External.c",
-     "line": 2875,
+     "line": 2867,
      "via": [
       "cmd_setpin"
      ]
@@ -3509,46 +3509,46 @@
      "kw": "CONTEXT",
      "func": "cmd_save",
      "file": "FileIO.c",
-     "line": 383,
+     "line": 379,
      "via": []
     },
     {
      "kw": "CLEAR",
      "func": "cmd_save",
      "file": "FileIO.c",
-     "line": 386,
+     "line": 382,
      "via": []
     },
     {
      "kw": "IMAGE",
      "func": "cmd_save",
      "file": "FileIO.c",
-     "line": 391,
+     "line": 387,
      "via": []
     },
     {
      "kw": "COMPRESSED IMAGE",
      "func": "cmd_save",
      "file": "FileIO.c",
-     "line": 391,
+     "line": 387,
      "via": []
     },
     {
      "kw": "PNG",
      "func": "cmd_save",
      "file": "FileIO.c",
-     "line": 442,
+     "line": 438,
      "via": []
     },
     {
      "kw": "DATA",
      "func": "cmd_save",
      "file": "FileIO.c",
-     "line": 472,
+     "line": 468,
      "via": []
     }
    ],
-   "where": "FileIO.c:371"
+   "where": "FileIO.c:367"
   },
   {
    "table": "command",
@@ -3564,67 +3564,67 @@
      "kw": "CONTEXT",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1093,
+     "line": 1089,
      "via": []
     },
     {
      "kw": "KEEP",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1095,
+     "line": 1091,
      "via": []
     },
     {
      "kw": "BMP",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1101,
+     "line": 1097,
      "via": []
     },
     {
      "kw": "IMAGE",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1102,
+     "line": 1098,
      "via": []
     },
     {
      "kw": "JPG",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1107,
+     "line": 1103,
      "via": []
     },
     {
      "kw": "GIF",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1112,
+     "line": 1108,
      "via": []
     },
     {
      "kw": "PNG",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1117,
+     "line": 1113,
      "via": []
     },
     {
      "kw": "FONT",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1122,
+     "line": 1118,
      "via": []
     },
     {
      "kw": "DATA",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1127,
+     "line": 1123,
      "via": []
     }
    ],
-   "where": "FileIO.c:1090"
+   "where": "FileIO.c:1086"
   },
   {
    "table": "command",
@@ -3636,7 +3636,7 @@
    "handler": "cmd_mkdir",
    "line": 506,
    "subkeywords": [],
-   "where": "FileIO.c:1375"
+   "where": "FileIO.c:1371"
   },
   {
    "table": "command",
@@ -3648,7 +3648,7 @@
    "handler": "cmd_rmdir",
    "line": 507,
    "subkeywords": [],
-   "where": "FileIO.c:1387"
+   "where": "FileIO.c:1383"
   },
   {
    "table": "command",
@@ -3660,7 +3660,7 @@
    "handler": "cmd_chdir",
    "line": 508,
    "subkeywords": [],
-   "where": "FileIO.c:1638"
+   "where": "FileIO.c:1634"
   },
   {
    "table": "command",
@@ -3676,11 +3676,11 @@
      "kw": "ALL",
      "func": "cmd_kill",
      "file": "FileIO.c",
-     "line": 1709,
+     "line": 1705,
      "via": []
     }
    ],
-   "where": "FileIO.c:1696"
+   "where": "FileIO.c:1692"
   },
   {
    "table": "command",
@@ -3692,7 +3692,7 @@
    "handler": "cmd_seek",
    "line": 510,
    "subkeywords": [],
-   "where": "FileIO.c:1756"
+   "where": "FileIO.c:1752"
   },
   {
    "table": "command",
@@ -3753,7 +3753,7 @@
    "handler": "cmd_name",
    "line": 512,
    "subkeywords": [],
-   "where": "FileIO.c:1773"
+   "where": "FileIO.c:1769"
   },
   {
    "table": "command",
@@ -3765,7 +3765,7 @@
    "handler": "cmd_copy",
    "line": 513,
    "subkeywords": [],
-   "where": "FileIO.c:1311"
+   "where": "FileIO.c:1307"
   },
   {
    "table": "command",
@@ -4582,7 +4582,7 @@
      "kw": "DEFINE",
      "func": "ProgramText",
      "file": "FileIO.c",
-     "line": 897,
+     "line": 893,
      "via": [
       "cmd_autosave",
       "FileLoadProgram"
@@ -6492,217 +6492,217 @@
      "kw": "WRITE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1339,
+     "line": 1345,
      "via": []
     },
     {
      "kw": "SHOW SAFE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1344,
+     "line": 1350,
      "via": []
     },
     {
      "kw": "SHOW",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1398,
+     "line": 1404,
      "via": []
     },
     {
      "kw": "HIDE ALL",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1435,
+     "line": 1441,
      "via": []
     },
     {
      "kw": "RESTORE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1451,
+     "line": 1457,
      "via": []
     },
     {
      "kw": "HIDE SAFE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1476,
+     "line": 1482,
      "via": []
     },
     {
      "kw": "HIDE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1495,
+     "line": 1501,
      "via": []
     },
     {
      "kw": "SWAP",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1525,
+     "line": 1531,
      "via": []
     },
     {
      "kw": "READ",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1568,
+     "line": 1574,
      "via": []
     },
     {
      "kw": "FRAMEBUFFER",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1586,
+     "line": 1592,
      "via": []
     },
     {
      "kw": "COPY",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1611,
+     "line": 1617,
      "via": []
     },
     {
      "kw": "LOADARRAY",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1650,
+     "line": 1656,
      "via": []
     },
     {
      "kw": "LOADPNG",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1653,
+     "line": 1659,
      "via": []
     },
     {
      "kw": "LOADBMP",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1656,
+     "line": 1662,
      "via": []
     },
     {
      "kw": "LOAD",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1659,
+     "line": 1665,
      "via": []
     },
     {
      "kw": "SET TRANSPARENT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1663,
+     "line": 1669,
      "via": []
     },
     {
      "kw": "STATIC CLEAR",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1665,
+     "line": 1671,
      "via": []
     },
     {
      "kw": "STATIC",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1667,
+     "line": 1673,
      "via": []
     },
     {
      "kw": "OFF",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1671,
+     "line": 1677,
      "via": []
     },
     {
      "kw": "STINTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1679,
+     "line": 1685,
      "via": []
     },
     {
      "kw": "NOSTINTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1683,
+     "line": 1689,
      "via": []
     },
     {
      "kw": "INTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1685,
+     "line": 1691,
      "via": []
     },
     {
      "kw": "NOINTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1691,
+     "line": 1697,
      "via": []
     },
     {
      "kw": "CLOSE ALL",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1695,
+     "line": 1701,
      "via": []
     },
     {
      "kw": "CLOSE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1698,
+     "line": 1704,
      "via": []
     },
     {
      "kw": "TRANSPARENCY",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1737,
+     "line": 1743,
      "via": []
     },
     {
      "kw": "NEXT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1754,
+     "line": 1760,
      "via": []
     },
     {
      "kw": "MOVE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1762,
+     "line": 1768,
      "via": []
     },
     {
      "kw": "SCROLLR",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1798,
+     "line": 1804,
      "via": []
     },
     {
      "kw": "SCROLL",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1954,
+     "line": 1960,
      "via": []
     },
     {
      "kw": "FLASH",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1179,
+     "line": 1185,
      "via": [
       "cmd_blit"
      ]
@@ -6711,7 +6711,7 @@
      "kw": "RESIZE",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1187,
+     "line": 1193,
      "via": [
       "cmd_blit"
      ]
@@ -6720,7 +6720,7 @@
      "kw": "COMPRESSED",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1192,
+     "line": 1198,
      "via": [
       "cmd_blit"
      ]
@@ -6729,7 +6729,7 @@
      "kw": "MEMORY",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1193,
+     "line": 1199,
      "via": [
       "cmd_blit"
      ]
@@ -6745,7 +6745,7 @@
      ]
     }
    ],
-   "where": "sprites.c:1333"
+   "where": "sprites.c:1339"
   },
   {
    "table": "command",
@@ -7125,7 +7125,7 @@
      "kw": "DEFINE",
      "func": "ProgramText",
      "file": "FileIO.c",
-     "line": 897,
+     "line": 893,
      "via": [
       "cmd_chain",
       "FileLoadProgram"
@@ -7144,7 +7144,7 @@
    "handler": "cmd_drive",
    "line": 567,
    "subkeywords": [],
-   "where": "FileIO.c:1514"
+   "where": "FileIO.c:1510"
   },
   {
    "table": "command",
@@ -7677,7 +7677,7 @@
      ]
     }
    ],
-   "where": "FileManager.c:4077"
+   "where": "FileManager.c:4064"
   },
   {
    "table": "command",
@@ -7770,7 +7770,7 @@
      "kw": "DEFINE",
      "func": "ProgramText",
      "file": "FileIO.c",
-     "line": 897,
+     "line": 893,
      "via": [
       "cmd_ram",
       "ProgramFileImage"
@@ -7793,217 +7793,217 @@
      "kw": "WRITE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1339,
+     "line": 1345,
      "via": []
     },
     {
      "kw": "SHOW SAFE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1344,
+     "line": 1350,
      "via": []
     },
     {
      "kw": "SHOW",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1398,
+     "line": 1404,
      "via": []
     },
     {
      "kw": "HIDE ALL",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1435,
+     "line": 1441,
      "via": []
     },
     {
      "kw": "RESTORE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1451,
+     "line": 1457,
      "via": []
     },
     {
      "kw": "HIDE SAFE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1476,
+     "line": 1482,
      "via": []
     },
     {
      "kw": "HIDE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1495,
+     "line": 1501,
      "via": []
     },
     {
      "kw": "SWAP",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1525,
+     "line": 1531,
      "via": []
     },
     {
      "kw": "READ",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1568,
+     "line": 1574,
      "via": []
     },
     {
      "kw": "FRAMEBUFFER",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1586,
+     "line": 1592,
      "via": []
     },
     {
      "kw": "COPY",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1611,
+     "line": 1617,
      "via": []
     },
     {
      "kw": "LOADARRAY",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1650,
+     "line": 1656,
      "via": []
     },
     {
      "kw": "LOADPNG",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1653,
+     "line": 1659,
      "via": []
     },
     {
      "kw": "LOADBMP",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1656,
+     "line": 1662,
      "via": []
     },
     {
      "kw": "LOAD",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1659,
+     "line": 1665,
      "via": []
     },
     {
      "kw": "SET TRANSPARENT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1663,
+     "line": 1669,
      "via": []
     },
     {
      "kw": "STATIC CLEAR",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1665,
+     "line": 1671,
      "via": []
     },
     {
      "kw": "STATIC",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1667,
+     "line": 1673,
      "via": []
     },
     {
      "kw": "OFF",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1671,
+     "line": 1677,
      "via": []
     },
     {
      "kw": "STINTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1679,
+     "line": 1685,
      "via": []
     },
     {
      "kw": "NOSTINTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1683,
+     "line": 1689,
      "via": []
     },
     {
      "kw": "INTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1685,
+     "line": 1691,
      "via": []
     },
     {
      "kw": "NOINTERRUPT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1691,
+     "line": 1697,
      "via": []
     },
     {
      "kw": "CLOSE ALL",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1695,
+     "line": 1701,
      "via": []
     },
     {
      "kw": "CLOSE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1698,
+     "line": 1704,
      "via": []
     },
     {
      "kw": "TRANSPARENCY",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1737,
+     "line": 1743,
      "via": []
     },
     {
      "kw": "NEXT",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1754,
+     "line": 1760,
      "via": []
     },
     {
      "kw": "MOVE",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1762,
+     "line": 1768,
      "via": []
     },
     {
      "kw": "SCROLLR",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1798,
+     "line": 1804,
      "via": []
     },
     {
      "kw": "SCROLL",
      "func": "cmd_blit",
      "file": "sprites.c",
-     "line": 1954,
+     "line": 1960,
      "via": []
     },
     {
      "kw": "FLASH",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1179,
+     "line": 1185,
      "via": [
       "cmd_blit"
      ]
@@ -8012,7 +8012,7 @@
      "kw": "RESIZE",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1187,
+     "line": 1193,
      "via": [
       "cmd_blit"
      ]
@@ -8021,7 +8021,7 @@
      "kw": "COMPRESSED",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1192,
+     "line": 1198,
      "via": [
       "cmd_blit"
      ]
@@ -8030,7 +8030,7 @@
      "kw": "MEMORY",
      "func": "blitother",
      "file": "sprites.c",
-     "line": 1193,
+     "line": 1199,
      "via": [
       "cmd_blit"
      ]
@@ -8046,7 +8046,7 @@
      ]
     }
    ],
-   "where": "sprites.c:1333"
+   "where": "sprites.c:1339"
   },
   {
    "table": "command",
@@ -8728,7 +8728,7 @@
    "handler": "cmd_cc",
    "line": 589,
    "subkeywords": [],
-   "where": "Loader.c:2486"
+   "where": "Loader.c:2494"
   },
   {
    "table": "command",
@@ -9828,7 +9828,7 @@
    "handler": "fun_cwd",
    "line": 649,
    "subkeywords": [],
-   "where": "FileIO.c:1676"
+   "where": "FileIO.c:1672"
   },
   {
    "table": "token",
@@ -9845,25 +9845,25 @@
      "kw": "DIR",
      "func": "fun_dir",
      "file": "FileIO.c",
-     "line": 1172,
+     "line": 1168,
      "via": []
     },
     {
      "kw": "FILE",
      "func": "fun_dir",
      "file": "FileIO.c",
-     "line": 1174,
+     "line": 1170,
      "via": []
     },
     {
      "kw": "ALL",
      "func": "fun_dir",
      "file": "FileIO.c",
-     "line": 1176,
+     "line": 1172,
      "via": []
     }
    ],
-   "where": "FileIO.c:1160"
+   "where": "FileIO.c:1156"
   },
   {
    "table": "token",
