@@ -31,7 +31,8 @@ COMMIT = '46f86e988abd8fd96e20f278b25e99a2984b00bb'
 DENISE_ITCM = ['o_to', 'w_plain', 'dma_to', 'o_step', 'f_to', 'spread_planes', 'w_begin', 'denise_line_start', 'build_lut', 'fill_bytes',
                'w_put', 'w_to_direct', 'f_step', 'denise_write', 'w_fill', 'a_apply', 'push', 'denise_frame_start', 'a_line_start', 'c_help',
                'spread_shres', 'denise_sync', 'denise_line_end', 'denise_lace', 'denise_core1_ticks']
-ITCM = ['denise:' + ','.join(DENISE_ITCM), 'amiga', 'copper', 'paula', 'm68kcpu:m68k_execute', 'blitter:line_blit,blitter_poll']
+# The copper by what runs on every line: its turns with the bitplanes (patches/0008) took more than was left (25 Dec 2026)
+ITCM = ['denise:' + ','.join(DENISE_ITCM), 'amiga', 'copper:copper_run,copper_line_start', 'paula', 'm68kcpu:m68k_execute', 'blitter:line_blit,blitter_poll']
 AXI = ['m68kops', 'm68kcpu', 'amiga', 'blitter', 'cia', 'copper', 'custom', 'denise', 'fb', 'floppy', 'mem', 'paula']
 DEFINES = ['M68K_NO_BUS_ERROR_TRAP',            # no setjmp at each entry to the 68000 (patches/0001)
            'AMIGA_ROW_DONE_ALL',                # each finished row to amiga_cmm2.c's row_done (patches/0001)
