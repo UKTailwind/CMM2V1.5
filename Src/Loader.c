@@ -1981,6 +1981,10 @@ static int ld_length(const cmm2img_header *h) {
     return f_size(FileTable[ldfnbr].fptr) == sizeof(*h) + h->image_size + h->reloc_count * 4;
 }
 
+// a file that starts as the PicoMite's programs and modules do (its loader/pmimg.h's PMIMG_MAGIC). They have the same
+// names as ours, and an SD card is easily moved from one machine to the other, so one of them is refused by name
+static int ld_picomite(const cmm2img_header *h) { return !memcmp(h->magic, "PICOIMG", 8); }
+
 static void ld_modarea(void);
 
 // the program fname from the card, or the runtime xip in the firmware's flash if xip is not NULL, run with text's words
@@ -2011,8 +2015,10 @@ static int ld_app(char *fname, const cmm2xip_header *xip, char *text, char *show
         n = FindFreeFileNbr();
         if(!BasicFileOpen(fname, n, FA_READ)) return 1;
         ldfnbr = n;
+        memset(&h, 0, sizeof(h));
         if(!ld_get(&h, sizeof(h)) || memcmp(h.magic, CMM2IMG_MAGIC, 8)) {
             ld_done();
+            if(ld_picomite(&h)) error("This program is for the PicoMite, not the CMM2");
             error("Not a loadable program");
         }
         if(h.hdr_version != CMM2IMG_HDR_VERSION || h.kind != CMM2IMG_KIND_APP || (h.link_base & 0xFFFF) ||
@@ -2335,9 +2341,11 @@ const void *LoaderModuleLoad(int slot, char *fname, uint32_t heap, const void *b
     n = FindFreeFileNbr();
     if(!BasicFileOpen(fname, n, FA_READ)) error("Cannot find $", fname);
     ldfnbr = n;
+    memset(&h, 0, sizeof(h));
     if(!ld_get(&h, sizeof(h)) || memcmp(h.magic, CMM2IMG_MAGIC, 8) || h.hdr_version != CMM2IMG_HDR_VERSION ||
        h.kind != CMM2IMG_KIND_MODULE || (h.link_base & 0xFFFF) || h.image_size == 0 || (h.entry & ~1) >= h.image_size) {
         ld_done();
+        if(ld_picomite(&h)) error("$ is for the PicoMite, not the CMM2", fname);
         error("$ is not a module this firmware can load", fname);
     }
     if(!ld_length(&h)) { ld_done(); error("$ is damaged", fname); }

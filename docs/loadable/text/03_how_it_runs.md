@@ -12,6 +12,7 @@ Before loading, MMBasic stops any sound that is playing. It then reads the file'
 | Error | Why |
 |---|---|
 | Not a loadable program | The file does not start as a program file does. |
+| This program is for the PicoMite, not the CMM2 | The file starts as the PicoMite's programs do, with PICOIMG and not CMM2IMG. |
 | Not a program this firmware can load | The header is of another version, or is not a program's. |
 | Needs a newer firmware | The program uses a later version of the services than this firmware has (its --api option). |
 | Needs a G2 | A program built with --g2, on a Generation 1. |

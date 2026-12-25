@@ -192,6 +192,7 @@ When a program ends, MMBasic tidies up after it: its files are closed, its sound
 | Message | What it means |
 | Needs a newer firmware | The program needs a later version of the firmware than you have. Update it. |
 | Not a loadable program | The file is not a program, or is not the one you meant. |
+| This program is for the PicoMite, not the CMM2 | The file is the PicoMite's copy of the program, as when an SD card is moved from one to the other. Use the copy from the Colour Maximite 2's programs zip. A module, such as sql.mod, is refused in the same way. Firmware 8.00.00RC6 and earlier said "Not a loadable program". |
 | The program file is damaged | Copy it to the card again. |
 | Needs a G2 | The program needs a Generation 2. Of the programs in this guide, Quake and the web browser do. |
 | Needs n KB, n KB free in one block | There is not enough memory. Restart the Colour Maximite 2 and try it from the command prompt, not from inside a BASIC program. |

@@ -32,6 +32,7 @@ USER LOAD's errors are ordinary MMBasic errors, so a program can catch them with
 | Error | Why |
 |---|---|
 | file is not a module this firmware can load | Not a module (a program, or another file), or a module of another format. |
+| file is for the PicoMite, not the CMM2 | The PicoMite's copy of the module, or one of its programs. |
 | file needs a newer firmware | Built for a later services version than the firmware has. |
 | file needs n KB of executable memory | Its code, data and stack do not fit in the free part of the executable memory (see Building a Module). |
 | file needs n KB of the heap | The memory its malloc() needs is not free. |
