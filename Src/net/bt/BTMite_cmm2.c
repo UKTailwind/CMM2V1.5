@@ -120,8 +120,8 @@ char *BtNunInterruptc[4];
    interrupt: a sound starts once that many are there, which covers the encoder's ticks coming late (the Bluetooth poll
    runs between statements). With the ring empty (the sound ended) the output decays to silence over a few
    milliseconds, not a step (a click). A loadable program's stream has no interrupt (Loader.c's DMA): its frames are put
-   in the ring as they are made, 1024 at a time, so the reader keeps further behind. */
-#define BT_TARGET (CurrentlyPlaying == P_STREAM ? 2304 : 1536)      // 52 ms at 44.1 kHz, or 35
+   in the ring as they are made, 1024 at a time, so the reader keeps further behind; and so are PLAY TTS's. */
+#define BT_TARGET (CurrentlyPlaying >= P_STREAM ? 2304 : 1536)      // 52 ms at 44.1 kHz, or 35
 uint32_t *volatile BtRing;                                          // the pairs (HdmiAudio.h), from Bluetooth's heap
 volatile uint32_t BtRingW;                                          // the interrupt's next write
 volatile uint32_t bt_audio_underruns;                               // (BLUETOOTH STATUS)
@@ -141,7 +141,7 @@ bool bt_audio_playing(void) {
     case P_STREAM:
         return !BtStreamHeld();
     case P_TONE: case P_SOUND: case P_WAV: case P_FLAC: case P_MP3: case P_MOD: case P_TTS: case P_ARRAY:
-    case P_SAMPLE: case P_BBC: case P_OPL:
+    case P_SAMPLE: case P_BBC: case P_OPL: case P_SPEECH:
         return true;
     default:
         return false;

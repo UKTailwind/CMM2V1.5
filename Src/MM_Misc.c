@@ -3445,7 +3445,8 @@ void OPTSIZE fun_info(void){
 		case P_WAV:strcpy(sret,"WAV");break;
 		case P_MP3:strcpy(sret,"MP3");break;
 		case P_MOD:strcpy(sret,"MOD");break;
-		case P_TTS:strcpy(sret,"TTS");break;
+		case P_TTS:case P_SPEECH:strcpy(sret,"TTS");break;
+		case P_PAUSE_SPEECH:strcpy(sret,"PAUSED TTS");break;
 		case P_FLAC:strcpy(sret,"FLAC");break;
 		case P_DAC:strcpy(sret,"DAC");break;
 		case P_SOUND:strcpy(sret,"SOUND");break;

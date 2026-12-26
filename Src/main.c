@@ -3382,6 +3382,8 @@ void routinechecks(int all){
 		USBtime=(all ? 0 : 2);
 		mT4IntEnable(1);
 	}
+	if(TTSOn && all) TTSCheck();                                    // PLAY TTS's speech made, at its own pace (TTS.c), and not
+	                                                                // with the 1 ms tick held off, as above
 }
 void PrintStatus(int now){
 	char *c;

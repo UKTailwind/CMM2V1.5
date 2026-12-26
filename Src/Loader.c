@@ -72,7 +72,7 @@ typedef struct {                                                    // a module 
     cmm2img_start start;
     char name[FF_MAX_LFN + 4];
 } ldmod_t;
-static ldmod_t ldmod[LOADER_MODS];                                  // LOADER_MOD_SQL's, _USER's, _NN's and _GIT's (Loader.h)
+static ldmod_t ldmod[LOADER_MODS];                                  // LOADER_MOD_SQL's, _USER's, _NN's, _GIT's and _TTS's (Loader.h)
 static DIR *lddir[LD_DIRS];
 static void *ldblock[LD_BLOCKS];                                    // its blocks of the MMBasic heap (alloc, opl_new)
 static uint32_t ldmsp __attribute__((used));                        // the main stack inside LoaderCall, for LoaderReturn
@@ -565,7 +565,7 @@ static void ld_dmahalf(int h) {                                     // (DMA1 str
     SCB->ICSR = SCB_ICSR_PENDSVSET_Msk;
 }
 void LoaderPendSV(void) {                                           // the half the DMA has just played made again
-    if(CurrentlyPlaying == P_STREAM && ldfill && dacdma)
+    if(CurrentlyPlaying >= P_STREAM && ldfill && dacdma)   // (PLAY TTS's too: TTS.c)
         for(int h = 0; h < 2; h++) if(ld_dmafree[h]) { ld_dmafree[h] = 0; ld_make_dma(h); }
     if(LoaderFramePend) {                                           // and a frame's start: the program's hook (version 6)
         void (*fn)(void) = LoaderFrameFn;
@@ -578,11 +578,11 @@ static void ld_aunlock(void) { __set_BASEPRI(0); }
 static void ld_astop(void) {
     uint32_t old = __get_BASEPRI();
     __set_BASEPRI(LD_PRI_FILL);
-    if(CurrentlyPlaying == P_STREAM) CloseAudio(1);                 // the timer stopped, the buffers and the synth freed
+    if(CurrentlyPlaying >= P_STREAM) CloseAudio(1);                 // the timer stopped, the buffers and the synth freed
     ldfill = NULL;
     __set_BASEPRI(old);
 }
-static int ld_astart(void (*fill)(int16_t *buf, uint32_t frames)) {
+int LoaderSound(void (*fill)(int16_t *buf, uint32_t frames), int as) {
     if(fill == NULL) return -1;
     if(CurrentlyPlaying != P_NOTHING) return -2;
     sbuff1 = GetInternalMemoryNull(LD_FRAMES * 4);
@@ -609,13 +609,14 @@ static int ld_astart(void (*fill)(int16_t *buf, uint32_t frames)) {
     if(HdmiRate) hdmistream = GetInternalMemoryNull(LD_FRAMES * 8);   // (a G3: without it, no HDMI for the stream)
     ld_make_dma(0);
     ld_make_dma(1);
-    CurrentlyPlaying = P_STREAM;
+    CurrentlyPlaying = as;
     DACDMAStart(dacdma, LD_FRAMES, ld_dmahalf);
     HdmiStreamFrames = 2 * LD_FRAMES;
     HdmiStream = hdmistream;
     if(HAL_TIM_Base_Start(&htim4) != HAL_OK) { ld_astop(); return -4; }   // (no interrupt: the DMA's)
     return (int)OPLRate();
 }
+static int ld_astart(void (*fill)(int16_t *buf, uint32_t frames)) { return LoaderSound(fill, P_STREAM); }
 static int ld_mplay(const void *midi, uint32_t size, int loop, const uint8_t *bank) {
     uint32_t old = __get_BASEPRI();
     int r;
@@ -2264,6 +2265,10 @@ int CrashStart(void) {
    placed and called as USER's are, in a slot of its own so that a program can have its own USER module beside it. NN OPEN
    loads it with a heap the size the model needs.
 
+   TTS's (LOADER_MOD_TTS) is A:/tts/tts.mod, PLAY TTS's speech (TTS.c, apps/tts), placed as USER's are. Its functions are
+   called on its own stack, as SQL's are: its work is done from the routine checks, which run on a thread's stack too,
+   and on SQL's while SQL works.
+
    A module goes when its command closes it, or when the heap does (HeapWipe: RUN, NEW, a program loaded, CHAIN), its
    forget() called first and its files closed after. */
 #define LD_MOD_HEAP 0x10000                                         // a USER module's C library's heap if its header asks none
@@ -2273,7 +2278,8 @@ static void *ldmodfn __attribute__((used));                         // the funct
 
 // ldmodfn called on the module's stack, with r0-r3 and the FPU's argument registers as they came, its results (r0-r1,
 // s0/d0) as it leaves them: so cast to the function's own type, LoaderModFn(f) calls f with any arguments that are all
-// in registers (four words at most). A module's function is never called from inside another's.
+// in registers (four words at most). A module's function is never called from inside another's, but for TTS's from the
+// routine checks SQL's makes: by then this has done with ldmodsp and ldmodfn, and each has a stack of its own.
 __attribute__((naked)) static void LoaderModCall(void) {
     __asm volatile(
         "push {r4, lr}           \n"
@@ -2289,8 +2295,8 @@ __attribute__((naked)) static void LoaderModCall(void) {
         ".ltorg                  \n");
 }
 // fn, of the module in slot, to be called on that module's stack
-static void *ld_modfn(int slot, const void *fn) { ldmodfn = (void *)fn; ldmodsp = ldmod[slot].sp; return (void *)LoaderModCall; }
-void *LoaderModFn(const void *fn) { return ld_modfn(LOADER_MOD_SQL, fn); }
+void *LoaderModFnIn(int slot, const void *fn) { ldmodfn = (void *)fn; ldmodsp = ldmod[slot].sp; return (void *)LoaderModCall; }
+void *LoaderModFn(const void *fn) { return LoaderModFnIn(LOADER_MOD_SQL, fn); }
 
 // the table of slot's module (a cmm2mod_head first), or NULL if none is loaded: a command that keeps the table compares
 // it with this before each use, since the heap may have gone since
@@ -2304,6 +2310,7 @@ uint32_t LoaderModuleHeapSize(void) { return ldmod[LOADER_MOD_SQL].head ? ldmod[
 // program it is an error, so that a database open there is never closed under the program (Peter, 13 Nov 2026: SQL in
 // a G2's applications' area, as programs that use it and run an application are few)
 static void ld_modarea(void) {
+    if(G1Hardware && !CurrentLinePtr) TTSDrop();                    // (at the prompt: a G1's program borrows the heap it is in)
     if(!ldmod[LOADER_MOD_SQL].head || !ldmod[LOADER_MOD_SQL].area) return;
     if(CurrentLinePtr) error("SQL CLOSE first: the database is in the programs' memory");
     LoaderModuleDrop(LOADER_MOD_SQL);
@@ -2318,7 +2325,7 @@ void LoaderModuleDrop(int slot) {
         m->head = NULL;
         if(t->forget) {
             if(slot != LOADER_MOD_SQL) t->forget();                 // (USER's and NN's on the main stack, as their other functions)
-            else ((void (*)(void))ld_modfn(slot, (const void *)t->forget))();
+            else ((void (*)(void))LoaderModFnIn(slot, (const void *)t->forget))();
         }
     }
     for(i = 0; i < LD_FILES; i++) if(ldfile[i] && ldmodfile[i] == slot + 1) { f_close(ldfile[i]); ld_free(ldfile[i]); ldfile[i] = NULL; ldmodfile[i] = 0; }
@@ -2333,6 +2340,7 @@ void LoaderModuleDrop(int slot) {
 
 // every module gone (HeapWipe)
 void LoaderModuleForget(void) {
+    TTSDrop();                                                      // (PLAY TTS's: its sound off first)
     for(int s = LOADER_MODS - 1; s >= 0; s--) LoaderModuleDrop(s);
     LoaderNetClose();                                               // and the sockets a module had (GIT's: TLS, whose
 }                                                                   // state is in this heap: version 27, LoaderNet.c)
@@ -2434,7 +2442,7 @@ const void *LoaderModuleLoad(int slot, char *fname, uint32_t heap, const void *b
     m->start.basic = basic;
     m->sp = ((uint32_t)base + end + stack) & ~7;
     m->size = h.image_size;                                         // (a file it opens from its start is its own)
-    t = ((const cmm2mod_head *(*)(cmm2img_start *))ld_modfn(slot, base + h.entry))(&m->start);
+    t = ((const cmm2mod_head *(*)(cmm2img_start *))LoaderModFnIn(slot, base + h.entry))(&m->start);
     if(t == NULL || t->magic != CMM2MOD_MAGIC) { LoaderModuleDrop(slot); error("$ is not a module", fname); }
     m->head = t;
     strcpy(m->name, fname);

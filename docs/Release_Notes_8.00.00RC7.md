@@ -4,6 +4,7 @@
 
 8.00.00RC7 brings:
 
+- **PLAY TTS speaks in natural voices**, six of them in five languages, while the program goes on. Without the new files on the SD card it is SAM's voice, as before.
 - **SAVE IMAGE while sound plays** is about 100 times faster, and neither it nor SAVE PNG disturbs the sound.
 - **WEB SCAN before a network is set:** a Generation 3 with its WiFi module on the board can list the networks in range from its first start, and any other board after OPTION RADIO WEB.
 - **WEB SCAN with Bluetooth on** gives the true signal strengths.
@@ -27,6 +28,24 @@ OPTION DISK LOAD "A:/myoptions"
 **OPTION RADIO NONE on a Generation 3 with its module on the board:** give it again after the update if no network is set and you want the WiFi off. 8.00.00RC6 did not save whether NONE was your choice or only the default, and the default is now WEB.
 
 ## What is new
+
+### PLAY TTS: natural voices
+
+PLAY TTS has been the voice of SAM, the robot of 1982. With the speech module and the voices on the SD card it now speaks with SVOX PicoTTS, the voices Android phones had until 2013: British and American English, German, French, Spanish and Italian.
+
+```
+PLAY TTS "The temperature is " + STR$(t) + " degrees."
+PLAY TTS VOICE "fr"
+PLAY TTS FILE "A:/histoire.txt", Done
+```
+
+- **The program goes on** while the text is said. A text given while another is being said waits its turn, and each can call an interrupt when it is over.
+- **The text** can be a string, a LONGSTRING or a text file.
+- **PLAY TTS VOICE** sets the voice, its speed and its pitch.
+- **PLAY PAUSE, RESUME, STOP and VOLUME** work as for a WAV file.
+- **To install it,** copy the folder tts of the programs zip to the card as A:/tts.
+- **It takes about 3.2MB of the memory for variables** once it is used, until PLAY TTS CLOSE, RUN or NEW.
+- **Without the file A:/tts/tts.mod** PLAY TTS is SAM's, with SAM's parameters. PLAY TTS PHONETIC is always SAM's.
 
 ### SAVE IMAGE and SAVE PNG while sound plays
 
@@ -57,6 +76,7 @@ A message from the firmware, such as a USB device being plugged in, was printed 
 
 ## What behaves differently
 
+- **PLAY TTS with A:/tts/tts.mod on the card** does not take SAM's speed, pitch, mouth and throat: a program that gives them stops with an error. Rename or delete tts.mod to run such a program with SAM's voice.
 - **A Generation 3 with its module on the board and no network set** starts its WiFi. This takes 128KB of the memory for variables and makes the start about 0.8 seconds longer. OPTION RADIO NONE gives both back.
 - **OPTION RADIO WEB or BOTH with no network set** now starts the WiFi on every board. It takes the 128KB, and on a Generation 1 or 2 with the plug-in module also pins 32, 33, 38 and 40 and SPI2.
 - **OPTION WIFI "", ""** still turns the WiFi off, except on a Generation 3 with its module on the board. There it forgets the network and leaves the WiFi on.
@@ -64,6 +84,12 @@ A message from the firmware, such as a USB device being plugged in, was printed 
 - **Loadable programs that use the network** find the WiFi on but not joined, on such a Generation 3 with no network set. curl waits 15 seconds before it says "Wi-Fi not joined".
 
 ## Tested
+
+**PLAY TTS** was tried on a Generation 3 with `apps/tts/test/playtts.bas`: 28 checks, all passed. They cover texts in turn in two voices, the interrupts, PLAY STOP, PAUSE and RESUME, a LONGSTRING, a file, wrong parameters, and SAM with and without the module. The six voices' test sentences gave the same files on the board as on a PC.
+
+While it spoke BASIC ran at 79% of its speed and was never held up for more than 2.5 ms. The speech had no gaps beside file reads and writes, COPY, SORT, an SQL query, drawing, SAVE IMAGE, SAVE PNG, PAUSE and two busy threads. The sound was measured and not judged by ear. It has not been tried on a Generation 1 or 2.
+
+**SAVE IMAGE and SAVE PNG with sound** were run again and again on that board while a WAV, MP3, FLAC and MOD file, a tone and PLAY TTS played. SAVE IMAGE was tried in 8 and 16-bit colour, SAVE PNG in 8-bit (and in 16-bit with PLAY TTS alone). The sounds kept their speed, and each picture was the same as one saved in silence. A MOD file kept its speed during COPY as well, and the copy was right. The board's card is on SPI. The same change for a card on SDIO has not been tried.
 
 **WEB SCAN with no network set** was tried on a Generation 3 V1.2: from the first start, after a restart, into an array, with OPTION RADIO NONE, WEB, BLUETOOTH and BOTH, and after OPTION WIFI "", "". It has not been tried on a Generation 1 or 2, or with the USB Wi-Fi adapter.
 
@@ -80,5 +106,6 @@ The conformance suite has not been run with this firmware yet.
 
 ## The manuals
 
+- **The User Manual:** PLAY TTS in the command listing, and a section Speech in the chapter Sound Output.
 - **The User Manual:** WEB SCAN before a network is set (Finding the WiFi Networks, in the chapter WiFi and Internet Functions), OPTION RADIO's default on a Generation 3, OPTION WIFI "", "", what the WiFi takes when it is on, and WEB SCAN with Bluetooth on.
 - **The App User Guide and Colour Maximite 2 Loadable Programs:** the message for a PicoMite program or module.

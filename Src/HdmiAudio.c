@@ -46,7 +46,7 @@ static int streampos = -1;                                          // where in 
 static void EXTRA ha_fill(uint32_t *d) {
     int i = 0;
     uint32_t *s = HdmiStream;
-    if(s && CurrentlyPlaying == P_STREAM && (DMA1_Stream0->CR & DMA_SxCR_EN)) {   // a program's stream
+    if(s && CurrentlyPlaying >= P_STREAM && (DMA1_Stream0->CR & DMA_SxCR_EN)) {   // a program's stream, or PLAY TTS's
         const int n = HdmiStreamFrames;
         int want = n - (int)DMA1_Stream0->NDTR + HA_HALF, off;      // the DACs' frame now, and the half sent before ours
         if(want >= n) want -= n;

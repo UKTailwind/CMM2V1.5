@@ -2355,12 +2355,28 @@ A MOD file must be playing (otherwise the error is "Samples play over MOD file")
 Plays the WAV file ‘file$’ (.WAV is added if it has no extension) at the same time as the MOD file that is playing, for sound effects over the music.  If a previous effect is still playing it is stopped and the new one starts.  The file can be mono or stereo but must have the same sample rate as the MOD file's output (see PLAY MODFILE): 44100Hz unless another rate was given.  ‘interrupt’ is optional and is the name of a subroutine which will be called when the file has finished playing.
 A MOD file must be playing (otherwise the error is "Effects play over MOD file").
 
+=+= PLAY TTS text$ [, interrupt]
+or
+PLAY TTS text%() [, interrupt]
+or
+PLAY TTS FILE file$ [, interrupt]
+or
+PLAY TTS VOICE voice$ [, speed] [, pitch]
+or
+PLAY TTS CLOSE
+---
+Speaks in one of six natural voices on the audio output.  This needs the speech module and the voices of the programs zip in the folder A:/tts on the SD card.  Without the file A:/tts/tts.mod PLAY TTS is the voice of SAM, with different parameters: see the next entry.
+The first form says a string and the second a text longer than a string, held in a LONGSTRING.  FILE reads a text file out (UTF-8 or Windows-1252).  The command returns at once and the program goes on while the text is said.  A text given while another is being said waits its turn.  ‘interrupt’ is optional: a subroutine which will be called when that text has been said to its end.
+VOICE sets the voice of the texts that follow: "gb" (British English, the voice at first), "us" (American English), "de" (German), "fr" (French), "es" (Spanish) or "it" (Italian).  "" keeps the voice there is.  ‘speed’ (20 to 500) and ‘pitch’ (50 to 200) are in per cent of the voice's own and are 100 if not given.  The text must be in the voice's language.
+PLAY STOP ends the speech, the texts waiting too, without calling an interrupt.  PLAY PAUSE, PLAY RESUME and PLAY VOLUME work as for a WAV file, and MM.INFO(SOUND) returns TTS until the last word has been heard.  Like all sound the speech ends with the program: wait for it with DO WHILE MM.INFO(SOUND) = "TTS" : LOOP.
+The first PLAY TTS loads the module and the voice.  They take about 3.2MB of memory until PLAY TTS CLOSE, RUN or NEW.
+
 =+= PLAY TTS text$ [, speed] [, pitch] [, mouth] [, throat] [, interrupt]
 or
 PLAY TTS PHONETIC text$ [, speed] [, pitch] [, mouth] [, throat] [, interrupt]
 ---
-Speaks the English text ‘text$’ on the audio output with the voice of SAM (the Software Automatic Mouth).  With PHONETIC ‘text$’ is SAM's phonemes instead of English: see <<http://www.retrobits.net/atari/sam.shtml>> for them and for the voice's parameters.
-‘speed’, ‘pitch’, ‘mouth’ and ‘throat’ set the voice: each is 1 to 255 and they default to 72, 64, 128 and 128.  The speech plays in the background and ‘interrupt’ is optional: a subroutine which will be called when it has finished.  The speech cannot be paused.
+Speaks the English text ‘text$’ on the audio output with the voice of SAM (the Software Automatic Mouth).  The first form is SAM only when the file A:/tts/tts.mod is not on the SD card (see the entry above), PHONETIC always.  With PHONETIC ‘text$’ is SAM's phonemes instead of English: see <<http://www.retrobits.net/atari/sam.shtml>> for them and for the voice's parameters.
+‘speed’, ‘pitch’, ‘mouth’ and ‘throat’ set the voice: each is 1 to 255 and they default to 72, 64, 128 and 128.  The speech plays in the background and ‘interrupt’ is optional: a subroutine which will be called when it has finished.  SAM cannot be paused, and speaks one text at a time.
 
 =+= PLAY SOUND soundno, channelno, type [, frequency] [, volume]
 ---
@@ -2450,7 +2466,7 @@ PLAY RESUME
 PLAY STOP
 PLAY CLOSE
 --- keep
-PLAY PAUSE will temporarily halt the sound that is playing (a file, a tone or any of the others but TTS speech) and PLAY RESUME will resume it.  PLAY STOP will terminate the sound; PLAY CLOSE (the PicoMite's name) does the same.  When the program terminates for whatever reason the sound output will also be automatically stopped.  Pausing, resuming and stopping are smoothed over a few milliseconds so that they do not click.
+PLAY PAUSE will temporarily halt the sound that is playing (a file, a tone or any of the others but SAM's speech) and PLAY RESUME will resume it.  PLAY STOP will terminate the sound; PLAY CLOSE (the PicoMite's name) does the same.  When the program terminates for whatever reason the sound output will also be automatically stopped.  Pausing, resuming and stopping are smoothed over a few milliseconds so that they do not click.
 
 =+= PLAY VOLUME left [, right]
 --- keep

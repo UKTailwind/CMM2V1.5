@@ -32,16 +32,26 @@ extern int CrashStart(void);                       // the start after one: what 
 #define LOADER_MOD_USER 1
 #define LOADER_MOD_NN   2                  // NN's (User.c's cmd_nn): A:/nn/nn.mod, a USER module in a slot of its own
 #define LOADER_MOD_GIT  3                  // GIT's (User.c's cmd_git): A:/git/git.mod, the same (docs/Git_Plan.md)
-#define LOADER_MODS     4
+#define LOADER_MOD_TTS  4                  // PLAY TTS's (TTS.c): A:/tts/tts.mod, placed as USER's, called on its own stack
+#define LOADER_MODS     5
 extern int LoaderModExec;                          // 1 while a module is in the heap: the heap executable (main.c)
 extern const void *LoaderModule(char *fname, uint32_t heap);   // fname loaded as SQL's (or the one loaded): its table, or an error
 extern const void *LoaderModuleHead(void);         // the table of SQL's module, or NULL
 extern uint32_t LoaderModuleHeapSize(void);        // its own heap's bytes (heap 0 to LoaderModule on a G2: all there is)
 extern void LoaderModuleForget(void);              // every module gone (HeapWipe): each one's forget() first
 extern void *LoaderModFn(const void *fn);          // fn of SQL's module, to be called on its stack: cast to its type and call
+extern void *LoaderModFnIn(int slot, const void *fn);   // and of slot's module, on that one's
 extern const void *LoaderModuleLoad(int slot, char *fname, uint32_t heap, const void *basic);  // fname loaded in slot, its
                                                    // C library given heap bytes (0: the header's least, or 64 KB), basic
                                                    // its start block's (a USER module's): its table, or an error
 extern const void *LoaderModuleTable(int slot);    // the table of slot's module, or NULL
 extern void LoaderModuleDrop(int slot);            // slot's module gone: its forget() first
+extern int LoaderSound(void (*fill)(int16_t *buf, uint32_t frames), int as);   // a sound made by fill, as a program's stream:
+                                                   // as is its CurrentlyPlaying; the rate, or negative
+// PLAY TTS by the speech module (TTS.c), which is there while TTSOn is set
+extern volatile char TTSOn;
+extern int TTSSpeech(char *tp);                    // PLAY TTS: 0 if it is for SAM (Audio.c's cmd_tts)
+extern void TTSCheck(void);                        // the routine checks', while TTSOn is set
+extern void TTSStopped(void);                      // CloseAudio's, of its sound
+extern void TTSDrop(void);                         // the module gone
 #endif

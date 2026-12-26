@@ -81,6 +81,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
                                                                     // its 16-bit read converts through a 9 KB array on the stack)
 //#define DR_MP3_NO_SIMD
 #include <dr_mp3.h>
+#include "Loader.h"
 #include "sam.h"
 #include "reciter.h"
 extern BYTE MDD_SDSPI_CardDetectState(void);
@@ -1307,6 +1308,7 @@ void CloseAudio(int all){
 	bcounte[1] = bcounte[2] = wav_filesize = 0;
 	swingbuf = nextbuf = playreadcomplete = 0;
 	swingbufe = nextbufe = playreadcompletee = 0;
+	if(was_playing >= P_SPEECH) TTSStopped();                       // (PLAY TTS's module: TTS.c)
 	if(all) { WAVInterrupt = NULL; EFFECTInterrupt = NULL; EFFECTcomplete = false; }                                      // (a track change keeps it: the last track fires it)
 	ForceFileClose(WAV_fnbr);
 	WAV_fnbr = 0;                                                   // (closed: a later close must not take the file that
@@ -1650,7 +1652,7 @@ void cmd_play(void) {
         if(CurrentlyPlaying == P_PAUSE_TONE || CurrentlyPlaying == P_PAUSE_FLAC || CurrentlyPlaying == P_PAUSE_SOUND ||
            CurrentlyPlaying == P_PAUSE_MOD || CurrentlyPlaying == P_PAUSE_WAV || CurrentlyPlaying == P_PAUSE_MP3 ||
            CurrentlyPlaying == P_PAUSE_ARRAY || CurrentlyPlaying == P_PAUSE_SAMPLE || CurrentlyPlaying == P_PAUSE_BBC ||
-           CurrentlyPlaying == P_PAUSE_OPL) return;  // already paused (the PicoMite's)
+           CurrentlyPlaying == P_PAUSE_OPL || CurrentlyPlaying == P_PAUSE_SPEECH) return;  // already paused (the PicoMite's)
         if(CurrentlyPlaying == P_TONE) CurrentlyPlaying = P_PAUSE_TONE;
         else if(CurrentlyPlaying == P_FLAC) CurrentlyPlaying = P_PAUSE_FLAC;
         else if(CurrentlyPlaying == P_SOUND) CurrentlyPlaying = P_PAUSE_SOUND;
@@ -1661,6 +1663,7 @@ void cmd_play(void) {
         else if(CurrentlyPlaying == P_SAMPLE)  CurrentlyPlaying = P_PAUSE_SAMPLE;
         else if(CurrentlyPlaying == P_BBC)  CurrentlyPlaying = P_PAUSE_BBC;
         else if(CurrentlyPlaying == P_OPL)  CurrentlyPlaying = P_PAUSE_OPL;
+        else if(CurrentlyPlaying == P_SPEECH)  CurrentlyPlaying = P_PAUSE_SPEECH;
         else
             error("Nothing playing");
         return;
@@ -1677,6 +1680,7 @@ void cmd_play(void) {
         else if(CurrentlyPlaying == P_PAUSE_SAMPLE) CurrentlyPlaying = P_SAMPLE;
         else if(CurrentlyPlaying == P_PAUSE_BBC) CurrentlyPlaying = P_BBC;
         else if(CurrentlyPlaying == P_PAUSE_OPL) CurrentlyPlaying = P_OPL;
+        else if(CurrentlyPlaying == P_PAUSE_SPEECH) CurrentlyPlaying = P_SPEECH;
         else
             error("Nothing to resume");
         return;
@@ -2093,7 +2097,7 @@ void cmd_play(void) {
         return;
    }
     if((tp = checkstring(cmdline, "TTS"))) {
-    	cmd_tts(tp);
+    	if(!TTSSpeech(tp)) cmd_tts(tp);                             // (the module's, A:/tts/tts.mod, if it is there: TTS.c)
     	return;
     }
 

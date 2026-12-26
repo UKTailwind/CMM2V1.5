@@ -119,8 +119,8 @@ static void __attribute__((noreturn)) sqlbroken(void) {
 }
 
 // the LONGSTRING named by text p (the whole of it: name(), an integer array of one dimension): the array (its length
-// in element 0, its bytes after); NULL if p is not an integer array
-static int64_t *sqllong(char *p) {
+// in element 0, its bytes after); NULL if p is not an integer array (TTS.c's too)
+int64_t *sqllong(char *p) {
     char *e;
     int64_t *a;
     skipspace(p);

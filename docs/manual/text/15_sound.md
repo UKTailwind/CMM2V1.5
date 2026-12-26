@@ -1,6 +1,6 @@
 # Sound Output
 
-The Colour Maximite 2 can play WAV, FLAC and MP3 files, generate synthesised music in the MOD format and the BBC Micro's sound, play MIDI and the music of DOS games on an FM synthesiser, create robot speech and sound effects as well as generate precise sine wave tones. All these are output on the audio socket (see Audio Connector in the chapter Hardware Features). The ARM Cortex-M7 chip includes its own DAC (digital to analog converter) so an output filter network is not needed.
+The Colour Maximite 2 can play WAV, FLAC and MP3 files, generate synthesised music in the MOD format and the BBC Micro's sound, play MIDI and the music of DOS games on an FM synthesiser, speak in six languages, create robot speech and sound effects as well as generate precise sine wave tones. All these are output on the audio socket (see Audio Connector in the chapter Hardware Features). The ARM Cortex-M7 chip includes its own DAC (digital to analog converter) so an output filter network is not needed.
 
 ## Playing WAV, FLAC, MP3 and MOD Files
 
@@ -44,7 +44,7 @@ There are a number of specialised audio commands that are mostly used in compute
 - PLAY MODFILE which will play synthesised music using the MOD format.
 - PLAY EFFECT which will play a WAV file at the same time as a MOD file is playing, with its own interrupt.
 - PLAY MODSAMPLE which plays the MOD file's own samples over its music on up to four channels, once or looped, placed between the speakers, with the volume, rate and pan changed while they play (an engine's revs, or a car crossing from one speaker to the other, for example).
-- PLAY TTS which will generate robotic speech.
+- PLAY TTS which will speak, in natural voices or in a robot's, described below.
 - PLAY SOUND which will generate an output based on a mixture of sine, square, triangular, sawtooth and noise waveforms, on up to four sound channels. PLAY LOAD SOUND loads a wave of your own for it.
 - PLAY ARRAY which plays 16-bit samples held in integer arrays.
 - PLAY SAMPLE which plays one cycle of a wave held in an array, looped under ADSR envelopes, and PLAY RELEASE which starts the release of its envelopes.
@@ -52,6 +52,26 @@ There are a number of specialised audio commands that are mostly used in compute
 - PLAY MIDIFILE, PLAY MIDI and PLAY OPL, which play MIDI and the music of DOS games on an FM synthesiser, described below.
 
 See the details in the command listing.
+
+## Speech
+
+With the speech module on the SD card, PLAY TTS speaks in a natural voice while the program goes on:
+
+```
+PLAY TTS "The temperature is " + STR$(t) + " degrees."
+```
+
+There are six voices: British and American English, German, French, Spanish and Italian. The module and the voices are the folder tts of the programs zip, which goes on the card as A:/tts. For example, two languages, one after the other, and a subroutine that is called when both have been said:
+
+```
+PLAY TTS "Good morning."
+PLAY TTS VOICE "de"
+PLAY TTS "Guten Morgen.", Done
+```
+
+The program can be stopped, paused and its volume set as for a file, and a text file can be read out with PLAY TTS FILE. MMBasic does not keep a letter such as ü in a program's text: use CHR$(252), \252 with OPTION ESCAPE, or a text file.
+
+Without the module PLAY TTS is the voice of SAM, a robot of the 1980s, with parameters of its own, as in earlier firmware. A program can test for the module with MM.INFO(EXISTS FILE "A:/tts/tts.mod"), and SAM's PLAY TTS PHONETIC works with or without it.
 
 ## BBC Micro Sound
 

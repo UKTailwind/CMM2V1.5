@@ -52,7 +52,7 @@ The Colour Maximite 2 can play audio on the stereo audio output in a variety of 
 
 Other audio formats available to the programmer include pure sine wave tones or sound effects consisting of a mixture of sine wave, square wave, triangle wave, sawtooth wave or random noise (the PLAY TONE and PLAY SOUND commands), the BBC Micro's sound and envelopes (PLAY BBC SOUND and PLAY BBC ENVELOPE), and samples played from memory (PLAY SAMPLE and PLAY ARRAY). The programmer can also change the volume, pause any audio output, resume the playing or step forward or back to the next audio file.
 
-To round off the list of audio features the PLAY TTS command will generate a robotic speech output based on a string which defines the words and sounds to be generated.
+To round off the list of audio features the PLAY TTS command will say a text, in a natural voice with the speech module on the SD card, or in a robotic one without it.
 
 ## Keyboard Keys
 
