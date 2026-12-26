@@ -4462,7 +4462,7 @@ void array_add(char *tp)
 		if (!(t & T_STR))
 			SyntaxError();
 		;
-		toadd = getstring(argv[2]);
+		toadd = s;                                                   // (evaluate gave it: getstring called a function in it twice, #34)
 		card2 = parsestringarray(argv[4], &a2str, 3, 0, dims, true, &size2);
 		if (card1 != card2)
 			StandardError(16);
@@ -4487,7 +4487,7 @@ void array_add(char *tp)
 		if (t & T_STR)
 			SyntaxError();
 		;
-		scale = getnumber(argv[2]);
+		scale = (t & T_INT) ? (MMFLOAT)i64 : f;                      // (and getnumber did, #34)
 		card2 = parsenumberarray(argv[4], &a2float, &a2int, 3, 0, dims, true, &s2);
 		if (card1 != card2)
 			StandardError(16);

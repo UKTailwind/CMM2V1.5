@@ -105,6 +105,7 @@ A message from the firmware, such as a USB device being plugged in, was printed 
 
 - **CTRLVAL of a caption with ~ in it** erased only the first line of the old text. It erases every line (issue 32).
 - **BOX and RBOX with arrays and no fill given** filled every box with black. They leave the inside alone, as one box does and as the manual says. RBOX with arrays and no radius given takes 10, and not 1 (issue 33).
+- **MATH ADD** evaluated its value twice, so a function in it was called twice, and with strings the text of the second call was added (issue 34).
 
 ## What behaves differently
 
@@ -147,6 +148,8 @@ While it spoke BASIC ran at 79% of its speed and was never held up for more than
 **TURTLE** has a new test, `tests/cmm2/turtlearc.bas`: 38 checks, all passed on a Generation 3. 30 of them failed before the change. The caption was checked by its pixels.
 
 **BOX and RBOX with arrays** have a new test, `tests/cmm2/boxarray.bas`: 18 checks, all passed on a Generation 3. 13 of them failed before the change.
+
+**MATH ADD** has a new test, `tests/cmm2/mathadd.bas`: 12 checks, all passed on a Generation 3. 7 of them failed before the change.
 
 The conformance suite has not been run with this firmware yet.
 
