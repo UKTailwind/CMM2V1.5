@@ -175,9 +175,11 @@ The other programs have not changed.
 
 ## Tested
 
-**The conformance suite has not been run with this firmware yet.** It will be, on all three generations, before the release.
+**The conformance suite** (https://github.com/UKTailwind/mmbasic-conformance) has been run with this firmware on a Generation 3 V1.2, the network's modules (curl, GIT, TFTP and the WEB client) passing through its own WiFi module: 87 modules, 2,171 checks passed and none failed, 5 skipped. Four of the five need wires that this bench does not have. The fifth is the neural network module, whose pictures were not on that SD card. It has not been run on a Generation 1 or a Generation 2 yet, and will be before the release.
 
-What follows was tried on one Generation 3, unless it says otherwise. None of it has been tried on a Generation 1 or a Generation 2.
+It was run three times. The last two gave that result. In the first the WiFi stopped part of the way through, so the four network modules failed; the others passed. See Known problems.
+
+What follows was tried on the same Generation 3, unless it says otherwise. None of it has been tried on a Generation 1 or a Generation 2.
 
 **The faults on GitHub** (issues 24 to 34) were each seen on that board before the change and were gone after it, but for two: the turtle's memory at RUN, which was found by reading and did no harm that could be seen, and the sound of the DRO files and controller 121, which was checked by reading the player's state and not by ear. The new tests in tests/cmm2 make about 200 checks between them, and all pass.
 
@@ -211,7 +213,7 @@ What follows was tried on one Generation 3, unless it says otherwise. None of it
 - **The four new emulators** have been worked mostly from the serial console: a USB keyboard, gamepads and commercial games have had little or no trial, and they have not been run on a Generation 2. The MSX has not been run with an MSX's own BIOS, so its BASIC and most disks are untried.
 - **The SD card on SDIO** has run only on a hand-wired test rig: the Generation 3 board it is for is not made yet.
 - **After OPTION DISK LOAD's restart the WiFi sometimes did not join** with 8.00.00RC5. Since 8.00.00RC6 a join that fails is tried again by itself, but the cause was not found.
-- **The plug-in WiFi module's chip stopped answering** twice on one Generation 2 on 11 December, each time after the test bench's USB power had been tripped. The network then stops, though MM.INFO(IP ADDRESS) still gives the address, and programs run more slowly. A restart (CPU RESTART) brings it back.
+- **The WiFi can stop until a restart.** The network goes dead, though MM.INFO(IP ADDRESS) still gives the address, and a restart (CPU RESTART) brings it back. It happened twice with the plug-in module of one Generation 2 on 11 December, each time after the test bench's USB power had been tripped, and programs ran more slowly too. It happened once on 26 December with a Generation 3 V1.2's own module, during the conformance suite: WEB SCAN then found no networks, and MM.INFO(TCPIP STATUS) still said 3. The cause was not found. It did not happen again in two more complete runs.
 - **TFTP after a lost packet:** if the last packet of a file read from the Colour Maximite 2 goes astray, the next transfer can be refused with "Only one connection at a time is supported" for up to a minute.
 - **TFTP with Bluetooth on** is slow on a Generation 1 (about 10KB a second), as the two share the radio.
 - **The web browser is new.** Some tearing of the picture remains while a page loads, some pages put parts over each other, and dashed and dotted borders are drawn in the wrong colour on three of their sides.
