@@ -483,10 +483,9 @@ void cmd_sort(void){
     	if(card !=size)error("Array size mismatch");
     }
     if(argc>=5 && *argv[4])flags=getint(argv[4],0,7);
-    if(argc>=7 && *argv[6])startpoint=getint(argv[6],OptionBase,size+OptionBase);
-    size-=startpoint;
-    if(argc==9)size=getint(argv[8],1,size+1+OptionBase)-1;
-    if(startpoint)startpoint-=OptionBase;
+    if(argc>=7 && *argv[6])startpoint=getint(argv[6],OptionBase,size+OptionBase)-OptionBase;    // (from 0, before the size is
+    size-=startpoint;                                               // taken from it: #29)
+    if(argc==9)size=getint(argv[8],1,size+1)-1;
     if(a3float!=NULL){
     	a3float+=startpoint;
     	if(a4int!=NULL)for(i=0;i<truesize+1;i++)a4int[i]=i+OptionBase;
@@ -792,7 +791,7 @@ void fun_linputstr(void) {
     if(argc != 5) error("Syntax");
     j = (parseintegerarray(argv[0], &dest, 1, 1, NULL, true, NULL) - 1) * 8;
     q = (uint8_t *)&dest[1];
-    nbr = getint(argv[4], OptionBase, j - OptionBase);
+    nbr = getint(argv[4], 0, j);                                    // a count, not a position: OPTION BASE is not in it (#29)
     if(*argv[2] == '#') argv[2]++;
     fnbr = getinteger(argv[2]);
     if(fnbr == 0) error("Syntax");
@@ -932,9 +931,9 @@ void cmd_longString(void){
         int j=0;
     	getargs(&tp, 5, (char *)",");
         if(argc != 5)error("Argument count");
-        j=(parseintegerarray(argv[0],&dest,1,1,NULL,true, NULL)-1)*8-1;
+        j=(parseintegerarray(argv[0],&dest,1,1,NULL,true, NULL)-1)*8;
         q=(uint8_t *)&dest[1];
-        p = getint(argv[2],OptionBase,j-OptionBase);
+        p = getint(argv[2],OptionBase,j-1+OptionBase);              // (j bytes, counted from OPTION BASE: #29)
         nbr=getint(argv[4],0,255);
         q[p-OptionBase]=nbr;
         return;
@@ -1427,7 +1426,7 @@ void fun_LGetByte(void){
         if(argc != 3)error("Argument count");
         j=(parseintegerarray(argv[0],&src,2,1,NULL,false, NULL)-1)*8;
         s=(uint8_t *)&src[1];
-        start = getint(argv[2],OptionBase,j-OptionBase);
+        start = getint(argv[2],OptionBase,j-1+OptionBase);          // (j bytes, counted from OPTION BASE: #29)
         iret=s[start-OptionBase];
         targ = T_INT;
 }

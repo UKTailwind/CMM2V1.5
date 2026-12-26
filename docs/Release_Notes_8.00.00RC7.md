@@ -93,6 +93,8 @@ A message from the firmware, such as a USB device being plugged in, was printed 
 - **A FUNCTION ... AS FLOAT as the index of an array** or the position in MID$ and the like was not converted: a(two()) = 9 could write to a(0). FUNCTION two!() was right.
 - **An expression given where a SUB or FUNCTION wants an array** could restart the CMM2. It stops with "Expected an array".
 
+- **With OPTION BASE 1:** SORT with a start position left out the last element, and with a count of 1 sorted 2; the last bytes of a LONGSTRING were refused by LONGSTRING SETBYTE and LGETBYTE; LINPUT refused to read 0 bytes and the last byte of a full array. With OPTION BASE 0 SETBYTE refused the last byte too.
+
 ## What behaves differently
 
 - **PLAY TTS with A:/tts/tts.mod on the card** does not take SAM's speed, pitch, mouth and throat: a program that gives them stops with an error. Rename or delete tts.mod to run such a program with SAM's voice.
@@ -123,6 +125,8 @@ While it spoke BASIC ran at 79% of its speed and was never held up for more than
 **EVAL, MID$, LMID, AES128 DECRYPT and MATH V_PRINT** have a new test, `tests/cmm2/pastend.bas`: 18 checks, all passed on a Generation 3. The empty input and a number of 1.5E300 restarted that board before the change.
 
 **AS FLOAT as an index and an expression for an array** have a new test, `tests/cmm2/funindex.bas`, right on a Generation 3. The expression restarted that board before the change.
+
+**OPTION BASE 0 and 1 with SORT, LONGSTRING SETBYTE, LGETBYTE and LINPUT** have a new test, `tests/cmm2/optbase1.bas`: 56 checks, all passed on a Generation 3.
 
 The conformance suite has not been run with this firmware yet.
 
