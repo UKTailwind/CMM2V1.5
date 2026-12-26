@@ -1200,10 +1200,11 @@ static void c_push(char *p) {
         S.branch, root ? " (its first)" : "", now_ms() - t0);
 }
 
-/* a file whose name differs from GitHub's only in its capitals: on a card that does not tell the two names apart
-   (FAT) it is GitHub's file, so it takes GitHub's name, here and in the record. As two files, one new and one deleted,
-   PULL wrote it and then deleted it, or wrote over the text it had been given here (issue #24). On a drive that does
-   tell them apart (the PicoMite's A:) GitHub's name is not there, and they are two files */
+/* a file whose name differs from GitHub's only in its capitals: no drive tells the two names apart (the card's FAT, and
+   the PicoMite's A:, whose LittleFS is made to do the same), so it is GitHub's file, and it takes GitHub's name, here
+   and in the record. As two files, one new and one deleted, PULL wrote it and then deleted it, or wrote over the text it
+   had been given here (issue #24). On the PicoMite's A: such a rename does nothing: the file has its
+   old capitals there until its text changes */
 static void follow_case(void) {
     char name[300], old[300];
     for (int i = 0; i < Tn; i++) {
