@@ -1686,9 +1686,7 @@ void cmd_math(void)
 			evaluate(argv[2], &f, &i64, &s, &t, false);
 			if (t & T_STR)
 				SyntaxError();
-			scale = getnumber(argv[2]);
-			if ((MMFLOAT)i64 != scale)
-				t &= (~T_INT);
+			scale = (t & T_INT) ? (MMFLOAT)i64 : f; // (the argument evaluated once: a FUNCTION in it ran twice, #30)
 			card2 = parsenumberarray(argv[4], &a2float, &a2int, 3, 0, dims, true, &s2);
 			if (card1 != card2)
 				error("Size mismatch");
@@ -1751,8 +1749,7 @@ void cmd_math(void)
 			if (argc == 7 && !checkstring(argv[6], "U"))
 				SyntaxError();
 			card1 = parseintegerarray(argv[0], &a1int, 1, 0, dims, false, NULL);
-			evaluate(argv[2], &f, &i64, &s, &t, false);
-			int shift = getint(argv[2], -63, 63);
+			int shift = getint(argv[2], -63, 63); // (evaluated once: #30)
 			card2 = parseintegerarray(argv[4], &a2int, 3, 0, dims, true, NULL);
 			if (card1 != card2)
 				error("Size mismatch");
@@ -2698,8 +2695,7 @@ void cmd_math(void)
 			evaluate(argv[2], &f, &i64, &s, &t, false);
 			if (t & T_STR)
 				SyntaxError();
-			;
-			scale = getnumber(argv[2]);
+			scale = (t & T_INT) ? (MMFLOAT)i64 : f; // (evaluated once: #30)
 			card2 = parsenumberarray(argv[4], &a2float, &a2int, 3, 0, dims, true, &s2);
 			if (card1 != card2)
 				StandardError(16);
@@ -2868,11 +2864,7 @@ void cmd_math(void)
 			if (!(argc == 7))
 				StandardError(2);
 			card1 = parsenumberarray(argv[0], &a1float, &a1int, 1, 0, dims, false, NULL);
-			evaluate(argv[4], &f, &i64, &s, &t, false);
-			if (t & T_STR)
-				SyntaxError();
-			;
-			scale = getnumber(argv[4]);
+			scale = getnumber(argv[4]); // (evaluated once: #30)
 			card2 = parsenumberarray(argv[2], &a2float, &a2int, 3, 0, dims, false, NULL);
 			card3 = parsenumberarray(argv[6], &a3float, &a3int, 4, 0, dims, true, NULL);
 			if ((card1 != card2) || (card1 != card3))
@@ -4507,9 +4499,8 @@ void MadgwickQuaternionUpdate(MMFLOAT ax, MMFLOAT ay, MMFLOAT az, MMFLOAT gx, MM
 		s4 = 4.0 * q2q2 * q4 - _2q2 * ax + 4.0 * q3q3 * q4 - _2q3 * ay;
 	}
 	norm = sqrt(s1 * s1 + s2 * s2 + s3 * s3 + s4 * s4); // normalise step magnitude
-	if (norm == 0.0)
-		return; // degenerate gradient - avoid div-by-zero corrupting the quaternion
-	norm = 1.0 / norm;
+	if (norm != 0.0) // (0: nothing to correct, s1 to s4 are 0, and the turn is still to be added: it was lost, #30)
+		norm = 1.0 / norm;
 	s1 *= norm;
 	s2 *= norm;
 	s3 *= norm;
@@ -4553,7 +4544,7 @@ void MahonyQuaternionUpdate(MMFLOAT ax, MMFLOAT ay, MMFLOAT az, MMFLOAT gx, MMFL
 	MMFLOAT hx, hy, bx, bz;
 	MMFLOAT vx, vy, vz, wx, wy, wz;
 	MMFLOAT ex, ey, ez;
-	MMFLOAT pa, pb, pc;
+	MMFLOAT p1, pa, pb, pc;
 
 	// Auxiliary variables to avoid repeated arithmetic
 	MMFLOAT q1q1 = q1 * q1;
@@ -4632,13 +4623,14 @@ void MahonyQuaternionUpdate(MMFLOAT ax, MMFLOAT ay, MMFLOAT az, MMFLOAT gx, MMFL
 	gz = gz + Kp * ez + Ki * eInt[2];
 
 	// Integrate rate of change of quaternion
+	p1 = q1; // (all four from the old ones: with the new q1 in the other three a turn came out short, #30)
 	pa = q2;
 	pb = q3;
 	pc = q4;
-	q1 = q1 + (-q2 * gx - q3 * gy - q4 * gz) * (0.5 * deltat);
-	q2 = pa + (q1 * gx + pb * gz - pc * gy) * (0.5 * deltat);
-	q3 = pb + (q1 * gy - pa * gz + pc * gx) * (0.5 * deltat);
-	q4 = pc + (q1 * gz + pa * gy - pb * gx) * (0.5 * deltat);
+	q1 = p1 + (-pa * gx - pb * gy - pc * gz) * (0.5 * deltat);
+	q2 = pa + (p1 * gx + pb * gz - pc * gy) * (0.5 * deltat);
+	q3 = pb + (p1 * gy - pa * gz + pc * gx) * (0.5 * deltat);
+	q4 = pc + (p1 * gz + pa * gy - pb * gx) * (0.5 * deltat);
 
 	// Normalise quaternion (resets to identity if the filter diverged)
 	StoreQuaternion(&q1, &q2, &q3, &q4);

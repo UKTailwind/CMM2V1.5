@@ -4855,7 +4855,8 @@ void FloatToStr(char *p, MMFLOAT f, int m, int n, unsigned char ch) {
         exp = 0;
     else
         exp = floor(log10(fabs(f)));                             // get the exponent part
-    if(((fabs(f) < 0.0001 || fabs(f) >= 1000000) && f != 0 && n == STR_AUTO_PRECISION) || n < 0) {
+    if(((fabs(f) < 0.0001 || fabs(f) >= 1000000) && f != 0 && n == STR_AUTO_PRECISION) || n < 0 || fabs(f) >= 9223372036854775808.0) {
+                                                                    // (2^63: the digits before the point go through a 64 bit integer, #30)
         // we must use scientific notation
         f /= pow(10, exp);                                         // scale the number to 1.2345
         if(f >= 10) { f /= 10; exp++; }
