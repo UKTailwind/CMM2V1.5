@@ -1164,6 +1164,7 @@ static void HeapWipe(void **keep, int *size, int n) {
     ImageSlotsForget();                                             // and the image slots (ImageSlots.c)
     TileMapForget();                                                // and the tilemaps (TileMap.c)
     RayForget();                                                    // and the raycaster (Ray.c)
+    TurtleForget();                                                 // and what the shown turtle stands on (turtle.c)
 }
 
 void InitHeap(void) {

@@ -3398,7 +3398,8 @@ void cmd_ctrlval(void) {
 
         case CTRL_FRAME:
         case CTRL_CAPTION:
-                            memset(Ctrl[r].s, ' ', strlen(Ctrl[r].s));  // set the caption to spaces
+                            for(char *p = Ctrl[r].s; *p; p++) if(*p != '~') *p = ' ';   // set the caption to spaces, but not its
+                                                                        // line splits: every line is erased (#32)
                             UpdateControl(r);                           // erase the existing text
                             // fall through
 

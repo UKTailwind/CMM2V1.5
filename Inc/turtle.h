@@ -220,6 +220,7 @@ typedef struct
 
 } TurtleState;
 void turtle_init(void);
+void TurtleForget(void);
 // Core movement functions
 void turtle_forward(TurtleState *t, float distance);
 void turtle_goto(TurtleState *t, float new_x, float new_y);

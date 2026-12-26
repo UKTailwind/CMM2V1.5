@@ -113,6 +113,13 @@ static TurtleState turtle = {
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
 #endif
+// HeapWipe (Memory.c): what the turtle stood on was in the heap that has gone. RUN put it back on the screen and freed it
+// in the new heap, where the address may be another block's (#32)
+void TurtleForget(void)
+{
+    turtle.cursor_buffer = NULL;
+    turtle.cursor_drawn = 0;
+}
 void turtle_init(void)
 {
     turtle_reset(&turtle, 0);
@@ -240,6 +247,8 @@ void draw_turtle_cursor(TurtleState *t)
         max_x = HRes - 1;
     if (max_y >= VRes)
         max_y = VRes - 1;
+    if (min_x > max_x || min_y > max_y) // wholly off the screen: there is nothing to draw or to save (it asked for
+        return;                         // "-39336 bytes" of memory and the program stopped)
 
     // STEP 4: Save background at new position
     if (t->has_buffer_support)
@@ -277,6 +286,7 @@ void turtle_forward(TurtleState *t, float distance)
     t->x += distance * sin(rad);
     t->y -= distance * cos(rad);
 
+    erase_turtle_cursor(t); // before the line: what it stood on was put back over the line's start (#32)
     if (t->pen_down)
         DrawLine((int)old_x, (int)old_y, (int)t->x, (int)t->y, -(t->pen_width), t->pen_color);
 
@@ -298,6 +308,7 @@ void turtle_goto(TurtleState *t, float new_x, float new_y)
     t->x = new_x;
     t->y = new_y;
 
+    erase_turtle_cursor(t); // before the line (#32)
     if (t->pen_down)
     {
         DrawLine((int)old_x, (int)old_y, (int)new_x, (int)new_y,
@@ -321,14 +332,14 @@ void turtle_goto(TurtleState *t, float new_x, float new_y)
 void turtle_arc(TurtleState *t, float radius, float angle)
 {
     // Draw arc with given radius and angle
-    // Positive angle = left turn, negative = right turn
+    // Positive angle = right turn (headings go clockwise), negative = left turn; forwards both ways (#32)
 
     int segments = (int)(fabs(angle) / 5.0) + 1; // ~5 degrees per segment
     if (segments < 4)
         segments = 4;
 
     float angle_step = angle / segments;
-    float distance = 2.0 * radius * sin((angle_step * M_PI / 180.0) / 2.0);
+    float distance = 2.0 * radius * sin((fabs(angle_step) * M_PI / 180.0) / 2.0);
 
     for (int i = 0; i < segments; i++)
     {
@@ -358,6 +369,7 @@ void turtle_bezier(TurtleState *t, float cp1_dist, float cp1_angle,
     float p3_x = p0_x + end_dist * sin(rad3);
     float p3_y = p0_y - end_dist * cos(rad3);
 
+    erase_turtle_cursor(t); // before the curve (#32)
     int segments = 20;
     float prev_x = p0_x, prev_y = p0_y;
     for (int i = 1; i <= segments; i++)
@@ -383,6 +395,7 @@ void turtle_bezier(TurtleState *t, float cp1_dist, float cp1_angle,
 void turtle_wedge(TurtleState *t, float radius, float start_angle, float end_angle)
 {
     // Draw filled wedge (pie slice)
+    erase_turtle_cursor(t);
     int cx = (int)t->x;
     int cy = (int)t->y;
 
@@ -837,14 +850,14 @@ void cmd_turtle(void)
         getcsargs(&tp, 3);
         if (argc != 3)
             SyntaxError();
-        turtle_arc(&turtle, getnumber(argv[0]), getnumber(argv[2]));
+        turtle_arc(&turtle, getnumber(argv[0]), -getnumber(argv[2]));
     }
     else if ((tp = checkstring(cmdline, "ARCR")) || (tp = checkstring(cmdline, "ARCRIGHT")) || (tp = checkstring(cmdline, "ARC RIGHT")))
     {
         getcsargs(&tp, 3);
         if (argc != 3)
             SyntaxError();
-        turtle_arc(&turtle, getnumber(argv[0]), -getnumber(argv[2]));
+        turtle_arc(&turtle, getnumber(argv[0]), getnumber(argv[2]));
     }
     else if ((tp = checkstring(cmdline, "ARC")))                       // after ARC LEFT and ARC RIGHT, which it would
                                                                        // take (15 Nov 2026; PicoMite the same)
@@ -863,7 +876,9 @@ void cmd_turtle(void)
     }
     else if ((tp = checkstring(cmdline, "CIRCLE")))
     {
-        DrawCircle((int)turtle.x, (int)turtle.y, getint(tp, 2, HRes / 2), 1, turtle.pen_color, -1, 1.0);
+        int radius = getint(tp, 2, HRes / 2);
+        erase_turtle_cursor(&turtle); // before every shape, and back at the end of the command (#32)
+        DrawCircle((int)turtle.x, (int)turtle.y, radius, 1, turtle.pen_color, -1, 1.0);
     }
     else if ((tp = checkstring(cmdline, "DOT")))
     {
@@ -871,18 +886,21 @@ void cmd_turtle(void)
         int size = 5;
         if (argc)
             size = getint(argv[0], 1, HRes / 2);
+        erase_turtle_cursor(&turtle);
         DrawCircle((int)turtle.x, (int)turtle.y, size, 0, turtle.pen_color, turtle.pen_color, 1.0);
     }
     else if ((tp = checkstring(cmdline,"FCIRCLE")))
     {
+        int radius = getint(tp, 2, HRes / 2);
+        erase_turtle_cursor(&turtle);
         if (turtle.fill_enabled)
         {
-            DrawCircleFilled_Pattern((int)turtle.x, (int)turtle.y, getint(tp, 2, HRes / 2),
+            DrawCircleFilled_Pattern((int)turtle.x, (int)turtle.y, radius,
                                      turtle.fill_color, turtle.fill_pattern);
         }
         if (turtle.pen_down)
         {
-            DrawCircle((int)turtle.x, (int)turtle.y, getint(tp, 2, HRes / 2), 1, turtle.pen_color, -1, 1.0);
+            DrawCircle((int)turtle.x, (int)turtle.y, radius, 1, turtle.pen_color, -1, 1.0);
         }
     }
     else if ((tp = checkstring(cmdline, "FRECTANGLE")) || (tp = checkstring(cmdline, "FRECT")))
@@ -897,6 +915,7 @@ void cmd_turtle(void)
         int x1 = x + w - 1;
         int y1 = y + h - 1;
 
+        erase_turtle_cursor(&turtle);
         if (turtle.fill_enabled)
         {
             DrawRectangleFilled_Pattern(x, y, w, h,
@@ -915,7 +934,10 @@ void cmd_turtle(void)
         getcsargs(&tp, 3);
         if (argc != 3)
             SyntaxError();
-        turtle_rectangle(&turtle, getint(argv[0], 1, HRes), getint(argv[2], 1, VRes));
+        int w = getint(argv[0], 1, HRes);
+        int h = getint(argv[2], 1, VRes);
+        erase_turtle_cursor(&turtle);
+        turtle_rectangle(&turtle, w, h);
     }
     else if ((tp = checkstring(cmdline,"WEDGE")))
     {
@@ -950,6 +972,7 @@ void cmd_turtle(void)
         turtle.poly_recording = 0;
         if (turtle.poly_count > 2)
         {
+            erase_turtle_cursor(&turtle);
             draw_filled_polygon(&turtle);
         }
         turtle.poly_count = 0;
@@ -1031,6 +1054,7 @@ void cmd_turtle(void)
             draw_height = turtlewidth;
         }
 
+        erase_turtle_cursor(&turtle);
         x_offset = xp - draw_width / 2;
         y_offset = yp - draw_height / 2;
 
@@ -1081,4 +1105,5 @@ void cmd_turtle(void)
     }
     else
         SyntaxError();
+    draw_turtle_cursor(&turtle); // back where it is, if it is shown (and as POP leaves it: it kept the old heading)
 }
