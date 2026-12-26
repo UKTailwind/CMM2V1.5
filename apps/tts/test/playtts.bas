@@ -50,6 +50,7 @@ Sub Count(s$, most As Float)    ' what BASIC does while the sound is s$, for mos
   t = Timer - t0
 End Sub
 
+' (after it a PAUSE 10 before an interrupt is looked for: MM.INFO(SOUND) is OFF a millisecond or so before BASIC takes it)
 Sub Listen
   Count "TTS", 60000
 End Sub
@@ -76,7 +77,7 @@ Play TTS Voice "de", 120, 90
 Play TTS "Drei.", S3
 Play TTS Voice "gb"
 Print "      three more and two voices: "; Str$(Timer - t, 0, 1); " ms"
-Listen : Pause 1
+Listen : Pause 10
 Check "three in turn, two voices", said = 3 And order(1) = 1 And order(2) = 2 And order(3) = 3
 
 said = 0
@@ -122,7 +123,7 @@ Close #1
 said = 0
 Play TTS File "playtts.txt", S1
 Kill "playtts.txt"
-Listen : Pause 1
+Listen : Pause 10
 Check "PLAY TTS FILE", said = 1 And t > 2000
 
 On Error Skip : Play TTS File "none.txt"
@@ -178,14 +179,14 @@ Listen
 said = 0
 Play TTS Phonetic "/HEHLOW WERLD", 72, 64, 128, 128, S1
 Check "PHONETIC is SAM's with the module there", MM.Info(SOUND) = "TTS"
-Listen : Pause 1
+Listen : Pause 10
 Check "and its interrupt", said = 1
 Play TTS Close
 Rename "A:/tts/tts.mod" As "A:/tts/tts.off"
 said = 0
 On Error Skip : Play TTS "Hello from Sam", 72, 64, 128, 128, S2
 m$ = MM.ErrMsg$ : i = MM.Errno
-Listen : Pause 1
+Listen : Pause 10
 On Error Skip : Play TTS Voice "de"
 Fails "PLAY TTS VOICE without the module", "tts.mod"
 On Error Skip : Play TTS Close

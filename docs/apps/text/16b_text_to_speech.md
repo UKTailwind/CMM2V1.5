@@ -7,7 +7,7 @@ There are two ways to use it:
 - **The command PLAY TTS,** with which a BASIC program speaks while it goes on. It is described in the User Manual, under Speech in the chapter Sound Output and under PLAY TTS in the command listing.
 - **The program tts.app,** which this chapter is about. It says what you type or a text file, and can write the speech to a WAV file.
 
-It needs firmware 8.00.00RC7 or later for PLAY TTS. It has been run on a Generation 1 and a Generation 3, and not yet on a Generation 2. On a Generation 1 PLAY TTS takes most of the memory: it needs OPTION COMPILE OFF, which is the default, and the SQL command's module does not fit beside it. tts.app runs there with either setting.
+It needs firmware 8.00.00RC7 or later for PLAY TTS. It has been run on all three generations. On a Generation 1 PLAY TTS takes most of the memory: it needs OPTION COMPILE OFF, which is the default, and the SQL command's module does not fit beside it. tts.app runs there with either setting.
 
 ## Installing It
 
