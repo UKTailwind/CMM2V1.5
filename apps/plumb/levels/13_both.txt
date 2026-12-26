@@ -1,0 +1,41 @@
+; found by gen: 8 turns, 286 states, 86 of them with a way out, liked 45.5
+title Both at Once
+text Two pads with one sign:
+text the gate wants them both.
+size 5 4 4
+layer 0
+.....
+.####
+.####
+.##..
+layer 1
+###..
+#####
+#####
+.##..
+layer 2
+###..
+#####
+#####
+.....
+layer 3
+.....
+.....
+...##
+.....
+lamps
+start 4 2 3 e d
+exit 0 1 3 u w
+stone 0 3 3
+stone 3 2 3
+gate a 3 0 2 s
+brass 0 0 1 e
+pad a 4 0 3 e
+brass 0 3 0 w
+brass 0 0 1 n
+brass 4 3 1 n
+brass 3 3 0 s
+brass 2 0 2 s
+brass 2 1 3 u
+pad a 0 3 0 d
+brass 2 0 2 d

@@ -1,0 +1,48 @@
+; found by gen: 10 turns, 68 states, 31 of them with a way out, liked 47.2
+title The Mason's Study
+text Everything in here is for something.
+size 5 5 4
+layer 0
+.....
+.#...
+.#...
+.....
+.....
+layer 1
+....#
+.####
+.###.
+.###.
+.###.
+layer 2
+....#
+.....
+.....
+.....
+.....
+layer 3
+.....
+###..
+###..
+###..
+###..
+lamps
+start 2 3 0 n d
+exit 3 0 0 s u
+stone 1 0 2
+stone 0 3 0
+cork 1 1 2
+gate b 4 0 1 s
+collar 2 0 2
+gate a 1 4 3 u
+brass 4 3 0 e
+brass 3 4 1 e
+pad a 0 0 0 w
+brass 2 3 0 w
+brass 1 1 0 n
+pad b 3 4 0 n
+brass 3 0 3 s
+brass 2 4 3 u
+brass 2 4 0 d
+brass 3 4 0 d
+brass 3 0 2 d

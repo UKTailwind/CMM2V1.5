@@ -1,0 +1,32 @@
+; found by gen: 4 turns, 24 states, 8 of them with a way out, liked 33.7
+title The Iron Frame
+text You fit through it. The stone does not.
+size 4 4 3
+layer 0
+....
+....
+....
+....
+layer 1
+.#..
+###.
+###.
+.##.
+layer 2
+.#..
+.#..
+.#..
+.#..
+lamps
+start 2 1 2 w d
+exit 0 3 2 w n
+stone 2 3 0
+gate a 0 1 0 d
+collar 3 2 0
+brass 0 0 1 e
+brass 2 3 2 w
+brass 0 0 1 n
+brass 2 3 1 n
+brass 2 3 1 s
+brass 2 3 2 u
+pad a 0 2 0 d

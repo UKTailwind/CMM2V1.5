@@ -1,0 +1,41 @@
+; found by gen: 8 turns, 420 states, 404 of them with a way out, liked 47.1
+title Red, Then Blue
+text Two signs, two gates.
+size 5 4 4
+layer 0
+.....
+.....
+#####
+.....
+layer 1
+.....
+.....
+.##..
+.##..
+layer 2
+.###.
+.###.
+.###.
+.##..
+layer 3
+.....
+.#...
+.##..
+.##..
+lamps
+start 3 2 0 e d
+exit 2 2 3 w d
+stone 1 2 0
+stone 4 0 0
+gate a 2 0 0 d
+gate b 4 2 2 w
+brass 0 1 3 e
+brass 0 0 1 w
+brass 4 3 2 w
+brass 1 0 0 n
+brass 4 3 0 n
+brass 0 0 1 s
+brass 0 1 3 u
+brass 0 1 1 d
+pad a 4 1 1 d
+pad b 3 1 3 d

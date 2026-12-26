@@ -1,0 +1,28 @@
+; found by gen: 3 turns, 33 states, 10 of them with a way out, liked 33.1
+title Something Loose
+text Stones fall whenever you turn.
+text Lay this one on the pad.
+size 4 3 3
+layer 0
+....
+....
+..#.
+layer 1
+###.
+###.
+....
+layer 2
+....
+....
+....
+lamps
+start 0 0 0 e d
+exit 3 2 2 n u
+stone 2 1 2
+gate a 3 2 1 n
+brass 3 2 0 e
+brass 3 0 0 w
+brass 1 2 0 n
+pad a 0 2 2 n
+brass 3 0 0 s
+brass 3 0 0 d

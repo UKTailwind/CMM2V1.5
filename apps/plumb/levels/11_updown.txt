@@ -1,0 +1,40 @@
+; found by gen: 7 turns, 173 states, 108 of them with a way out, liked 41.0
+title Down and Up
+text What sinks and what floats
+text turn together.
+size 4 4 4
+layer 0
+....
+....
+....
+####
+layer 1
+###.
+###.
+###.
+####
+layer 2
+###.
+####
+###.
+###.
+layer 3
+....
+...#
+....
+.#..
+lamps
+start 3 0 2 w d
+exit 1 1 3 u s
+stone 2 3 3
+cork 2 2 0
+gate a 1 3 3 d
+brass 3 0 2 e
+brass 3 3 2 w
+brass 3 3 2 n
+brass 3 1 3 n
+brass 3 3 2 s
+brass 2 2 3 u
+pad a 3 0 2 d
+brass 0 0 3 d
+brass 2 3 3 d

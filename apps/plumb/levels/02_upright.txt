@@ -1,0 +1,28 @@
+; found by gen: 3 turns, 6 states, 4 of them with a way out, liked 20.3
+title The Upright Door
+text The way out lets you through
+text only when it stands upright.
+size 4 4 3
+layer 0
+....
+..##
+##..
+....
+layer 1
+....
+..##
+###.
+.###
+layer 2
+....
+....
+....
+.###
+lamps
+start 2 1 2 n d
+exit 0 2 0 w s
+brass 3 3 0 e
+brass 0 3 2 w
+brass 0 0 0 s
+brass 2 3 0 s
+brass 2 1 2 u

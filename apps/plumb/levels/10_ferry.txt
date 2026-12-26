@@ -1,0 +1,39 @@
+; found by gen: 7 turns, 37 states, 13 of them with a way out, liked 34.9
+title The Ferry
+text Two frames, and one stone to carry.
+size 4 4 4
+layer 0
+....
+.##.
+.##.
+....
+layer 1
+.##.
+####
+.##.
+####
+layer 2
+.##.
+####
+....
+####
+layer 3
+....
+....
+....
+....
+lamps
+start 1 3 0 n d
+exit 0 3 2 w n
+stone 2 0 3
+collar 3 3 0
+gate a 0 3 1 s
+collar 3 2 3
+brass 0 2 0 e
+brass 0 0 3 w
+brass 0 3 0 n
+pad a 1 1 2 s
+brass 3 0 0 u
+brass 2 3 0 u
+brass 3 1 0 d
+brass 1 3 0 d
