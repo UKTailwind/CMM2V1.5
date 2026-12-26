@@ -331,6 +331,9 @@ void MNInterrupt(void) {
             PS2State = PS2START;                            // dropped (an edge was missed: 4 Nov 2026, the PicoMite's 5 ms),
             if(PS2Resync) { PS2Resync = 0; bno = 0; }       // and after a bad byte the packet starts here: a
         }                                                   // packet's bytes come together, so a gap is between packets
+        if(Timer5 <= 1) bno = 0;                            // over 3 ms: a new packet, whatever came of the last one. A byte
+                                                            // missed whole left every packet after it out of step (#26).
+                                                            // Not at 2 ms: a slow mouse's bytes may be that far apart
 	    // Sample the data
 	    d = PinRead(MOUSE_DATA);
         switch(PS2State){

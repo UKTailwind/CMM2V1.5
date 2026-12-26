@@ -106,6 +106,7 @@ A message from the firmware, such as a USB device being plugged in, was printed 
 - **CTRLVAL of a caption with ~ in it** erased only the first line of the old text. It erases every line (issue 32).
 - **BOX and RBOX with arrays and no fill given** filled every box with black. They leave the inside alone, as one box does and as the manual says. RBOX with arrays and no radius given takes 10, and not 1 (issue 33).
 - **MATH ADD** evaluated its value twice, so a function in it was called twice, and with strings the text of the second call was added (issue 34).
+- **A PS/2 mouse** of which one byte was missed whole, as can happen while the CMM2 is busy, went on out of step for the next few packets: the pointer jumped and buttons were pressed that nobody had touched. Now only the packet with the missing byte is lost (issue 26).
 
 ## What behaves differently
 
@@ -150,6 +151,8 @@ While it spoke BASIC ran at 79% of its speed and was never held up for more than
 **BOX and RBOX with arrays** have a new test, `tests/cmm2/boxarray.bas`: 18 checks, all passed on a Generation 3. 13 of them failed before the change.
 
 **MATH ADD** has a new test, `tests/cmm2/mathadd.bas`: 12 checks, all passed on a Generation 3. 7 of them failed before the change.
+
+**The PS/2 mouse** was moved by hand on a Generation 3 for 70 seconds, with 1 byte in 40 lost on purpose by a test build, the old rule and the new one by turns. The old one gave 388 wrong packets of 1,416, 295 of them with wrong buttons, and the new one none of 1,540. Slower mice, whose bytes are up to 2.8 ms apart, were tried in a simulation on a PC only.
 
 The conformance suite has not been run with this firmware yet.
 
