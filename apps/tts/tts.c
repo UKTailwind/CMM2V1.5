@@ -1,9 +1,9 @@
-/* tts.c: tts.app, text to speech for the Colour Maximite 2, with SVOX PicoTTS (Android's voices up to 2013) in six languages:
+/* tts.c: tts.app, text to speech for the Colour Maximite 2, with SVOX PicoTTS (Android's voices up to 2013) in five languages:
 
      RUN "A:/tts/tts.app", "Hello, this is the Maximite."     said
-     RUN "A:/tts/tts.app", "-l de -s 120 Guten Tag."          by the German voice, a little faster
-     RUN "A:/tts/tts.app", "-f A:/story.txt"                  a text file read out
-     RUN "A:/tts/tts.app", "-w A:/hello.wav Hello."           written as a WAV file and not played: PLAY WAV then says it at once
+     RUN "A:/tts/tts.app", -l de -s 120 "Guten Tag."          by the German voice, a little faster
+     RUN "A:/tts/tts.app", -f A:/story.txt                    a text file read out
+     RUN "A:/tts/tts.app", -w A:/hello.wav "Hello."           written as a WAV file and not played: PLAY WAV then says it at once
      RUN "A:/tts/tts.app"                                     what is typed, a line at a time
 
    The voices' files are in the program's folder. README.md has the rest. speech.c is the engine's side, and knows nothing of the

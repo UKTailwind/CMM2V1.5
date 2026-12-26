@@ -220,7 +220,7 @@ APPS = {                                                # guide.py apps: all the
     },
     'ABOUT': ('This guide is for anyone using the programs that come with the Colour Maximite 2: MicroPython, Doom, '
               'Heretic, Hexen, Quake, ScummVM, the NES, ZX Spectrum, Amstrad CPC, Commodore 64, Atari 8-bit, Apple //e, Amiga 500, Atari ST, TRS-80, BBC Micro, Jupiter Ace, Dragon, MSX, Acorn Atom and Acorn Electron emulators, CP/M, '
-              'the 386 PC, the C compiler, the VT100 terminal, zeptoforth, the WordGrinder word processor, the sc-im spreadsheet, curl, the web browser, the internet radio, The Maximite Orchestra, the neural networks and GitHub. It covers installing each one, starting it, its '
+              'the 386 PC, the C compiler, the VT100 terminal, zeptoforth, the WordGrinder word processor, the sc-im spreadsheet, curl, the web browser, the internet radio, The Maximite Orchestra, text to speech, the neural networks and GitHub. It covers installing each one, starting it, its '
               'keys and leaving it. It assumes you can use the MMBasic command prompt and copy files to the SD card.'),
     'SUPPORT': ('Questions should be raised on the Back Shed forum ( http://www.thebackshed.com/forum/Microcontrollers ), '
                 'and problems with the programs reported as issues of the repository above.'),

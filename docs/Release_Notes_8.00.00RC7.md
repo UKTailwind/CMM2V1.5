@@ -9,7 +9,7 @@ The same firmware file runs on the Generation 1, the Generation 2 and the Genera
 8.00.00RC7 brings:
 
 - **PLAY TTS speaks in natural voices**, six of them in five languages, while the program goes on. Without the new files on the SD card it is SAM's voice, as before.
-- **More than thirty faults put right**, most of them found by reading the source of this firmware and the PicoMite's side by side. Nine could write over a program's variables, restart the Colour Maximite 2 or stop it: they are listed first under Faults put right.
+- **More than thirty faults put right**, most of them reported on GitHub by TomSchimana, for this firmware and the PicoMite's. Nine could write over a program's variables, restart the Colour Maximite 2 or stop it: they are listed first under Faults put right.
 - **GIT PULL no longer loses a file** when only the capitals of its name have changed, or when the connection breaks. Copy the new git folder of the programs zip to the card.
 - **SAVE IMAGE while sound plays** is about 100 times faster, and neither it, SAVE PNG nor COPY disturbs music any more.
 - **WEB SCAN before a network is set:** a Generation 3 with its WiFi module on the board can list the networks in range from its first start, and any other board after OPTION RADIO WEB. With Bluetooth on it gives the true signal strengths.
@@ -230,7 +230,8 @@ What follows was tried on one Generation 3, unless it says otherwise. None of it
 ## The manuals
 
 - **The User Manual:** PLAY TTS in the command listing, and a section Speech in the chapter Sound Output. WEB SCAN before a network is set (Finding the WiFi Networks, in the chapter WiFi and Internet Functions), OPTION RADIO's default on a Generation 3, OPTION WIFI "", "", what the WiFi takes when it is on, and WEB SCAN with Bluetooth on. What GIT PULL does with a name whose capitals have changed. The lists of the programs that come with the firmware (the Introduction, Loadable Programs and Appendix O) have the Atari ST emulator and the speech program and module.
-- **The App User Guide** (its chapter on the Atari ST came with 8.00.00RC6's zip of 26 December) **and Colour Maximite 2 Loadable Programs:** the message for a PicoMite program or module, and in the second con_screen, which keeps the firmware's messages off the screen too.
+- **The App User Guide:** a new chapter, Text to Speech. The one on the Atari ST came with 8.00.00RC6's zip of 26 December.
+- **The App User Guide and Colour Maximite 2 Loadable Programs:** the message for a PicoMite program or module, and in the second con_screen, which keeps the firmware's messages off the screen too.
 - **The MMBasic Threads User Manual, the 386 PC Emulator guide, the Stepper reference and The Maximite Orchestra's manual** are unchanged.
 
 ## Licences
