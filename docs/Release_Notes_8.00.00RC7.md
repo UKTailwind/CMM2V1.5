@@ -181,7 +181,7 @@ What follows was tried on one Generation 3, unless it says otherwise. None of it
 
 **The faults on GitHub** (issues 24 to 34) were each seen on that board before the change and were gone after it, but for two: the turtle's memory at RUN, which was found by reading and did no harm that could be seen, and the sound of the DRO files and controller 121, which was checked by reading the player's state and not by ear. The new tests in tests/cmm2 make about 200 checks between them, and all pass.
 
-**The regression:** 105 of the programs in tests/cmm2, all but the 24 that change the video mode. 98 gave the answers expected of them. Two chess programs were stopped by the 30 seconds each program is given. Three differ only in what the board reports of itself (its version, its options and its video mode), and one needs a USB flash drive. The last, locals.bas, calls itself 20 deep and runs out of stack at 17, as it does with 8.00.00RC6.
+**The regression:** 105 of the programs in tests/cmm2, all but the 24 that change the video mode. 100 gave the answers expected of them. Three differ only in what the board reports of itself (its version, its options and its video mode), and one needs a USB flash drive. The last, locals.bas, calls itself 20 deep and runs out of stack at 17, as it does with 8.00.00RC6. All but the two chess programs were run just before the version number was raised; those two, the new tests and six others were run with the release's own file.
 
 **GIT PULL** was tried with `apps/git/test/pull.bas`, which reads GitHub's replies from the card and breaks off a transfer: 20 checks, all passed. It has not been tried with GitHub itself.
 
