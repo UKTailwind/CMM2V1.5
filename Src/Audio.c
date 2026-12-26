@@ -1231,6 +1231,7 @@ void cmd_tts(char *pp){
         	getargs(&tp, 11,",");									// getargscomma macro must be the first executable stmt in a block
 			if(!(argc & 1)) error("Argument count");
 			tts = getCstring(argv[0]);
+			if(strlen(tts) > 254) tts[254] = 0;                     // (the end mark and a zero are put after it)
 			speed = 72;
 			pitch = 64;
 			mouth = 128;
@@ -1258,11 +1259,19 @@ void cmd_tts(char *pp){
 				for(i=0; tts[i] != 0; i++) tts[i] = toupper((int)tts[i]);
 				strncat(tts, "\x9b", 256);
 			}
-			buffer = GetMemory(22050*10);
+			bufferend = 22050*10;
+			buffer = GetMemory(bufferend);
 			SetInput(tts);
 			SAMMain();
+			i = GetBufferLength()/50;
+			if(i > bufferend) {                                     // more than 10 seconds: once more, into a buffer of its size
+				FreeMemorySafe((void *)&buffer);                    // (the rest was written past the end: #31)
+				bufferend = i + 5;                                  // (5 samples are written at a time)
+				buffer = GetMemory(bufferend);
+				SAMMain();
+			}
 			sbuff1 = sbuff2 = buffer;
-			bcount[1]=GetBufferLength()/50;
+			bcount[1] = i;
 			if(!bcount[1]){
 					FreeMemorySafe((void *)&buffer);
 					sbuff1 = sbuff2 = NULL;                         // (they pointed at it, and were freed again)

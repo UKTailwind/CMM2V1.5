@@ -50,6 +50,7 @@ unsigned char trans(unsigned char mem39212, unsigned char mem39213);
 // contains the final soundbuffer
 extern int bufferpos;
 extern char *buffer;
+extern int bufferend;
 
 
 
@@ -63,7 +64,7 @@ int timetable[5][5] =
     {199, 0, 0, 54, 54}
 };
 
-static unsigned oldtimetableindex = 0;
+unsigned oldtimetableindex = 0;                                     // (0 again for each text: Init(), sam.c)
 void Output8BitAry(int index, unsigned char ary[5])
 {
     int k;
@@ -71,7 +72,7 @@ void Output8BitAry(int index, unsigned char ary[5])
     oldtimetableindex = index;
     // write a little bit in advance
     for(k=0; k<5; k++)
-        buffer[bufferpos/50 + k] = ary[k];
+        if(bufferpos/50 + k < bufferend) buffer[bufferpos/50 + k] = ary[k];   // (not past its end: #31)
 }
 void Output8Bit(int index, unsigned char A)
 {
@@ -917,13 +918,13 @@ pos48159:
                 X = 26;
                 // mem[54296] = X;
                 bufferpos += 150;
-                buffer[bufferpos/50] = (X & 15)*16;
+                if(bufferpos/50 < bufferend) buffer[bufferpos/50] = (X & 15)*16;
             } else
             {
                 //mem[54296] = 6;
                 X=6;
                 bufferpos += 150;
-                buffer[bufferpos/50] = (X & 15)*16;
+                if(bufferpos/50 < bufferend) buffer[bufferpos/50] = (X & 15)*16;
             }
 
             for(X = wait2; X>0; X--); //wait

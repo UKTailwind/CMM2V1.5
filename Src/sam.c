@@ -46,13 +46,14 @@ unsigned char phonemeLengthOutput[60]; //tab47416
 // contains the final soundbuffer
 int bufferpos=0;
 char *buffer = NULL;
+int bufferend = 0;                                                  // its size: nothing is written past it, bufferpos goes on
+extern unsigned oldtimetableindex;                                  // render.c
 
 
 void SetInput(char *_input)
 {
     int i, l;
-    l = strlen(_input);
-    if (l > 254) l = 254;
+    l = strnlen(_input, 255);                                           // (254 and the end mark, which was cut off)
     for(i=0; i<l; i++)
         input[i] = _input[i];
     input[l] = 0;
@@ -94,7 +95,7 @@ void Init()
     SetMouthThroat( mouth, throat);
 
     bufferpos = 0;
-    // TODO, check for free the memory, 10 seconds of output should be more than enough
+    oldtimetableindex = 0;
 
     /*
     freq2data = &mem[45136];
@@ -139,8 +140,8 @@ void Init()
 //int Code39771()
 int SAMMain()
 {
-    Init();
-    phonemeindex[255] = 32; //to prevent buffer overflow
+    Init();                                                         // (phonemeindex[255] stays 255, the end of every search:
+                                                                    // it was made 32 here, and a long word never ended, #31)
 
     if (!Parser1()) return 0;
     if (debug)
@@ -213,6 +214,16 @@ void PrepareOutput()
             continue;
         }
 
+        if (Y == sizeof(phonemeIndexOutput) - 1)                    // the tables are full (a long word): what is there is
+        {                                                           // spoken now, as at a break (#31)
+            int temp = X;
+            phonemeIndexOutput[Y] = 255;
+            Render();
+            X = temp;
+            Y = 0;
+            A = phonemeindex[X];
+        }
+
         phonemeIndexOutput[Y] = A;
         phonemeLengthOutput[Y] = phonemeLength[X];
         stressOutput[Y] = stress[X];
@@ -248,6 +259,7 @@ void InsertBreath()
                 {
                     X++;
                     mem55 = 0;
+                    mem54 = 255;                                    // (a pause before this break is no place for the next: #31)
                     Insert(X, 254, mem59, 0);
                     mem66++;
                     mem66++;
@@ -258,7 +270,15 @@ void InsertBreath()
             mem66++;
             continue;
         }
+        if (mem54 == 255)       // no pause since the last break (a long word): the break goes in here. It was put at 255, and
+        {                       // then at the start again, without end (#31)
+            Insert(mem66, 254, mem59, 0);
+            mem55 = 0;
+            mem66++;
+            continue;
+        }
         X = mem54;
+        mem54 = 255;
         phonemeindex[X] = 31;   // 'Q*' glottal stop
         phonemeLength[X] = 4;
         stress[X] = 0;
@@ -332,6 +352,7 @@ void CopyStress()
 void Insert(unsigned char position/*var57*/, unsigned char mem60, unsigned char mem59, unsigned char mem58)
 {
     int i;
+    if (position == 255) return;                                    // the table is full, its end mark stays (#31)
     for(i=253; i >= position; i--) // ML : always keep last safe-guarding 255
     {
         phonemeindex[i+1] = phonemeindex[i];
@@ -517,7 +538,7 @@ pos41134:
             return 0;
         }
 // SET THE STRESS FOR THE PRIOR PHONEME
-        stress[position-1] = Y;
+        if (position) stress[position-1] = Y;                       // (a stress mark before any phoneme has none to go to)
     } //while
 }
 
@@ -550,7 +571,7 @@ void Code41240()
 {
     unsigned char pos=0;
 
-    while(phonemeindex[pos] != 255)
+    while(pos < 253 && phonemeindex[pos] != 255)                    // (pos goes on by 3: past the end mark of a full table, #31)
     {
         unsigned char index; //register AC
         X = pos;

@@ -11,6 +11,7 @@ void EnableDebug();
 
 int SAMMain();
 extern char *buffer;
+extern int bufferend;                                               // its size: SAMMain writes nothing past it
 char* GetBuffer();
 int GetBufferLength();
 

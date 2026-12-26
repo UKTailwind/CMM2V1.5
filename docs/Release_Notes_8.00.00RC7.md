@@ -99,6 +99,8 @@ A message from the firmware, such as a USB device being plugged in, was printed 
 - **MATH SCALE, POWER, SHIFT and INTERPOLATE** evaluated their number twice, so a FUNCTION given there ran twice.
 - **STR$ with places after the point, and MATH V_PRINT and M_PRINT,** showed a wrong number from 2^63 (9.2E18) on: STR$(1E20, 1, 2) gave -1.00. It gives 1.00e+20.
 
+- **PLAY TTS with the voice of SAM** (without the speech module, and always with PHONETIC): a long word, such as supercalifragilisticexpialidocious, stopped the CMM2 until it was reset. A text of more than 10 seconds was written over the variables of the program. Both are spoken to the end.
+
 ## What behaves differently
 
 - **PLAY TTS with A:/tts/tts.mod on the card** does not take SAM's speed, pitch, mouth and throat: a program that gives them stops with an error. Rename or delete tts.mod to run such a program with SAM's voice.
@@ -133,6 +135,8 @@ While it spoke BASIC ran at 79% of its speed and was never held up for more than
 **OPTION BASE 0 and 1 with SORT, LONGSTRING SETBYTE, LGETBYTE and LINPUT** have a new test, `tests/cmm2/optbase1.bas`: 56 checks, all passed on a Generation 3.
 
 **MATH and STR$** have a new test, `tests/cmm2/math30.bas`: 30 checks, all passed on a Generation 3. 16 of them failed before the change.
+
+**PLAY TTS PHONETIC** has a new test, `tests/cmm2/samlong.bas`: 18 checks, all passed on a Generation 3. SAM was also run on a PC with 3,017 texts: 924 hung it before the change and none after, and those that were right before gave the same samples.
 
 The conformance suite has not been run with this firmware yet.
 
