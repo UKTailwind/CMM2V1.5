@@ -80,6 +80,11 @@ A message from the firmware, such as a USB device being plugged in, was printed 
 - **GIT PULL and a name that changed only its capitals** (Readme.txt renamed README.txt on GitHub): the file was fetched and then deleted. A file changed or made on the card was overwritten without a word if GitHub's name for it had other capitals. PULL now renames the file, and treats it as any other: changed on both sides, yours is kept and GitHub's is put beside it.
 - **GIT PULL and GIT CLONE when the connection breaks:** the file that was arriving was left empty or cut short, and the next GIT PUSH would have sent it. The old file now stays until the new one is complete and its hash is right.
 
+- **INPUT with an expression as its prompt** (INPUT "A" + "B", x$) printed the program's text between the first quote and the last. It prints the result, as LINE INPUT does.
+- **IMAGE ROTATE** left out the last row and column, even with an angle of 0. A quarter turn lost other edge pixels too, and changed a few colours by a level. The copy is now exact at 0, 90, 180 and 270 degrees.
+- **PLAY OPL with a DRO file of version 0.1** took a recording made for an OPL3 as one for two OPL2 chips, and the other way round.
+- **PLAY MIDI, PLAY MIDIFILE and controller 121** (Reset All Controllers) sent with the pedal down: the notes the pedal was holding never ended.
+
 ## What behaves differently
 
 - **PLAY TTS with A:/tts/tts.mod on the card** does not take SAM's speed, pitch, mouth and throat: a program that gives them stops with an error. Rename or delete tts.mod to run such a program with SAM's voice.
@@ -104,6 +109,8 @@ While it spoke BASIC ran at 79% of its speed and was never held up for more than
 **The PicoMite's programs** orchestra.app and zip.app, and its module nn.mod, were refused with the new message on a Generation 3.
 
 **GIT PULL** was tried on a Generation 3 with `apps/git/test/pull.bas`, which reads GitHub's replies from the card and breaks off a transfer: 20 checks, all passed. Not tried with GitHub itself.
+
+**INPUT, IMAGE ROTATE, the DRO files and controller 121** were seen to be wrong on that board before the change and right after it. The sound was checked by reading the player's state, not by ear.
 
 The conformance suite has not been run with this firmware yet.
 

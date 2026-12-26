@@ -5,6 +5,7 @@
 #include <math.h>
 extern void CheckSDCard(void);
 extern void routinechecks(int all);
+#define ROTATE_EDGE 0.01f                           // more than the rounding of a turn across 1920 pixels (0.0005 or so)
 
 unsigned char*** rotate (unsigned char*** input, int M_in, int N_in, float rotation_factor)
 {
@@ -34,24 +35,33 @@ unsigned char*** rotate (unsigned char*** input, int M_in, int N_in, float rotat
             		 ((float)i - vertical_center) + cosangle *  ((float)j - horizontal_center)
                 + horizontal_center;
 
-            // Figure out the four locations (and then, four pixels)
-            // that we must interpolate from the original image.
-            int top = floor(vertical_position);
-            int bottom = top + 1;
-            int left = floor(horizontal_position);
-            int right = left + 1;
+            // Skip a position outside the image, from its first row and
+            // column to its last. One outside by a rounding error is on
+            // the edge: a quarter turn lost up to two of them (issue #25).
+            if (vertical_position < -ROTATE_EDGE || vertical_position > M_in - 1 + ROTATE_EDGE ||
+                horizontal_position < -ROTATE_EDGE || horizontal_position > N_in - 1 + ROTATE_EDGE) continue;
+            if (vertical_position < 0) vertical_position = 0;
+            if (vertical_position > M_in - 1) vertical_position = M_in - 1;
+            if (horizontal_position < 0) horizontal_position = 0;
+            if (horizontal_position > N_in - 1) horizontal_position = N_in - 1;
 
-            // Check if any of the four locations are invalid. If they are,
-            // skip interpolating this pixel. Otherwise, interpolate the
-            // pixel according to the dimensions set above and set the
-            // resulting pixel.
-            if (top >= 0 && bottom < M_in && left >= 0 && right < N_in ) {
-                for (k = 0; k < 3; k++) {
-                    float interpolated = bilinearly_interpolate(top, bottom,
-                        left, right, horizontal_position, vertical_position,
-                        input[k]);
-                        output[k][i][j] = (uint8_t)interpolated;
-                }
+            // Figure out the four locations (and then, four pixels)
+            // that we must interpolate from the original image. On the
+            // last row or column the next one counts for nothing: it is
+            // the same one, as there is no other (they were left out).
+            int top = floor(vertical_position);
+            int bottom = top + 1 < M_in ? top + 1 : top;
+            int left = floor(horizontal_position);
+            int right = left + 1 < N_in ? left + 1 : left;
+
+            // Interpolate the pixel according to the dimensions set above
+            // and set the resulting pixel, to the nearest level (cut off,
+            // a hair below a level was the level below it).
+            for (k = 0; k < 3; k++) {
+                float interpolated = bilinearly_interpolate(top, bottom,
+                    left, right, horizontal_position, vertical_position,
+                    input[k]);
+                output[k][i][j] = (uint8_t)(interpolated + 0.5f);
             }
         }
     }

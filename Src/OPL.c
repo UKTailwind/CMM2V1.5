@@ -271,6 +271,13 @@ static void note_off(int ch, int note) {
         }
 }
 
+// the pedal up on a channel: the notes it held end
+static void pedal_up(int ch) {
+    int v;
+    os->ch[ch].sustain = 0;
+    for(v = 0; v < 18; v++) if(os->vo[v].on && os->vo[v].held && os->vo[v].ch == ch) voice_off(v);
+}
+
 static void midi_event(int st, int d1, int d2) {
     int ch = st & 15, v;
     switch(st & 0xF0) {
@@ -282,15 +289,15 @@ static void midi_event(int st, int d1, int d2) {
         case 11: os->ch[ch].expression = d2; goto levels;
         case 10: os->ch[ch].pan = d2; break;
         case 64:
-            os->ch[ch].sustain = d2 >= 64;
-            if(!os->ch[ch].sustain)
-                for(v = 0; v < 18; v++) if(os->vo[v].on && os->vo[v].held && os->vo[v].ch == ch) voice_off(v);
+            if(d2 >= 64) os->ch[ch].sustain = 1;
+            else pedal_up(ch);
             break;
         case 120: case 123:
             for(v = 0; v < 18; v++) if(os->vo[v].on && os->vo[v].ch == ch) voice_off(v);
             break;
         case 121:
-            os->ch[ch].volume = 100; os->ch[ch].expression = 127; os->ch[ch].bend = 8192; os->ch[ch].sustain = 0;
+            os->ch[ch].volume = 100; os->ch[ch].expression = 127; os->ch[ch].bend = 8192;
+            pedal_up(ch);                                           // (its notes went on for ever: issue #25)
             goto levels;
         }
         break;
@@ -635,7 +642,7 @@ static void opl_file(char *tp) {
             os->endpos = os->pos + rd32(12) * 2;
             n = song[20] == 1 ? 2 : 1;                              // 0 OPL2, 1 two OPL2s, 2 OPL3
         } else {
-            n = song[20] == 1 ? 2 : 1;
+            n = song[20] == 2 ? 2 : 1;                              // 0 OPL2, 1 OPL3, 2 two OPL2s: not 2.0's numbers (#25)
             os->pos = (song[21] | song[22] | song[23]) ? 21 : 24;   // (a hardware field of 1 byte or of 4)
             os->endpos = os->pos + rd32(16);
         }

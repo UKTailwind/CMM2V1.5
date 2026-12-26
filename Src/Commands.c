@@ -2390,9 +2390,7 @@ void cmd_input(void) {
 		// is the first argument a prompt?
 		// if so, print it followed by an optional question mark
 		if(argc >= 3 && *argv[0] == '"' && (*argv[1] == ',' || *argv[1] == ';')) {
-			*(argv[0] + strlen(argv[0]) - 1) = 0;
-			argv[0]++;
-			MMPrintString(argv[0]);
+			MMPrintString(getCstring(argv[0]));						// (evaluated: "A" + "B" printed A" + "B, issue #25)
 			if(*argv[1] == ';') MMPrintString("? ");
 			i = 2;
 		} else {
