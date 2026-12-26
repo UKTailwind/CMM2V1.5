@@ -1,7 +1,7 @@
 # An Atari ST for the Colour Maximite 2, on the services of 8.00.00RC6
 
 *25 December 2026, brought up to date 26 December. A plan for atarist.app, a loadable program. Stages 1 to 5 are done: on a Generation 3 it runs
-at full speed, with its sound, disks, keyboard, mouse, joysticks, disk menu, pictures, and EmuTOS where there is no TOS. Stage 6, the games, has begun: eleven
+at full speed, at 50 Hz, with its sound, disks, keyboard, mouse, joysticks, disk menu, pictures, and EmuTOS where there is no TOS. Stage 6, the games, has begun: eleven
 free ones and three of Peter's disks run. The firmware's side was read from the v8.00.00RC6 tag (services version 27).*
 
 Peter, 25 Dec 2026:
@@ -17,14 +17,14 @@ replaces; its display, its services and its order of work are kept.
 
 ## Summary
 
-- **The machine:** a 520/1040 ST with the original Shifter and no blitter: 512 KB or 1 MB (1 MB unless told otherwise), 320 x 200 in 16
+- **The machine:** a 520/1040 ST with the original Shifter and no blitter: 512 KB to 4 MB (1 MB unless told otherwise), 320 x 200 in 16
   colours, 640 x 200 in 4, 640 x 400 in black and white; the YM2149; two floppy drives; mouse, keyboard and joysticks. esp32ste also has
   the Mega ST, STE and Mega STE. They cost nothing to leave in, and can be offered once the ST is right.
 - **For a Generation 2 or 3.** A Generation 1 shows its picture from the AXI RAM, which the 68000 needs; it stops with "Needs a G2". Peter chose to keep to the
   G2 and G3 (26 Dec 2026).
-- **RC6's services are enough. The program writes to no hardware register of its own**, where the Amiga app does in five places (below).
-- **The one thing RC6 cannot give is a 50 Hz picture.** A 50 Hz ST keeps its right speed and sound, and five of its frames are shown in
-  each six of the monitor's, so smooth scrolling judders slightly ten times a second. 60 Hz is shown frame for frame.
+- **RC6's services are enough but for one thing, a 50 Hz picture.** For that the program sets the display's own registers (`st_576p.c`), as the Amiga and BBC
+  apps do: 720 x 576 at 50.00 Hz, each of the ST's frames one of the monitor's. It is what colour has unless told otherwise since 26 Dec 2026 (below). With
+  `-60` it is MODE 8, and no register is written: five of the ST's frames in each six of the monitor's, so smooth scrolling judders slightly.
 - **It is fast enough** (stage 2, below): the hardest test takes 12.5 ms, or about 15 with its picture put on the screen, of a frame's 16.6 ms on a Generation 3. The eleven free games tried run at full speed.
 
 ## What stage 1 found (25 Dec 2026)
@@ -227,6 +227,28 @@ Put in the downloads folder by Peter for this, 26 Dec 2026; copies in `dl/stx` a
 
   Every picture taken of the Discovery Pack and of 'Nam was the PC's. Popeye's were too when the script alone played it; in the timed run Peter's gamepad was playing as well.
 
+## 50 Hz, and more memory (26 Dec 2026)
+
+Peter asked whether 720 x 576 at 50 Hz had been tried, then for it to be the default: "Colour goes to 50 Hz, tested on the G3; 60 Hz stays as an option".
+
+- **The screen** is CEA-861's 576p, 864 x 625 at 27.000 MHz, set over MODE 1's page in 16 bits and put back at the end, however the program ends. All ten registers read the
+  same at the prompt before and after. The display's layer keeps MODE 1's line length, so the firmware's TEXT for the disk menu goes where it should.
+- **The picture** is 360 x 288 of the ST's pixels. esp32ste makes every frame with its border (`st_show_borders`), 416 x 276, of which 20 pixels are kept each side, and the 200 lines
+  begin at the 42nd row, where a television has them. So the border shows a program's colours line by line, where MODE 8 had one colour above and one below. An ST at 60 Hz has
+  no border made for it: each line's own colour is put at its sides.
+- **The beat:** a 50 Hz frame is one beat. A 60 Hz ST runs six frames in five, and one in six is not drawn.
+- **On the G3**, with sound, 900 frames took 18.00 s. 4,000 each of Popeye 2, Rumble, Randominer, Cosmos Chronicles and Miracle Boy: the display never short of pixels, every line of the
+  page right when read back, and none late but where the card is read or written, as before (Randominer's save, 1; drive C:'s loads, 13 and 20). Every picture's checksum was the PC's.
+- **The time:** all 288 rows drawn again each frame, the hardest case, take 9.8 ms with the lines test, and 17.3 with the frame's running, of 20. The games' longest was 17.9.
+- **Tried by Peter on the G3:** the desktop with the mouse at 50 Hz, for over a minute, "working nicely".
+- **`-60` gives the pictures it gave before**, byte for byte on the PC in nine tests, and black and white is unchanged.
+- **2 and 4 MB** (`-ram 2048`, `-ram 4096`), as Randominer recommends 2 MB when it starts, and Peter: "we have loads of memory on the G2/G3". More than 1 MB comes from MMBasic's
+  memory (15 MB free on the G3), so the program's own 8 MB keeps its room for the disks. Rumble with 2 MB, Randominer with 4, and a .stx of 1.9 MB with a second disk beside it: no slower, and
+  the PC's pictures. Randominer's save broke its sound once in that run. 1 MB stays the default, as an ST had.
+- **Not done:** a Generation 2.
+- **A test with a script takes no notice of the gamepads, keyboard and mouse** now. Two runs had pictures of their own because someone was playing.
+- **"No blitter"** on Randominer's first screen is the game's own finding, and right: a plain ST has none.
+
 ## What there is
 
 `apps/atarist/`:
@@ -237,9 +259,10 @@ Put in the downloads folder by Peter for this, 26 Dec 2026; copies in `dl/stx` a
 | `st_cmm2.c` | the platform: the options, the TOS, the disks' and pictures' saving, the speed test, a test's scripted input |
 | `st_core.c` | the machine's busiest files compiled as one |
 | `st_play.c` | the picture on the screen, and the display as the clock |
+| `st_576p.c` | 720 x 576 at 50 Hz, and MODE 1 put back after it |
 | `st_sound.c` | the YM2149, and its samples to the firmware's sound |
 | `st_input.c` | keyboard, mouse, gamepads, the serial console's typing, and the disk menu |
-| `host/bench.sh` | the same speed test built on the PC. Its checksums are what a CMM2 must print: **B06F11BC** for EmuTOS in colour, **2F24899B** in black and white, after 1500 frames |
+| `host/bench.sh` | the same speed test built on the PC. Its checksums are what a CMM2 must print: **B2781CDC** for EmuTOS in colour (**B06F11BC** with `-60`), **2F24899B** in black and white, after 1500 frames |
 | `patches/` | esp32emu 0001 the small opcode table, 0002 opcodes read from memory; esp32ste 0001 palette writes and the making of lines, 0002 disks in memory, 0003 the border's colour and a call every 32 lines for the input, 0004 the writes to the sound chip, 0005 .dim disks, a .stx held in memory, and drive C: |
 | `host/demand.py`, `profile.py` | the five disks that load the machine; where the time goes, from a build that samples itself on the CMM2 |
 | `host/testdisks.py` | the disks that test the drives, the input and the sound, and the check of what the ST wrote; `folder` and `checkfolder` the same for drive C:; `dim` makes a .dim of an .st |
@@ -253,7 +276,7 @@ of pico-amiga's own files is used: they are GPL-3.
 
 | Need | Service (version) | How |
 |---|---|---|
-| The screen | video_mode | MODE 8,16 for colour; MODE 19,16 for black and white. Set once, at the start |
+| The screen | video_mode | MODE 1,16 for colour, then 576p over it (`st_576p.c`); MODE 8,16 with `-60`; MODE 19,16 for black and white. Set once, at the start |
 | Rows to the screen | dma2d_copy (6), dma2d_copy_nc (18), dma2d_busy | each batch of rows twice, for the two lines a row is shown on |
 | The display's beat | frame_hook (6) | it counts, and nothing more; the main loop waits on the count |
 | Fast memory | cmm2_axi_load, build.py --axi and --itcm (18) | the 68000 and its tables in the AXI RAM, the hottest code in the ITCM |
@@ -272,8 +295,8 @@ of pico-amiga's own files is used: they are GPL-3.
 | The Amiga app | Why it does | Here |
 |---|---|---|
 | Moves the LTDC to another page (LTDC_L1CFBAR) | three pages, no tearing | one page, drawn ahead of the beam (below) |
-| Changes PLL3 and the LTDC's timing | 576p at 50 Hz | MODE 8 at 60 Hz, five frames in six |
-| Cuts the LTDC's layer to a window | a border of the right colour, fewer reads | the border is drawn: 40 lines of 480 |
+| Changes PLL3 and the LTDC's timing | 576p at 50 Hz | the same (`st_576p.c`); not with `-60`, MODE 8 at 60 Hz |
+| Cuts the LTDC's layer to a window | a border of the right colour, fewer reads | cut to 720 x 576 of MODE 1's 800 x 600; the ST's border is drawn |
 | Sets gaps between the DMA2D's transfers (DMA2D_AMTCR) | the LTDC ran dry and the monitor lost its sync | small batches, one waiting at a time. Proved in stage 2 |
 | Makes its 8 MB write-allocate (the MPU) | the picture's rows were read back from the SDRAM | the rows are made in the AXI RAM, where cmm2_axi_load has it so already |
 
@@ -283,7 +306,8 @@ PAGE DISPLAY through basic_cmd cannot flip pages here: it writes the cache out, 
 
 | Mode | Memory in 16-bit | Where | |
 |---|---|---|---|
-| MODE 8, 640 x 480 at 60.03 Hz | 614,400 bytes | SDRAM | **colour**: the ST's 320 x 200 doubled, or 640 x 200 with lines doubled, and 20 ST lines of border above and below |
+| 720 x 576 at 50.00 Hz, over MODE 1 | 960,000 bytes | SDRAM | **colour**: the ST's 320 x 200 doubled, or 640 x 200 with lines doubled, with its border: 20 pixels each side, 41 lines above and 47 below |
+| MODE 8, 640 x 480 at 60.03 Hz | 614,400 | SDRAM | **colour with `-60`**: the same, with 20 ST lines of border above and below |
 | MODE 19, 720 x 400 at 70.11 Hz | 576,000 | SDRAM | **black and white**: 640 x 400 with 40 pixels each side. The ST's is 71.47 Hz: one frame in 52 is run and not shown |
 | MODE 2, or MODE 8 in 8 bits | 512,000, 307,200 | AXI RAM | no: it takes the 68000's memory |
 
@@ -292,10 +316,10 @@ PAGE DISPLAY through basic_cmd cannot flip pages here: it writes the cache out, 
 **The picture is made after the frame, not during it.** esp32ste keeps each line's place in memory, its palette and the changes along it,
 and draws a line when asked. So the picture is drawn from the monitor's blanking, and the next frame is run after it. A row has 63.5 us
 before the beam passes its two lines, and only the lines whose keys changed are drawn. This shows a picture one frame later than drawing
-as the 68000 goes, and in exchange the emulation's speed cannot tear it: only the drawing has to keep ahead of the beam. Not yet modelled
-or tried.
+as the 68000 goes, and in exchange the emulation's speed cannot tear it: only the drawing has to keep ahead of the beam. It does: the hardest
+test's rows take 34 us each, and the beam 64.
 
-**The budget is still 16.6 ms** for the drawing and the running together. A frame whose turn comes late is run without being drawn, so that
+**The budget is 20 ms** for the drawing and the running together, and 16.6 with `-60`. A frame whose turn comes late is run without being drawn, so that
 the ST's time and its sound stay right; at most two in a row. The monitor is the master, and the sound's step is trimmed to it.
 
 ## Memory
@@ -304,7 +328,7 @@ the ST's time and its sound stay right; at most two in a row. The monitor is the
 |---|---|
 | AXI RAM, 524,288 bytes | 503,800 used: the 68000's handlers, a 16-bit index for each opcode (131,072) into a list of 1,968 handlers and cycles, the chips, and three small batches of rows. The program's own tables of 589,824 bytes stay in the 8 MB, and are read only at the start |
 | ITCM, 24 KB | the 68000's loop, 3,624 bytes |
-| The 8 MB | the program (984,428 bytes with the tables), the ST's memory, the ROM, and the two disks, whole. `make.py` asks for a heap of 6 MB: a .stx can be 1.9 MB, and two of those, with a 1 MB ST, only just fitted in 5 |
+| The 8 MB | the program (984,428 bytes with the tables), the ST's memory up to 1 MB (more comes from MMBasic's), the ROM, and the two disks, whole. `make.py` asks for a heap of 6 MB: a .stx can be 1.9 MB, and two of those, with a 1 MB ST, only just fitted in 5 |
 
 ## The ROM
 
@@ -336,7 +360,8 @@ A board is used only when the CMM2 firmware session and Peter have agreed.
 9. **The release.** On GitHub's 8.00.00RC6 release since 26 Dec 2026: the chapter (`docs/apps/text/07da_atarist.md`) and the App User Guide with it, the README and
    the licences, and a new CMM2_Programs_8.00.00RC6.zip (sha256 59ec2bf3...; the one of 24 December kept as `..._as_of_20261224.zip`) with atarist.app, EmuTOS's
    etos192uk.img and the Amiga's F17 Challenge fix (d15b5c9), and the release page's text. Its atarist folder was run on the G3 as it comes, with no tos.img: the menu, EmuTOS's desktop and Ballpark. The announcement
-   is `docs/Atari_ST_Forum_Post.md`.
+   is `docs/Atari_ST_Forum_Post.md`. **Replaced the same afternoon** with the 50 Hz screen and the 2 and 4 MB (zip sha256 d27cd956...; the morning's kept as
+   `..._as_of_20261226_morning.zip`), and `docs/Atari_ST_Forum_Addendum.md` to post after the announcement.
 
 ## Risks
 
@@ -345,12 +370,12 @@ A board is used only when the CMM2 firmware session and Peter have agreed.
 | Not fast enough | Its author measured the emulation at 36 to 52% of one core of a 360 MHz ESP32-P4 on the TOS desktop and up to 83% in a demo, with another core drawing. On a 240 MHz ESP32-S3, with its tables in slow memory, a high-resolution desktop ran at 50%. The CMM2 has one core at 480 MHz, for everything | measured on the G3: enough (stage 2) |
 | The PC3 | the RP2350's memory is more like the S3's, so it is the harder of the two | the 68000's table and its busiest handlers in the SRAM, as the Amiga there |
 | The monitor loses its sync without the DMA2D's gaps | It did for the Amiga (9 Nov 2026), whose copies came in batches of 63 KB | smaller batches, one at a time. If that fails, a service in the next firmware or Peter's leave to set that one register |
-| 50 Hz judder is disliked | Five in six is even, and cannot be made better in RC6's modes | 576p as the Amiga app sets it, or a 50 Hz mode in a later firmware |
+| A monitor will not take 576p at 50 Hz | The Amiga and BBC apps use it already; Peter's takes it | `-60` |
 | Messages from the firmware drawn over the game | RC6's con_screen(0) stops only the program's own; fixed since, in 01a431a | on RC6, `OPTION CONSOLE SERIAL` before RUN |
 
 ## For Peter to decide
 
-1. **50 Hz.** Suggested: RC6's 60 Hz as planned, then judge the scrolling on a real game before anything is added.
+1. **50 Hz.** Decided, 26 Dec 2026: the default, with 60 Hz as an option (above).
 2. **The games** to aim at first, and disks of their own to test with. Lemmings, Arkanoid, Bubble Bobble and Turrican were on both
    machines, so they can be compared with the Amiga app.
 

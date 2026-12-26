@@ -2,8 +2,8 @@
 Mega ST, STE and Mega STE for two ESP32 boards) and the 68000 (Musashi) of his esp32emu, each fetched the first time into this
 folder (git ignores them) at the commits below, their patches (patches/esp32ste, patches/esp32emu) applied in order. The machine (components/atari_st:
 the GLUE, MMU and Shifter, the MFP, the YM2149, the ACIAs and the keyboard's processor, the WD1772 and its DMA, the .ST, .MSA
-and .STX disks) is built as it is but for those patches; st_core.c compiles its busiest files as one, and st_cmm2.c, st_play.c, st_sound.c
-and st_input.c are the rest, on the loader's services (docs/Atari_ST_Plan.md).
+and .STX disks) is built as it is but for those patches; st_core.c compiles its busiest files as one, and st_cmm2.c, st_play.c, st_576p.c,
+st_sound.c and st_input.c are the rest, on the loader's services (docs/Atari_ST_Plan.md).
 
 MIT, as esp32ste, esp32emu and Musashi are. No TOS comes with it: Atari's is the user's own; EmuTOS (GPL 2) is a separate file.
 
@@ -78,7 +78,7 @@ def main():
     srcs = [os.path.join(st, f + '.c') for f in MACHINE]
     srcs += [os.path.join(M, 'musashi', 'm68kcpu.c'), os.path.join(M, 'generated', 'm68kops.c'), os.path.join(M, 'musashi', 'softfloat', 'softfloat.c')]
     srcs += [os.path.join(comp, 'diskspace', 'fat.c'), os.path.join(comp, 'z8530', 'z8530.c'), os.path.join(comp, 'am7990', 'am7990.c')]
-    srcs += [os.path.join(HERE, f) for f in ('st_core.c', 'st_play.c', 'st_sound.c', 'st_input.c', 'st_cmm2.c')]
+    srcs += [os.path.join(HERE, f) for f in ('st_core.c', 'st_play.c', 'st_576p.c', 'st_sound.c', 'st_input.c', 'st_cmm2.c')]
     listfile = os.path.join(out, 'sources.txt')
     open(listfile, 'w').write('\n'.join(s.replace('\\', '/') for s in srcs) + '\n')
     cmd = [sys.executable, '-I', os.path.join(REPO, 'tools', 'sdk', 'build.py'), os.path.join(out, 'atarist.app'),

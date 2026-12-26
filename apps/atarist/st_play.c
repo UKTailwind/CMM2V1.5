@@ -1,13 +1,15 @@
 /* st_play.c: the Atari ST's picture on the CMM2's screen, and the display as its clock (docs/Atari_ST_Plan.md). In the AXI RAM (make.py), so
    nothing here may be called before cmm2_axi_load(). MIT License, as esp32ste.
 
-   In colour the screen is MODE 8 in 16 bits (640 x 480 at 60 Hz, in the SDRAM), a row two lines: the ST's 200 with 20 of its border's above
-   and below, of which there are as many of the picture's own when a program opens the border. In black and white it is MODE 19 (720 x 400 at
-   70 Hz), a row a line, with 40 black pixels each side. Rows are made in the AXI RAM, four at a time, those that changed, and the DMA2D
-   copies each batch to the page, one batch waiting at most.
+   In colour the screen is 720 x 576 at 50 Hz in 16 bits (st_576p.c, in the SDRAM), a row two lines and an ST's pixel two: of the 288 rows the
+   ST's 200 from the 42nd, where a television has them, and round them its border as the machine shows it (st_show_borders), 20 pixels each side.
+   With -60 it is MODE 8 (640 x 480 at 60 Hz): 240 rows, the 200 with 20 of the border above and below, of which there are as many of the
+   picture's own when a program opens it. In black and white it is MODE 19 (720 x 400 at 70 Hz), a row a line, with 40 black pixels each side.
+   Rows are made in the AXI RAM, four at a time, those that changed, and the DMA2D copies each batch to the page, one batch waiting at most.
 
-   The display is the clock: a beat (frame_hook) is one of its frames. An ST at 50 Hz runs five frames in six beats, one at 60 Hz a frame a
-   beat. In black and white an ST makes 71.47 and MODE 19 shows 70.11, so one in 52 is run and not drawn, as is any whose beat has gone by. */
+   The display is the clock: a beat (frame_hook) is one of its frames. An ST at 50 Hz runs a frame a beat, one at 60 Hz six in five, of which
+   one is not drawn; with -60, five in six beats and a frame a beat. In black and white an ST makes 71.47 and MODE 19 shows 70.11, so one in 52
+   is run and not drawn, as is any whose beat has gone by. */
 #include <stdio.h>
 #include <string.h>
 #include "st.h"
@@ -15,8 +17,9 @@
 static uint64_t micros(void) { return cmm2->micros(); }
 
 #define BATCH  4
-#define PIC_W  640
-#define EDGE   20                               /* rows of border above the 200 */
+#define MAX_W  720
+#define PAD    40                               /* the most of a side a picture without its border leaves */
+static int pic_w, above;                        /* a row's pixels; the rows above the ST's 200 */
 static volatile uint32_t beats;
 static void beat(void) { beats++; }
 static st_screen_mode_t m;
@@ -33,37 +36,41 @@ static void frame_shape(void) {                 /* where the frame's picture goe
     const st_screen_mode_t was = m;
     st_get_screen_mode(&m);
     if(was.width != m.width || was.height != m.height || was.hz != m.hz) memset(keys, 0xFF, sizeof(keys));
-    nrows = opt.mono ? 400 : 240;
-    /* 276 rows: a frame that opened its border, from line 34 of the ST's; the 200 begin at line 63 at 50 Hz, at 34 at 60 */
-    first = opt.mono ? 0 : m.height == 276 && m.hz == 50 ? 63 - 34 - EDGE : -EDGE;
+    nrows = opt.mono ? 400 : vid->height / 2;
+    /* 276 rows: a frame with its border, from line 34 of the ST's; the 200 begin at line 63 at 50 Hz, at 34 at 60 */
+    first = (m.height == 276 && m.hz == 50 ? 63 - 34 : 0) - above;
     edge[0] = opt.mono ? 0 : st_border_rgb565(0);
-    edge[1] = opt.mono ? 0 : st_border_rgb565(1);
+    edge[1] = opt.mono ? 0 : st_border_rgb565(m.height - 1);
 }
 static uint32_t row_key(int r) {
     const int y = first + r;
     return y < 0 || y >= m.height ? 0xB0000000u | edge[y >= m.height] : st_line_key(y);
 }
 static void make_row(int r, uint16_t *out) {
-    static uint16_t line[832 + 32];
+    static uint16_t line[PAD + 832 + PAD];
     const int y = first + r;
     uint32_t *d = (uint32_t *)out;
     if(y < 0 || y >= m.height) {
         const uint32_t two = edge[y >= m.height] * 0x10001u;
-        for(int x = 0; x < PIC_W / 2; x++) d[x] = two;
-    } else if(m.width == PIC_W) st_render_line_rgb565(y, out);
+        for(int x = 0; x < pic_w / 2; x++) d[x] = two;
+    } else if(m.width == pic_w) st_render_line_rgb565(y, out);
     else {
-        st_render_line_rgb565(y, line);
-        if(m.width == 832) memcpy(out, line + 96, PIC_W * 2);
-        else {
-            const uint16_t *s = m.width == 416 ? line + 48 : line;
-            for(int x = 0; x < 320; x++) d[x] = s[x] * 0x10001u;
+        /* its middle, as much as there is room for, or with the border's colour each side (the ST at 60 Hz) */
+        const int n = m.width >= 640 ? pic_w : pic_w / 2, cut = (m.width - n) / 2;
+        const uint16_t *s = line + PAD + cut;
+        st_render_line_rgb565(y, line + PAD);
+        if(cut < 0) {
+            const uint16_t c = st_border_rgb565(y);
+            for(int x = 1; x <= -cut; x++) line[PAD - x] = line[PAD + m.width - 1 + x] = c;
         }
+        if(n == pic_w) memcpy(out, s, n * 2);
+        else for(int x = 0; x < n; x++) d[x] = s[x] * 0x10001u;
     }
 }
 static uint8_t *row_at(int r) { return opt.mono ? vid->fb + r * vid->pitch + 40 * 2 : vid->fb + 2 * r * vid->pitch; }
 
 static void put_rows(int all, uint32_t *rows) {
-    static uint16_t batch[3][BATCH][PIC_W];
+    static uint16_t batch[3][BATCH][MAX_W];     /* (a row MAX_W apart, whatever its length) */
     static int b;
     const uint32_t pitch = vid->pitch;
     for(int r0 = 0; r0 < nrows; r0 += BATCH) {
@@ -73,10 +80,10 @@ static void put_rows(int all, uint32_t *rows) {
         while(cmm2->dma2d_busy() > 1) { }       /* (the batch before last is out: its buffer is free, and there is room for two) */
         for(int r = 0; r < BATCH; r++) make_row(r0 + r, batch[b][r]);
         uint8_t *to = row_at(r0);
-        if(opt.mono) cmm2->dma2d_copy(batch[b], PIC_W * 2, to, pitch, PIC_W * 2, BATCH);
+        if(opt.mono) cmm2->dma2d_copy(batch[b], MAX_W * 2, to, pitch, pic_w * 2, BATCH);
         else {
-            cmm2->dma2d_copy(batch[b], PIC_W * 2, to, 2 * pitch, PIC_W * 2, BATCH);
-            cmm2->dma2d_copy_nc(batch[b], PIC_W * 2, to + pitch, 2 * pitch, PIC_W * 2, BATCH);
+            cmm2->dma2d_copy(batch[b], MAX_W * 2, to, 2 * pitch, pic_w * 2, BATCH);
+            cmm2->dma2d_copy_nc(batch[b], MAX_W * 2, to + pitch, 2 * pitch, pic_w * 2, BATCH);
         }
         b = (b + 1) % 3;
         *rows += BATCH;
@@ -86,8 +93,8 @@ static void put_rows(int all, uint32_t *rows) {
 
 /* Ctrl-P: the rows as they are now kept for the file, and what became of it said for two seconds at the screen's foot, where the border is */
 static void take_picture(void) {
-    uint16_t *to = picture_begin(PIC_W, nrows, opt.mono ? 1 : 2);
-    for(int r = 0; to && r < nrows; r++) make_row(r, to + r * PIC_W);
+    uint16_t *to = picture_begin(pic_w, nrows, opt.mono ? 1 : 2);
+    for(int r = 0; to && r < nrows; r++) make_row(r, to + r * pic_w);
 }
 static void notice(void) {
     static int left;                            /* frames it stays; its rows are then drawn again */
@@ -102,14 +109,14 @@ static void notice(void) {
 
 /* a test's end: each line of the page read back, and compared with its row made again */
 static void page_check(void) {
-    static uint16_t want[PIC_W];
+    static uint16_t want[MAX_W];
     int right = 0, lines = opt.mono ? 1 : 2;
     uint32_t rows = 0;
     put_rows(1, &rows);
     while(cmm2->dma2d_busy()) { }
     for(int r = 0; r < nrows; r++) {
         make_row(r, want);
-        for(int i = 0; i < lines; i++) right += !memcmp(row_at(r) + i * vid->pitch, want, PIC_W * 2);
+        for(int i = 0; i < lines; i++) right += !memcmp(row_at(r) + i * vid->pitch, want, pic_w * 2);
     }
     printf("page read back: %d of %d lines right\n", right, nrows * lines);
 }
@@ -120,6 +127,8 @@ int st_play(cmm2_video *v) {
     int owed = 0, fresh = 0, n = 0, said = 0, take = 0;
     const int test = opt.frames > 0;
     vid = v;
+    pic_w = opt.mono ? 640 : v->width;
+    above = opt.mono ? 0 : opt.hz60 ? 20 : 41;
     memset(keys, 0xFF, sizeof(keys));
     input_start(v->width, v->height);
     st_line_hook = input_poll;
@@ -155,7 +164,7 @@ int st_play(cmm2_video *v) {
         const uint64_t t1 = micros();
         fresh = 0;
         /* (after a wait, for the card say, at most four frames are made up for) */
-        const int part = opt.mono ? 61164 : m.hz == 60 ? 60000 : 50000;           /* of a frame, in 60,000ths, that a beat is worth */
+        const int part = opt.mono ? 61164 : (m.hz == 60 ? 60000 : 50000) * (opt.hz60 ? 5 : 6) / 5;     /* of a frame, in 60,000ths, that a beat is worth */
         owed += (int)(passed > 5 && !test ? 5 : passed) * part;
         for(; owed >= 60000 && !(test && n >= opt.frames); owed -= 60000) {
             if(fresh) skipped++;

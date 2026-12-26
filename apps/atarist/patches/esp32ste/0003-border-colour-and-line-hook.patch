@@ -6,8 +6,8 @@ index 0f72a9b..7c2d808 100644
  /* Render screen line y (0 .. mode->height - 1), mode->width pixels */
  void st_render_line_rgb565(int y, uint16_t *dst);
  
-+/* The border's colour (colour 0) at the picture's first line, or its last */
-+uint16_t st_border_rgb565(int bottom);
++/* The border's colour (colour 0) at screen line y */
++uint16_t st_border_rgb565(int y);
 +
 +/* If set: called every 32 lines of st_run_frame(), to look at the input */
 +extern void (*st_line_hook)(void);
@@ -46,12 +46,12 @@ index b7651c8..6a37b27 100644
      return s_lines != NULL && r >= 0 && r < MAX_LINES ? s_lines->pal[r] : vid.palette;
  }
  
-+uint16_t st_border_rgb565(int bottom)
++uint16_t st_border_rgb565(int y)
 +{
 +    st_screen_mode_t mode;
 +    uint16_t colors[16];
 +    st_get_screen_mode(&mode);
-+    line_colors(colors, mode.planes, line_palette(bottom ? mode.height - 1 : 0));
++    line_colors(colors, mode.planes, line_palette(y));
 +    return colors[0];
 +}
 +

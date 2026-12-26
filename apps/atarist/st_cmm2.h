@@ -8,7 +8,7 @@ typedef struct {
     const char *tos, *disk[2], *folder, *script, *ppm, *wav;            /* folder: drive C:, or NULL */
     int  frames;                        /* a test: this many frames, with a report; 0: until F12 */
     int  ram_kb, mouse;                 /* the mouse's speed, in per cent */
-    bool mono, sound, show, all, stats, keys;
+    bool mono, hz60, sound, show, all, stats, keys;            /* hz60: colour in MODE 8 at 60 Hz, not 576p at 50 */
 } options_t;
 extern options_t opt;
 
@@ -40,6 +40,10 @@ void sound_hush(void);
 void sound_report(int *low, int *ngaps);
 
 int  st_play(cmm2_video *v);            /* st_play.c, in the AXI RAM: not before cmm2_axi_load() */
+
+/* st_576p.c: 720 x 576 at 50 Hz over MODE 1's page, v then that picture's; false: the pixel clock did not start. And MODE 1 again, if it was */
+bool screen_576p(cmm2_video *v);
+void screen_back(void);
 
 /* st_input.c */
 void input_start(int width, int height);

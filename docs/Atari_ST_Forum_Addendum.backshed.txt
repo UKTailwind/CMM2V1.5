@@ -1,0 +1,28 @@
+[CENTER][SIZE=5][COLOR=BLUE][B]Atari ST emulator: now at 50 Hz, and with up to 4 MB[/B][/COLOR][/SIZE][/CENTER]
+There is a newer copy of the Atari ST emulator in the programs zip. If you have already downloaded it, please download it again:
+
+https://github.com/UKTailwind/CMM2V1.5/releases/tag/v8.00.00RC6
+
+
+[SIZE=4][COLOR=BLUE][B]What has changed[/B][/COLOR][/SIZE]
+• [B]The colour screen is now 720 x 576 at 50 Hz.[/B] Most European games run the ST at 50 frames a second, and each of those is now one frame of the monitor. The slight judder in smooth scrolling that I mentioned in the first post has gone.
+• [B]The ST's border is shown on all four sides[/B], with whatever a program draws in it.
+• [B]The ST can have 2 MB or 4 MB of memory[/B], for programs that ask for more than 1 MB. Randominer recommends 2 MB, for example:
+
+[CODE]RUN "atarist.app", randominer.st -ram 2048[/CODE]
+
+It still has 1 MB unless you say otherwise.
+
+
+[SIZE=4][COLOR=BLUE][B]If your monitor does not take 50 Hz[/B][/COLOR][/SIZE]
+It is the same screen as the Amiga and BBC Micro emulators use, so if those work on your monitor, this should too. If the picture is off to one side, try the monitor's auto-adjust button. The 60 Hz screen is still there:
+
+[CODE]RUN "atarist.app", -60[/CODE]
+
+Use that as well for a program that runs the ST at 60 Hz, as on the 50 Hz screen it misses one frame in six.
+
+
+[SIZE=4][COLOR=BLUE][B]To update[/B][/COLOR][/SIZE]
+Download [B]CMM2_Programs_8.00.00RC6.zip[/B] and copy [B]atarist.app[/B] from its [B]atarist[/B] folder over the one on your SD card. Your tos.img and your disks stay as they are. Nothing else in the zip has changed but its README, and the firmware has not changed. The App User Guide on the same page has been brought up to date too.
+
+It has been tested on a Generation 3, with games running at full speed on the new screen. I have still not run it on a Generation 2, so reports from those are welcome.

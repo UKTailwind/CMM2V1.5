@@ -1,6 +1,6 @@
 # The Atari ST Emulator
 
-This is an Atari ST with 1 MB of memory, its Shifter graphics and its YM2149 sound chip. It is esp32ste, Robert Lucencic's emulator, with Karl Stenerud's Musashi 68000, made to run on the Colour Maximite 2. It runs at the ST's own speed, with its sound, in all the programs it has been tried with.
+This is an Atari ST with 1 MB of memory (or up to 4 MB), its Shifter graphics and its YM2149 sound chip. It is esp32ste, Robert Lucencic's emulator, with Karl Stenerud's Musashi 68000, made to run on the Colour Maximite 2. It runs at the ST's own speed, with its sound, in all the programs it has been tried with.
 
 It has a colour and a black and white monitor, two floppy disk drives, a folder of the SD card as a hard disk, the mouse and two joysticks.
 
@@ -151,7 +151,8 @@ Add any of these after the disks, or in place of them:
 | file.img | Another TOS in place of tos.img, such as etos192uk.img |
 | -c folder | That folder of the card as drive C: |
 | -mono | The black and white monitor |
-| -ram 512 | An ST with 512 KB, for an old game that does not run with 1 MB |
+| -60 | The colour monitor in 640 x 480 at 60 Hz (see The Display) |
+| -ram 2048 | An ST with 2 MB, for a program that asks for more than 1 MB. It can be 512, 1024, 2048 or 4096 (KB) |
 | -mouse 50 | The mouse at half its speed. Any percentage will do |
 | -nosound | No sound |
 | -stats | Its speed and its time to spare, printed on the serial console every 1,000 of the ST's frames (20 seconds) |
@@ -180,9 +181,11 @@ This uses the folder A:/atarist/c, which you make first. The disk menu can do it
 
 ## The Display
 
-The colour monitor is shown in 640 x 480, with 20 of the ST's lines of border above and below its picture. The ST's low resolution (320 x 200 in 16 colours) is doubled, and its medium resolution (640 x 200 in 4 colours) has its lines doubled.
+The colour monitor is shown in 720 x 576 at 50 Hz, the standard 576p picture. The ST's low resolution (320 x 200 in 16 colours) is doubled, and its medium resolution (640 x 200 in 4 colours) has its lines doubled. Round them is the ST's border, with whatever a program shows in it.
 
-Most European games run the ST at 50 frames a second, and this screen shows 60. The game and its music keep their right speed, but smooth scrolling judders slightly. A game that sets the ST to 60 Hz is shown frame for frame.
+Most European games run the ST at 50 frames a second. Each of those is one frame of the monitor, so movement is smooth. Most monitors take this mode. If yours shows it off to one side, try its auto-adjust button.
+
+With -60 the screen is 640 x 480 at 60 Hz, with less of the border. Use it if your monitor does not take 50 Hz, or for a program that sets the ST to 60 Hz. A 50 Hz game keeps its right speed there, and so does its music, but smooth scrolling judders slightly.
 
 The black and white monitor, -mono, is the ST's high resolution, 640 x 400, in a 720 x 400 screen at 70 Hz. A real ST has one monitor or the other, and most games are for colour: a program started with the wrong one usually says so.
 
@@ -229,7 +232,7 @@ Press **F12** or **Ctrl+Alt+End** to go back to MMBasic, in the disk menu too.
 
 ## What Has Been Tried
 
-All on a Generation 3 with firmware 8.00.00RC6 and the British TOS 1.04, with the sound on, for a minute or more each. A Generation 2 has the same processor and memory, but has not been tried.
+All on a Generation 3 with firmware 8.00.00RC6 and the British TOS 1.04, with the sound on, for a minute or more each. Popeye 2, Rumble, Randominer, Miracle Boy and Cosmos Chronicles have been run both at 50 Hz and with -60, the others with 60 Hz alone. A Generation 2 has the same processor and memory, but has not been tried.
 
 - **From .st disks:** Ballpark, Flipped, Square Off (two versions), Rumble, Exchange Puzzle, Randominer and Miracle Boy in Dragon Land in colour, and Whack A Virus in black and white. All ran at full speed with no break in the sound.
 - **From an .msa disk:** a small demonstration, the same.
@@ -238,6 +241,7 @@ All on a Generation 3 with firmware 8.00.00RC6 and the British TOS 1.04, with th
 - **From drive C:** Cosmos Chronicles and Miracle Boy.
 - **The keyboard, the mouse and two gamepads**, at once, by hand.
 - **Saving:** disks written by the ST were read back and compared, .st and .msa.
+- **More memory:** Rumble with 2 MB, Randominer with 4 MB.
 
 The games were not played through. Disks that hold only their used sectors (.dim) have been tried only with ones made for the purpose, and copy protection that uses fuzzy bits has not been tried with a real game. Programs for the STE, the TT and the Falcon do not run.
 

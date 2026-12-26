@@ -179,6 +179,7 @@ void input_poll(void) {
     last = t;
     cmm2->poll();
     if(cmm2->break_take() && opt.frames) input_wants |= WANT_QUIT;          /* (Ctrl-C is the ST's Ctrl and C, but in a test) */
+    if(opt.frames && opt.script) return;                                    /* (nor do hands disturb a test with a script) */
     keyboard(t);
     mouse();
     pads();

@@ -11,7 +11,7 @@ The same firmware file runs on the Generation 1, the Generation 2 and the Genera
 - **The second** (from 13:13, 313853cc) stopped a picture opened from the file manager closing again at once, as it did in the first (aa720b9d).
 - **The third** (from 17:00, 7739e81e) keeps music playing while a picture loads, has a new LOAD GIF, and opens GIF files from the file manager. The User Manual was replaced with it.
 
-**The programs zip and the App User Guide were replaced on 26 December.** The zip has a new program, an Atari ST emulator for the Generation 2 and the Generation 3, and a correction to the Amiga emulator (see The programs). The firmware has not changed since 24 December.
+**The programs zip and the App User Guide were replaced on 26 December.** The zip has a new program, an Atari ST emulator for the Generation 2 and the Generation 3, and a correction to the Amiga emulator (see The programs). **They were replaced again that afternoon:** the Atari ST is now shown at 50 Hz, and can have up to 4 MB, so if you took the zip that morning, download it again. The firmware has not changed since 24 December.
 
 8.00.00RC6 brings:
 
@@ -138,7 +138,7 @@ For those who build the firmware or study its source:
 
 CMM2_Programs_8.00.00RC6.zip is 8.00.00RC5's zip, as last replaced on 22 December, with:
 
-- **atarist** (new on 26 December): an Atari ST with its sound, at its own speed, for the Generation 2 and the Generation 3. It reads .st, .msa, .stx, .dim and .img disks, and a folder of the SD card can be its hard disk. EmuTOS, a free operating system for the ST, comes with it. Atari's own TOS and the ST's software do not: the App User Guide says which TOS to use, and where to look for them.
+- **atarist** (new on 26 December): an Atari ST with its sound, at its own speed, for the Generation 2 and the Generation 3. Its colour screen is 720 x 576 at 50 Hz, with the ST's border, so games made for 50 Hz move smoothly; -60 shows it in 640 x 480 at 60 Hz. It has 1 MB, or 512 KB, 2 MB or 4 MB. It reads .st, .msa, .stx, .dim and .img disks, and a folder of the SD card can be its hard disk. EmuTOS, a free operating system for the ST, comes with it. Atari's own TOS and the ST's software do not: the App User Guide says which TOS to use, and where to look for them.
 - **amiga** (26 December): the sky in F17 Challenge is in its right place. It was 12 pixels to the left.
 - **radio:** -play and a station's name after the program's name starts it with that station playing, so AUTORUN.BAS can make the Colour Maximite 2 a radio. A station that drops, or goes quiet, is joined again by itself, for as long as it takes. When nobody has touched the screen or pressed a key for a minute the picture goes dim, to spare the screen, and the next key or touch brings it back.
 - **README.txt** for this version.
@@ -170,7 +170,7 @@ These three ran the first firmware. The second, whose one difference is FM's pic
 
 **WEB SCAN, RUN and the crash** were tried on a Generation 2 with a Pico W adapter, a TP-Link UB500 and a Bluetooth speaker: ten scans, each straight after a tone, listed 3 to 6 networks; and a program with a 64KB array, a tone, ten secure connections and a 1.4MB download ran twice with the speaker playing.
 
-**The Atari ST emulator** was run on a Generation 3 with this firmware and Atari's TOS 1.04: eleven free programs and three other disks, one of them with its copy protection, for a minute or more each. They ran at full speed, and only loading from the hard disk folder could break the sound for a moment. With EmuTOS, as it comes in the zip, its desktop and one game were tried there. **The Amiga emulator's** correction was tried on the same Generation 3, with F17 Challenge driven for 80 seconds. Neither has been run on a Generation 2.
+**The Atari ST emulator** was run on a Generation 3 with this firmware and Atari's TOS 1.04: eleven free programs and three other disks, one of them with its copy protection, for a minute or more each. They ran at full speed, and only the SD card being read or written could break the sound for a moment. Five of them have also been run on the 50 Hz screen, and two with 2 MB or 4 MB. With EmuTOS, as it comes in the zip, its desktop and one game were tried there. **The Amiga emulator's** correction was tried on the same Generation 3, with F17 Challenge driven for 80 seconds. Neither has been run on a Generation 2.
 
 **FIELD$** gave the answers expected of it in 52 cases. **The file manager** passed 64 checks with the SD card on a Generation 2, opened as A: and as B:. It was not tried with a USB flash drive.
 

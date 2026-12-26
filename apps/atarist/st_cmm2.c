@@ -1,15 +1,16 @@
-/* st_cmm2.c: the Atari ST on the CMM2 (make.py; docs/Atari_ST_Plan.md): a plain ST with 1 MB, the machine esp32ste's. This file starts it,
-   sees to the disks, and has the speed test; st_play.c is the picture and the clock, st_sound.c the sound, st_input.c the keys,
-   mouse, joysticks and disk menu. MIT License, as esp32ste.
+/* st_cmm2.c: the Atari ST on the CMM2 (make.py; docs/Atari_ST_Plan.md): a plain ST with 1 MB (512 KB to 4 MB), the machine esp32ste's. This file starts it,
+   sees to the disks, and has the speed test; st_play.c is the picture and the clock, st_576p.c the 50 Hz screen, st_sound.c the sound,
+   st_input.c the keys, mouse, joysticks and disk menu. MIT License, as esp32ste.
 
-       RUN "atarist.app" [, tos.img] [disk.st [disk2.st]] [-c folder] [-mono] [-ram 512] [-mouse 50] [-nosound] [-stats] [-keys]
+       RUN "atarist.app" [, tos.img] [disk.st [disk2.st]] [-c folder] [-mono] [-60] [-ram 512] [-mouse 50] [-nosound] [-stats] [-keys]
 
    The TOS is the one named, or tos.img, or without that EmuTOS (etos192uk.img or etos192us.img, as it comes); in the current folder or in the
    program's own. .st, .msa, .stx, .dim and .img files go in A: and B: (an .img of a ROM's size is a TOS). -c makes a folder of the card the ST's
    drive C:, its files read and written there; the ST starts from it with no disk in A:. (The whole card is -c "A:/", in quotes: without them
    MMBasic takes away the space after the / and the next option is lost.) With no disk and no folder the disk menu comes up
-   first. Ctrl-P saves a picture. -mono is the black and white monitor (640 x 400), -mouse the mouse's speed in per cent. -stats reports the
-   speed on the console and -keys what the keyboard, the mouse and the gamepads send.
+   first. Ctrl-P saves a picture. The colour screen is 720 x 576 at 50 Hz, a frame of the ST's one of the monitor's; -60 is 640 x 480 at 60 Hz,
+   for a monitor that will not take that, or programs that run the ST at 60. -mono is the black and white monitor (640 x 400), -mouse the
+   mouse's speed in per cent. -stats reports the speed on the console and -keys what the keyboard, the mouse and the gamepads send.
 
    Tests: -frames n runs so many frames and reports: with -show on the screen as in play (-all: every row each frame), else as fast as it
    can, with a checksum of the last picture, which is to be the one host/bench.sh's PC build gives. -sound makes each frame's samples too, and
@@ -371,7 +372,14 @@ static const char *folder_name(const char *p) {                     /* a folder 
     return chdir(was) ? NULL : r;
 }
 
-int main(int argc, char **argv) {
+static uint8_t *ram(uint32_t n) {                /* the ST's memory: more than 1 MB from MMBasic's, so that the program's own 8 has room for the disks */
+#ifndef HOST_BENCH
+    if(n > 1 << 20) return cmm2->alloc(n);
+#endif
+    return calloc(1, n);
+}
+
+static int atari(int argc, char **argv) {
     const char *more = NULL;
     bool quiet = false;
     struct stat s;
@@ -386,6 +394,7 @@ int main(int argc, char **argv) {
         else if(!strcmp(a, "-c") && val) {
             if(!(opt.folder = folder_name(argv[++i]))) { printf("atarist: no folder %s\n", argv[i]); return 1; }
         } else if(!strcmp(a, "-mono")) opt.mono = true;
+        else if(!strcmp(a, "-60")) opt.hz60 = true;
         else if(!strcmp(a, "-sound")) opt.sound = true;
         else if(!strcmp(a, "-nosound")) quiet = true;
         else if(!strcmp(a, "-wav") && val) opt.wav = argv[++i];
@@ -401,15 +410,17 @@ int main(int argc, char **argv) {
         } else opt.tos = a;
     }
     if(more) { printf("atarist: two drives, so no room for %s: change disks with F11\n", more); return 1; }
-    if(opt.ram_kb != 512 && opt.ram_kb != 1024) { printf("atarist: -ram 512 or 1024\n"); return 1; }
+    if(opt.ram_kb != 512 && opt.ram_kb != 1024 && opt.ram_kb != 2048 && opt.ram_kb != 4096) { printf("atarist: -ram 512, 1024, 2048 or 4096\n"); return 1; }
     const bool play = PLAY;
     FILE *f = open_tos(argc ? argv[0] : "");    /* (before the mode is changed) */
     if(!f) return 1;
 #ifndef HOST_BENCH
     cmm2_video v;
     if(play) {                                  /* (first: its page out of the AXI RAM) */
-        if(cmm2->video_mode(opt.mono ? 19 : 8, 16, &v) < 0) { printf("atarist: MODE %d,16 refused\n", opt.mono ? 19 : 8); return 1; }
-        if(v.width != (opt.mono ? 720 : 640) || v.height != (opt.mono ? 400 : 480)) { printf("atarist: this firmware's MODE 19 is not 720 x 400\n"); return 1; }
+        const int mode = opt.mono ? 19 : opt.hz60 ? 8 : 1;
+        if(cmm2->video_mode(mode, 16, &v) < 0) { printf("atarist: MODE %d,16 refused\n", mode); return 1; }
+        if(opt.mono && (v.width != 720 || v.height != 400)) { printf("atarist: this firmware's MODE 19 is not 720 x 400\n"); return 1; }
+        if(mode == 1 && !screen_576p(&v)) { printf("atarist: no 720 x 576 at 50 Hz here: try -60\n"); return 1; }
         cmm2->con_screen(0);
         for(uint32_t y = 0; y < v.height; y++) memset(v.fb + y * v.pitch, 0, v.width * 2);
     }
@@ -420,11 +431,12 @@ int main(int argc, char **argv) {
     uint8_t *tos = malloc(256 << 10);
     size_t size = tos ? fread(tos, 1, 256 << 10, f) : 0;
     fclose(f);
-    st_config_t c = { .ram = calloc(1, opt.ram_kb << 10), .ram_size = opt.ram_kb << 10, .tos = tos, .tos_size = size, .rom = malloc(256 << 10),
+    st_config_t c = { .ram = ram(opt.ram_kb << 10), .ram_size = opt.ram_kb << 10, .tos = tos, .tos_size = size, .rom = malloc(256 << 10),
                       .monitor = opt.mono ? ST_MONITOR_MONO : ST_MONITOR_COLOR, .start_resolution = -1, .model = ST_MODEL_ST,
                       .hd_path = opt.folder, .hd_boot = true };
     if(!c.ram || !tos || !c.rom) { printf("atarist: not enough memory\n"); return 1; }
     count_free(opt.folder);
+    st_show_borders(!opt.hz60);                 /* (576p has room for them) */
     /* a test: the same time at every start, as what the TOS does with it moves the programs' phase. In play the clock is MMBasic's */
     if(opt.frames) st_clock_base = 1798200000;
 #ifdef HOST_BENCH
@@ -497,4 +509,12 @@ int main(int argc, char **argv) {
     while(picture_left) picture_step();
     for(int i = 0; i < 2; i++) st_floppy_eject(i);
     return 0;
+}
+
+int main(int argc, char **argv) {
+    const int e = atari(argc, argv);
+#ifndef HOST_BENCH
+    screen_back();                              /* (however it ended) */
+#endif
+    return e;
 }

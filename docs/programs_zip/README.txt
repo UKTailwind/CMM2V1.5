@@ -600,8 +600,10 @@ Atari ST emulator (Generation 2 and 3)
 
 esp32ste, Robert Lucencic's emulator, with Karl Stenerud's Musashi 68000: an
 Atari ST with 1MB at its own speed, with the YM2149's sound, two disk drives,
-the mouse and two joysticks. The colour monitor is shown in 640 x 480 at 60Hz,
-and -mono gives the black and white one.
+the mouse and two joysticks. The colour monitor is shown in 720 x 576 at 50Hz,
+as most games want. -60 shows it in 640 x 480 at 60Hz, for a monitor that does
+not take 50Hz, -mono gives the black and white one, and -ram 2048 or 4096 an ST
+with 2MB or 4MB.
 
 EmuTOS 1.4, a free operating system for the ST, is in the folder as
 etos192uk.img, so it starts as it is and some games run with it. Atari's own is
