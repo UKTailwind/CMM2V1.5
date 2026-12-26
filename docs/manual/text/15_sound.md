@@ -71,6 +71,16 @@ PLAY TTS "Guten Morgen.", Done
 
 The program can be stopped, paused and its volume set as for a file, and a text file can be read out with PLAY TTS FILE. MMBasic does not keep a letter such as ü in a program's text: use CHR$(252), \252 with OPTION ESCAPE, or a text file.
 
+Tags in the text change how it is said: a pause of up to four seconds, a word spelt out, and the speed, the pitch or the volume of a part of it, in per cent:
+
+```
+PLAY TTS "Ready.<break time='800ms'/> Go!"
+PLAY TTS "The chip is an <spell>STM</spell> 32."
+PLAY TTS "<speed level='150'>This is said quickly,</speed> and this is not."
+```
+
+The folder has a program as well, which works without a BASIC program: RUN "A:/tts/tts.app" says each line you type, and it can read out a text file or write the speech to a WAV file.
+
 Without the module PLAY TTS is the voice of SAM, a robot of the 1980s, with parameters of its own, as in earlier firmware. A program can test for the module with MM.INFO(EXISTS FILE "A:/tts/tts.mod"), and SAM's PLAY TTS PHONETIC works with or without it.
 
 ## BBC Micro Sound

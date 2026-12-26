@@ -9,13 +9,18 @@
 #define __HELP_H
 // (in bank 2 since 8.00.00b5: read by HELP and the editor, both in the foreground; bank 1 had 536 bytes left)
 // A topic's text is a string literal, which is Commands.c's .rodata, in bank 1: GIT's (14 Dec 2026) are named arrays in
-// the table's own section instead, as bank 1 had 308 bytes left. New topics should do the same.
-#define HELP_B2(name, text) static const char __attribute__((section(".bank2.help"))) name[] = text;
+// bank 2 instead, as bank 1 had 308 bytes left. New topics should do the same. (In the network's part of it since
+// 26 Dec 2026, .net.help: the table's own, .bank2, had 144 bytes left, and .net 16 KB.)
+#define HELP_B2(name, text) static const char __attribute__((section(".net.help"))) name[] = text;
 HELP_B2(hGitClone, "GIT CLONE") HELP_B2(hGitCloneS, "GIT CLONE \"owner/repo\" [, branch$] [, folder$]")
 HELP_B2(hGitClose, "GIT CLOSE") HELP_B2(hGitLog, "GIT LOG") HELP_B2(hGitLogS, "GIT LOG [n]")
 HELP_B2(hGitPull, "GIT PULL") HELP_B2(hGitPush, "GIT PUSH") HELP_B2(hGitPushS, "GIT PUSH message$")
 HELP_B2(hGitStatus, "GIT STATUS") HELP_B2(hGitInfo, "MM.INFO(GIT")
 HELP_B2(hGitInfoS, "MM.INFO(GIT STATUS) MM.INFO$(GIT BRANCH | REPO | COMMIT)")
+HELP_B2(hTts, "PLAY TTS text$ | text%() [, interrupt]  (with the folder A:/tts on the SD card)")
+HELP_B2(hTtsClose, "PLAY TTS CLOSE") HELP_B2(hTtsFile, "PLAY TTS FILE") HELP_B2(hTtsFileS, "PLAY TTS FILE file$ [, interrupt]")
+HELP_B2(hTtsPhon, "PLAY TTS PHONETIC") HELP_B2(hTtsSam, "PLAY TTS [PHONETIC] text$ [, speed] [, pitch] [, mouth] [, throat] [, interrupt]  (SAM's voice)")
+HELP_B2(hTtsVoice, "PLAY TTS VOICE") HELP_B2(hTtsVoiceS, "PLAY TTS VOICE voice$ [, speed] [, pitch]")
 const char *  const __attribute__((section(".bank2.help")))help[] = {
  "*","* multiply",
  "+","+ add",
@@ -534,7 +539,7 @@ const char *  const __attribute__((section(".bank2.help")))help[] = {
  "PEEK(VARHEADER","PEEK(VARHEADER var)",
  "PEEK(WORD","PEEK(WORD addr%)",
  "PEEK(WP","PEEK(WP var)",
- "PHONETIC","PLAY TTS [PHONETIC] 'text' [,speed] [,pitch] [,mouth] [,throat] [, interrupt]",
+ "PHONETIC",hTtsSam,
  "PI","PI",
  "PIN","PIN( pin | function$)",
  "PIN(","PIN( pin ) = value",
@@ -554,7 +559,11 @@ const char *  const __attribute__((section(".bank2.help")))help[] = {
  "PLAY SOUND","PLAY SOUND soundno, channelno, type [,frequency] [,volume]",
  "PLAY STOP","PLAY STOP",
  "PLAY TONE","PLAY TONE left , right [, dur [, interrupt]]",
- "PLAY TTS","PLAY TTS [PHONETIC] 'text' [,speed] [,pitch] [,mouth] [,throat] [, interrupt]",
+ "PLAY TTS",hTts,
+ hTtsClose,hTtsClose,
+ hTtsFile,hTtsFileS,
+ hTtsPhon,hTtsSam,
+ hTtsVoice,hTtsVoiceS,
  "PLAY VOLUME","PLAY VOLUME left, right",
  "PLAY WAV","PLAY WAV file$ [, interrupt]",
  "POKE BYTE","POKE BYTE addr%, byte",

@@ -2365,18 +2365,19 @@ PLAY TTS VOICE voice$ [, speed] [, pitch]
 or
 PLAY TTS CLOSE
 ---
-Speaks in one of six natural voices on the audio output.  This needs the speech module and the voices of the programs zip in the folder A:/tts on the SD card.  Without the file A:/tts/tts.mod PLAY TTS is the voice of SAM, with different parameters: see the next entry.
-The first form says a string and the second a text longer than a string, held in a LONGSTRING.  FILE reads a text file out (UTF-8 or Windows-1252).  The command returns at once and the program goes on while the text is said.  A text given while another is being said waits its turn.  ‘interrupt’ is optional: a subroutine which will be called when that text has been said to its end.
-VOICE sets the voice of the texts that follow: "gb" (British English, the voice at first), "us" (American English), "de" (German), "fr" (French), "es" (Spanish) or "it" (Italian).  "" keeps the voice there is.  ‘speed’ (20 to 500) and ‘pitch’ (50 to 200) are in per cent of the voice's own and are 100 if not given.  The text must be in the voice's language.
-PLAY STOP ends the speech, the texts waiting too, without calling an interrupt.  PLAY PAUSE, PLAY RESUME and PLAY VOLUME work as for a WAV file, and MM.INFO(SOUND) returns TTS until the last word has been heard.  Like all sound the speech ends with the program: wait for it with DO WHILE MM.INFO(SOUND) = "TTS" : LOOP.
-The first PLAY TTS loads the module and the voice.  They take about 3.2MB of memory until PLAY TTS CLOSE, RUN or NEW.
+Speaks in one of six natural voices on the audio output.  This needs the speech module and the voices, which are the folder tts of the programs zip, on the SD card as A:/tts.  Without the file A:/tts/tts.mod PLAY TTS is the voice of SAM, with different parameters (see the next entry), and VOICE and FILE give the error "This needs A:/tts/tts.mod".
+The first form says a string and the second a text longer than a string, held in a LONGSTRING.  FILE reads a text file out (UTF-8 or Windows-1252).  The command returns at once and the program goes on while the text is said.  A text given while another is being said waits its turn.  ‘interrupt’ is optional (in a program only): a subroutine which will be called when that text has been said to its end.
+VOICE sets the voice of the texts that follow: "gb" (British English, the voice at first), "us" (American English), "de" (German), "fr" (French), "es" (Spanish) or "it" (Italian).  "" keeps the voice there is.  ‘speed’ (20 to 500) and ‘pitch’ (50 to 200) are in per cent of the voice's own and are 100 if not given.  The voice is kept until the next VOICE, PLAY TTS CLOSE, RUN or NEW.  The text must be in the voice's language.  SAM's speed, pitch, mouth and throat cannot follow the text here: the error is "Too many arguments: PLAY TTS VOICE sets the speed and pitch".
+PLAY TTS cannot start while another sound is playing (the error "Sound output in use").  PLAY STOP ends the speech, the texts waiting too, without calling an interrupt.  PLAY PAUSE, PLAY RESUME and PLAY VOLUME work as for a WAV file, and MM.INFO(SOUND) returns TTS until the last word has been heard.  Like all sound the speech ends with the program: wait for it with DO WHILE MM.INFO(SOUND) = "TTS" : LOOP.
+The first PLAY TTS loads the module and the voice.  They take about 3.2MB of the memory for variables, which is most of a Generation 1's, until PLAY TTS CLOSE, RUN or NEW.  For pauses, spelling and accented letters in the text see Speech in the chapter Sound Output.
 
 =+= PLAY TTS text$ [, speed] [, pitch] [, mouth] [, throat] [, interrupt]
 or
 PLAY TTS PHONETIC text$ [, speed] [, pitch] [, mouth] [, throat] [, interrupt]
 ---
 Speaks the English text ‘text$’ on the audio output with the voice of SAM (the Software Automatic Mouth).  The first form is SAM only when the file A:/tts/tts.mod is not on the SD card (see the entry above), PHONETIC always.  With PHONETIC ‘text$’ is SAM's phonemes instead of English: see <<http://www.retrobits.net/atari/sam.shtml>> for them and for the voice's parameters.
-‘speed’, ‘pitch’, ‘mouth’ and ‘throat’ set the voice: each is 1 to 255 and they default to 72, 64, 128 and 128.  The speech plays in the background and ‘interrupt’ is optional: a subroutine which will be called when it has finished.  SAM cannot be paused, and speaks one text at a time.
+‘speed’, ‘pitch’, ‘mouth’ and ‘throat’ set the voice: each is 1 to 255 and they default to 72, 64, 128 and 128.  The speech plays in the background and ‘interrupt’ is optional: a subroutine which will be called when it has finished.  It is the sixth parameter, so the commas before it must be there: PLAY TTS "Hello", , , , , Done.
+The speech is made before it is heard and takes about 22KB of memory for each second of it (never less than 215KB) until it ends.  SAM cannot be paused, and speaks one text at a time: the error is "Sound output in use" while it, or any other sound, is playing.
 
 =+= PLAY SOUND soundno, channelno, type [, frequency] [, volume]
 ---
