@@ -21,7 +21,7 @@ The voices are `gb` (at first), `us`, `de`, `fr`, `es` and `it`. The speed (20 t
 
 Each text's interrupt comes when its own last sample has been played, so with several waiting the first comes while the next is being said. To know when everything has been said, give the interrupt with the last one.
 
-The module needs 3 MB of the heap and its own code, about 3.2 MB, from the first `PLAY TTS` until `PLAY TTS CLOSE`, `RUN` or `NEW`. The first one takes about a second, to read the voice from the card.
+The module needs 3 MB of the heap and its own code, about 3.2 MB, from the first `PLAY TTS` until `PLAY TTS CLOSE`, `RUN` or `NEW`. A Generation 1 has that much in one piece only with `OPTION COMPILE OFF` (its default), and then has about 1.1 MB left. The first one takes about a second, to read the voice from the card.
 ## tts.app
 
 ```

@@ -61,7 +61,7 @@ PLAY TTS FILE "A:/histoire.txt", Done
 - **PLAY TTS VOICE** sets the voice, its speed and its pitch.
 - **PLAY PAUSE, RESUME, STOP and VOLUME** work as for a WAV file.
 - **To install it,** copy the folder tts of the programs zip to the card as A:/tts.
-- **It takes about 3.2MB of the memory for variables** once it is used, until PLAY TTS CLOSE, RUN or NEW. On a Generation 1 that is most of it.
+- **It takes about 3.2MB of the memory for variables** once it is used, until PLAY TTS CLOSE, RUN or NEW. On a Generation 1 that is most of it, and there is room only with OPTION COMPILE OFF, which is the default.
 - **Without the file A:/tts/tts.mod** PLAY TTS is SAM's, with SAM's parameters. PLAY TTS PHONETIC is always SAM's.
 - **HELP PLAY TTS** lists the new forms.
 
@@ -175,13 +175,19 @@ The other programs have not changed.
 
 ## Tested
 
-**The conformance suite** (https://github.com/UKTailwind/mmbasic-conformance) has been run with this firmware on a Generation 3 V1.2, the network's modules (curl, GIT, TFTP and the WEB client) passing through its own WiFi module: 87 modules, 2,171 checks passed and none failed, 5 skipped. Four of the five need wires that this bench does not have. The fifth is the neural network module, whose pictures were not on that SD card. It has not been run on a Generation 1 or a Generation 2 yet, and will be before the release.
+**The conformance suite** (https://github.com/UKTailwind/mmbasic-conformance) has been run with this firmware on two of the three generations. The network's modules (curl, GIT, TFTP and the WEB client) were included each time.
 
-It was run three times. The last two gave that result. In the first the WiFi stopped part of the way through, so the four network modules failed; the others passed. See Known problems.
+- **Generation 1** (400MHz) with a USB Wi-Fi adapter: 87 modules, 2,169 checks passed and none failed, 7 skipped.
+- **Generation 3 V1.2** with its own WiFi module: 87 modules, 2,171 checks passed and none failed, 5 skipped.
+- **Generation 2:** not yet. It will be run before the release.
 
-What follows was tried on the same Generation 3, unless it says otherwise. None of it has been tried on a Generation 1 or a Generation 2.
+Four of the skipped checks need wires that this bench does not have, and one is the neural network module, whose pictures were not on the SD card. The other two on the Generation 1 want blocks of 1MB and 2MB at once, and it had no room for both with OPTION COMPILE ON.
 
-**The faults on GitHub** (issues 24 to 34) were each seen on that board before the change and were gone after it, but for two: the turtle's memory at RUN, which was found by reading and did no harm that could be seen, and the sound of the DRO files and controller 121, which was checked by reading the player's state and not by ear. The new tests in tests/cmm2 make about 200 checks between them, and all pass.
+On the Generation 3 the suite was run three times, and the last two gave that result. In the first the WiFi stopped part of the way through, so the four network modules failed; the others passed. See Known problems.
+
+What follows was tried on the same Generation 3, unless it says otherwise. None of it has been tried on a Generation 2.
+
+**The faults on GitHub** (issues 24 to 34) were each seen on that board before the change and were gone after it, but for two: the turtle's memory at RUN, which was found by reading and did no harm that could be seen, and the sound of the DRO files and controller 121, which was checked by reading the player's state and not by ear. The new tests in tests/cmm2 make about 200 checks between them, and all pass, on the Generation 1 as well.
 
 **The regression:** 105 of the programs in tests/cmm2, all but the 24 that change the video mode. 100 gave the answers expected of them. Three differ only in what the board reports of itself (its version, its options and its video mode), and one needs a USB flash drive. The last, locals.bas, calls itself 20 deep and runs out of stack at 17, as it does with 8.00.00RC6. All but the two chess programs were run just before the version number was raised; those two, the new tests and six others were run with the release's own file.
 
@@ -189,13 +195,13 @@ What follows was tried on the same Generation 3, unless it says otherwise. None 
 
 **The PS/2 mouse** was moved by hand for 70 seconds, with 1 byte in 40 lost on purpose by a test build, the old rule and the new one by turns. The old one gave 388 wrong packets of 1,416, 295 of them with wrong buttons, and the new one none of 1,540. Slower mice, whose bytes are up to 2.8 ms apart, were tried in a simulation on a PC only.
 
-**PLAY TTS** passed the 28 checks of `apps/tts/test/playtts.bas`. They cover texts in turn in two voices, the interrupts, PLAY STOP, PAUSE and RESUME, a LONGSTRING, a file, wrong parameters, and SAM with and without the module. The six voices' test sentences gave the same files on the board as on a PC. While it spoke BASIC ran at 79% of its speed and was never held up for more than 2.5 ms. The speech had no gaps beside file reads and writes, COPY, SORT, an SQL query, drawing, SAVE IMAGE, SAVE PNG, PAUSE and two busy threads. The sound was measured and not judged by ear, and it has not been tried over HDMI or Bluetooth.
+**PLAY TTS** passed the 28 checks of `apps/tts/test/playtts.bas`. They cover texts in turn in two voices, the interrupts, PLAY STOP, PAUSE and RESUME, a LONGSTRING, a file, wrong parameters, and SAM with and without the module. The six voices' test sentences gave the same files on the board as on a PC. While it spoke BASIC ran at 79% of its speed and was never held up for more than 2.5 ms. The speech had no gaps beside file reads and writes, COPY, SORT, an SQL query, drawing, SAVE IMAGE, SAVE PNG, PAUSE and two busy threads. The sound was measured and not judged by ear, and it has not been tried over HDMI or Bluetooth. On the Generation 1, with OPTION COMPILE OFF, it passed 26 checks: the other two use the SQL module, which does not fit beside it there. BASIC ran at 74% of its speed.
 
 **SAM** was also run on a PC with 3,017 texts: 924 hung it and 282 crashed it before the change, and none after. Those that were right before gave the same samples.
 
 **SAVE IMAGE and SAVE PNG with sound** were run again and again while a WAV, MP3, FLAC and MOD file, a tone and PLAY TTS played. SAVE IMAGE was tried in 8 and 16-bit colour, SAVE PNG in 8-bit (and in 16-bit with PLAY TTS alone). The sounds kept their speed, and each picture was the same as one saved in silence. A MOD file kept its speed during COPY as well, and the copy was right. The board's card is on SPI. The same change for a card on SDIO has not been tried.
 
-**WEB SCAN with no network set** was tried on a Generation 3 V1.2: from the first start, after a restart, into an array, with OPTION RADIO NONE, WEB, BLUETOOTH and BOTH, and after OPTION WIFI "", "". It has not been tried with the USB Wi-Fi adapter.
+**WEB SCAN with no network set** was tried on a Generation 3 V1.2: from the first start, after a restart, into an array, with OPTION RADIO NONE, WEB, BLUETOOTH and BOTH, and after OPTION WIFI "", "". With the USB Wi-Fi adapter WEB SCAN has been tried only with a network set, on the Generation 1.
 
 **WEB SCAN with Bluetooth on** was run eight times on that board before the change and eight times after: 12 of 22 signal strengths were 0 before, and none of 25 after. The radio went back to being shared after a scan, after Ctrl-C in the middle of one, and after one stopped by "Array too small". Not tried: a Bluetooth device in use during a scan, and a scan stopped by another thread of the program.
 
@@ -206,7 +212,8 @@ What follows was tried on the same Generation 3, unless it says otherwise. None 
 ## Known problems
 
 - **A Generation 3 that does not find the module on its board** as it starts says "No module on this board: OPTION RADIO NONE" and saves that. If the module is there and only missed one start, OPTION RADIO WEB turns it on again, or OPTION WIFI with a network.
-- **PLAY TTS** has not been tried on a Generation 1 or 2.
+- **PLAY TTS on a Generation 1 needs OPTION COMPILE OFF,** which is the default. With it ON the compiler has 1MB of the memory, and PLAY TTS stops with "A:/tts/tts.mod needs 3072 KB of the heap". The SQL command's module does not fit beside it either way.
+- **PLAY TTS** has not been tried on a Generation 2.
 - **The USB Wi-Fi adapter** has been restarted by its own watchdog, but not pulled out and put back while in use. A static address (OPTION WIFI with an IP address) has not been tried with it, nor WEB TLS CA with a large bundle such as cacert.pem.
 - **WEB TCP CLIENT STREAM** overwrites the oldest data that the program has not read when its buffer is full, and the network does not wait for the program. With the module of a Generation 3 at full speed, a 64KB buffer lost data on downloads of 2MB, and a 512KB buffer did not. This is as it has always been, and as on the PicoMite.
 - **The USB Bluetooth dongle** has been tried only on a Generation 2 and a Generation 3, and only with the TP-Link UB500: not with a Classic keyboard, a mouse, a game controller or a serial device.
