@@ -4,6 +4,7 @@
 
 8.00.00RC7 brings:
 
+- **SAVE IMAGE while sound plays** is about 100 times faster, and neither it nor SAVE PNG disturbs the sound.
 - **WEB SCAN before a network is set:** a Generation 3 with its WiFi module on the board can list the networks in range from its first start, and any other board after OPTION RADIO WEB.
 - **WEB SCAN with Bluetooth on** gives the true signal strengths.
 - **A PicoMite program** on the SD card is refused with a message that says what it is.
@@ -26,6 +27,12 @@ OPTION DISK LOAD "A:/myoptions"
 **OPTION RADIO NONE on a Generation 3 with its module on the board:** give it again after the update if no network is set and you want the WiFi off. 8.00.00RC6 did not save whether NONE was your choice or only the default, and the default is now WEB.
 
 ## What is new
+
+### SAVE IMAGE and SAVE PNG while sound plays
+
+With any sound playing, SAVE IMAGE and SAVE PNG waited for the card after every row: SAVE IMAGE of an 800x600 screen took about 30 seconds instead of a third of a second, and a MOD file played at a quarter of its speed meanwhile. They no longer wait.
+
+A MOD file, PLAY ARRAY, PLAY SAMPLE, PLAY BBC SOUND and MIDI, which play from memory, also go on while the SD card is busy, whatever is using it. A MOD played at half its speed during COPY of a large file.
 
 ### WEB SCAN before a network is set
 

@@ -241,7 +241,9 @@ static int SavePalIndex(savepal_t *sp, uint32_t c, int add) {
 int SaveTopLayer = -1;
 char *SaveTopRow = NULL;
 
-// row i of the area as w colours, three bytes each (blue, green, red), as the screen shows them
+// row i of the area as w colours, three bytes each (blue, green, red), as the screen shows them. Every ReadBuffer sees to
+// the routine checks at each row, so a sound that is playing has its buffers refilled while a picture is saved (each row was
+// also followed by an f_sync while anything played, 40 ms: a screen took 30 s, and a MOD played at a quarter of its speed)
 static void SaveImageRow(int x, int i, int w, char *buf) {
     ReadBuffer(x, i, x + w - 1, i, buf);
     if(VideoColour == 4) Rgb121Shown(buf, w);                      // (MODE n,4: after MAP)
@@ -349,10 +351,6 @@ static int SaveImageRLE(int fnbr, int x, int y, int w, int h, char *line) {
         if(i == y) o[n++] = 0, o[n++] = 1;                          // the end of the picture
         SaveImageWrite(fnbr, o, n);
         size += n;
-        if(CurrentlyPlaying != P_NOTHING) {
-            f_sync(FileTable[fnbr].fptr);
-            MM_Delay(1);
-        }
     }
     k = 54 + 4 * sp->n + size;                                      // the file's size and the pixels'
     f_lseek(FileTable[fnbr].fptr, 2);
@@ -429,10 +427,6 @@ void OPTSIZE cmd_save(void) {
            SaveImageRow(x, i, w, flinebuf);
            f_write(FileTable[fnbr].fptr, flinebuf, w*3, &nbr);
            if((w*3) % 4 !=0) f_write(FileTable[fnbr].fptr, bmppad, 4-((w*3) % 4) , &nbr);
-           if(CurrentlyPlaying != P_NOTHING){
-			   f_sync(FileTable[fnbr].fptr);
-			   MM_Delay(1);
-           }
         }
         optiony=savey;
     } else if((p = checkstring(cmdline, "PNG")) !=NULL){            // SAVE PNG file$ [, x, y, w, h]: the area as SAVE IMAGE takes
@@ -458,10 +452,6 @@ void OPTSIZE cmd_save(void) {
         for(i = y; i < y+h; i++){                                   // (from the top: a BMP's rows are from the bottom)
            SaveImageRow(x, i, w, flinebuf);                         // (as SAVE IMAGE reads them: MODE n,4's MAP, 12-bit's three bytes)
            PngRow((uint8_t *)flinebuf);
-           if(CurrentlyPlaying != P_NOTHING){
-			   f_sync(FileTable[fnbr].fptr);
-			   MM_Delay(1);
-           }
         }
         PngEnd();
         optiony=savey;

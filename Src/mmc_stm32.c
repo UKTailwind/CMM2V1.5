@@ -299,6 +299,7 @@ void xmit_spi_multi (
 {
 	spi3_run(buff, NULL, cnt);
 	routinechecks(0);
+	AudioCardWait();
 }
 void xmit_bitbang_multi (
 	const BYTE* buff,	// Data to be sent
@@ -307,6 +308,7 @@ void xmit_bitbang_multi (
 {
 	BitBangSendSPI((BYTE *)buff,cnt);
 	routinechecks(0);
+	AudioCardWait();
 }
 
 void rcvr_spi_multi (
@@ -316,6 +318,7 @@ void rcvr_spi_multi (
 {
 	spi3_run(NULL, buff, cnt);
 	routinechecks(0);
+	AudioCardWait();
 }
 void rcvr_bitbang_multi (
 	BYTE* buff,		// Buffer to store received data
@@ -324,6 +327,7 @@ void rcvr_bitbang_multi (
 {
 	BitBangReadSPI(buff,cnt);
 	routinechecks(0);
+	AudioCardWait();
 }
 
 
@@ -340,6 +344,7 @@ int wait_ready (void)
 	do{
 		d = xchg_byte(0xFF);
         uSec(5);
+        AudioCardWait();                                            // (a sound made from memory goes on: Audio.c)
 	} while ((d != 0xFF) && Timer2);
 
 	return (d == 0xFF) ? 1 : 0;

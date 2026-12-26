@@ -379,6 +379,7 @@ static int sdio_wait_ready(uint32_t ms)
     {
         if (!sdio_command(13, card_rca << 16, R_48, &r, 0) && ((r >> 9) & 15) == 4 && (r & 0x100))
             return 0;
+        AudioCardWait();                                        /* a sound made from memory goes on (Audio.c) */
     } while (mSecTimer < limit);
     COUNT(timeouts);
     return E_TIMEOUT;
@@ -467,7 +468,10 @@ static int sdio_read_data(uint8_t *buf, uint32_t blksz, uint32_t nblk, uint32_t 
             inblk -= blksz;
             limit = mSecTimer + 500;
             if (nblk > 1)
+            {
                 routinechecks(0);                               /* the card waits meanwhile: flow control */
+                AudioCardWait();
+            }
         }
     }
     return data_end(e);
@@ -535,7 +539,10 @@ static int sdio_write_data(const uint8_t *buf, uint32_t nblk, uint32_t cmd, uint
             inblk -= 512;
             limit = mSecTimer + 1000;
             if (nblk > 1)
+            {
                 routinechecks(0);
+                AudioCardWait();
+            }
         }
     }
     return data_end(e);

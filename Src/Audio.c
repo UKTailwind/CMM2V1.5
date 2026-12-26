@@ -2438,9 +2438,47 @@ void StopAudio(void) {
 /******************************************************************************************
  * Maintain the WAV sample buffer
 *******************************************************************************************/
+// the sounds made from memory: a refill of theirs never reads the card
+#define MEMORYSOUND (CurrentlyPlaying == P_MOD || CurrentlyPlaying == P_OPL || CurrentlyPlaying == P_ARRAY || \
+                     CurrentlyPlaying == P_SAMPLE || CurrentlyPlaying == P_BBC)
+static void refill(void);
+// the card's drivers' (mmc_stm32.c, sdio_stm32.c), as they wait for the card and after each block: those sounds go on through
+// a long write or read, whose statement's own checks may come 100 ms apart (a MOD's two buffers hold 23 ms: 26 Dec 2026)
+void AudioCardWait(void) {
+    if(swingbuf != nextbuf && MEMORYSOUND && !(playreadcomplete == 1 && playreadcompletee == 1)) refill();
+}
 void checkWAVinput(void){
     audio_checks();
 	if(playreadcomplete==1 && playreadcompletee==1)return;
+    refill();
+    if(swingbufe != nextbufe){ //IR has moved to next buffer
+    	if(CurrentlyPlayinge == P_WAV){
+    		if(swingbufe==2){
+    			bcounte[1]=(volatile unsigned int)drwav_read_pcm_frames_s16(&mywav, EFFECT_BUFFER_SIZE/4, (drwav_int16*)sbuff1e) * mywav.channels;
+    			i2convert((int16_t *)ibuff1e, (int16_t *)sbuff1e, bcounte[1]);
+    			wav_filesize = bcounte[1];
+    		} else {
+    			bcounte[2]=(volatile unsigned int)drwav_read_pcm_frames_s16(&mywav, EFFECT_BUFFER_SIZE/4, (drwav_int16*)sbuff2e) * mywav.channels;
+    			i2convert((int16_t *)ibuff2e, (int16_t *)sbuff2e, bcounte[2]);
+    			wav_filesize = bcounte[2];
+    		}
+    		nextbufe=swingbufe;
+    	}
+    }
+
+    if(wav_filesize<=0 && ((CurrentlyPlaying == P_WAV) || (CurrentlyPlaying == P_FLAC) || (CurrentlyPlaying == P_MP3))){
+    	if(trackplaying==trackstoplay) {
+    		playreadcomplete=1;
+    	}
+    	else {
+    		PlayAlbumTrack(trackplaying + 1);                           // (the next track's player, by its extension)
+    	}
+    }
+    if(wav_filesize<=0 && CurrentlyPlaying == P_MOD && CurrentlyPlayinge == P_WAV){
+        playreadcompletee=1;
+    }
+}
+static void refill(void) {
     if(swingbuf != nextbuf){ //IR has moved to next buffer
         if(CurrentlyPlaying == P_FLAC){
             if(swingbuf==2){
@@ -2510,33 +2548,6 @@ void checkWAVinput(void){
             nextbuf=swingbuf;
         }
     }
-    if(swingbufe != nextbufe){ //IR has moved to next buffer
-    	if(CurrentlyPlayinge == P_WAV){
-    		if(swingbufe==2){
-    			bcounte[1]=(volatile unsigned int)drwav_read_pcm_frames_s16(&mywav, EFFECT_BUFFER_SIZE/4, (drwav_int16*)sbuff1e) * mywav.channels;
-    			i2convert((int16_t *)ibuff1e, (int16_t *)sbuff1e, bcounte[1]);
-    			wav_filesize = bcounte[1];
-    		} else {
-    			bcounte[2]=(volatile unsigned int)drwav_read_pcm_frames_s16(&mywav, EFFECT_BUFFER_SIZE/4, (drwav_int16*)sbuff2e) * mywav.channels;
-    			i2convert((int16_t *)ibuff2e, (int16_t *)sbuff2e, bcounte[2]);
-    			wav_filesize = bcounte[2];
-    		}
-    		nextbufe=swingbufe;
-    	}
-    }
-
-    if(wav_filesize<=0 && ((CurrentlyPlaying == P_WAV) || (CurrentlyPlaying == P_FLAC) || (CurrentlyPlaying == P_MP3))){
-    	if(trackplaying==trackstoplay) {
-    		playreadcomplete=1;
-    	}
-    	else {
-    		PlayAlbumTrack(trackplaying + 1);                           // (the next track's player, by its extension)
-    	}
-    }
-    if(wav_filesize<=0 && CurrentlyPlaying == P_MOD && CurrentlyPlayinge == P_WAV){
-        playreadcompletee=1;
-    }
-
 }
 void audio_checks(void){
     if(audiofinished) {                                             // TONE or TTS ran out in the interrupt (which only stopped it)

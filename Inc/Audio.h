@@ -65,6 +65,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define DAC_LEFT_DHR    (DAC1->DHR12R2)                              // the values last written (a G3's HDMI takes them)
 #define DAC_RIGHT_DHR   (DAC1->DHR12R1)
 typedef enum { P_NOTHING, P_PAUSE_TONE, P_TONE, P_PAUSE_SOUND, P_SOUND, P_WAV, P_PAUSE_WAV, P_FLAC, P_MP3, P_MOD, P_PAUSE_MOD, P_PAUSE_FLAC, P_TTS, P_DAC, P_PAUSE_MP3, P_ARRAY, P_PAUSE_ARRAY, P_SAMPLE, P_PAUSE_SAMPLE, P_BBC, P_PAUSE_BBC, P_OPL, P_PAUSE_OPL, P_STREAM} e_CurrentlyPlaying;
+extern void AudioCardWait(void);                                    // the card drivers', as they wait: a sound made from memory refilled
 // P_STREAM: a loadable program's sound, made by it in PendSV (Loader.c) and played as MOD is; its music by the synth:
 extern uint32_t OPLRate(void);                                      // the rate the audio timer gives for 44.1 kHz
 extern int OPLStreamPlay(const void *midi, uint32_t size, int loop, const unsigned char *bank, uint32_t frames);
