@@ -1,4 +1,4 @@
-Loadable programs for the Colour Maximite 2, firmware 8.00.00RC6
+Loadable programs for the Colour Maximite 2, firmware 8.00.00RC7
 ================================================================
 
 These programs are written in C and C++ and run with MMBasic's RUN command
@@ -54,6 +54,8 @@ Copy everything here to the root of the SD card, keeping the folders:
                               WiFi)
   A:/orchestra/               The Maximite Orchestra, a band that plays your
                               songs (with a USB touch screen or a mouse)
+  A:/tts/                     text to speech: the voices of PLAY TTS, and a
+                              program that says what you type
   A:/zip/                     zip, unzip, gzip and tar, for .zip, .gz, .tar
                               and .tar.gz archives
   A:/cpm/                     CP/M 2.2, with CP/M's tools, Microsoft BASIC and
@@ -88,13 +90,13 @@ orchestra needs 8.00.00RC2 or later.
 nn needs 8.00.00RC3 or later (nn_digits.bas runs on 8.00.00RC2 as well).
 ace, dragon, msx and electron have been tried on 8.00.00RC3 and RC4.
 git needs 8.00.00RC4 or later.
-All of them run on 8.00.00RC5 and later. New since 8.00.00RC6's zip of 24
-December 2026: atarist, an Atari ST emulator. Changed since that zip: amiga,
-which shows F17 Challenge's sky in its right place. Changed since 8.00.00RC5's
-zip of 22 December: radio, which starts with a station playing when it is given
--play and the station's name, joins a station again by itself when it drops,
-and dims the screen when nobody has touched it or pressed a key for a minute.
-No other program has changed.
+tts needs 8.00.00RC7 or later for PLAY TTS.
+All the others run on 8.00.00RC5 and later. New since 8.00.00RC6's zip of 26
+December 2026: tts, text to speech. Changed since that zip: git, whose GIT PULL
+no longer loses a file when only the capitals of its name have changed, or when
+the connection breaks. New or changed since 8.00.00RC6's zip of 24 December:
+atarist, an Atari ST emulator, and amiga, which shows F17 Challenge's sky in
+its right place. No other program has changed.
 The WiFi, which curl, the browser, the radio and git need, is the WiFi
 module or, from 8.00.00RC5, a USB Wi-Fi adapter on a board without the
 module (see the User Manual).
@@ -998,6 +1000,23 @@ inst_g1 for a Generation 1, and the program uses the right one by itself. It
 has been run on a Generation 1 and a Generation 3, not on a Generation 2 yet.
 
 
+Text to speech (Generation 1, 2 and 3)
+--------------------------------------
+  PLAY TTS "Hello"
+  RUN "A:/tts/tts.app", "Hello"
+
+Six natural voices: British and American English, German, French, Spanish and
+Italian. With this folder on the card MMBasic's PLAY TTS speaks with them while
+the program goes on: PLAY TTS VOICE "fr" chooses one, and PLAY TTS FILE reads a
+text file. Without tts.mod PLAY TTS has the robot's voice, SAM's, as before.
+
+tts.app says what you type, reads a text file (-f), or writes the speech to a
+WAV file (-w). Each voice is two files, and you can delete those of the voices
+you do not want.
+
+On a Generation 1 PLAY TTS needs OPTION COMPILE OFF, which is the default.
+
+
 zip, unzip, gzip and tar (Generation 1 and 2)
 ---------------------------------------------
   RUN "A:/zip/unzip.app", A:/games.zip -d A:/games
@@ -1104,6 +1123,11 @@ orchestra.app     The Maximite Orchestra, its styles and its own songs: copyrigh
                   Its lettering is the DejaVu fonts, under their own licence.
                   All three are in orchestra/licences. Its source is
                   apps/orchestra of github.com/UKTailwind/CMM2V1.5.
+tts.mod, tts.app  The speech is SVOX PicoTTS, copyright SVOX AG, and so are its
+and the voices    voices: Apache License 2.0 (licences/PicoTTS-NOTICE.txt). The
+                  rest is under the MIT licence. Their source is apps/tts of the
+                  firmware's repository, whose make.py fetches PicoTTS and whose
+                  patches folder has the changes made to it.
 radio.app         The radio itself: MIT licence. Its MP3 decoder is dr_mp3 by
                   David Reid: public domain or MIT No Attribution
                   (licences/dr_mp3-LICENSE.txt). Its AAC decoder is
@@ -1404,7 +1428,7 @@ freedos.img       FreeDOS 1.3 (www.freedos.org), as pico-386 installed it: each
                   program under its own licence, most of them the GNU GPL
                   (licences/GPL-2.0.txt). Their source is at www.freedos.org.
 
-The firmware (CMM2_MMBasic_8.00.00RC4.bin) has its own licence, LICENSE in
+The firmware (CMM2_MMBasic_8.00.00RC7.bin) has its own licence, LICENSE in
 its repository. For its WiFi and Bluetooth it also includes:
 lwIP              BSD 3-Clause licence (licences/firmware-lwIP-COPYING.txt).
 Mbed TLS          Apache-2.0 (licences/firmware-MbedTLS-LICENSE.txt).

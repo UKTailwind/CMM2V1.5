@@ -1,6 +1,6 @@
 # Colour Maximite 2: MMBasic 8.00.00RC7 (release candidate) release notes
 
-*Draft: 8.00.00RC7 has not been released. Compared with 8.00.00RC6 as it is on GitHub now: its firmware as replaced on 24 December 2026 at 17:00 (UK time), and its programs zip as replaced on 26 December.*
+*26 December 2026. Compared with 8.00.00RC6, the last version released: its firmware as replaced on 24 December at 17:00 (UK time), and its programs zip as replaced on 26 December.*
 
 This is the seventh release candidate of MMBasic 8.00 for the Colour Maximite 2. Please report problems on the Back Shed forum, or as an issue at https://github.com/UKTailwind/CMM2V1.5/issues.
 
@@ -164,7 +164,7 @@ CMM2_Programs_8.00.00RC7.zip is 8.00.00RC6's zip, as last replaced on 26 Decembe
 
 - **tts** (new): the module and the six voices for PLAY TTS, and tts.app, a program that says what you type, reads a text file out, or writes the speech to a WAV file.
 - **git:** a new git.mod, which GIT PULL's two corrections are in.
-- **README.txt** for this version.
+- **README.txt and GETTING_STARTED.txt** for this version.
 
 If your copy of 8.00.00RC6's zip is from before 26 December, these are new to you as well:
 
@@ -189,7 +189,7 @@ What follows was tried on the same Generation 3, unless it says otherwise.
 
 **The faults on GitHub** (issues 24 to 34) were each seen on that board before the change and were gone after it, but for two: the turtle's memory at RUN, which was found by reading and did no harm that could be seen, and the sound of the DRO files and controller 121, which was checked by reading the player's state and not by ear. The new tests in tests/cmm2 make about 200 checks between them, and all pass, on the Generation 1 and the Generation 2 as well.
 
-**The regression:** 105 of the programs in tests/cmm2, all but the 24 that change the video mode. 100 gave the answers expected of them. Three differ only in what the board reports of itself (its version, its options and its video mode), and one needs a USB flash drive. The last, locals.bas, calls itself 20 deep and runs out of stack at 17, as it does with 8.00.00RC6. All but the two chess programs were run just before the version number was raised; those two, the new tests and six others were run with the release's own file.
+**The regression:** 105 of the programs in tests/cmm2, all but the 24 that change the video mode. 100 gave the answers expected of them. Three differ only in what the board reports of itself (its version, its options and its video mode), and one needs a USB flash drive. The last, locals.bas, calls itself 20 deep and runs out of stack at 17, as it does with 8.00.00RC6. All but the two chess programs were run just before the version number was raised; those two, the new tests and six others were run with the release's own file. On the Generation 2 the first 26 of the 105 were run with it as well, before the board was disconnected from the PC, and all gave the expected answers. The regression was not run on the Generation 1.
 
 **GIT PULL** was tried with `apps/git/test/pull.bas`, which reads GitHub's replies from the card and breaks off a transfer: 20 checks, all passed. It has not been tried with GitHub itself.
 
@@ -223,6 +223,7 @@ What follows was tried on the same Generation 3, unless it says otherwise.
 - **TFTP after a lost packet:** if the last packet of a file read from the Colour Maximite 2 goes astray, the next transfer can be refused with "Only one connection at a time is supported" for up to a minute.
 - **TFTP with Bluetooth on** is slow on a Generation 1 (about 10KB a second), as the two share the radio.
 - **The web browser is new.** Some tearing of the picture remains while a page loads, some pages put parts over each other, and dashed and dotted borders are drawn in the wrong colour on three of their sides.
+- **roms.bas and the Acorn Electron:** the site its ROMs come from (elkulator.acornelectron.co.uk) did not answer on 26 December 2026. If roms.bas cannot fetch them, try again another day. The other sites it uses answered.
 - **Hexen** has been played only in its demo version.
 - **FRAMEBUFFER WARPH, WARPV, AFFINE and SPAN, MM.INFO(STACK FREE) and MM.INFO(THREAD FREE), and WEB SCAN in a compiled program** do not work as in the interpreter (see 8.00.00RC2's notes).
 - **Connecting STM32CubeProgrammer to a running Generation 3 with the module on its board** stops the module's bus; a connection made in the middle of a busy download can leave the network needing a restart.
@@ -240,6 +241,7 @@ What follows was tried on the same Generation 3, unless it says otherwise.
 - **The User Manual:** PLAY TTS in the command listing, and a section Speech in the chapter Sound Output. WEB SCAN before a network is set (Finding the WiFi Networks, in the chapter WiFi and Internet Functions), OPTION RADIO's default on a Generation 3, OPTION WIFI "", "", what the WiFi takes when it is on, and WEB SCAN with Bluetooth on. What GIT PULL does with a name whose capitals have changed. The lists of the programs that come with the firmware (the Introduction, Loadable Programs and Appendix O) have the Atari ST emulator and the speech program and module.
 - **The App User Guide:** a new chapter, Text to Speech. The one on the Atari ST came with 8.00.00RC6's zip of 26 December.
 - **The App User Guide and Colour Maximite 2 Loadable Programs:** the message for a PicoMite program or module, and in the second con_screen, which keeps the firmware's messages off the screen too.
+- **Colour Maximite 2 C Compiler:** the programs zip's new name only.
 - **The MMBasic Threads User Manual, the 386 PC Emulator guide, the Stepper reference and The Maximite Orchestra's manual** are unchanged.
 
 ## Licences
