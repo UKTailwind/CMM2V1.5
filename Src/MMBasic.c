@@ -1314,7 +1314,10 @@ void DefinedSubFun(int isfun, char *cmd, int index, MMFLOAT *fa, long long int *
                                                                     // argVarIndex[i] and argv1[i] were never set (0, NULL), so
                                                                     // variable 0 was read and the bytes at address 0 printed (so
                                                                     // does the PicoMite: "stray argument text")
-            if(DimIsScalar(VREC(argVarIndex[i])->dimtbl[0]))  { error("Expected an array");}
+            if(!(argtype[i] & T_PTR) || DimIsScalar(VREC(argVarIndex[i])->dimtbl[0]))  { error("Expected an array");}
+                                                                    // (an expression is not one: argVarIndex is set for a variable
+                                                                    // only, so variable 0's dimensions were read for it, and with an
+                                                                    // array there its value was taken as the data's address: #28)
 
             if(TypeMask(VREC(VarIndex)->type) != TypeMask(argtype[i])){error("Incompatible type: $", argv1[i]);}
             if((VREC(VarIndex)->type & T_STRUCT) && VREC(VarIndex)->size != argsize[i]) error("Structure type mismatch: $", argv1[i]);
@@ -1434,7 +1437,8 @@ void DefinedSubFun(int isfun, char *cmd, int index, MMFLOAT *fa, long long int *
         *sa = StructReturn(tp, FunStruct);                          // a structure: copied out of the locals (Struct.c)
     else
         *sa = tp;                                                   // for a string we just need to return the local memory
-    *typ = FunType;                                                 // save the function type for the caller
+    *typ = TypeMask(FunType);                                       // save the function type for the caller (no T_IMPLIED, from AS
+                                                                    // FLOAT: an array's index is read by comparing the type: #28)
 	ClearVars(LocalIndex--);                                        // delete any local variables
     TempMemoryIsChanged = true;                                     // signal that temporary memory should be checked
 	gosubindex--;

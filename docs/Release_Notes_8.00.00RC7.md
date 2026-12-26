@@ -90,6 +90,9 @@ A message from the firmware, such as a USB device being plugged in, was printed 
 - **MATH AES128 DECRYPT and LONGSTRING AES128 DECRYPT**, CBC and CTR, restarted the CMM2 if the input was empty. They stop with an error.
 - **MATH V_PRINT and M_PRINT** could restart the CMM2 with very large numbers.
 
+- **A FUNCTION ... AS FLOAT as the index of an array** or the position in MID$ and the like was not converted: a(two()) = 9 could write to a(0). FUNCTION two!() was right.
+- **An expression given where a SUB or FUNCTION wants an array** could restart the CMM2. It stops with "Expected an array".
+
 ## What behaves differently
 
 - **PLAY TTS with A:/tts/tts.mod on the card** does not take SAM's speed, pitch, mouth and throat: a program that gives them stops with an error. Rename or delete tts.mod to run such a program with SAM's voice.
@@ -118,6 +121,8 @@ While it spoke BASIC ran at 79% of its speed and was never held up for more than
 **INPUT, IMAGE ROTATE, the DRO files and controller 121** were seen to be wrong on that board before the change and right after it. The sound was checked by reading the player's state, not by ear.
 
 **EVAL, MID$, LMID, AES128 DECRYPT and MATH V_PRINT** have a new test, `tests/cmm2/pastend.bas`: 18 checks, all passed on a Generation 3. The empty input and a number of 1.5E300 restarted that board before the change.
+
+**AS FLOAT as an index and an expression for an array** have a new test, `tests/cmm2/funindex.bas`, right on a Generation 3. The expression restarted that board before the change.
 
 The conformance suite has not been run with this firmware yet.
 

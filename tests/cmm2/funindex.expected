@@ -1,0 +1,10 @@
+ 0 0 9 7 0 5
+read 9 7 12 two bc
+and 10 1
+2^32+1: Index out of bounds
+an expression: Expected an array
+a function: Expected an array
+a number: Expected an array
+an integer array: Incompatible type: C%()
+array of 5 10 1
+
