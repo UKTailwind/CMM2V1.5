@@ -4,7 +4,7 @@ CMM2 MMBasic
 TTS.c
 
 PLAY TTS (Peter, 26 Dec 2026: "port the code to the cmm2 ... check for the existence of the new app and use the new syntax
-and code if found and SAM if not"): speech from text, said while the BASIC program goes on, in six languages. It is the
+and code if found and SAM if not"): speech from text, said while the BASIC program goes on, in five languages. It is the
 PicoMite's PLAY TTS (its misc/TTS.c). SVOX PicoTTS is the module A:/tts/tts.mod (apps/tts), loaded by the first PLAY TTS and
 kept until PLAY TTS CLOSE or the heap goes (RUN, NEW, CHAIN). With no such file on the card PLAY TTS is SAM's, as it always was
 (cmd_tts, Audio.c), and so is PLAY TTS PHONETIC with the file there: PicoTTS has no such thing.

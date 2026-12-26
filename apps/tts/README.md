@@ -1,6 +1,6 @@
 # Text to speech for the Colour Maximite 2: PLAY TTS and tts.app
 
-The Maximite speaks, in six languages, with SVOX PicoTTS: the voices Android had until 2013. Everything is done on the board, and all it needs is the module and the voices' files on the SD card. It is the PicoMite's `apps/tts`: `speech.c`, `resample.c`, `tts.c`, `tts_mod.c`, the patches and the tests are the same but for names and drives.
+The Maximite speaks, in five languages and six voices, with SVOX PicoTTS: the voices Android had until 2013. Everything is done on the board, and all it needs is the module and the voices' files on the SD card. It is the PicoMite's `apps/tts`: `speech.c`, `resample.c`, `tts.c`, `tts_mod.c`, the patches and the tests are the same but for names and drives.
 
 There are two ways to use it. `PLAY TTS` is a command of the firmware's, which speaks while the BASIC program goes on; it loads `A:/tts/tts.mod`, and is SAM's old voice, with SAM's parameters, when that file is not there. `tts.app` is a program of its own, for what you type, for WAV files, and for a firmware without the new command.
 

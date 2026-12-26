@@ -1,6 +1,6 @@
 # Sound Output
 
-The Colour Maximite 2 can play WAV, FLAC and MP3 files, generate synthesised music in the MOD format and the BBC Micro's sound, play MIDI and the music of DOS games on an FM synthesiser, speak in six languages, create robot speech and sound effects as well as generate precise sine wave tones. All these are output on the audio socket (see Audio Connector in the chapter Hardware Features). The ARM Cortex-M7 chip includes its own DAC (digital to analog converter) so an output filter network is not needed.
+The Colour Maximite 2 can play WAV, FLAC and MP3 files, generate synthesised music in the MOD format and the BBC Micro's sound, play MIDI and the music of DOS games on an FM synthesiser, speak in five languages, create robot speech and sound effects as well as generate precise sine wave tones. All these are output on the audio socket (see Audio Connector in the chapter Hardware Features). The ARM Cortex-M7 chip includes its own DAC (digital to analog converter) so an output filter network is not needed.
 
 ## Playing WAV, FLAC, MP3 and MOD Files
 
