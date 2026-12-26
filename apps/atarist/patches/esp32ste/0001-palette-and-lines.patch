@@ -1,0 +1,300 @@
+diff --git a/components/atari_st/buspos.c b/components/atari_st/buspos.c
+index 60af45a..2cc68f9 100644
+--- a/components/atari_st/buspos.c
++++ b/components/atari_st/buspos.c
+@@ -42,6 +42,13 @@ int st_cpu_cycle_in_line(void)
+     return st.cycle_in_line + (st.cpu_running ? cycles_run() : 0);
+ }
+ 
++#ifndef ST_TT
++bool st_supervisor(void)
++{
++    return FLAG_S != 0;
++}
++#endif
++
+ /* The instruction writes memory that a 68000 reads first and Musashi
+  * doesn't: CLR, Scc, MOVE from SR (their time in the table has the read;
+  * the I/O's wait states for it and its side effects not)
+@@ -100,7 +107,7 @@ int st_access_cycle_in_line(void)
+  * changed nothing: its low word's change 4 pixels early); `need` false:
+  * only that
+  */
+-int st_write_cycle_in_line(uint32_t a, bool need)
++static inline __attribute__((always_inline)) int write_cycle_in_line(uint32_t a, bool need)
+ {
+     static uint32_t last_ppc, last_word, last_line;
+     static int last_start = -1, words_before;
+@@ -140,3 +147,8 @@ int st_write_cycle_in_line(uint32_t a, bool need)
+     }
+     return to_bus(c);
+ }
++
++int st_write_cycle_in_line(uint32_t a, bool need)
++{
++    return write_cycle_in_line(a, need);
++}
+diff --git a/components/atari_st/mem.c b/components/atari_st/mem.c
+index d4489ca..d0cd7a5 100644
+--- a/components/atari_st/mem.c
++++ b/components/atari_st/mem.c
+@@ -599,8 +599,30 @@ void st_count_accesses(bool on)
+     st.timed_span32 = timed ? st.ram_size - LOW_MEM_END - 2 : 0;
+     st.timed_rom_span = timed ? st.rom_size : 0;
+     st.timed_rom_span32 = timed && st.rom_size >= 2 ? st.rom_size - 2 : 0;
++#ifdef M68K_FETCH_WINDOW
++    m68ki_cpu.fetch_span = 0;
++#endif
+ }
+ 
++#ifdef M68K_FETCH_WINDOW
++/* An opcode or an extension word outside Musashi's window (m68kcpu.h):
++ * the window moved to its memory, the RAM or the ROM the fast paths take
++ */
++unsigned int m68k_fetch_miss(unsigned int a)
++{
++    if (a - LOW_MEM_END < st.fast_span) {
++        m68ki_cpu.fetch_lo = LOW_MEM_END;
++        m68ki_cpu.fetch_at = st.ram + LOW_MEM_END;
++        m68ki_cpu.fetch_span = st.fast_span;
++    } else if (a - st.rom_base < st.rom_span) {
++        m68ki_cpu.fetch_lo = st.rom_base;
++        m68ki_cpu.fetch_at = st.rom;
++        m68ki_cpu.fetch_span = st.rom_span;
++    }
++    return m68k_read_memory_16(a);
++}
++#endif
++
+ /* The 16 MHz Mega STE's RAM above low memory and its ROM, timed (its RAM
+  * at most 4 MB and its ROM at $E00000: all cacheable) out of the slow
+  * paths' chain of ranges: checked after the fast paths miss, so the other
+@@ -736,6 +758,16 @@ unsigned int ST_HOT m68k_read_memory_32(unsigned int a)
+     return (hi << 16) | slow_read16(ADDR_NEXT(a + 2));
+ }
+ 
++#ifndef ST_TT
++/* A write of colours alone, `bytes` of them: straight to the palette (no
++ * wait states, nothing its read would do), what slow_write16() comes to
++ */
++static inline bool palette_words(uint32_t a, uint32_t bytes)
++{
++    return a - 0xFF8240 <= 0x20 - bytes && !st.counting && st_supervisor();
++}
++#endif
++
+ void ST_HOT m68k_write_memory_8(unsigned int a, unsigned int v)
+ {
+     if (a - LOW_MEM_END < st.fast_span) {
+@@ -771,6 +803,12 @@ void ST_HOT m68k_write_memory_16(unsigned int a, unsigned int v)
+         mste_ram_write16(a, v);
+         return;
+     }
++#endif
++#ifndef ST_TT
++    if (palette_words(a, 2)) {
++        video_palette_write16(a, v);
++        return;
++    }
+ #endif
+     slow_write16(a, v);
+ }
+@@ -797,6 +835,13 @@ void ST_HOT m68k_write_memory_32(unsigned int a, unsigned int v)
+         mste_ram_write16(a + 2, v & 0xFFFF);
+         return;
+     }
++#endif
++#ifndef ST_TT
++    if (palette_words(a, 4)) {
++        video_palette_write16(a, v >> 16);
++        video_palette_write16(a + 2, v & 0xFFFF);
++        return;
++    }
+ #endif
+     slow_write16(a, v >> 16);
+     slow_write16(ADDR_NEXT(a + 2), v & 0xFFFF);
+diff --git a/components/atari_st/st.c b/components/atari_st/st.c
+index a966385..6e5fad8 100644
+--- a/components/atari_st/st.c
++++ b/components/atari_st/st.c
+@@ -51,15 +51,15 @@ static uint8_t memory_controller_byte(uint32_t ram_size)
+     }
+ }
+ 
++#ifdef ST_TT                                /* (buspos.c's otherwise: Musashi's flag read directly) */
+ bool st_supervisor(void)
+ {
+-#ifdef ST_TT
+     if (m68k_mmu_walking()) {
+         return true;                        /* (the 68030's table walk: supervisor data; TOS 3.06's tables at $700) */
+     }
+-#endif
+     return (m68k_get_reg(NULL, M68K_REG_SR) & 0x2000) != 0;
+ }
++#endif
+ 
+ /* Bus errors: each new address once (up to BUS_ERROR_ADDRESSES), then a
+  * summary of the rest now and then, so a program probing for hardware in a
+diff --git a/components/atari_st/video.c b/components/atari_st/video.c
+index f6296e2..b7651c8 100644
+--- a/components/atari_st/video.c
++++ b/components/atari_st/video.c
+@@ -85,9 +85,12 @@ video_window_t video_window;
+ 
+ static void glue_reset(void);
+ 
++static void guns_set(void);
++
+ void video_reset(void)
+ {
+     memset(&vid, 0, sizeof(vid));
++    guns_set();
+     if (s_lines == NULL) {
+         s_lines = ST_PSRAM_CALLOC(sizeof(*s_lines));
+     }
+@@ -340,11 +343,11 @@ static int picture_left(void)
+  * worked out only for a change (an unchanged word still takes its place in
+  * the instruction's writes)
+  */
+-static void pal_write(uint32_t a, int index, uint16_t colour)
++static inline void pal_write(uint32_t a, int index, uint16_t colour)
+ {
+     bool changed = vid.palette[index] != colour;
+     bool record = changed && s_lines != NULL && st.monitor != ST_MONITOR_MONO;
+-    int cycle = st.monitor != ST_MONITOR_MONO ? st_write_cycle_in_line(a, record) : 0;
++    int cycle = st.monitor != ST_MONITOR_MONO ? write_cycle_in_line(a, record) : 0;
+     if (!changed) {
+         return;
+     }
+@@ -821,15 +824,22 @@ void st_get_video_status(st_video_status_t *status)
+  * An ST's 3 bits make the level's top 3 (7 the full level: bit 2 copied
+  * into the bottom one, as an ST's 0-7 spread over its range)
+  */
+-static uint16_t ste_to_rgb565(uint16_t c)
++static uint16_t gun_r[16], gun_g[16], gun_b[16];    /* a nibble's level at each gun's place in RGB565 */
++
++static void guns_set(void)
+ {
+-    if (ST_ST_CHIPS()) {
+-        c = (c & 0x777) | ((c & 0x444) << 1);
++    for (unsigned n = 0; n < 16; n++) {
++        unsigned c = ST_ST_CHIPS() ? (n & 7) | (n & 4) << 1 : n;
++        unsigned v = ((c << 1) & 0x0E) | ((c >> 3) & 1);
++        gun_r[n] = (uint16_t)((v << 1 | v >> 3) << 11);
++        gun_g[n] = (uint16_t)((v << 2 | v >> 2) << 5);
++        gun_b[n] = (uint16_t)(v << 1 | v >> 3);
+     }
+-    unsigned r = ((c >> 7) & 0x0E) | ((c >> 11) & 1);
+-    unsigned g = ((c >> 3) & 0x0E) | ((c >> 7) & 1);
+-    unsigned b = ((c << 1) & 0x0E) | ((c >> 3) & 1);
+-    return ((r << 1 | r >> 3) << 11) | ((g << 2 | g >> 2) << 5) | (b << 1 | b >> 3);
++}
++
++static inline uint16_t ste_to_rgb565(uint16_t c)
++{
++    return gun_r[(c >> 8) & 15] | gun_g[(c >> 4) & 15] | gun_b[c & 15];
+ }
+ 
+ static inline uint16_t screen_word(uint32_t a)
+@@ -852,13 +862,25 @@ static void line_colors(uint16_t colors[16], int planes, const uint16_t *palette
+     }
+ }
+ 
+-/* Four consecutive pixels, one palette index per nibble. */
+-static const uint16_t spread[16] = {
+-    0x0000, 0x1000, 0x0100, 0x1100,
+-    0x0010, 0x1010, 0x0110, 0x1110,
+-    0x0001, 0x1001, 0x0101, 0x1101,
+-    0x0011, 0x1011, 0x0111, 0x1111,
+-};
++/* Eight pixels of a plane's byte, one palette index bit per nibble, the
++ * leftmost pixel's in the lowest
++ */
++#define S1(n)   ((uint32_t)((n) >> 7 & 1) | ((n) >> 6 & 1) << 4 | ((n) >> 5 & 1) << 8 | ((n) >> 4 & 1) << 12 | \
++                 ((n) >> 3 & 1) << 16 | ((n) >> 2 & 1) << 20 | ((n) >> 1 & 1) << 24 | (uint32_t)((n) & 1) << 28)
++#define S4(n)   S1(n), S1((n) + 1), S1((n) + 2), S1((n) + 3)
++#define S16(n)  S4(n), S4((n) + 4), S4((n) + 8), S4((n) + 12)
++#define S64(n)  S16(n), S16((n) + 16), S16((n) + 32), S16((n) + 48)
++static const uint32_t spread[256] = { S64(0), S64(64), S64(128), S64(192) };
++
++/* Eight pixels from their indexes, two at a time (both hosts little-endian) */
++static inline __attribute__((always_inline)) uint16_t *put8(uint16_t *out, uint32_t indexes, const uint16_t colors[16])
++{
++    for (int i = 0; i < 4; i++, indexes >>= 8) {
++        uint32_t two = colors[indexes & 15] | (uint32_t)colors[(indexes >> 4) & 15] << 16;
++        memcpy(out + i * 2, &two, 4);
++    }
++    return out + 8;
++}
+ 
+ /* A plane's word for the 16 pixels from group's: with fine scroll the
+  * word moved left by hs pixels, the next group's word filling in
+@@ -944,49 +966,36 @@ static void render_fetch(uint32_t addr, int hs, uint16_t *out, const uint16_t co
+                          const st_screen_mode_t *mode)
+ {
+     int planes = mode->planes;
++    const uint16_t *end = out + (mode->width + 15) / 16 * 16;
+ 
+     if (planes == 4) {
+-        for (int x = 0; x < mode->width; x += 16) {
+-            uint32_t group = addr + (x / 16) * 8;
+-            uint16_t p[4];
+-            for (int i = 0; i < 4; i++) {
+-                p[i] = plane_word(group, i, 8, hs);
+-            }
+-            for (int shift = 12; shift >= 0; shift -= 4) {
+-                unsigned indexes = spread[(p[0] >> shift) & 15] |
+-                                   (spread[(p[1] >> shift) & 15] << 1) |
+-                                   (spread[(p[2] >> shift) & 15] << 2) |
+-                                   (spread[(p[3] >> shift) & 15] << 3);
+-                *out++ = colors[indexes & 15];
+-                *out++ = colors[(indexes >> 4) & 15];
+-                *out++ = colors[(indexes >> 8) & 15];
+-                *out++ = colors[indexes >> 12];
+-            }
++        for (; out < end; addr += 8) {
++            unsigned p0 = plane_word(addr, 0, 8, hs), p1 = plane_word(addr, 1, 8, hs);
++            unsigned p2 = plane_word(addr, 2, 8, hs), p3 = plane_word(addr, 3, 8, hs);
++            out = put8(out, spread[p0 >> 8] | spread[p1 >> 8] << 1 | spread[p2 >> 8] << 2 | spread[p3 >> 8] << 3, colors);
++            out = put8(out, spread[p0 & 255] | spread[p1 & 255] << 1 | spread[p2 & 255] << 2 | spread[p3 & 255] << 3, colors);
+         }
+         return;
+     }
+ 
+     if (planes == 2) {
+-        for (int x = 0; x < mode->width; x += 16) {
+-            uint32_t group = addr + (x / 16) * 4;
+-            uint16_t p0 = plane_word(group, 0, 4, hs);
+-            uint16_t p1 = plane_word(group, 1, 4, hs);
+-            for (int shift = 12; shift >= 0; shift -= 4) {
+-                unsigned indexes = spread[(p0 >> shift) & 15] |
+-                                   (spread[(p1 >> shift) & 15] << 1);
+-                *out++ = colors[indexes & 15];
+-                *out++ = colors[(indexes >> 4) & 15];
+-                *out++ = colors[(indexes >> 8) & 15];
+-                *out++ = colors[indexes >> 12];
+-            }
++        for (; out < end; addr += 4) {
++            unsigned p0 = plane_word(addr, 0, 4, hs), p1 = plane_word(addr, 1, 4, hs);
++            out = put8(out, spread[p0 >> 8] | spread[p1 >> 8] << 1, colors);
++            out = put8(out, spread[p0 & 255] | spread[p1 & 255] << 1, colors);
+         }
+         return;
+     }
+ 
+-    for (int x = 0; x < mode->width; x += 16) {
+-        uint16_t word = plane_word(addr + (x / 16) * 2, 0, 2, hs);
+-        for (int bit = 15; bit >= 0; bit--) {
+-            *out++ = colors[(word >> bit) & 1];
++    /* one plane: two pixels by two bits */
++    uint32_t two[4];
++    for (int i = 0; i < 4; i++) {
++        two[i] = colors[i >> 1] | (uint32_t)colors[i & 1] << 16;
++    }
++    for (; out < end; addr += 2) {
++        unsigned word = plane_word(addr, 0, 2, hs);
++        for (int shift = 14; shift >= 0; shift -= 2, out += 2) {
++            memcpy(out, &two[(word >> shift) & 3], 4);
+         }
+     }
+ }

@@ -1,0 +1,42 @@
+diff --git a/components/musashi/musashi/m68kcpu.h b/components/musashi/musashi/m68kcpu.h
+index 844b57c..d848931 100644
+--- a/components/musashi/musashi/m68kcpu.h
++++ b/components/musashi/musashi/m68kcpu.h
+@@ -1115,6 +1115,10 @@ typedef struct
+ #if M68K_EMULATE_PREFETCH
+ 	uint pref_data2;   /* (esp32emu) the word after it: the 68000 queues two */
+ 	uint pref_valid;   /* (esp32emu) which of the two were read (m68ki_prefetch_take()) */
++#endif
++#ifdef M68K_FETCH_WINDOW
++	uint fetch_lo, fetch_span;  /* (CMM2) the plain memory the PC was last in (m68ki_fetch_16()) */
++	const uint8* fetch_at;
+ #endif
+ 	uint address_mask; /* Available address pins */
+ 	uint sr_mask;      /* Implemented status register bits */
+@@ -1363,6 +1367,26 @@ static inline uint pmmu_translate(uint addr, uint fc, int write)
+  * them): a call more for each extension word there. Always inline then.) */
+ #define M68KI_IMM_INLINE static inline __attribute__((always_inline))
+ 
++#ifdef M68K_FETCH_WINDOW
++/* (CMM2) Opcodes and extension words read inline from the memory the last
++ * one was in, its words in the host's order: no call for each. The machine
++ * sets it (m68k_fetch_miss(): a word outside it) and takes it away
++ * (fetch_span 0) when that memory is to be read through its callbacks
++ */
++unsigned int m68k_fetch_miss(unsigned int address);
++static inline __attribute__((always_inline)) uint m68ki_fetch_16(uint address)
++{
++	uint off = address - m68ki_cpu.fetch_lo;
++	if(off < m68ki_cpu.fetch_span)
++		return *(const uint16*)(m68ki_cpu.fetch_at + off);
++	return m68k_fetch_miss(address);
++}
++#undef m68k_read_immediate_16
++#undef m68k_read_instr_16
++#define m68k_read_immediate_16(A) m68ki_fetch_16(A)
++#define m68k_read_instr_16(A) m68ki_fetch_16(A)
++#endif
++
+ #if M68K_EMULATE_PREFETCH
+ /* The 68000's prefetch (esp32emu): two words queued, as its IRD and IRC
+  * hold them when an instruction begins (the word at CPU_PREF_ADDR and the

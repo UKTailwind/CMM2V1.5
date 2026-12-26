@@ -1,0 +1,35 @@
+diff --git a/components/atari_st/audio.c b/components/atari_st/audio.c
+index a5adf02..2d1279b 100644
+--- a/components/atari_st/audio.c
++++ b/components/atari_st/audio.c
+@@ -215,8 +215,14 @@ void audio_reset(void)
+     push_event(EV_DMA_CONTROL, 0, 0, 0);
+ }
+ 
++void (*st_ym_hook)(uint8_t reg, uint8_t value);
++
+ void psg_sound_write(uint8_t reg, uint8_t value)
+ {
++    if (st_ym_hook) {
++        st_ym_hook(reg, value);             /* (a synthesiser of the platform's own, in step) */
++        return;
++    }
+     audio_sync();
+     push_event(EV_YM, reg, value, 0);
+ }
+diff --git a/components/atari_st/include/st.h b/components/atari_st/include/st.h
+index 7c2d808..97b4a6f 100644
+--- a/components/atari_st/include/st.h
++++ b/components/atari_st/include/st.h
+@@ -341,6 +341,11 @@ int st_audio_render(int16_t *dst, int frames);
+ /* Emulated sound not yet rendered, in frames: the emulation's lead */
+ int st_audio_pending(void);
+ 
++/* If set: each write to the YM2149's registers 0 to 13 as it comes (the
++ * reset's too), instead of st_audio_render()'s
++ */
++extern void (*st_ym_hook)(uint8_t reg, uint8_t value);
++
+ /* ---- Floppy drives: 0 = A:, 1 = B: ----
+  *
+  * Disk images: .ST (raw sectors, written back as the ST writes), .MSA

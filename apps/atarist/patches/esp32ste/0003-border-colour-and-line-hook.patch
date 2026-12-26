@@ -1,0 +1,60 @@
+diff --git a/components/atari_st/include/st.h b/components/atari_st/include/st.h
+index 0f72a9b..7c2d808 100644
+--- a/components/atari_st/include/st.h
++++ b/components/atari_st/include/st.h
+@@ -291,6 +291,12 @@ void st_render_rgb565(uint16_t *dst, int stride);
+ /* Render screen line y (0 .. mode->height - 1), mode->width pixels */
+ void st_render_line_rgb565(int y, uint16_t *dst);
+ 
++/* The border's colour (colour 0) at the picture's first line, or its last */
++uint16_t st_border_rgb565(int bottom);
++
++/* If set: called every 32 lines of st_run_frame(), to look at the input */
++extern void (*st_line_hook)(void);
++
+ /* Changes when the picture does: the screen memory's writes, the lines'
+  * colours, the frame's base, mode, line offset and fine scroll
+  */
+diff --git a/components/atari_st/st.c b/components/atari_st/st.c
+index 6e5fad8..91cf43a 100644
+--- a/components/atari_st/st.c
++++ b/components/atari_st/st.c
+@@ -931,6 +931,8 @@ static void run_line(void)
+     }
+ }
+ 
++void (*st_line_hook)(void);
++
+ void st_run_frame(void)
+ {
+     acia_frame();
+@@ -990,6 +992,9 @@ void st_run_frame(void)
+         acia_advance(st.line_cycles);
+         fdc_advance(st.line_cycles);
+         audio_sync();
++        if ((st.line & 31) == 31 && st_line_hook != NULL) {
++            st_line_hook();
++        }
+     }
+     audio_frame_end();
+     st.frames++;
+diff --git a/components/atari_st/video.c b/components/atari_st/video.c
+index b7651c8..6a37b27 100644
+--- a/components/atari_st/video.c
++++ b/components/atari_st/video.c
+@@ -1007,6 +1007,15 @@ static const uint16_t *line_palette(int y)
+     return s_lines != NULL && r >= 0 && r < MAX_LINES ? s_lines->pal[r] : vid.palette;
+ }
+ 
++uint16_t st_border_rgb565(int bottom)
++{
++    st_screen_mode_t mode;
++    uint16_t colors[16];
++    st_get_screen_mode(&mode);
++    line_colors(colors, mode.planes, line_palette(bottom ? mode.height - 1 : 0));
++    return colors[0];
++}
++
+ /* Row y drawn: with one palette, or (colours written within it) as palette
+  * indexes first, then each pixel's colour as the palette was at it
+  */

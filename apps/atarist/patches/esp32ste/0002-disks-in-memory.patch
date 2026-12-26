@@ -1,0 +1,379 @@
+diff --git a/components/atari_st/floppy.c b/components/atari_st/floppy.c
+index 23dbd10..b48c720 100644
+--- a/components/atari_st/floppy.c
++++ b/components/atari_st/floppy.c
+@@ -127,8 +127,36 @@ typedef struct {
+     uint8_t msa_written[(MAX_TRACKS * 2 + 7) / 8];  /* which tracks (track * 2 + side) */
+     time_t msa_time;            /* the MSA's time as last seen (changed: not ours to copy from) */
+     int tracks, sides, spt;
++#ifdef ST_DISKS_IN_RAM
++    uint32_t changes;           /* sectors the ST has written (st_floppy_changes()) */
++    int unsaved;                /* those of a .ST's not in its file yet (st_floppy_save()) */
++    uint8_t unsaved_map[(MAX_TRACKS * 2 * MAX_SPT + 7) / 8];
++    bool unsynced;              /* written to the file, the card not told to finish */
++    char *vbuf;                 /* stdio's, for the file: read in pieces this big */
++    struct packing *packing;    /* an .MSA on its way back to the card (st_floppy_step()) */
++#endif
+ } disk_t;
+ 
++#ifdef ST_DISKS_IN_RAM
++/* An image is read whole at insert and used from memory: the emulation
++ * never waits for the card to read. A .ST's written sectors go to its file
++ * from st_floppy_step(), between frames; an .MSA is unpacked in memory, with
++ * no copy beside it, and packed again from there; a .STX's side file is
++ * written as it comes, the card told to finish in st_floppy_step().
++ */
++#define DISK_READ_BUFFER    32768
++static void big_buffer(disk_t *d, FILE *f)
++{
++    d->vbuf = malloc(DISK_READ_BUFFER);
++    if (d->vbuf != NULL) {
++        setvbuf(f, d->vbuf, _IOFBF, DISK_READ_BUFFER);
++    }
++}
++#define SYNC_LATER(d, f)    (fflush(f), (d)->changes++, (d)->unsynced = true)
++#else
++#define SYNC_LATER(d, f)    (fflush(f), fsync(fileno(f)))
++#endif
++
+ static disk_t disks[2];
+ 
+ static uint32_t s_fuzzy = 0x2545F491;   /* fuzzy bits' generator */
+@@ -204,6 +232,9 @@ static bool open_st(disk_t *d, const char *path)
+     if (d->file == NULL) {
+         return false;
+     }
++#ifdef ST_DISKS_IN_RAM
++    big_buffer(d, d->file);
++#endif
+     uint8_t boot[SECTOR];
+     fseek(d->file, 0, SEEK_END);
+     long size = ftell(d->file);
+@@ -214,6 +245,13 @@ static bool open_st(disk_t *d, const char *path)
+         d->file = NULL;
+         return false;
+     }
++#ifdef ST_DISKS_IN_RAM
++    d->data = malloc(size);
++    if (d->data == NULL || fseek(d->file, 0, SEEK_SET) != 0 || fread(d->data, 1, size, d->file) != (size_t)size) {
++        ST_LOGW("%s: %s", path, d->data == NULL ? "no memory for it" : "cannot be read");
++        return false;                       /* (st_floppy_insert() closes and frees) */
++    }
++#endif
+     return true;
+ }
+ 
+@@ -300,6 +338,9 @@ static bool open_msa(disk_t *d, const char *path)
+     if (f == NULL) {
+         return false;
+     }
++#ifdef ST_DISKS_IN_RAM
++    big_buffer(d, f);
++#endif
+     uint8_t hdr[10];
+     bool ok = fread(hdr, 1, sizeof(hdr), f) == sizeof(hdr) && be16(hdr) == 0x0E0F;
+     int spt = be16(hdr + 2), sides = be16(hdr + 4) + 1;
+@@ -320,6 +361,13 @@ static bool open_msa(disk_t *d, const char *path)
+         fclose(w);
+     }
+     int track_bytes = spt * SECTOR;
++#ifdef ST_DISKS_IN_RAM
++    struct stat ms;
++    d->msa_time = stat(path, &ms) == 0 ? ms.st_mtime : 0;
++    FILE *out = NULL;
++    const char *copy = "";
++    d->data = calloc(d->tracks * sides, track_bytes);
++#else
+     long size = (long)d->tracks * sides * track_bytes;
+ 
+     char copy[sizeof(d->path) + 8];
+@@ -347,6 +395,7 @@ static bool open_msa(disk_t *d, const char *path)
+         d->data = calloc(d->tracks * sides, track_bytes);
+         d->write_protected = true;
+     }
++#endif
+     uint8_t *packed = malloc(track_bytes);
+     uint8_t *track = malloc(track_bytes);
+     ok = (out != NULL || d->data != NULL) && packed != NULL && track != NULL;
+@@ -373,6 +422,10 @@ static bool open_msa(disk_t *d, const char *path)
+     free(packed);
+     free(track);
+     fclose(f);
++#ifdef ST_DISKS_IN_RAM
++    free(d->vbuf);
++    d->vbuf = NULL;
++#endif
+     if (out != NULL) {
+         ok = fclose(out) == 0 && ok;
+         if (ok) {
+@@ -484,6 +537,9 @@ static bool open_stx(disk_t *d, const char *path)
+         return false;
+     }
+     d->write_protected = true;
++#ifdef ST_DISKS_IN_RAM
++    big_buffer(d, d->file);
++#endif
+     uint8_t hdr[16];
+     bool ok = fread(hdr, 1, sizeof(hdr), d->file) == sizeof(hdr) && memcmp(hdr, "RSY", 4) == 0 &&
+               le16(hdr + 4) == 3;
+@@ -569,7 +625,13 @@ void st_floppy_eject(int drive)
+     }
+     disk_t *d = &disks[drive];
+     bool had = d->file != NULL || d->data != NULL;
++#ifdef ST_DISKS_IN_RAM
++    if (!st_floppy_save(drive)) {
++        ST_LOGW("%s: taken out with writes the card would not take", d->path);
++    }
++#else
+     st_floppy_flush(drive);
++#endif
+     if (d->file) {
+         fclose(d->file);
+     }
+@@ -583,6 +645,9 @@ void st_floppy_eject(int drive)
+     }
+     free(d->stx);
+     free(d->cache);
++#ifdef ST_DISKS_IN_RAM
++    free(d->vbuf);
++#endif
+     memset(d, 0, sizeof(*d));
+     if (had) {
+         fdc_disk_changed(drive);
+@@ -607,6 +672,9 @@ bool st_floppy_insert(int drive, const char *path)
+             fclose(d->file);
+         }
+         free(d->data);
++#ifdef ST_DISKS_IN_RAM
++        free(d->vbuf);
++#endif
+         memset(d, 0, sizeof(*d));
+         return false;
+     }
+@@ -1002,6 +1070,21 @@ bool floppy_write_sector(int drive, int track, int side, int sector, const uint8
+     if (off < 0 || d->write_protected) {
+         return false;
+     }
++#ifdef ST_DISKS_IN_RAM
++    if (d->data) {
++        int n = (int)(off / SECTOR);
++        memcpy(d->data + off, buf, SECTOR);
++        d->changes++;
++        if (d->msa) {
++            d->msa_dirty = true;
++            d->msa_written[(track * 2 + side) >> 3] |= 1 << ((track * 2 + side) & 7);
++        } else if (!(d->unsaved_map[n >> 3] & (1 << (n & 7)))) {
++            d->unsaved_map[n >> 3] |= 1 << (n & 7);
++            d->unsaved++;
++        }
++        return true;
++    }
++#endif
+     if (d->data) {
+         memcpy(d->data + off, buf, SECTOR);
+         return true;
+@@ -1016,6 +1099,146 @@ bool floppy_write_sector(int drive, int track, int side, int sector, const uint8
+     return ok;
+ }
+ 
++#ifdef ST_DISKS_IN_RAM
++uint32_t st_floppy_changes(int drive)
++{
++    return drive >= 0 && drive <= 1 ? disks[drive].changes : 0;
++}
++
++/* What the ST wrote put on the card a small part at a time, a call between
++ * two frames, so that none of them waits long: of a .ST up to 16 sectors that
++ * follow each other, then the card told to finish; an .MSA packed whole from
++ * memory into a hidden ".<name>.new", 2 tracks at a time, which then takes
++ * its place (the old one removed first: FAT's rename doesn't replace a file)
++ */
++#define SAVE_SECTORS        16
++#define MSA_STEP_TRACKS     2
++#define MSA_WRITE_BUFFER    8192
++
++struct packing {
++    FILE *f;
++    char tmp[208];
++    int track;                          /* the next (track * sides + side) */
++    bool closed, removed;
++    char vbuf[MSA_WRITE_BUFFER];
++    uint8_t packed[];                   /* one track */
++};
++
++static int msa_step(disk_t *d)
++{
++    struct packing *p = d->packing;
++    const int track_bytes = d->spt * SECTOR, all = d->tracks * d->sides;
++    bool ok = true;
++    if (p == NULL) {
++        if (!d->msa_dirty) {
++            return 0;
++        }
++        p = d->packing = calloc(1, sizeof(*p) + track_bytes);
++        if (p == NULL) {
++            return -1;
++        }
++        d->msa_dirty = false;           /* (what is written from now on: packed again after this) */
++        hidden_path(d->path, "new", p->tmp, sizeof(p->tmp));
++        int last = d->tracks - 1;
++        uint8_t hdr[10] = { 0x0E, 0x0F, d->spt >> 8, d->spt, 0, d->sides - 1, 0, 0, last >> 8, last };
++        p->f = fopen(p->tmp, "wb");
++        ok = p->f != NULL && setvbuf(p->f, p->vbuf, _IOFBF, sizeof(p->vbuf)) == 0 && fwrite(hdr, 1, sizeof(hdr), p->f) == sizeof(hdr);
++    } else if (p->track < all) {
++        for (int i = 0; ok && i < MSA_STEP_TRACKS && p->track < all; i++, p->track++) {
++            const uint8_t *track = d->data + (long)p->track * track_bytes;
++            int n = msa_pack(track, track_bytes, p->packed);
++            const uint8_t *src = n > 0 ? p->packed : track;
++            n = n > 0 ? n : track_bytes;
++            uint8_t len[2] = { n >> 8, n };
++            ok = fwrite(len, 1, 2, p->f) == 2 && fwrite(src, 1, n, p->f) == (size_t)n;
++        }
++    } else if (!p->closed) {
++        ok = fclose(p->f) == 0;
++        p->f = NULL;
++        p->closed = true;
++    } else if (!p->removed) {
++        ok = remove(d->path) == 0 || errno == ENOENT;
++        p->removed = ok;
++    } else {
++        ok = rename(p->tmp, d->path) == 0;
++        if (ok) {
++            ST_LOGI("%s: written back", d->path);
++            free(p);
++            d->packing = NULL;
++            return d->msa_dirty;
++        }
++    }
++    if (ok) {
++        return 1;
++    }
++    ST_LOGW("%s: can't write it back", d->path);
++    if (p->f) {
++        fclose(p->f);
++    }
++    if (!p->removed) {
++        remove(p->tmp);                 /* (else it is all there is of the disk on the card) */
++    }
++    free(p);
++    d->packing = NULL;
++    d->msa_dirty = true;
++    return -1;
++}
++
++int st_floppy_step(int drive)
++{
++    if (drive < 0 || drive > 1) {
++        return 0;
++    }
++    disk_t *d = &disks[drive];
++    if (d->msa) {
++        return msa_step(d);
++    }
++    bool ok = true;
++    if (d->unsaved > 0) {
++        int n = 0, all = d->tracks * d->sides * d->spt;
++        while (n < all && !(d->unsaved_map[n >> 3] & (1 << (n & 7)))) {
++            n++;
++        }
++        int k = n;
++        while (k < all && k < n + SAVE_SECTORS && (d->unsaved_map[k >> 3] & (1 << (k & 7)))) {
++            k++;
++        }
++        size_t len = (size_t)(k - n) * SECTOR;
++        ok = fseek(d->file, (long)n * SECTOR, SEEK_SET) == 0 && fwrite(d->data + (long)n * SECTOR, 1, len, d->file) == len &&
++             fflush(d->file) == 0;
++        for (int i = n; ok && i < k; i++) {
++            d->unsaved_map[i >> 3] &= ~(1 << (i & 7));
++            d->unsaved--;
++        }
++        d->unsynced = true;
++        if (ok) {
++            return 1;
++        }
++    } else if (d->unsynced) {
++        FILE *f = d->stx ? d->stx->side : d->file;
++        ok = f != NULL && fsync(fileno(f)) == 0;
++        d->unsynced = !ok;
++    }
++    if (!ok && d->file != NULL) {
++        clearerr(d->file);
++    }
++    return ok ? 0 : -1;
++}
++
++bool st_floppy_save(int drive)
++{
++    int r;
++    while ((r = st_floppy_step(drive)) > 0) {
++    }
++    return r == 0;
++}
++
++bool st_floppy_flush(int drive)
++{
++    return st_floppy_save(drive);
++}
++#endif
++
+ /* The side file, made at the first write */
+ static bool open_side(stx_t *x)
+ {
+@@ -1068,8 +1291,7 @@ int floppy_write_data(int drive, int index, const uint8_t *buf, bool deleted)
+         ok = ok && fseek(x->side, x->written[k].offset, SEEK_SET) == 0;
+     }
+     ok = ok && fwrite(buf, 1, size, x->side) == (size_t)size;
+-    fflush(x->side);
+-    fsync(fileno(x->side));
++    SYNC_LATER(d, x->side);
+     written_over(c, index, k, &x->written[k]);
+     return ok ? size : 0;
+ }
+@@ -1243,8 +1465,7 @@ int floppy_format_track(int drive, int track, int side, const uint8_t *raw, int
+         data += size;
+         sectors++;
+     }
+-    fflush(x->side);
+-    fsync(fileno(x->side));
++    SYNC_LATER(d, x->side);
+     if (!ok) {
+         ST_LOGW("%s: can't write", x->side_path);
+         return 0;
+@@ -1273,6 +1494,7 @@ static bool image_read(void *ctx, uint64_t offset, void *buf, uint32_t len)
+ 
+ /* ---- .MSA written back ------------------------------------------------- */
+ 
++#ifndef ST_DISKS_IN_RAM
+ #define MSA_WRITE_BUFFER    32768   /* (stdio's: the card written in pieces this big) */
+ 
+ /* Pack the MSA again: the tracks written since from its copy, the others'
+@@ -1373,6 +1595,7 @@ bool st_floppy_flush(int drive)
+             (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000));
+     return true;
+ }
++#endif
+ 
+ /* The disk's FAT counted now (the floppy code seeks before each sector) */
+ bool st_floppy_space(int drive, uint64_t *free_bytes, uint64_t *size)
+diff --git a/components/atari_st/include/st.h b/components/atari_st/include/st.h
+index dfd3fdf..0f72a9b 100644
+--- a/components/atari_st/include/st.h
++++ b/components/atari_st/include/st.h
+@@ -352,6 +352,17 @@ void st_floppy_eject(int drive);            /* (flushes first) */
+  * st_run_frame() runs.
+  */
+ bool st_floppy_flush(int drive);
++#ifdef ST_DISKS_IN_RAM
++/* An image is in memory: what the ST wrote is put on the card a little at a
++ * time by st_floppy_step(): 1 there is more to do, 0 all of it is there, -1
++ * the card would not take it (it is kept, for the next call); or all at once
++ * by st_floppy_save(), true if it is all there. Not while st_run_frame()
++ * runs.
++ */
++int st_floppy_step(int drive);
++bool st_floppy_save(int drive);
++uint32_t st_floppy_changes(int drive);     /* sectors written since the insert */
++#endif
+ const char *st_floppy_path(int drive);     /* NULL when empty */
+ bool st_floppy_write_protected(int drive);
+ 

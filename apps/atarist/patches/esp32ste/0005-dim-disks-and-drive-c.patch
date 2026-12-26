@@ -1,0 +1,395 @@
+diff --git a/components/atari_st/floppy.c b/components/atari_st/floppy.c
+index b48c720..077e7d7 100644
+--- a/components/atari_st/floppy.c
++++ b/components/atari_st/floppy.c
+@@ -17,6 +17,10 @@
+  *         itself is never written: what the ST writes, sectors and
+  *         formatted tracks, goes into a side file beside it.
+  *
++ *   .DIM  FastCopy Pro (ST_DISKS_IN_RAM): the raw sectors after a header of
++ *         32 bytes, written to as a .ST is; or only the disk's used clusters,
++ *         which are unpacked in memory and write-protected.
++ *
+  * The controller sees a track (floppy_track()): its ID fields in order
+  * around it. A raw image's are where TOS formats them.
+  */
+@@ -107,6 +111,10 @@ typedef struct {
+     written_t *written;                 /* the sectors that count, in the order written */
+     int written_count, written_space;   /* (grown as needed: 24 KB for WRITTEN_MAX, the MaTouch's PSRAM) */
+     uint32_t formatted[MAX_TRACKS][2];  /* a formatted track's record in the side file, 0: none */
++#ifdef ST_DISKS_IN_RAM
++    uint8_t *whole;                     /* the image, read at insert (NULL: no memory for it), and its size */
++    uint32_t whole_size;
++#endif
+ } stx_t;
+ 
+ typedef struct {
+@@ -117,7 +125,7 @@ typedef struct {
+ 
+ typedef struct {
+     char path[200];
+-    FILE *file;                 /* .ST, .STX */
++    FILE *file;                 /* .ST, .STX, .DIM */
+     uint8_t *data;              /* .MSA, unpacked */
+     stx_t *stx;                 /* .STX */
+     track_cache_t *cache;       /* the track floppy_track() gave last */
+@@ -132,6 +140,7 @@ typedef struct {
+     int unsaved;                /* those of a .ST's not in its file yet (st_floppy_save()) */
+     uint8_t unsaved_map[(MAX_TRACKS * 2 * MAX_SPT + 7) / 8];
+     bool unsynced;              /* written to the file, the card not told to finish */
++    long start;                 /* where the sectors start in the file: after a .DIM's header */
+     char *vbuf;                 /* stdio's, for the file: read in pieces this big */
+     struct packing *packing;    /* an .MSA on its way back to the card (st_floppy_step()) */
+ #endif
+@@ -255,6 +264,82 @@ static bool open_st(disk_t *d, const char *path)
+     return true;
+ }
+ 
++#ifdef ST_DISKS_IN_RAM
++/* FastCopy Pro's .DIM: a header, "BB", then in $03 whether the file has all
++ * the sectors (0) or only the used ones (1), in $06 the sides less one, $08
++ * the sectors a track, $0A and $0C the first and last track, and from $0E
++ * the BIOS's parameters of the disk, 9 words, the high byte first. With the
++ * used sectors alone the boot sector, the FATs and the root come whole, then
++ * the clusters that the second FAT has in use, in order. The sizes must agree.
++ */
++#define DIM_HEADER          32
++
++static bool dim_unpack(disk_t *d, const uint8_t *h, long size, long all)
++{
++    const long spc = be16(h + 0x10), fat = (long)be16(h + 0x18) * SECTOR, root_end = (long)be16(h + 0x1A) * SECTOR;
++    const int clusters = be16(h + 0x1C), fat16 = h[0x1F] & 1;
++    const long bytes = spc * SECTOR, fat_bytes = fat16 ? (clusters + 2) * 2L : ((clusters + 2) * 3L + 1) / 2;
++    if (be16(h + 0x0E) != SECTOR || spc < 1 || fat < SECTOR || fat + fat_bytes > root_end ||
++        root_end + clusters * bytes > all || root_end > size || fread(d->data, 1, root_end, d->file) != (size_t)root_end) {
++        return false;
++    }
++    memset(d->data + root_end, d->data[SECTOR], all - root_end);       /* (a free sector as FastCopy fills it: the FAT's first byte) */
++    long at = root_end;
++    for (int c = 2; c < clusters + 2; c++) {
++        const uint8_t *e = d->data + fat + (fat16 ? c * 2 : c * 3 / 2);
++        const int v = fat16 ? le16(e) : c & 1 ? le16(e) >> 4 : le16(e) & 0xFFF, bad = fat16 ? 0xFFF0 : 0xFF0;
++        if (v == 0 || (v >= bad && v < bad + 8)) {
++            continue;                   /* free, or a bad one */
++        }
++        if (at + bytes > size || fread(d->data + root_end + (c - 2) * bytes, 1, bytes, d->file) != (size_t)bytes) {
++            return false;
++        }
++        at += bytes;
++    }
++    return at == size;
++}
++
++static bool open_dim(disk_t *d, const char *path)
++{
++    uint8_t h[DIM_HEADER];
++    d->file = fopen(path, "r+b");
++    if (d->file == NULL) {
++        d->file = fopen(path, "rb");
++        d->write_protected = true;
++    }
++    if (d->file == NULL) {
++        return false;
++    }
++    big_buffer(d, d->file);
++    fseek(d->file, 0, SEEK_END);
++    long size = ftell(d->file) - DIM_HEADER;
++    fseek(d->file, 0, SEEK_SET);
++    if (size < SECTOR || fread(h, 1, sizeof(h), d->file) != sizeof(h) || h[0] != 0x42 || h[1] != 0x42 || h[3] > 1 ||
++        h[6] > 1 || h[8] < 8 || h[8] > MAX_SPT || h[0x0A] != 0 || h[0x0C] >= MAX_TRACKS) {
++        ST_LOGW("%s: not a FastCopy image of a whole disk", path);
++        return false;                   /* (st_floppy_insert() closes and frees) */
++    }
++    d->sides = h[6] + 1;
++    d->spt = h[8];
++    d->tracks = h[0x0C] + 1;
++    d->start = DIM_HEADER;
++    const long all = (long)d->tracks * d->sides * d->spt * SECTOR;
++    d->data = malloc(all);
++    const bool ok = d->data == NULL ? false : h[3] ? dim_unpack(d, h, size, all) :
++                    size == all && fread(d->data, 1, all, d->file) == (size_t)all;
++    if (!ok) {
++        ST_LOGW("%s: %s", path, d->data == NULL ? "no memory for it" : "its size is not what its header says");
++        return false;
++    }
++    if (h[3]) {                         /* (there is no place in the file for what would be written) */
++        fclose(d->file);
++        d->file = NULL;
++        d->write_protected = true;
++    }
++    return true;
++}
++#endif
++
+ /* Where an MSA image's unpacked copy goes: ".<name>.st" next to it (hidden
+  * from the disk lists and from C:)
+  */
+@@ -530,6 +615,25 @@ static bool load_formatted(stx_t *x, uint32_t pos, const uint8_t *h)
+     return fseek(x->side, data, SEEK_SET) == 0;
+ }
+ 
++/* Part of the image: from memory where disks are held there (a track read
++ * from the card as the head came to it made a CMM2's frame take 34 ms), or
++ * from the card if there was no room
++ */
++static bool stx_read(disk_t *d, uint32_t pos, uint8_t *to, uint32_t bytes)
++{
++#ifdef ST_DISKS_IN_RAM
++    const stx_t *x = d->stx;
++    if (x->whole != NULL) {
++        if (bytes > x->whole_size || pos > x->whole_size - bytes) {
++            return false;
++        }
++        memcpy(to, x->whole + pos, bytes);
++        return true;
++    }
++#endif
++    return fseek(d->file, pos, SEEK_SET) == 0 && fread(to, 1, bytes, d->file) == bytes;
++}
++
+ static bool open_stx(disk_t *d, const char *path)
+ {
+     d->file = fopen(path, "rb");
+@@ -551,10 +655,19 @@ static bool open_stx(disk_t *d, const char *path)
+         long size = ftell(d->file);
+         stx_t *x = d->stx;
+         x->revision = hdr[11];
++#ifdef ST_DISKS_IN_RAM
++        x->whole = malloc(size);
++        x->whole_size = size;
++        if (x->whole == NULL) {
++            ST_LOGW("%s: no memory to hold it, read from the card as it goes", path);
++        } else {
++            ok = fseek(d->file, 0, SEEK_SET) == 0 && fread(x->whole, 1, size, d->file) == (size_t)size;
++        }
++#endif
+         uint32_t pos = 16;
+         for (int n = hdr[10]; ok && n > 0; n--) {
+             uint8_t t[16];
+-            ok = fseek(d->file, pos, SEEK_SET) == 0 && fread(t, 1, sizeof(t), d->file) == sizeof(t);
++            ok = stx_read(d, pos, t, sizeof(t));
+             uint32_t len = ok ? le32(t) : 0;
+             ok = ok && len >= 16 && pos + len <= (uint32_t)size;
+             int track = t[14] & 0x7F, side = t[14] >> 7;
+@@ -607,6 +720,9 @@ static bool open_stx(disk_t *d, const char *path)
+         if (d->stx) {
+             free(d->stx->record);
+             free(d->stx->written);
++#ifdef ST_DISKS_IN_RAM
++            free(d->stx->whole);
++#endif
+         }
+         free(d->stx);
+         free(d->cache);
+@@ -642,6 +758,9 @@ void st_floppy_eject(int drive)
+         }
+         free(d->stx->record);
+         free(d->stx->written);
++#ifdef ST_DISKS_IN_RAM
++        free(d->stx->whole);
++#endif
+     }
+     free(d->stx);
+     free(d->cache);
+@@ -662,7 +781,11 @@ bool st_floppy_insert(int drive, const char *path)
+     st_floppy_eject(drive);
+     disk_t *d = &disks[drive];
+     bool ok = has_extension(path, ".msa") ? open_msa(d, path) :
+-              has_extension(path, ".stx") ? open_stx(d, path) : open_st(d, path);
++              has_extension(path, ".stx") ? open_stx(d, path) :
++#ifdef ST_DISKS_IN_RAM
++              has_extension(path, ".dim") ? open_dim(d, path) :
++#endif
++              open_st(d, path);
+     if (ok && d->cache == NULL) {
+         d->cache = ST_PSRAM_CALLOC(sizeof(track_cache_t));
+         ok = d->cache != NULL;
+@@ -803,11 +926,11 @@ static bool stx_track(disk_t *d, int track, int side)
+         return true;                    /* not in the image: unformatted */
+     }
+     uint8_t *r = x->record;
+-    if (fseek(d->file, pos, SEEK_SET) != 0 || fread(r, 1, 16, d->file) != 16) {
++    if (!stx_read(d, pos, r, 16)) {
+         return false;
+     }
+     uint32_t len = le32(r);
+-    if (len > x->record_max || fread(r + 16, 1, len - 16, d->file) != len - 16) {
++    if (len > x->record_max || !stx_read(d, pos + 16, r + 16, len - 16)) {
+         return false;
+     }
+     x->record_size = len;
+@@ -1204,7 +1327,7 @@ int st_floppy_step(int drive)
+             k++;
+         }
+         size_t len = (size_t)(k - n) * SECTOR;
+-        ok = fseek(d->file, (long)n * SECTOR, SEEK_SET) == 0 && fwrite(d->data + (long)n * SECTOR, 1, len, d->file) == len &&
++        ok = fseek(d->file, d->start + (long)n * SECTOR, SEEK_SET) == 0 && fwrite(d->data + (long)n * SECTOR, 1, len, d->file) == len &&
+              fflush(d->file) == 0;
+         for (int i = n; ok && i < k; i++) {
+             d->unsaved_map[i >> 3] &= ~(1 << (i & 7));
+diff --git a/components/atari_st/gemdos.c b/components/atari_st/gemdos.c
+index 1d88b02..608db08 100644
+--- a/components/atari_st/gemdos.c
++++ b/components/atari_st/gemdos.c
+@@ -383,7 +383,6 @@ static bool find_host_name(const char *dir, const char *st_name, char *out, size
+     return found;
+ }
+ 
+-#ifdef ST_TT
+ /* A path component as TOS's GEMDOS parses it: up to 8 characters of name
+  * and 3 of extension, the rest ignored (Obsession opens "PIN.BWS\r", a
+  * carriage return after the extension, and TOS finds PIN.BWS) */
+@@ -407,7 +406,6 @@ static void tos_component(char *comp)
+         snprintf(comp + len, PATH_MAX_ST - len, ".%s", ext);
+     }
+ }
+-#endif
+ 
+ /*
+  * ST path -> host path. Returns 1 when the path is on C: and resolved,
+@@ -447,9 +445,7 @@ static int resolve(const char *st_path, char *host, bool create, char *st_abs)
+         if (*p) {
+             p++;
+         }
+-#ifdef ST_TT
+         tos_component(comp);
+-#endif
+         if (comp[0] == 0 || strcmp(comp, ".") == 0) {
+             continue;
+         }
+@@ -531,14 +527,24 @@ static bool is_our_handle(int handle)
+     return handle >= BASE_HANDLE && handle < BASE_HANDLE + MAX_FILES;
+ }
+ 
++#ifdef ST_DISKS_IN_RAM
++/* Memory to spare: an open file read 16 KB at a time and in line with the
++ * card's sectors, not 1 KB (a 335 KB program held a CMM2's ST up for 267 ms,
++ * 346 before). stdio allocates the buffer and frees it (newlib's does) */
++#define file_buffer(f) setvbuf(f, NULL, _IOFBF, 16384)
++#else
++#define file_buffer(f) ((void)0)
++#endif
++
+ static int32_t open_file(const char *host, const char *mode, bool created)
+ {
+     for (int i = 0; i < MAX_FILES; i++) {
+         if (hd.files[i].f == NULL) {
+             FILE *f = fopen(host, mode);
+             if (f == NULL) {
+-                return errno == EACCES ? EACCDN : EFILNF;
++                return errno == EACCES ? EACCDN : errno == EMFILE || errno == ENOMEM ? ENHNDL : EFILNF;
+             }
++            file_buffer(f);
+             hd.files[i] = (hd_file_t){
+                 .f = f, .owner = current_basepage(), .path = strdup(host), .written = created,
+             };
+@@ -593,11 +599,11 @@ static int32_t file_transfer(int handle, uint32_t count, uint32_t buf, bool writ
+     if (hf == NULL) {
+         return EIHNDL;
+     }
+-#ifdef ST_TT
+     /* A read takes what's left of the file whatever the count, as TOS's:
+      * only the bytes moved must be in RAM (Graoumf Tracker reads its
+-     * sub-programs with a count of $FFFFFF, and got EIMBA) */
+-    if (!write) {
++     * sub-programs with a count of $FFFFFF, and got EIMBA). A count that
++     * fits needs no look: fread() stops at the end by itself */
++    if (!write && !st_ram_range(buf, count)) {
+         long cur = ftell(hf->f);
+         if (cur >= 0 && fseek(hf->f, 0, SEEK_END) == 0) {
+             long size = ftell(hf->f);
+@@ -607,7 +613,6 @@ static int32_t file_transfer(int handle, uint32_t count, uint32_t buf, bool writ
+             }
+         }
+     }
+-#endif
+     if (!st_ram_range(buf, count)) {
+         return EIMBA;
+     }
+@@ -768,6 +773,7 @@ static int32_t load_program(uint32_t bp)
+     if (f == NULL) {
+         return EFILNF;
+     }
++    file_buffer(f);
+     uint8_t h[28];
+     if (fread(h, 1, sizeof(h), f) != sizeof(h) || h[0] != 0x60 || h[1] != 0x1A) {
+         fclose(f);
+@@ -786,7 +792,6 @@ static int32_t load_program(uint32_t bp)
+     uint8_t chunk[1024];
+     for (uint32_t done = 0; done < tlen + dlen;) {
+         uint32_t n = tlen + dlen - done < sizeof(chunk) ? tlen + dlen - done : sizeof(chunk);
+-#ifdef ST_TT
+         /* A file shorter than its header says loads as far as it goes, the
+          * rest 0: TOS 4's own loader takes it (packers' output: Agony's and
+          * a plasma demo's 56 bytes short, Ignis's 1; from a floppy they run)
+@@ -795,12 +800,6 @@ static int32_t load_program(uint32_t bp)
+         if (got < n) {
+             memset(chunk + got, 0, n - got);
+         }
+-#else
+-        if (fread(chunk, 1, n, f) != n) {
+-            fclose(f);
+-            return EPLFMT;
+-        }
+-#endif
+         st_ram_write(text + done, chunk, n);
+         done += n;
+     }
+@@ -1014,7 +1013,6 @@ static dispatch_t gemdos_call(uint32_t args, int32_t *ret)
+             *ret = EIHNDL;
+             return DONE;
+         }
+-#ifdef ST_TT
+         /* TOS refuses a position outside the file (ERANGE, the position
+          * kept), where POSIX's fseek() goes past the end: Graoumf Tracker
+          * tests for a file's end by seeking a byte on (and back), and took
+@@ -1031,15 +1029,6 @@ static dispatch_t gemdos_call(uint32_t args, int32_t *ret)
+         } else {
+             *ret = target;
+         }
+-#else
+-        static const int whence[] = { SEEK_SET, SEEK_CUR, SEEK_END };
+-        int mode = arg16(args, 8);
+-        if (mode > 2 || fseek(hf->f, (int32_t)arg32(args, 2), whence[mode]) != 0) {
+-            *ret = -64;     /* ERANGE */
+-        } else {
+-            *ret = ftell(hf->f);
+-        }
+-#endif
+         return DONE;
+     }
+ 
+diff --git a/components/atari_st/include/st.h b/components/atari_st/include/st.h
+index 97b4a6f..4f5ad35 100644
+--- a/components/atari_st/include/st.h
++++ b/components/atari_st/include/st.h
+@@ -440,6 +440,11 @@ bool st_ahdi_create(const char *path, const char *source_path, uint32_t bytes);
+ bool st_ahdi_prepare_template(const char *path, const char *source_path);
+ #endif
+ 
++/* Another host folder as drive C: (st_config_t's hd_path and hd_boot), or
++ * NULL for none; the ST starts again, as TOS finds its drives only then
++ */
++void st_set_hd_folder(const char *path, bool boot);
++
+ /* The host folder's drive letter: 'C', or after the partitions of a hard
+  * disk image TOS boots (known once the ST has started)
+  */
+diff --git a/components/atari_st/st.c b/components/atari_st/st.c
+index 91cf43a..7b3d41f 100644
+--- a/components/atari_st/st.c
++++ b/components/atari_st/st.c
+@@ -621,6 +621,13 @@ void st_set_monitor(st_monitor_t monitor)
+     }
+ }
+ 
++void st_set_hd_folder(const char *path, bool boot)
++{
++    gemdos_init(path, boot);
++    st.hd_folder = path != NULL;
++    st_reset();
++}
++
+ void st_reset(void)
+ {
+     memset(st.ram, 0, st.ram_size);

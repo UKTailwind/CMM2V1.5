@@ -121,3 +121,9 @@ apps/electron/out/
 # The Maximite Orchestra (apps/orchestra): MuseScore_General.sf2 as fetched, and what its tools and tests make
 apps/orchestra/soundfont/
 apps/orchestra/out/
+# The Atari ST (apps/atarist/make.py): esp32ste and esp32emu fetched at pinned commits, TOS images and disks of the
+# user's own, and the build
+apps/atarist/esp32ste/
+apps/atarist/esp32emu/
+apps/atarist/dl/
+apps/atarist/out/
