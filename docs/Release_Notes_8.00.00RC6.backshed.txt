@@ -10,6 +10,8 @@ The same firmware file runs on the Generation 1, the Generation 2 and the Genera
 • [B]The second[/B] (from 13:13, 313853cc) stopped a picture opened from the file manager closing again at once, as it did in the first (aa720b9d).
 • [B]The third[/B] (from 17:00, 7739e81e) keeps music playing while a picture loads, has a new LOAD GIF, and opens GIF files from the file manager. The User Manual was replaced with it.
 
+[B]The programs zip and the App User Guide were replaced on 26 December.[/B] The zip has a new program, an Atari ST emulator for the Generation 2 and the Generation 3, and a correction to the Amiga emulator (see The programs). The firmware has not changed since 24 December.
+
 8.00.00RC6 brings:
 
 • [B]A start-up that does not wait for the WiFi.[/B] The command prompt, or the program that OPTION AUTORUN starts, is there at once, and the network is joined in the background for as long as it takes. If a program of yours restarts the Colour Maximite 2 when it has no address, read Before you update.
@@ -123,6 +125,8 @@ For those who build the firmware or study its source:
 [SIZE=4][COLOR=BLUE][B]The programs[/B][/COLOR][/SIZE]
 CMM2_Programs_8.00.00RC6.zip is 8.00.00RC5's zip, as last replaced on 22 December, with:
 
+• [B]atarist[/B] (new on 26 December): an Atari ST with its sound, at its own speed, for the Generation 2 and the Generation 3. It reads .st, .msa, .stx, .dim and .img disks, and a folder of the SD card can be its hard disk. EmuTOS, a free operating system for the ST, comes with it. Atari's own TOS and the ST's software do not: the App User Guide says which TOS to use, and where to look for them.
+• [B]amiga[/B] (26 December): the sky in F17 Challenge is in its right place. It was 12 pixels to the left.
 • [B]radio:[/B] -play and a station's name after the program's name starts it with that station playing, so AUTORUN.BAS can make the Colour Maximite 2 a radio. A station that drops, or goes quiet, is joined again by itself, for as long as it takes. When nobody has touched the screen or pressed a key for a minute the picture goes dim, to spare the screen, and the next key or touch brings it back.
 • [B]README.txt[/B] for this version.
 
@@ -152,6 +156,8 @@ These three ran the first firmware. The second, whose one difference is FM's pic
 [B]Secure connections[/B] were timed on a Generation 3 V1.2 with its own module: 0.11 to 0.46 seconds to eight web sites, where one had taken 3.17. An HTTPS download with a tone playing through a Bluetooth speaker left a longest gap of 0.44 seconds in the sound, where it had been 3.3.
 
 [B]WEB SCAN, RUN and the crash[/B] were tried on a Generation 2 with a Pico W adapter, a TP-Link UB500 and a Bluetooth speaker: ten scans, each straight after a tone, listed 3 to 6 networks; and a program with a 64KB array, a tone, ten secure connections and a 1.4MB download ran twice with the speaker playing.
+
+[B]The Atari ST emulator[/B] was run on a Generation 3 with this firmware and Atari's TOS 1.04: eleven free programs and three other disks, one of them with its copy protection, for a minute or more each. They ran at full speed, and only loading from the hard disk folder could break the sound for a moment. With EmuTOS, as it comes in the zip, its desktop and one game were tried there. [B]The Amiga emulator's[/B] correction was tried on the same Generation 3, with F17 Challenge driven for 80 seconds. Neither has been run on a Generation 2.
 
 [B]FIELD$[/B] gave the answers expected of it in 52 cases. [B]The file manager[/B] passed 64 checks with the SD card on a Generation 2, opened as A: and as B:. It was not tried with a USB flash drive.
 
@@ -184,11 +190,11 @@ These three ran the first firmware. The second, whose one difference is FM's pic
 
 [SIZE=4][COLOR=BLUE][B]The manuals[/B][/COLOR][/SIZE]
 • [B]The User Manual[/B] is for 8.00.00RC6. In the chapter WiFi and Internet Functions: the background joining, its messages, what a program needs to do, and the CPU RESTART loop taken out. FIELD$'s spaces; WEB CONNECT, WEB SCAN, OPTION WIFI and the MM.INFOs of the network; LIST FLASH's short form; FM's questions and GIF files; LOAD GIF's memory and shortest delay; what RUN and WEB SCAN do to a Bluetooth speaker; and when a program waits for the clock.
-• [B]The App User Guide:[/B] the radio's -play, its joining again and its dim screen; starting a program at switch-on; the zip's name.
+• [B]The App User Guide:[/B] a chapter on the Atari ST emulator (26 December); the radio's -play, its joining again and its dim screen; starting a program at switch-on; the zip's name.
 • [B]Colour Maximite 2 Loadable Programs:[/B] which network services wait after a start, under The Services.
 • [B]The C Compiler guide:[/B] the zip's name.
 • [B]The MMBasic Threads User Manual, the 386 PC Emulator guide, the Stepper reference and The Maximite Orchestra's manual[/B] are unchanged.
 
 
 [SIZE=4][COLOR=BLUE][B]Licences[/B][/COLOR][/SIZE]
-The firmware's own licence (LICENSE) is unchanged. One third-party component has been added since 8.00.00RC5: libnsgif, NetSurf's GIF decoder, under the MIT licence (Middlewares/Third_Party/libnsgif/COPYING). It takes the place of gifdec.
+The firmware's own licence (LICENSE) is unchanged. One third-party component has been added since 8.00.00RC5: libnsgif, NetSurf's GIF decoder, under the MIT licence (Middlewares/Third_Party/libnsgif/COPYING). It takes the place of gifdec. In the programs zip, the Atari ST emulator is under the MIT licence and EmuTOS under the GNU GPL version 2.

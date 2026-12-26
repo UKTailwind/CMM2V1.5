@@ -308,10 +308,11 @@ the ST's time and its sound stay right; at most two in a row. The monitor is the
 
 ## The ROM
 
-- **EmuTOS 1.4** (7 June 2025, GPL version 2) is a free TOS, and could go in the programs zip with its licence and source. The emulator
+- **EmuTOS 1.4** (7 June 2025, GPL version 2) is a free TOS, and is in the programs zip with its licence and where its source is. The emulator
   then starts with nothing else to find, which the Amiga cannot do.
 - **Atari's TOS is still copyright**, so it is the user's own, as a Kickstart is: `tos.img` beside the program, or a file named after RUN. For an ST that
-  is 1.00, 1.02 or 1.04 (192 KB). Some games will need one. None may go in the zip.
+  is 1.00, 1.02 or 1.04 (192 KB). Some games will need one. None may go in the zip. The one tried, and named in the guide, is 1.04 GB of 6 April 1989:
+  196,608 bytes, CRC-32 A50D1D43, MD5 036c5ae4f885cbf62c9bed651c6c58a8.
 
 ## What to check it against
 
@@ -332,7 +333,10 @@ A board is used only when the CMM2 firmware session and Peter have agreed.
    time, with other protections among them, each fault found on the PC first and compared with Hatari.
 7. **.ipf disks** by our `ipf.c`, if they are wanted: .stx covers many originals already.
 8. **The PC3**, at 378 MHz.
-9. **The release:** a chapter in the App User Guide, the README, the licences, the programs zip.
+9. **The release.** On GitHub's 8.00.00RC6 release since 26 Dec 2026: the chapter (`docs/apps/text/07da_atarist.md`) and the App User Guide with it, the README and
+   the licences, and a new CMM2_Programs_8.00.00RC6.zip (sha256 59ec2bf3...; the one of 24 December kept as `..._as_of_20261224.zip`) with atarist.app, EmuTOS's
+   etos192uk.img and the Amiga's F17 Challenge fix (d15b5c9), and the release page's text. Its atarist folder was run on the G3 as it comes, with no tos.img: the menu, EmuTOS's desktop and Ballpark. The announcement
+   is `docs/Atari_ST_Forum_Post.md`.
 
 ## Risks
 

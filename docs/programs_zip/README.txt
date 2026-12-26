@@ -26,6 +26,8 @@ Copy everything here to the root of the SD card, keeping the folders:
   A:/apple2/                  an Apple //e emulator, with two Disk II drives
   A:/amiga/                   an Amiga 500 emulator (Generation 2): add your own
                               Kickstart and disks (see below)
+  A:/atarist/                 an Atari ST emulator (Generation 2 or 3), with the
+                              free EmuTOS: add your own disks (see below)
   A:/trs80/                   a TRS-80 Model I, III, 4 and 4P emulator: roms.bas
                               fetches its ROMs and system disks
   A:/bbc/                     a BBC Micro Model B and Master 128 emulator
@@ -70,6 +72,7 @@ vt100 needs 7.00.00RC3 or later for USB serial devices.
 c64 needs 7.00.00RC3 or later.
 atari800 needs 7.00.00RC3 or later (RC4 for one pad's right stick).
 apple2 needs 7.00.00RC3 or later, and amiga 7.00.00RC5 or later.
+atarist needs 8.00.00b1 or later, and has been tried on 8.00.00RC6.
 trs80 needs 7.00.00RC3 or later.
 bbc needs 7.00.00RC3 or later.
 wordgrinder needs 7.00.00RC2 or later.
@@ -85,8 +88,10 @@ orchestra needs 8.00.00RC2 or later.
 nn needs 8.00.00RC3 or later (nn_digits.bas runs on 8.00.00RC2 as well).
 ace, dragon, msx and electron have been tried on 8.00.00RC3 and RC4.
 git needs 8.00.00RC4 or later.
-All of them run on 8.00.00RC5 and later. Changed since 8.00.00RC5's zip of 22
-December 2026: radio, which starts with a station playing when it is given
+All of them run on 8.00.00RC5 and later. New since 8.00.00RC6's zip of 24
+December 2026: atarist, an Atari ST emulator. Changed since that zip: amiga,
+which shows F17 Challenge's sky in its right place. Changed since 8.00.00RC5's
+zip of 22 December: radio, which starts with a station playing when it is given
 -play and the station's name, joins a station again by itself when it drops,
 and dims the screen when nobody has touched it or pressed a key for a minute.
 No other program has changed.
@@ -586,6 +591,53 @@ a real disk, so saved games and your own work last; a read-only file, or
 -wp, is a write-protected disk. The menu makes blank disks and puts a disk in
 DF1, the second drive. Its chapter of Colour_Maximite_2_App_User_Guide.pdf
 has the rest. It needs firmware 7.00.00RC5 or later.
+
+
+Atari ST emulator (Generation 2 and 3)
+--------------------------------------
+  CHDIR "A:/atarist"
+  RUN "atarist.app"
+
+esp32ste, Robert Lucencic's emulator, with Karl Stenerud's Musashi 68000: an
+Atari ST with 1MB at its own speed, with the YM2149's sound, two disk drives,
+the mouse and two joysticks. The colour monitor is shown in 640 x 480 at 60Hz,
+and -mono gives the black and white one.
+
+EmuTOS 1.4, a free operating system for the ST, is in the folder as
+etos192uk.img, so it starts as it is and some games run with it. Atari's own is
+better for games, as some disks start by themselves only with that. The one to
+use is TOS 1.04 of 1989, the British (GB) version, a file of exactly 196,608
+bytes with the CRC-32 A50D1D43, put in A:/atarist as tos.img. It is still
+copyright and is not included. A copy is at
+https://www.planetemu.net/en/roms/atari-st-operating-systems-img, named
+"TOS v1.04 (1989)(Atari)(Mega ST)(GB)[Rainbow TOS]", to download and use at your
+own risk.
+
+No ST software comes with it. Andrew Oakley's games are free at
+https://aoakley.com/atarist, and newer ones are listed at
+https://itch.io/c/3472250/atari-st-games. Large collections are at
+https://www.planetemu.net/en/machine/atari-st: the commercial games there are
+still copyright, to download and use at your own risk. Unzip the disks first.
+It reads .st, .msa, .stx (originals with their copy protection), .dim and .img
+disks, but not .ipf.
+
+With no disk named after RUN's comma it starts with its disk menu: choose a
+disk with the arrow keys and Enter, and start the ST with it.
+RUN "atarist.app", game.st starts that disk at once. -c folder makes a folder
+of the card the ST's hard disk, drive C:.
+
+  F11             the disk menu, at any time: start another disk, put one in
+                  A: when a game asks for its next disk, or in B:; make a
+                  blank disk; make a folder drive C:
+  F12             back to MMBasic (Ctrl+Alt+End too)
+  Ctrl+Alt+Del    the ST started again
+  Page Up         HELP (Page Down is UNDO)
+  Ctrl-P          a picture of the screen, saved as atarist1.bmp and on
+
+The first USB gamepad is the joystick in port 1, where games look. What the ST
+writes to a disk goes into its file on the card. Its chapter of
+Colour_Maximite_2_App_User_Guide.pdf has the rest. It has been tried on a
+Generation 3, and needs firmware 8.00.00b1 or later.
 
 
 TRS-80 emulator (Generation 1 and 2)
@@ -1201,6 +1253,17 @@ amiga.app         pico-amiga by drewpo28: GNU GPL version 3
                   follows MAME's (Olivier Galibert, BSD 3-clause) for the
                   gaps and densities. No Kickstart, Workbench or other Amiga
                   software comes with it.
+atarist.app       esp32ste and esp32emu by Robert Lucencic: MIT licence
+                  (licences/esp32ste-LICENSE.txt). Musashi by Karl Stenerud: MIT
+                  licence (licences/Musashi-LICENSE.txt). Its source is
+                  github.com/rlucencic/esp32ste and esp32emu at the commits named
+                  in apps/atarist/make.py of the firmware's repository, with the
+                  patches and the files in apps/atarist. No TOS of Atari's and no
+                  ST software comes with it.
+etos192uk.img     EmuTOS 1.4 by the EmuTOS development team, unchanged: GNU GPL
+(atarist)         version 2 (licences/GPL-2.0.txt). Its source is
+                  emutos-src-1.4.tar.gz at
+                  https://sourceforge.net/projects/emutos/files/emutos/1.4/
 apple2.app        frank-apple by Mikhail Matveev, with Michel Pollet's MII: MIT
                   licence (licences/frank-apple-LICENSE.txt). Its source is
                   github.com/rh1tech/frank-apple at the commit named in

@@ -39,5 +39,6 @@ README.txt has a few lines on every program, and the App User Guide
 chapter on each.
 
 The Amiga still needs something of your own, its Kickstart ROM and disks, and
-Hexen its full game (roms.bas fetches the demo's four levels). The guide says
-where to get them.
+Hexen its full game (roms.bas fetches the demo's four levels). The Atari ST
+starts with a free operating system, but Atari's own, TOS 1.04, is better for
+games, and it needs disks. The guide says where to get them.

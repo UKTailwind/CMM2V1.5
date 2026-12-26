@@ -180,6 +180,7 @@ On a Generation 2 with firmware 7.00.00RC5, the PAL Amiga in 576p:
 - **Workbench 1.3**, with the mouse and the keyboard.
 - **Games from Amiga Forever**, each for a minute: Arkanoid, Aunt Arctic Adventure, Blasteroids, Datastorm, Exile, Gotcha, Lethal Xcess, Obsession Pinball, Pac-Mania, Rage, Statix, Toobin and Zoom! load and run at 50 frames a second. X-Balls and Logic load slowly through AmigaDOS, and had not finished in that minute. Tie Break shows only a black screen.
 - **Original disks (.ipf)**, on firmware 8.00.00RC5: Arkanoid, Bubble Bobble, Lemmings (two disks, with its Copylock protection), Lotus Turbo Challenge 2, Test Drive and Turrican. Each loads and runs at 50 frames a second for the minute or more it was given, with the same picture as the emulator gives on a PC in every frame compared. They were not played through. The newer kind of .ipf file (made with the SPS encoder), and disks with weak bits, have not been tried, as none of these is one.
+- **F17 Challenge** (two .ipf disks), on a Generation 3 with firmware 8.00.00RC6: a race driven with a gamepad for 80 seconds, with every frame shown on time.
 - **The keyboard, the mouse and a gamepad**, by hand, in Workbench and in games, and the disk menu.
 - **AmigaBASIC**, from a Workbench 1.3 Extras disk in DF1, running its Demo program.
 - **Saving:** a blank disk made from the menu and put in DF1; AmigaDOS wrote a file and a folder to it, and the .adf file, copied from the card to a PC, has them. With -wp the Amiga reported the disk write-protected, and the file was unchanged.

@@ -21,6 +21,7 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | Atari 8-bit | The Atari 400/800, XL/XE and 5200 emulator atari800 | A:/atari800 |
 | Apple //e | An Apple //e emulator, with two Disk II drives | A:/apple2 |
 | Amiga 500 | An Amiga 500 emulator, with your own Kickstart and disks | A:/amiga |
+| Atari ST | An Atari ST emulator, with the free EmuTOS, or your own TOS | A:/atarist |
 | TRS-80 | The TRS-80 Model I, III, 4 and 4P emulator sdltrs | A:/trs80 |
 | BBC Micro | The BBC Model B and BBC Master 128 emulator B-em | A:/bbc |
 | Jupiter Ace | The Jupiter Ace, which runs Forth, by the emulator pico-jupiter-ace | A:/ace |
@@ -43,7 +44,7 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | Neural networks | Recognises a digit you draw and what is in a photograph, and shows a network learning | A:/nn |
 | GitHub | Keeps a folder of the SD card in step with a repository on GitHub (the GIT command) | A:/git |
 
-All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3, and the Jupiter Ace, the Dragon, the MSX and the Electron on a Generation 1 and a Generation 3. The Acorn Atom has been run on a Generation 1 alone. The Maximite Orchestra has been run on a Generation 1 and a Generation 3. The neural networks run on every generation, and need firmware 8.00.00RC3 or later for the NN command. GitHub's GIT command needs the Wi-Fi and firmware 8.00.00RC4 or later, and runs on every generation. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
+All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga, the Atari ST and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3, and the Jupiter Ace, the Dragon, the MSX and the Electron on a Generation 1 and a Generation 3. The Acorn Atom has been run on a Generation 1 alone. The Maximite Orchestra has been run on a Generation 1 and a Generation 3. The Atari ST needs firmware 8.00.00b1 or later, and has been run on a Generation 3 alone. The neural networks run on every generation, and need firmware 8.00.00RC3 or later for the NN command. GitHub's GIT command needs the Wi-Fi and firmware 8.00.00RC4 or later, and runs on every generation. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
 
 ## Installing the Programs
 
@@ -77,7 +78,7 @@ Some of the emulators need files that cannot come with them, as they are still c
 | MSX | The BIOS and BASIC of an MSX and of an MSX2, and a disk ROM. The emulator then starts in MSX BASIC |
 | Atari 8-bit | Atari's own operating systems and BASIC, which the emulator uses in place of Altirra's |
 
-An emulator whose folder is not on the card is left out. It does not fetch the Amiga's Kickstart, which is still sold: the Amiga's chapter says where to get it.
+An emulator whose folder is not on the card is left out. It does not fetch the Amiga's Kickstart, which is still sold, or the Atari ST's TOS, which the ST can start without: their chapters say where to get them.
 
 ## Starting a Program
 
@@ -157,7 +158,8 @@ Programs differ in how you leave them, as an emulator has to pass most keys on t
 | Doom, Heretic, Hexen, Quake | Ctrl-C |
 | ScummVM | Ctrl-C. In a game, Ctrl+Alt+Del goes back to the list of games |
 | NES | Ctrl+Alt+End, or Ctrl-C |
-| ZX Spectrum, Amstrad CPC, Commodore 64, Atari 8-bit, Apple //e, BBC Micro, Jupiter Ace, MSX, Atom, Electron | Ctrl+Alt+End (F9 too on the Atari). Ctrl-C is a key of the emulated machine |
+| ZX Spectrum, Amstrad CPC, Commodore 64, Atari 8-bit, Apple //e, BBC Micro, Jupiter Ace, MSX, Atom, Electron | Ctrl+Alt+End (F9 too on the Atari 8-bit). Ctrl-C is a key of the emulated machine |
+| Amiga 500, Atari ST | F12, or Ctrl+Alt+End. Ctrl-C is a key of the emulated machine |
 | Dragon | Ctrl+Alt+End, Ctrl+Q or the menu. Ctrl-C does nothing |
 | TRS-80 | Ctrl+Alt+End, or F8, which asks first. Ctrl-C is a key of the TRS-80 |
 | CP/M | EXIT at its prompt, or F12 then Q. Ctrl-C is CP/M's |
@@ -180,7 +182,7 @@ When a program ends, MMBasic tidies up after it: its files are closed, its sound
 
 **A USB touch screen.** From firmware 8.00.00RC2 MMBasic gives a program the touch screen as well as the keyboard and the mouse: where the screen is touched, in the pixels of the video mode the program is using, and whether it is touched now. It is the USB touch screen that MMBasic itself uses for TOUCH(), the GUI controls and its on-screen keyboard (see USB Touch Screen in the chapter Keyboard, Mouse and Gamepad of the User Manual): a touch monitor, or a touch panel with a USB controller, used as soon as it is plugged in, with no option to set. The internet radio (see With a Touch Screen in its chapter) and The Maximite Orchestra use it, and can be worked with no keyboard at all; the other programs take no notice of one. With firmware before 8.00.00RC2 no program sees the touch screen. A touch monitor that is also the display may drop its touch for a moment when a program changes the video mode, and finds it again by itself.
 
-**USB gamepads.** The NES, Spectrum, CPC, C64, Atari, Apple //e, TRS-80, BBC Micro, MSX, Atom and Electron emulators use them. A DualShock 3 sends nothing until its PS button has been pressed. A generic pad is usually a low speed device, and has to go straight into the Colour Maximite 2, not through a hub.
+**USB gamepads.** The NES, Spectrum, CPC, C64, Atari 8-bit, Apple //e, Amiga, Atari ST, TRS-80, BBC Micro, MSX, Atom and Electron emulators use them. A DualShock 3 sends nothing until its PS button has been pressed. A generic pad is usually a low speed device, and has to go straight into the Colour Maximite 2, not through a hub.
 
 **The screen.** A program sets the video mode it needs, and MMBasic puts yours back when it ends. Your monitor may take a moment to lock on each time.
 
@@ -194,7 +196,7 @@ When a program ends, MMBasic tidies up after it: its files are closed, its sound
 | Not a loadable program | The file is not a program, or is not the one you meant. |
 | This program is for the PicoMite, not the CMM2 | The file is the PicoMite's copy of the program, as when an SD card is moved from one to the other. Use the copy from the Colour Maximite 2's programs zip. A module, such as sql.mod, is refused in the same way. Firmware 8.00.00RC6 and earlier said "Not a loadable program". |
 | The program file is damaged | Copy it to the card again. |
-| Needs a G2 | The program needs a Generation 2. Of the programs in this guide, Quake and the web browser do. |
+| Needs a G2 | The program needs a Generation 2. Of the programs in this guide, Quake, the Amiga, the Atari ST and the web browser do. |
 | Needs n KB, n KB free in one block | There is not enough memory. Restart the Colour Maximite 2 and try it from the command prompt, not from inside a BASIC program. |
 
 If a program cannot find its files, you have probably started it from the wrong folder. CHDIR to its folder and try again.
