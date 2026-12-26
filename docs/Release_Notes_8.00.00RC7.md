@@ -104,6 +104,7 @@ A message from the firmware, such as a USB device being plugged in, was printed 
 - **TURTLE ARCLEFT** turned right, and ARCRIGHT went backwards and turned left. Each does what its name says, forwards, and so does ARC with a negative angle, which went backwards. A turtle that is shown no longer takes away part of what is drawn under it, and it may leave the screen: the program stopped with "Not enough memory for -39336 bytes". POP turns the shown turtle back as well. RUN after a program that left the turtle shown forgets what it stood on, which was freed from the new program's memory (issue 32).
 
 - **CTRLVAL of a caption with ~ in it** erased only the first line of the old text. It erases every line (issue 32).
+- **BOX and RBOX with arrays and no fill given** filled every box with black. They leave the inside alone, as one box does and as the manual says. RBOX with arrays and no radius given takes 10, and not 1 (issue 33).
 
 ## What behaves differently
 
@@ -144,6 +145,8 @@ While it spoke BASIC ran at 79% of its speed and was never held up for more than
 **PLAY TTS PHONETIC** has a new test, `tests/cmm2/samlong.bas`: 18 checks, all passed on a Generation 3. SAM was also run on a PC with 3,017 texts: 924 hung it before the change and none after, and those that were right before gave the same samples.
 
 **TURTLE** has a new test, `tests/cmm2/turtlearc.bas`: 38 checks, all passed on a Generation 3. 30 of them failed before the change. The caption was checked by its pixels.
+
+**BOX and RBOX with arrays** have a new test, `tests/cmm2/boxarray.bas`: 18 checks, all passed on a Generation 3. 13 of them failed before the change.
 
 The conformance suite has not been run with this firmware yet.
 

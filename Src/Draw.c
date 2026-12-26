@@ -4778,7 +4778,7 @@ void cmd_box(void) {
         if(argc == 13) f = getColour(argv[12], 1);
         if(wi != 0 && h != 0) DrawBox(x1, y1, x1 + wi + wmod, y1 + h + hmod, w, c, f);
     } else {
-        c = gui_fcolour;  w = 1;                                        // setup the defaults
+        c = gui_fcolour; w = 1; f = -1;                                 // setup the defaults, one box's (f was 0: a black fill, #33)
         if(argc > 7 && *argv[8]){
             getargaddress(argv[8], &wptr, &wfptr, &nw); 
             if(nw == 1) w = getint(argv[8], 0, 100);
@@ -4876,7 +4876,7 @@ void cmd_rbox(void) {
         if(argc == 13) f = getColour(argv[12], 1);
         if(w != 0 && h != 0) DrawRBox(x1, y1, x1 + w + wmod, y1 + h + hmod, r, c, f);
     } else {
-        c = gui_fcolour;  w = 1;                                        // setup the defaults
+        c = gui_fcolour; w = 10; f = -1;                                // setup the defaults, one box's (w is the radius here, #33)
         if(argc > 7 && *argv[8]){
             getargaddress(argv[8], &wptr, &wfptr, &nw); 
             if(nw == 1) w = getint(argv[8], 0, 100);
