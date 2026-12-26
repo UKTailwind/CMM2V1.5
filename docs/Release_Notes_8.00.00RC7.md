@@ -85,6 +85,11 @@ A message from the firmware, such as a USB device being plugged in, was printed 
 - **PLAY OPL with a DRO file of version 0.1** took a recording made for an OPL3 as one for two OPL2 chips, and the other way round.
 - **PLAY MIDI, PLAY MIDIFILE and controller 121** (Reset All Controllers) sent with the pedal down: the notes the pedal was holding never ended.
 
+- **EVAL:** the text after a CHR$(0) was lost, and at the prompt the statements after an EVAL could go wrong (PRINT EVAL(a$) : PRINT "next"). A text of more than 253 characters now stops with "String too long".
+- **MID$(s$, n) = and LMID(a%(), n) = with no length** wrote the whole of a value too long for the rest of the string, into the variable after it. They stop at the end of the string.
+- **MATH AES128 DECRYPT and LONGSTRING AES128 DECRYPT**, CBC and CTR, restarted the CMM2 if the input was empty. They stop with an error.
+- **MATH V_PRINT and M_PRINT** could restart the CMM2 with very large numbers.
+
 ## What behaves differently
 
 - **PLAY TTS with A:/tts/tts.mod on the card** does not take SAM's speed, pitch, mouth and throat: a program that gives them stops with an error. Rename or delete tts.mod to run such a program with SAM's voice.
@@ -111,6 +116,8 @@ While it spoke BASIC ran at 79% of its speed and was never held up for more than
 **GIT PULL** was tried on a Generation 3 with `apps/git/test/pull.bas`, which reads GitHub's replies from the card and breaks off a transfer: 20 checks, all passed. Not tried with GitHub itself.
 
 **INPUT, IMAGE ROTATE, the DRO files and controller 121** were seen to be wrong on that board before the change and right after it. The sound was checked by reading the player's state, not by ear.
+
+**EVAL, MID$, LMID, AES128 DECRYPT and MATH V_PRINT** have a new test, `tests/cmm2/pastend.bas`: 18 checks, all passed on a Generation 3. The empty input and a number of 1.5E300 restarted that board before the change.
 
 The conformance suite has not been run with this firmware yet.
 

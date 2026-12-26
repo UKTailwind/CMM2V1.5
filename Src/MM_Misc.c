@@ -1384,6 +1384,8 @@ void parselongAES(char *p, int ivadd, uint8_t *keyx, uint8_t *ivx, int64_t **ini
 //now process the longstring used for input
 	parseintegerarray(argv[2],&a2int,2,1,NULL,false, NULL);
 	if(*a2int % 16)error("input must be multiple of 16 elements long");
+	if(*a2int < (ivadd < 0 ? 16 : 0))error("input must be at least 16 elements long");  // DECRYPT CBC and CTR take the 16 bytes of
+                                                                    // the initialisation vector off (#27)
     *inint=a2int;
 	card3=parseintegerarray(argv[4],&a3int,3,1,NULL,false, NULL);
 	if((card3-1)*8<*a2int + ivadd)error("Output array too small");

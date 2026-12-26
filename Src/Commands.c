@@ -1001,27 +1001,27 @@ void cmd_listfiles(void){
 	do_listfiles(cmdline);
 }
 void PIntFixed(int64_t n, int m) {
-    char s[20];
+    char s[32];                                                     // (the smallest integer needs 21: #27)
     IntToStr(s, (int64_t)n, 10);
     for(int i=strlen(s); i<m; i++)putConsole(' ');
     MMPrintString(s);
     MMPrintString(",");
 }
 void PFltFixed(MMFLOAT flt){
-	   char s[20];
+	   char s[32];                                                  // (19 digits, a sign, the point, 1 more, a zero: #27)
 	   FloatToStr(s, flt, 10,1, ' ');
 	    MMPrintString(s);
 	    MMPrintString(",");
 }
 void PIntFixedFile(int64_t n, int m, int fnbr) {
-    char s[20];
+    char s[32];                                                     // (the smallest integer needs 21: #27)
     IntToStr(s, (int64_t)n, 10);
     for(int i=strlen(s); i<m; i++)FilePutChar(' ',fnbr);
     FilePutStr(strlen(s), s, fnbr);
     FilePutStr(1, ",", fnbr);
 }
 void PFltFixedFile(MMFLOAT flt, int fnbr){
-	   char s[20];
+	   char s[32];                                                  // (19 digits, a sign, the point, 1 more, a zero: #27)
 	   FloatToStr(s, flt, 10,1, ' ');
 	   FilePutStr(strlen(s), s, fnbr);
 	   FilePutStr(1, ",", fnbr);
@@ -3089,15 +3089,19 @@ void cmd_lmid(void){
 	start--;                                                        // position 1 is array position 0
 	cmdline = GetAssignedValue(cmdline, "Syntax");          // the = after the ) (#101)
 	char *value = getstring(cmdline);
-	if(num == -1) num = value[0];
+	int len = value[0];
+	if(num == -1) {                                                 // no length: the value's own, up to the end of the long
+		if(len > currentlength - start) len = currentlength - start;    // string (it was written past it: #27)
+		num = len;
+	}
 	p = (unsigned char *)&value[1];
-	if(num == value[0]) memcpy(&lsStart[start], p, num);            // a simple substitution
+	if(num == len) memcpy(&lsStart[start], p, num);                 // a simple substitution
 	else {
-		int change = value[0] - num;
+		int change = len - num;
 		if(currentlength + change > totalsize) error("String too long");
-		memmove(&lsStart[start + value[0]], &lsStart[start + num], currentlength - (start + num));   // the rest to its new place
+		memmove(&lsStart[start + len], &lsStart[start + num], currentlength - (start + num));   // the rest to its new place
 		dest[0] += change;
-		memcpy(&lsStart[start], p, value[0]);                       // then the new text
+		memcpy(&lsStart[start], p, len);                            // then the new text
 	}
 }
 
@@ -3115,15 +3119,19 @@ void cmd_mid(void){
 	if(start+(num<0 ? 0 : num-1)>sourcestring[0])error("Selection exceeds length of string");
 	cmdline = GetAssignedValue(cmdline, "Syntax");          // the = after the ) (#101)
 	char *value = getstring(cmdline);
-	if(num==-1)num=value[0];
+	int len=value[0];
+	if(num==-1) {                                                   // no length: the value's own, up to the end of the string
+		if(len>sourcestring[0]-start+1)len=sourcestring[0]-start+1;     // (the rest went into the variable after it: #27)
+		num=len;
+	}
 	p=&value[1];
-	if(num==value[0]) memcpy(&sourcestring[start],p,num);
+	if(num==len) memcpy(&sourcestring[start],p,num);
 	else {
-		int change=value[0]-num;
+		int change=len-num;
 		if(sourcestring[0]+change>size)error("String too long");
-		memmove(&sourcestring[start+value[0]],&sourcestring[start+num],sourcestring[0]-(start+num-1));
+		memmove(&sourcestring[start+len],&sourcestring[start+num],sourcestring[0]-(start+num-1));
 		sourcestring[0]+=change;
-		memcpy(&sourcestring[start],p,value[0]);
+		memcpy(&sourcestring[start],p,len);
     }
 }
 /*

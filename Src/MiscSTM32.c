@@ -127,7 +127,7 @@ void SRet(void){
 }
 
 void SInt(int64_t n) {
-    char s[20];
+    char s[32];                                                     // (the smallest integer needs 21: #27)
     IntToStr(s, (int64_t)n, 10);
     SerUSBPutS(s);
 }
@@ -146,7 +146,7 @@ void SIntHC(unsigned long long int n) {
 }
 
 void SFlt(MMFLOAT flt){
-	   char s[20];
+	   char s[32];                                                  // (19 digits, a sign, the point, 4 more, a zero: #27)
 	   FloatToStr(s, flt, 4,4, ' ');
 	   SerUSBPutS(s);
 }
@@ -166,7 +166,7 @@ void PO(char *s,int m) {
 }
 
 void PInt(int64_t n) {
-    char s[20];
+    char s[32];                                                     // (the smallest integer needs 21: #27)
     IntToStr(s, (int64_t)n, 10);
     MMPrintString(s);
 }
@@ -197,7 +197,7 @@ void PIntHC(unsigned long long int n) {
 }
 
 void PFlt(MMFLOAT flt){
-	   char s[20];
+	   char s[32];                                                  // (19 digits, a sign, the point, 4 more, a zero: #27)
 	   FloatToStr(s, flt, 4,4, ' ');
 	    MMPrintString(s);
 }

@@ -1322,14 +1322,17 @@ void fun_val(void) {
 void fun_eval(void) {
     char *s, *st, *temp_tknbuf;
     int i=0,toggle=0;
-    temp_tknbuf = GetTempStrMemory();
-    strcpy(temp_tknbuf, tknbuf);                                    // first save the current token buffer in case we are in immediate mode
+    temp_tknbuf = GetTempMemory(TKNBUFSIZE);
+    memcpy(temp_tknbuf, tknbuf, TKNBUFSIZE);                        // first save the current token buffer in case we are in immediate mode:
+                                                                    // all of it, as the line's other statements come after a zero (#27)
+    st = GetTempMemory(TKNBUFSIZE);
+    s = getstring(ep);
+    if(*(unsigned char *)s > STRINGSIZE - 3) error("String too long");  // (the r=, and the zero at the end)
     // we have to fool the tokeniser into thinking that it is processing a program line entered at the console
-    st = GetTempStrMemory();
-    strcpy(st, getstring(ep));                                      // then copy the argument
-    MtoC(st);                                                       // and convert to a C string
     inpbuf[0] = 'r'; inpbuf[1] = '=';                               // place a dummy assignment in the input buffer to keep the tokeniser happy
-    strcpy(inpbuf + 2, st);
+    for(i = 0; i < *(unsigned char *)s; i++) inpbuf[i + 2] = s[i + 1] ? s[i + 1] : ' ';  // then the argument, by its length: a zero in it
+    inpbuf[i + 2] = 0;                                              // is a space, as the tokeniser makes the other control characters (#27)
+    i = 0;
     while(inpbuf[i]){
 		if(inpbuf[i]==34){
 			if(toggle==0)toggle=1;
@@ -1340,7 +1343,7 @@ void fun_eval(void) {
     }
     tokenise(true);                                                 // and tokenise it (the result is in tknbuf)
     strcpy(st, tknbuf + sizeof(CommandToken) + 2);                 // after the LET token, the r and the = token
-    strcpy(tknbuf, temp_tknbuf);                                    // and the token buffer given back before the expression
+    memcpy(tknbuf, temp_tknbuf, TKNBUFSIZE);                        // and the token buffer given back before the expression
                                                                     // runs: a FUNCTION in it can let another thread run,
                                                                     // and the main program's EXECUTE line is there
     targ = T_NOTYPE;
