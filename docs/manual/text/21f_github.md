@@ -190,7 +190,7 @@ MM.INFO(GIT STATUS) gives the number of files changed since the last clone, pull
 
 - GIT does not merge a file changed in two places: it gives you both (see Working in More Than One Place).
 
-- GIT CLONE and GIT PULL skip, with a message, a file whose name the SD card cannot have (one with \\ : * ? " < > or |, or a path of 200 characters or more), a symbolic link and a submodule. The SD card does not tell capital letters from small ones, so a repository may not have two files whose names differ only in that.
+- GIT CLONE and GIT PULL skip, with a message, a file whose name the SD card cannot have (one with \\ : * ? " < > or |, or a path of 200 characters or more), a symbolic link and a submodule. The SD card does not tell capital letters from small ones, so a repository may not have two files whose names differ only in that. When a file is renamed on GitHub with only its capitals changed, GIT PULL renames it on the card.
 
 - A file of any size can be cloned and pushed; one over 256KB is written as it arrives. A 300KB file takes about ten seconds.
 

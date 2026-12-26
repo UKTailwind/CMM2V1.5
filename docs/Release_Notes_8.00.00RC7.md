@@ -10,6 +10,7 @@
 - **WEB SCAN with Bluetooth on** gives the true signal strengths.
 - **A PicoMite program** on the SD card is refused with a message that says what it is.
 - **The firmware's messages** are no longer drawn over a loadable program's picture.
+- **Faults put right** that users reported, listed below. For GIT PULL's, copy the new git folder of the programs zip to the card.
 
 ## Before you update
 
@@ -74,6 +75,11 @@ The PicoMite's loadable programs and modules have the same names as the Colour M
 
 A message from the firmware, such as a USB device being plugged in, was printed on the screen as well as the serial console, across whatever a loadable program was showing. The Orchestra had to run OPTION CONSOLE SERIAL to keep its picture clean. While a program keeps its own messages off the screen, as the emulators and games do, the firmware's now go to the serial console only. The console is as it was when the program ends. The next PicoMite release does the same.
 
+### Faults put right
+
+- **GIT PULL and a name that changed only its capitals** (Readme.txt renamed README.txt on GitHub): the file was fetched and then deleted. A file changed or made on the card was overwritten without a word if GitHub's name for it had other capitals. PULL now renames the file, and treats it as any other: changed on both sides, yours is kept and GitHub's is put beside it.
+- **GIT PULL and GIT CLONE when the connection breaks:** the file that was arriving was left empty or cut short, and the next GIT PUSH would have sent it. The old file now stays until the new one is complete and its hash is right.
+
 ## What behaves differently
 
 - **PLAY TTS with A:/tts/tts.mod on the card** does not take SAM's speed, pitch, mouth and throat: a program that gives them stops with an error. Rename or delete tts.mod to run such a program with SAM's voice.
@@ -96,6 +102,8 @@ While it spoke BASIC ran at 79% of its speed and was never held up for more than
 **WEB SCAN with Bluetooth on** was run eight times on that board before the change and eight times after: 12 of 22 signal strengths were 0 before, and none of 25 after. The radio went back to being shared after a scan, after Ctrl-C in the middle of one, and after one stopped by "Array too small". Not tried: a Bluetooth device in use during a scan, and a scan stopped by another thread of the program.
 
 **The PicoMite's programs** orchestra.app and zip.app, and its module nn.mod, were refused with the new message on a Generation 3.
+
+**GIT PULL** was tried on a Generation 3 with `apps/git/test/pull.bas`, which reads GitHub's replies from the card and breaks off a transfer: 20 checks, all passed. Not tried with GitHub itself.
 
 The conformance suite has not been run with this firmware yet.
 
