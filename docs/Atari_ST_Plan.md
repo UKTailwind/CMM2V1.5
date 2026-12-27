@@ -362,6 +362,9 @@ A board is used only when the CMM2 firmware session and Peter have agreed.
    etos192uk.img and the Amiga's F17 Challenge fix (d15b5c9), and the release page's text. Its atarist folder was run on the G3 as it comes, with no tos.img: the menu, EmuTOS's desktop and Ballpark. The announcement
    is `docs/Atari_ST_Forum_Post.md`. **Replaced the same afternoon** with the 50 Hz screen and the 2 and 4 MB (zip sha256 d27cd956...; the morning's kept as
    `..._as_of_20261226_morning.zip`), and `docs/Atari_ST_Forum_Addendum.md` to post after the announcement.
+   **Corrected 27 Dec 2026**, after a user's report (G2v2 and G3): MMBasic's screen was slow and corrupted after F12, as the program ended without
+   cmm2_axi_unload(). main() now stops the sound and the frame hook, whose code is in the AXI RAM, and gives that RAM back, however the program ends. Tried on the
+   G3: F12 from a disk, from the menu, with -60 and -mono, and an error's end with the sound on. On the RC7 release's programs zip (sha256 593cd49b...).
 
 ## Risks
 

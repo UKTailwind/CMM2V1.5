@@ -6,6 +6,8 @@ This is the seventh release candidate of MMBasic 8.00 for the Colour Maximite 2.
 
 The same firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
 
+**The programs zip was replaced on 27 December** for the Atari ST emulator: when you left it with F12, MMBasic's screen was slow and corrupted as you typed, until you pressed RESET. If you have the zip of 26 December, copy atarist.app from the new one, or the whole atarist folder. Nothing else in the zip has changed but its README, and the firmware has not changed. The SHA-256 checksum of the zip here now begins 593cd49b.
+
 8.00.00RC7 brings:
 
 - **PLAY TTS speaks in natural voices**, six of them in five languages, while the program goes on. Without the new files on the SD card it is SAM's voice, as before.
@@ -164,6 +166,7 @@ CMM2_Programs_8.00.00RC7.zip is 8.00.00RC6's zip, as last replaced on 26 Decembe
 
 - **tts** (new): the module and the six voices for PLAY TTS, and tts.app, a program that says what you type, reads a text file out, or writes the speech to a WAV file.
 - **git:** a new git.mod, which GIT PULL's two corrections are in.
+- **atarist:** a new atarist.app (27 December). The emulator left the memory of MMBasic's screen cached when it ended, so what was drawn at the prompt reached the display late and in pieces until a reset. The emulator in 8.00.00RC6's zip of 26 December has the same fault. It was found on a Generation 2 and a Generation 3 by a user, and the correction was tried on a Generation 3.
 - **README.txt and GETTING_STARTED.txt** for this version.
 
 If your copy of 8.00.00RC6's zip is from before 26 December, these are new to you as well:

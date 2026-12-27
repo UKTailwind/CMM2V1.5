@@ -514,7 +514,14 @@ static int atari(int argc, char **argv) {
 int main(int argc, char **argv) {
     const int e = atari(argc, argv);
 #ifndef HOST_BENCH
-    screen_back();                              /* (however it ended) */
+    /* However it ended. The AXI RAM is MMBasic's page in most modes, and must be uncached again: left as cmm2_axi_load made it, what MMBasic
+       drew at the prompt reached the screen late and in pieces until a reset (reported 27 Dec 2026). The sound's and the frame's callbacks
+       are code in that RAM, so they stop first */
+    cmm2->frame_hook(NULL);
+    cmm2->audio_stop();
+    while(cmm2->dma2d_busy()) { }
+    cmm2_axi_unload();
+    screen_back();
 #endif
     return e;
 }

@@ -74,7 +74,7 @@ vt100 needs 7.00.00RC3 or later for USB serial devices.
 c64 needs 7.00.00RC3 or later.
 atari800 needs 7.00.00RC3 or later (RC4 for one pad's right stick).
 apple2 needs 7.00.00RC3 or later, and amiga 7.00.00RC5 or later.
-atarist needs 8.00.00b1 or later, and has been tried on 8.00.00RC6.
+atarist needs 8.00.00b1 or later, and has been tried on 8.00.00RC6 and RC7.
 trs80 needs 7.00.00RC3 or later.
 bbc needs 7.00.00RC3 or later.
 wordgrinder needs 7.00.00RC2 or later.
@@ -97,6 +97,9 @@ no longer loses a file when only the capitals of its name have changed, or when
 the connection breaks. New or changed since 8.00.00RC6's zip of 24 December:
 atarist, an Atari ST emulator, and amiga, which shows F17 Challenge's sky in
 its right place. No other program has changed.
+This zip was replaced on 27 December 2026: atarist.app no longer leaves
+MMBasic's screen slow and corrupted when you go back to it with F12. If you have
+the zip of 26 December, that one file is all you need to copy.
 The WiFi, which curl, the browser, the radio and git need, is the WiFi
 module or, from 8.00.00RC5, a USB Wi-Fi adapter on a board without the
 module (see the User Manual).
