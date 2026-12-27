@@ -100,6 +100,8 @@ its right place. No other program has changed.
 This zip was replaced on 27 December 2026: atarist.app no longer leaves
 MMBasic's screen slow and corrupted when you go back to it with F12. If you have
 the zip of 26 December, that one file is all you need to copy.
+It was replaced again that day: quest/scummvm.app no longer scrambles Full
+Throttle's pictures after a video. Copy that file as well.
 The WiFi, which curl, the browser, the radio and git need, is the WiFi
 module or, from 8.00.00RC5, a USB Wi-Fi adapter on a board without the
 module (see the User Manual).

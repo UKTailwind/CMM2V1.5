@@ -10,7 +10,7 @@ This is the seventh release candidate of MMBasic 8.00 for the Colour Maximite 2.
 
 The same firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
 
-**The programs zip was replaced on 27 December** for the Atari ST emulator: when you left it with F12, MMBasic's screen was slow and corrupted as you typed, until you pressed RESET. If you have the zip of 26 December, copy atarist.app from the new one, or the whole atarist folder. Nothing else in the zip has changed but its README, and the firmware has not changed. The SHA-256 checksum of the zip here now begins 593cd49b.
+**The programs zip was replaced on 27 December** for the Atari ST emulator: when you left it with F12, MMBasic's screen was slow and corrupted as you typed, until you pressed RESET. If you have the zip of 26 December, copy atarist.app from the new one, or the whole atarist folder. **It was replaced again later that day** for ScummVM: Full Throttle's pictures could be scrambled after a video, and in its motorcycle fights the riders stayed at the left of the road. Copy quest/scummvm.app too. Nothing else in the zip has changed but its README, and the firmware has not changed. The SHA-256 checksum of the zip here now begins 36de6170.
 
 8.00.00RC7 brings:
 
@@ -171,6 +171,7 @@ CMM2_Programs_8.00.00RC7.zip is 8.00.00RC6's zip, as last replaced on 26 Decembe
 - **tts** (new): the module and the six voices for PLAY TTS, and tts.app, a program that says what you type, reads a text file out, or writes the speech to a WAV file.
 - **git:** a new git.mod, which GIT PULL's two corrections are in.
 - **atarist:** a new atarist.app (27 December). The emulator left the memory of MMBasic's screen cached when it ended, so what was drawn at the prompt reached the display late and in pieces until a reset. The emulator in 8.00.00RC6's zip of 26 December has the same fault. It was found on a Generation 2 and a Generation 3 by a user, and the correction was tried on a Generation 3.
+- **quest:** a new scummvm.app (27 December). Once Full Throttle had played a video, the scene after it could be scrambled, as the car park is at the end of the opening, and in the motorcycle fights both riders stayed at the left of the road, whichever way they were steered. 8.00.00RC6's zip and earlier ones have the same fault. It was found by a user on the PicoMite, whose ScummVM is the same, and the correction was tried there and not on a Colour Maximite 2.
 - **README.txt and GETTING_STARTED.txt** for this version.
 
 If your copy of 8.00.00RC6's zip is from before 26 December, these are new to you as well:
