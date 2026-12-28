@@ -14,6 +14,7 @@ The source of each program is named in the file make.py of its folder in the fir
 | ScummVM | GNU GPL version 2 or later, with parts under other licences as ScummVM's files say |
 | NES | frank-nes: GNU GPL version 3. QuickNES: GNU LGPL version 2.1 or later. Nova the Squirrel: code GNU GPL version 3 or later, graphics and levels Creative Commons BY-NC-SA 4.0. Thwaite: GNU GPL version 3 or later |
 | ZX Spectrum | pico-spec: GNU GPL version 3. miniz and the WD1793 emulation in it: MIT. The ROMs are not under the GPL (see README.txt) |
+| ZX81 and ZX80 | picozx81, from sz81 and z81: GNU GPL version 2 or later. It is in ZX81_Emulator_Test.zip, with its licence and its source. No ROM and no Sinclair software comes with it |
 | Amstrad CPC | frank-cpc: GNU GPL version 3, with Caprice32 and cpc4x under GNU GPL version 2 or later. The ROMs are not under the GPL (see README.txt) |
 | Commodore 64 | frank-c64 and Frodo: GNU GPL version 2 or later. The ROMs are not under the GPL (see README.txt) |
 | Atari 8-bit | atari800: GNU GPL version 2 or later. AltirraOS and Altirra BASIC, built in: copyright Avery Lee, and free to copy and pass on with their notice (see README.txt) |
