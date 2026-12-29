@@ -17,6 +17,7 @@ extern int TTFClose(char *cmd);                                     // FONT CLOS
 extern int TTFPut(char c);                                          // DisplayPutC, in the current font
 extern int TTFPrint(const char *s, int n);                          // PRINT, in it: the screen and the other consoles
 extern int TTFTyping(int was);                                      // the prompt's font for INPUT's typing, and back
+extern void TTFOff(int n);                                          // font n closed, if it is one (LoadFONT)
 extern void TTFBack(void);                                          // the font table was made again: they go back in it
 extern void TTFDrop(void);                                          // every one gone, and the module (LoaderModuleForget)
 

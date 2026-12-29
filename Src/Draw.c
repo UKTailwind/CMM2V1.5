@@ -76,7 +76,6 @@ extern LTDC_HandleTypeDef hltdc;
 extern const uint32_t L8_CLUT_LOW[];
 extern const uint32_t L8_CLUT_MEDIUM[];
 extern const uint32_t L8_CLUT_HIGH[];
-uint8_t *FontBuffer;
 extern uint8_t convert_8bit(uint32_t c);
 extern uint16_t convert_12bit(uint32_t c);
 extern uint16_t convert_16bit(uint32_t c);
@@ -137,6 +136,28 @@ void initFonts(void) {
     FontTable[7] = (unsigned char *)TinyFont;
     FontTable[8] = (unsigned char *)font8x10;
     for(int i = FONT_BUILTIN_NBR; i < FONT_TABLE_SIZE; i++) FontTable[i] = NULL;
+}
+
+/* LOAD FONT's .FNT font: font 8 while there is one, a block of BASIC's heap. HeapWipe (Memory.c), which everything that
+   empties that heap goes through, calls LoadedFontSet(NULL) first, so its block can always be freed. It goes when a program
+   starts or is loaded; at the prompt, whose every line makes the font table again, PrepareProgram puts it back. */
+unsigned char *LoadedFont;
+int LoadedFontRun;                                                  // a program loaded it
+
+// font is font 8 from here on, or the built in one is again (NULL), and the one before is freed. If 8 is the current font
+// its size is taken again: PRINT's new lines went down by the last one's height
+void LoadedFontSet(unsigned char *font) {
+    unsigned char *was = LoadedFont;
+    LoadedFont = font;
+    FontTable[LOADFONT_NBR - 1] = font ? font : (unsigned char *)TinyFont;
+    if(gui_font >> 4 == LOADFONT_NBR - 1) FontMetrics(gui_font);
+    if(was) FreeMemorySafe((void **)&was);
+}
+
+// a program has ended: the font it loaded stays, as its DEFINEFONTs do, but not where 8 is the prompt's own font
+void LoadedFontEnd(void) {
+    if(LoadedFontRun && PromptFont >> 4 == LOADFONT_NBR - 1) LoadedFontSet(NULL);
+    LoadedFontRun = 0;
 }
 
 const uint8_t cursor8[]={

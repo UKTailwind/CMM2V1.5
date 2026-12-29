@@ -1131,6 +1131,7 @@ static void HeapWipe(void **keep, int *size, int n) {
     HeapGen++;
     LoaderModuleForget();                                           // a module in this heap (Loader.c: SQL's SQLite) gone
                                                                     // first, its database closed while its code is there
+    if(LoadedFont) LoadedFontSet(NULL);                             // LOAD FONT's font 8 (Draw.c)
     extern void picomite_tls_heap_wipe(void);
     picomite_tls_heap_wipe();                                       // WEB's TLS: its config, a CA bundle and its sessions are
                                                                     // mbedTLS's, in this heap (Src/net/picomite/WiFi.c, the

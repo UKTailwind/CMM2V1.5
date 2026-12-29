@@ -116,7 +116,6 @@ extern 	volatile unsigned int checkSD;
 extern unsigned int __attribute__((section(".my_section"))) _excep_cause;
 extern int as_strcmpi (const char *s1, const char *s2);
 int jxpos=0, jypos=0;
-extern uint8_t *FontBuffer;
 extern RTC_HandleTypeDef hrtc;
 extern volatile uint8_t pagesetdone;
 char filepath[FF_MAX_LFN]="A:/";
@@ -1016,64 +1015,84 @@ char *ProgramFileImage(char *fname, int *len) {
     }
     return img;
 }
-#define skipzero(x)    while(*x == 0) x++
-void LoadFONT(char *p){
-    char buff[256], *pp;
-    int i, f, n, y, x, fnbr, bcount;
-    uint32_t c;
-	getargs(&p, 7, ",");                                            // this MUST be the first executable line in the function
+/* LOAD FONT file$ [, ...]: a TrueType font (TTF.c), or one of MMBasic's own, a .FNT file: DefineFont #8, its words in hex (the
+   header, then the characters) and End DefineFont. Blank lines, comments and any number of words on a line are taken, as the
+   PicoMite has it (its misc/FileIO.c); words after the last character are ignored, and characters that are not there are
+   blank. The file is read whole and closed before its text is looked at, and the font that was there stays until the new
+   one is ready: so an error leaves neither a file open nor half a font. */
+static void LoadFONT(char *p) {
+    char *text, *t;
+    const char *err = NULL;
+    unsigned char *font = NULL;
+    uint32_t c, size, got, *dest = NULL;
+    int f, i, bits, words = 0, started = 0;
+    UINT br;
+    getargs(&p, 7, ",");                                            // this MUST be the first executable line in the function
     if(argc == 0) error("Argument count");
     if(!InitSDCard()) return;
-
     p = getFstring(argv[0]);                                        // get the file name
     if(TTFLoad(p, argc, argv)) return;                              // (a TrueType file, and the other arguments: TTF.c)
-
-	// open the file
-	if(strchr(p, '.') == NULL) strcat(p, ".FNT");
-	fnbr = FindFreeFileNbr();
-    if(!BasicFileOpen(p, fnbr, FA_READ)) return;
-	MMgetline(fnbr, (char *)buff);									    // get the input line
-	for(c=0;c<strlen(buff);c++){
-		if(buff[c] == TAB) buff[c] = 0;
-		if(buff[c] == ' ') buff[c] = 0;
-	}
-	pp=buff+10;
-	if(!mem_equal(buff,"DefineFont",10))error("Syntax");
-	skipzero(pp);
-	if(*pp!='#')error("Syntax");
-	pp++;
-	f = (strtoul(pp, NULL, 10)-1);
-	if(f!=7)error("Fonts load into #8");
-	MMgetline(fnbr, (char *)buff);									    // get the input line
-	for(c=0;c<strlen(buff);c++){
-		if(buff[c] == TAB) buff[c] = ' ';
-	}
-	pp=buff;
-	c = strtoul(pp, NULL, 16);
-	n=c>>24;
-	if(((c>>16) & 0xff) < 0x20)error("Can't define non-printing characters");
-	y=(c>>8)&0xff;
-	x=c & 0xff;
-	if((x*y)%8)error("Height x width not divisible by 8");
-	bcount=(n*x*y)>>3;
-	FontTable[7]=FontBuffer=GetMemory(bcount+4); //don't forget the header!!!
-	uint32_t *dcopy=(uint32_t *)FontBuffer;
-	*dcopy++=c; //store the font header;
-    while(!FileEOF(fnbr)) {
-		MMgetline(fnbr, (char *)buff);									    // get the input line
-		for(c=0;c<strlen(buff);c++){
-			if(buff[c] == TAB) buff[c] = ' ';
-		}
-		pp=buff;
-		for(i=0; i<8; i++){
-			if(bcount>0){
-				skipspace(pp);
-				*dcopy++ = strtoul(pp, &pp, 16);
-				bcount-=4;
-			}
-		}
+    if(strchr(p, '.') == NULL) strcat(p, ".FNT");
+    f = FindFreeFileNbr();
+    if(!BasicFileOpen(p, f, FA_READ)) return;
+    size = f_size(FileTable[f].fptr);
+    if((text = GetMemoryNull(size + 1)) == NULL) {                  // (zeroed: the text's end)
+        FileClose(f);
+        error("Not enough memory");
     }
-    FileClose(fnbr);
+    for(got = 0; got < size; got += br) {
+        FSerror = f_read(FileTable[f].fptr, text + got, size - got > 16384 ? 16384 : size - got, &br);
+        if(FSerror || br == 0) {
+            FreeMemorySafe((void **)&text);
+            ErrorCheck(f);
+            FileClose(f);
+            error("Cannot read $", p);
+        }
+        routinechecks(1);
+    }
+    FileClose(f);
+    for(t = text; err == NULL; ) {
+        while(*t == ' ' || *t == TAB || *t == '\r' || *t == '\n') t++;
+        if(*t == 0 || mem_equal(t, "End", 3)) break;
+        if(*t != '\'' && !started) {
+            if(!mem_equal(t, "DefineFont", 10)) break;              // (not a font: there is no header)
+            for(t += 10; *t == ' ' || *t == TAB || *t == '#'; t++);
+            if(strtoul(t, NULL, 10) != LOADFONT_NBR) err = "Fonts load into #8";
+            started = 1;
+            while(*t && *t != '\n') t++;
+            continue;
+        }
+        if(*t == '\'') {                                            // a comment
+            while(*t && *t != '\n') t++;
+            continue;
+        }
+        for(c = i = 0; isxdigit((unsigned char)*t); i++, t++) c = c << 4 | (*t <= '9' ? *t - '0' : toupper(*t) - 'A' + 10);
+        if(i == 0 || i > 8 || ((unsigned char)*t > ' ' && *t != '\'')) err = "Invalid hex word";
+        else if(font == NULL) {                                     // the header: width, height, first character, how many
+            bits = (c & 0xff) * ((c >> 8) & 0xff);
+            words = (bits / 8 * (c >> 24) + 3) / 4;
+            if(((c >> 16) & 0xff) < 0x20) err = "Can't define non-printing characters";
+            else if(bits % 8) err = "Height x width not divisible by 8";
+            else if(words == 0) err = "Not a font file";
+            else if((font = GetMemoryNull((words + 1) * 4)) == NULL) err = "Not enough memory";
+            else {
+                dest = (uint32_t *)font;
+                *dest++ = c;
+            }
+        } else if(words) {
+            *dest++ = c;
+            words--;
+        }
+    }
+    FreeMemorySafe((void **)&text);
+    if(err == NULL && font == NULL) err = "Not a font file";
+    if(err) {
+        if(font) FreeMemorySafe((void **)&font);
+        error((char *)err);
+    }
+    TTFOff(LOADFONT_NBR);                                           // (a TrueType font that was #8)
+    LoadedFontSet(font);
+    LoadedFontRun = CurrentLinePtr != NULL;
 }
 
 void cmd_load(void) {

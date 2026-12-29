@@ -109,7 +109,7 @@ void TTFDrop(void) {
     if(ttf == NULL) return;
     for(int i = 0; i < FONT_TABLE_SIZE; i++) {
         drop(i, NULL);
-        if(gui_font >> 4 == i && FontTable[i] == NULL) FontMetrics(Option.DefaultFont);
+        if(gui_font >> 4 == i) FontMetrics(FontTable[i] ? gui_font : Option.DefaultFont);
     }
     FreeMemorySafe((void **)&ttf);
     ttf = NULL;
@@ -133,6 +133,13 @@ static void tidy(int current) {
     for(i = 0; i < FONT_TABLE_SIZE && ttf[i].data == NULL; i++);
     if(i == FONT_TABLE_SIZE) TTFDrop();
     if(current) SetFont(Option.DefaultFont);
+}
+
+// a .FNT file's font is ready to be font n (LoadFONT, FileIO.c): a TrueType one there goes
+void TTFOff(int n) {
+    if(!mine(n - 1)) return;
+    drop(n - 1, NULL);
+    tidy(0);
 }
 
 static void need(void) {
@@ -246,14 +253,7 @@ int TTFLoad(char *name, int argc, char **argv) {
             if(bare) strcat(path, ".FNT");
             fnt = ExistsFile(path) > 0;
         }
-        if((bare && fnt) || !findfile(name, path) || !filekind(path)) {
-            if(fnt && mine(7)) {                                    // (it goes into #8, where there is one of these)
-                drop(7, NULL);
-                if(gui_font >> 4 == 7) SetFont((7 << 4) | 1);
-                tidy(0);
-            }
-            return 0;
-        }
+        if((bare && fnt) || !findfile(name, path) || !filekind(path)) return 0;
     } else if(!findfile(name, path)) error("Cannot find $", name);
     if(argc > 1 && *argv[2]) {
         if(*argv[2] == '#') argv[2]++;

@@ -914,6 +914,7 @@ if(setjmp(mark) != 0) {
 	  FontTable[0]=(unsigned char *)font1;
 	  FontTable[1]=(unsigned char *)Misc_12x20_LE;
 	  FontTable[2]=(unsigned char *)Hom_16x24_LE;
+	  LoadedFontEnd();                                              // (LOAD FONT's font 8, if that is the prompt's: Draw.c)
 	  LoadOptions();
 	  OptionErrorSkip = 0;                                          // the prompt has no ON ERROR (IGNORE or RESTART) of the program's
 	  RunStarting = 0;                                              // (a RUN that stopped before its program's first line)

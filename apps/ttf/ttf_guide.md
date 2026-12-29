@@ -31,9 +31,9 @@ Other .ttf files can be put there too, if their licence lets you. OpenType fonts
 - `size`: the height of its lines in pixels, 6 to 250. It is 20 if none is given.
 - `smooth`: 1 (the default) for smooth edges, 0 for sharp ones.
 
-A font file in MMBasic's own form (.FNT) still loads into font 8 with `LOAD FONT file$`.
+A font file in MMBasic's own form (.FNT) still loads into font 8 with `LOAD FONT file$`, in place of the one loaded there before.
 
-A font stays loaded until the program ends, or FONT CLOSE. One that is loaded at the command prompt stays until RUN or NEW.
+A font stays loaded until the next RUN or NEW, or FONT CLOSE (for a TrueType one). That is the same for one loaded in a program and one loaded at the command prompt.
 
 **Fixed or proportional letters.** There is no setting for this: it is how the font is made. Load `DejaVuSansMono` for letters that are all of one width, or one of the others for letters that each have their own.
 

@@ -746,6 +746,7 @@ void MIPS16 PrepareProgram(int ErrAbort) {
     NbrFuncts = 0;                                                  // the library's SUBs first, then the program's (the PicoMite's)
     if(LibPresent()) NbrFuncts = PrepareProgramExt(LibMemory, 0, &CFunctionLibrary, ErrAbort);
     NbrFuncts = PrepareProgramExt((char *)ProgMemory, NbrFuncts, &CFunctionFlash, ErrAbort);
+    if(LoadedFont) FontTable[LOADFONT_NBR - 1] = LoadedFont;        // (LOAD FONT's, over the program's own font 8: Draw.c)
     TTFBack();                                                      // (TrueType fonts loaded at the prompt: TTF.c)
     // a font of the last program's (its DEFINEFONT or LOAD FONT) may be left selected, and for the prompt, when the
     // table has been made again without it: the default font then, or the next SetFont fails with "Invalid font number"
