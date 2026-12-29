@@ -118,6 +118,8 @@ SECTIONS
     *Src/TTS.c.obj(.text .text* .rodata .rodata*)
     *Src/Lpt.o(.text .text* .rodata .rodata*)               /* OPEN "LPT1:" (28 Dec 2026): statements */
     *Src/Lpt.c.obj(.text .text* .rodata .rodata*)
+    *Src/TTF.o(.text .text* .rodata .rodata*)               /* TrueType fonts by their module (29 Dec 2026): as PLAY TTS's */
+    *Src/TTF.c.obj(.text .text* .rodata .rodata*)
     *(.net.help)                                            /* HELP's texts, those that are named arrays (Inc/help.h) */
     *Third_Party/btstack/*(.text .text* .rodata .rodata*)   /* Bluetooth (docs/Bluetooth_Plan.md); Src/net/bt is Src/net */
     . = ALIGN(4);

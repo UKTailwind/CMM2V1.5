@@ -59,6 +59,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "MMBasic_Includes.h"
 #include "Hardware_Includes.h"
+#include "TTF.h"
 #include "Draw.h"
 #include "Lpt.h"
 
@@ -296,6 +297,7 @@ Utility routines for the file I/O commands in MMBasic
 // filenbr == 0 means the console input
 void MMgetline(int filenbr, char *p) {
 	int c, nbrchars = 0;
+	int font = filenbr == 0 && TTFONT(gui_font >> 4) ? TTFTyping(0) : 0;   // (typed in the prompt's font: TTF.c)
 	char *tp;
 
     while(1) {
@@ -370,6 +372,7 @@ void MMgetline(int filenbr, char *p) {
 		*p++ = c;													// save our char
 	}
 	*p = 0;
+	if(font) TTFTyping(font);
 }
 
 

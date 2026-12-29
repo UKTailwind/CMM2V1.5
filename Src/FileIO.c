@@ -60,6 +60,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "MMBasic_Includes.h"
 #include "Hardware_Includes.h"
+#include "TTF.h"
 
 //** SD CARD INCLUDES ***********************************************************
 #include "ff.h"
@@ -1020,11 +1021,12 @@ void LoadFONT(char *p){
     char buff[256], *pp;
     int i, f, n, y, x, fnbr, bcount;
     uint32_t c;
-	getargs(&p, 1, ",");                                            // this MUST be the first executable line in the function
+	getargs(&p, 7, ",");                                            // this MUST be the first executable line in the function
     if(argc == 0) error("Argument count");
     if(!InitSDCard()) return;
 
     p = getFstring(argv[0]);                                        // get the file name
+    if(TTFLoad(p, argc, argv)) return;                              // (a TrueType file, and the other arguments: TTF.c)
 
 	// open the file
 	if(strchr(p, '.') == NULL) strcat(p, ".FNT");

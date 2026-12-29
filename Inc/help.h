@@ -25,6 +25,11 @@ HELP_B2(hTts, "PLAY TTS text$ | text%() [, interrupt]  (with the folder A:/tts o
 HELP_B2(hTtsClose, "PLAY TTS CLOSE") HELP_B2(hTtsFile, "PLAY TTS FILE") HELP_B2(hTtsFileS, "PLAY TTS FILE file$ [, interrupt]")
 HELP_B2(hTtsPhon, "PLAY TTS PHONETIC") HELP_B2(hTtsSam, "PLAY TTS [PHONETIC] text$ [, speed] [, pitch] [, mouth] [, throat] [, interrupt]  (SAM's voice)")
 HELP_B2(hTtsVoice, "PLAY TTS VOICE") HELP_B2(hTtsVoiceS, "PLAY TTS VOICE voice$ [, speed] [, pitch]")
+HELP_B2(hFont, "FONT [#]font | name$ [, scaling | pixels]") HELP_B2(hFontC, "FONT CLOSE") HELP_B2(hFontCS, "FONT CLOSE [#]font | name$ | ALL  (TrueType fonts)")
+HELP_B2(hLoadFont, "LOAD FONT file$ [, [#]font [, pixels [, smooth]]]  (a .FNT file into #8, or a TrueType .ttf one, with the folder A:/ttf on the SD card)")
+HELP_B2(hText, "TEXT x, y, string$ [,alignment$] [, font | name$] [, scale | pixels] [, colour] [, bc]")
+HELP_B2(hTxtFit, "MM.INFO(TEXT FIT") HELP_B2(hTxtFitS, "MM.INFO(TEXT FIT string$, pixels [, font [, scale | pixels]])")
+HELP_B2(hTxtWid, "MM.INFO(TEXT WIDTH") HELP_B2(hTxtWidS, "MM.INFO(TEXT WIDTH string$ [, font [, scale | pixels]])")
 const char *  const __attribute__((section(".bank2.help")))help[] = {
  "*","* multiply",
  "+","+ add",
@@ -174,7 +179,8 @@ const char *  const __attribute__((section(".bank2.help")))help[] = {
  "FIELD$(","FIELD$( string1, nbr, string2 [, string3] )",
  "FILES","FILES",
  "FIX(","FIX( number )",
- "FONT","FONT [#]font-number, scaling",
+ "FONT",hFont,
+ hFontC,hFontCS,
  "FOR","FOR counter = start TO finish [STEP increment]",
  "FORMAT$(","FORMAT$( nbr [, fmt$] )",
  "FRAMEBUFFER","FRAMEBUFFER option",
@@ -284,7 +290,7 @@ const char *  const __attribute__((section(".bank2.help")))help[] = {
  "LIST VARIABLES",hLVar,
  "LLEN(","LLEN(array%())",
  "LOAD BMP","LOAD BMP file$ [, x, y]",
- "LOAD FONT","LOAD FONT file$",
+ "LOAD FONT",hLoadFont,
  "LOAD GIF","LOAD GIF [file$ [, x, y]]",
  "LOAD JPG","LOAD JPG file$ [, x, y]",
  "LOAD PNG","LOAD PNG file$ [, x, y] [, transparency_cut_off]",
@@ -419,6 +425,8 @@ const char *  const __attribute__((section(".bank2.help")))help[] = {
  "MM.INFO(TCP REQUEST","MM.INFO(TCP REQUEST n)",
  "MM.INFO(TCPIP STATUS","MM.INFO(TCPIP STATUS)",
  "MM.INFO(TELNET","MM.INFO(TELNET)",
+ hTxtFit,hTxtFitS,
+ hTxtWid,hTxtWidS,
  "MM.INFO(THREAD","MM.INFO(THREAD [n])",
  "MM.INFO(THREAD LOCK","MM.INFO(THREAD LOCK k)",
  "MM.INFO(UDP PORT","MM.INFO(UDP PORT)",
@@ -694,7 +702,7 @@ const char *  const __attribute__((section(".bank2.help")))help[] = {
  "TAN(","TAN( radians ) ",
  "TEMPR START","TEMPR START pin [, precision]",
  "TEMPR(","TEMPR( pin )",
- "TEXT","TEXT x, y, string$ [,alignment$] [, font] [, scale] [, colour] [, bc]",
+ "TEXT",hText,
  "THEN","IF expr THEN stmt [: stmt]",
  "THREAD EXIT","THREAD EXIT",
  "THREAD HOLD","THREAD HOLD",

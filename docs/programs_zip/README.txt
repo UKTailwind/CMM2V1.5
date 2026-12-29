@@ -56,6 +56,7 @@ Copy everything here to the root of the SD card, keeping the folders:
                               songs (with a USB touch screen or a mouse)
   A:/tts/                     text to speech: the voices of PLAY TTS, and a
                               program that says what you type
+  A:/ttf/                     TrueType fonts for LOAD FONT, TEXT, FONT and PRINT
   A:/zip/                     zip, unzip, gzip and tar, for .zip, .gz, .tar
                               and .tar.gz archives
   A:/cpm/                     CP/M 2.2, with CP/M's tools, Microsoft BASIC and
@@ -91,6 +92,7 @@ nn needs 8.00.00RC3 or later (nn_digits.bas runs on 8.00.00RC2 as well).
 ace, dragon, msx and electron have been tried on 8.00.00RC3 and RC4.
 git needs 8.00.00RC4 or later.
 tts needs 8.00.00RC7 or later for PLAY TTS.
+ttf needs 8.00.00RC8 or later.
 All the others run on 8.00.00RC5 and later. New since 8.00.00RC6's zip of 26
 December 2026: tts, text to speech. Changed since that zip: git, whose GIT PULL
 no longer loses a file when only the capitals of its name have changed, or when
@@ -1022,6 +1024,20 @@ you do not want.
 On a Generation 1 PLAY TTS needs OPTION COMPILE OFF, which is the default.
 
 
+TrueType fonts (Generation 1, 2 and 3)
+--------------------------------------
+  LOAD FONT "DejaVuSans"
+  TEXT 400, 100, "Hello", "CM", 8, 60, RGB(yellow), -1
+  RUN "A:/ttf/ttfdemo.bas"
+
+With this folder on the card MMBasic writes with TrueType fonts, at any size
+from 6 to 250 pixels and with smooth edges: LOAD FONT loads one, and TEXT,
+FONT, PRINT and the GUI controls use it. ttf.mod draws the letters. The four
+fonts are DejaVu Sans, Sans Bold, Serif and Sans Mono (whose letters are all
+of one width); you can put other .ttf files here too, and delete those that
+you do not want. ttfdemo.bas shows what can be done, a key at a time.
+
+
 zip, unzip, gzip and tar (Generation 1 and 2)
 ---------------------------------------------
   RUN "A:/zip/unzip.app", A:/games.zip -d A:/games
@@ -1133,6 +1149,12 @@ and the voices    voices: Apache License 2.0 (licences/PicoTTS-NOTICE.txt). The
                   rest is under the MIT licence. Their source is apps/tts of the
                   firmware's repository, whose make.py fetches PicoTTS and whose
                   patches folder has the changes made to it.
+ttf.mod           The letters are drawn by FreeType 2.15.0, under the FreeType
+and the fonts     License (ttf/LICENSE-FreeType.txt): portions of this software
+                  are copyright The FreeType Project (www.freetype.org). The
+                  DejaVu fonts are under their own licence
+                  (ttf/LICENSE-DejaVu.txt). The rest is under the MIT licence.
+                  Its source is apps/ttf of the firmware's repository.
 radio.app         The radio itself: MIT licence. Its MP3 decoder is dr_mp3 by
                   David Reid: public domain or MIT No Attribution
                   (licences/dr_mp3-LICENSE.txt). Its AAC decoder is

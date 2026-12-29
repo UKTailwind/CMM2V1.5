@@ -63,6 +63,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "MMBasic_Includes.h"
 #include "Hardware_Includes.h"
+#include "TTF.h"
 #include "dma2d.h"
 #include "ltdc.h"
 #include "rotate.h"
@@ -3278,14 +3279,13 @@ void cmd_text(void) {
                 error("Justification");;
 
     font = (gui_font >> 4) + 1; scale = (gui_font & 0b1111); fc = gui_fcolour; bc = gui_bcolour;        // the defaults
-    if(argc > 7 && *argv[8]) {
-        if(*argv[8] == '#') argv[8]++;
-        font = getint(argv[8], 1, FONT_TABLE_SIZE);
-    }
+    if(argc > 7 && *argv[8]) font = FontArg(argv[8]);               // (its number, or a TrueType one's name: TTF.c)
     if(FontTable[font - 1] == NULL) error("Invalid font #%", font);
-	if(argc > 9 && *argv[10]) scale = getint(argv[10], 1, 15);
+    if(TTFONT(font - 1)) scale = TTFSize(font, argc > 9 ? argv[10] : NULL);   // (pixels)
+	else if(argc > 9 && *argv[10]) scale = getint(argv[10], 1, 15);
 	if(argc > 11 && *argv[12]) fc = getColour(argv[12], 0);
 	if(argc ==15) bc = getColour(argv[14], 1);
+    if(TTFONT(font - 1) && TTFDraw(x, y, font, scale, jh, jv, jo, fc, bc, s)) return;
     GUIPrintString(x, y, ((font - 1) << 4) | scale, jh, jv, jo, fc, bc, s);
 }
 
@@ -5177,7 +5177,9 @@ void fun_mmvres(void) {
 
 
 void cmd_font(void) {
+    if(TTFClose(cmdline)) return;                               // FONT CLOSE n | ALL (TTF.c)
     getargs(&cmdline, 3, ",");
+    int font;
 	int maxH=PageTable[WritePage].ymax;
 	maxH = ConsoleVRes();                                       // (the whole rows above the on-screen keyboard)
     if(argc < 1) error("Argument count");
@@ -5185,11 +5187,9 @@ void cmd_font(void) {
     	ClearScreen(gui_bcolour);
     	CurrentX = CurrentY = 0;
     }
-    if(*argv[0] == '#') ++argv[0];
-    if(argc == 3)
-        SetFont(((getint(argv[0], 1, FONT_TABLE_SIZE) - 1) << 4) | getint(argv[2], 1, 15));
-    else
-        SetFont(((getint(argv[0], 1, FONT_TABLE_SIZE) - 1) << 4) | 1);
+    font = FontArg(argv[0]);                                    // (its number, or a TrueType one's name)
+    if(TTFONT(font - 1) && TTFSelect(font, argc == 3 ? argv[2] : NULL)) return;
+    SetFont(((font - 1) << 4) | (argc == 3 ? getint(argv[2], 1, 15) : 1));
     if((OptionConsole & 2) && !CurrentLinePtr) {                 // if we are at the command prompt on the LCD
         PromptFont = gui_font;
         if(CurrentY + gui_font_height >= maxH) {
@@ -6211,6 +6211,7 @@ void GUIPrintChar(int fnt, int fc, int bc, char c, int orientation) {
  Any characters not in the font will print as a space.
 *****************************************************************************************/
 void GUIPrintString(int x, int y, int fnt, int jh, int jv, int jo, int fc, int bc, char *str) {
+    if(TTFONT(fnt >> 4) && TTFString(x, y, fnt, jh, jv, jo, fc, bc, str)) return;   // (a TrueType font: TTF.c)
 
 	CurrentX = x;  CurrentY = y;
 	char *newstr=NULL;

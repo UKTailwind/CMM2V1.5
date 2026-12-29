@@ -46,6 +46,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "MMBasic_Includes.h"
 
 #include "Hardware_Includes.h"
+#include "TTF.h"
 #include "help.h"
 #include "turtle.h"
 #include "Loader.h"
@@ -619,7 +620,7 @@ void command_print(char *cmd) {
 		}
 	}
 	if(docrlf && AutoLineWrap) PRINT_ADD("\r\n", 2);				// the terminating cr/lf unless it has been suppressed
-	{                                                               // out in pieces of up to 255 characters
+	if(!(fnbr == 0 && TTFONT(gui_font >> 4) && TTFPrint(outbuf, used))) {   // out in pieces of up to 255 characters
 		char *mm = GetTempStrMemory();
 		for(int off = 0; off < used; ) {
 			int n = used - off > 255 ? 255 : used - off;

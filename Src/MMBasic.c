@@ -75,6 +75,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "Loader.h"
 #include "allcommands.h"
 #include "Hardware_Includes.h"
+#include "TTF.h"
 
 extern int ListCnt;
 extern int MMCharPos;
@@ -745,6 +746,7 @@ void MIPS16 PrepareProgram(int ErrAbort) {
     NbrFuncts = 0;                                                  // the library's SUBs first, then the program's (the PicoMite's)
     if(LibPresent()) NbrFuncts = PrepareProgramExt(LibMemory, 0, &CFunctionLibrary, ErrAbort);
     NbrFuncts = PrepareProgramExt((char *)ProgMemory, NbrFuncts, &CFunctionFlash, ErrAbort);
+    TTFBack();                                                      // (TrueType fonts loaded at the prompt: TTF.c)
     // a font of the last program's (its DEFINEFONT or LOAD FONT) may be left selected, and for the prompt, when the
     // table has been made again without it: the default font then, or the next SetFont fails with "Invalid font number"
     // and the LOAD or RUN after it is lost (the PicoMite's ClearProgram)
@@ -5615,6 +5617,7 @@ A couple of I/O routines that do not belong anywhere else
 // print a string to the console interfaces
 void MMPrintString(char* s) {
 	if(!CurrentLinePtr)ShortScroll=Option.showstatus;
+	if(TTFONT(gui_font >> 4) && TTFPrint(s, strlen(s))) return;     // (a TrueType font's text goes a line at a time: TTF.c)
 	while(*s) {
 		MMputchar(*s);
 		s++;

@@ -60,6 +60,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <stdarg.h>
 #include "MMBasic_Includes.h"
 #include "Hardware_Includes.h"
+#include "TTF.h"
 
 
 void DefineRegionSPI(int xstart, int ystart, int xend, int yend, int rw);
@@ -130,6 +131,7 @@ void ShowCursor(int show) {
 void DisplayPutC(char c) {
 
     if(!BasicRunning || !(OptionConsole & 2)) return;
+    if(TTFONT(gui_font >> 4) && TTFPut(c)) return;              // (a TrueType font: TTF.c, which leaves \b, \r and \n to this)
 	int maxH=PageTable[WritePage].ymax;
 	maxH = ConsoleVRes();                                       // (the whole rows above the on-screen keyboard)
     int maxW=PageTable[WritePage].xmax;

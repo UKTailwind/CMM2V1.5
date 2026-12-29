@@ -39,6 +39,7 @@ The loader is in bank 2 (the linker script's .bank2): it runs in the foreground 
 #include "cmm2img.h"
 #include "OPLChip.h"
 #include "Loader.h"
+#include "TTF.h"
 #include "PicoMode.h"
 #include "USBGamepad.h"
 #include "LoaderNet.h"
@@ -72,7 +73,7 @@ typedef struct {                                                    // a module 
     cmm2img_start start;
     char name[FF_MAX_LFN + 4];
 } ldmod_t;
-static ldmod_t ldmod[LOADER_MODS];                                  // LOADER_MOD_SQL's, _USER's, _NN's, _GIT's and _TTS's (Loader.h)
+static ldmod_t ldmod[LOADER_MODS];                                  // LOADER_MOD_SQL's, _USER's, _NN's, _GIT's, _TTS's and _TTF's (Loader.h)
 static DIR *lddir[LD_DIRS];
 static void *ldblock[LD_BLOCKS];                                    // its blocks of the MMBasic heap (alloc, opl_new)
 static uint32_t ldmsp __attribute__((used));                        // the main stack inside LoaderCall, for LoaderReturn
@@ -2269,6 +2270,9 @@ int CrashStart(void) {
    called on its own stack, as SQL's are: its work is done from the routine checks, which run on a thread's stack too,
    and on SQL's while SQL works.
 
+   TTF's (LOADER_MOD_TTF) is A:/ttf/ttf.mod, the TrueType fonts (TTF.c, apps/ttf), placed and called as TTS's are: statements,
+   PRINT and the GUI's drawing call it.
+
    A module goes when its command closes it, or when the heap does (HeapWipe: RUN, NEW, a program loaded, CHAIN), its
    forget() called first and its files closed after. */
 #define LD_MOD_HEAP 0x10000                                         // a USER module's C library's heap if its header asks none
@@ -2310,7 +2314,7 @@ uint32_t LoaderModuleHeapSize(void) { return ldmod[LOADER_MOD_SQL].head ? ldmod[
 // program it is an error, so that a database open there is never closed under the program (Peter, 13 Nov 2026: SQL in
 // a G2's applications' area, as programs that use it and run an application are few)
 static void ld_modarea(void) {
-    if(G1Hardware && !CurrentLinePtr) TTSDrop();                    // (at the prompt: a G1's program borrows the heap it is in)
+    if(G1Hardware && !CurrentLinePtr) { TTSDrop(); TTFDrop(); }     // (at the prompt: a G1's program borrows the heap they are in)
     if(!ldmod[LOADER_MOD_SQL].head || !ldmod[LOADER_MOD_SQL].area) return;
     if(CurrentLinePtr) error("SQL CLOSE first: the database is in the programs' memory");
     LoaderModuleDrop(LOADER_MOD_SQL);
@@ -2341,6 +2345,7 @@ void LoaderModuleDrop(int slot) {
 // every module gone (HeapWipe)
 void LoaderModuleForget(void) {
     TTSDrop();                                                      // (PLAY TTS's: its sound off first)
+    TTFDrop();                                                      // (the TrueType fonts', out of the font table first)
     for(int s = LOADER_MODS - 1; s >= 0; s--) LoaderModuleDrop(s);
     LoaderNetClose();                                               // and the sockets a module had (GIT's: TLS, whose
 }                                                                   // state is in this heap: version 27, LoaderNet.c)
