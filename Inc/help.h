@@ -17,6 +17,10 @@ HELP_B2(hGitClose, "GIT CLOSE") HELP_B2(hGitLog, "GIT LOG") HELP_B2(hGitLogS, "G
 HELP_B2(hGitPull, "GIT PULL") HELP_B2(hGitPush, "GIT PUSH") HELP_B2(hGitPushS, "GIT PUSH message$")
 HELP_B2(hGitStatus, "GIT STATUS") HELP_B2(hGitInfo, "MM.INFO(GIT")
 HELP_B2(hGitInfoS, "MM.INFO(GIT STATUS) MM.INFO$(GIT BRANCH | REPO | COMMIT)")
+HELP_B2(hOpen, "OPEN fname$ FOR mode AS [#]fnbr | OPEN \"LPT1:[options]\" FOR OUTPUT AS [#]fnbr | OPEN comspec$ AS [#]fnbr | OPEN comspec$ AS GPS [, , monitor]")
+HELP_B2(hLColl, "LIST COLLISIONS [#nbr]") HELP_B2(hLComm, "LIST COMMANDS [V | #nbr]") HELP_B2(hLFunc, "LIST FUNCTIONS [V | #nbr]")
+HELP_B2(hLOpt, "LIST OPTIONS [#nbr]") HELP_B2(hLPages, "LIST PAGES [#nbr]") HELP_B2(hLPins, "LIST PINS [#nbr]")
+HELP_B2(hLVar, "LIST VARIABLES [#nbr | array%()]") HELP_B2(hMemory, "MEMORY [#nbr]") HELP_B2(hOptList, "OPTION LIST [#nbr]")
 HELP_B2(hTts, "PLAY TTS text$ | text%() [, interrupt]  (with the folder A:/tts on the SD card)")
 HELP_B2(hTtsClose, "PLAY TTS CLOSE") HELP_B2(hTtsFile, "PLAY TTS FILE") HELP_B2(hTtsFileS, "PLAY TTS FILE file$ [, interrupt]")
 HELP_B2(hTtsPhon, "PLAY TTS PHONETIC") HELP_B2(hTtsSam, "PLAY TTS [PHONETIC] text$ [, speed] [, pitch] [, mouth] [, throat] [, interrupt]  (SAM's voice)")
@@ -57,7 +61,7 @@ const char *  const __attribute__((section(".bank2.help")))help[] = {
  "AND","AND condition AND condition",
  "AND_PIXELS","PAGE AND_PIXELS sourcepage1, sourcepage2, destinationpage",
  "ARC","ARC x, y, r1, [r2], rad1, rad2, colour",
- "AS","OPEN fname$ FOR mode AS [#]fnbr | OPEN comspec$ AS [#]fnbr | OPEN comspec$ AS GPS [, , monitor]",
+ "AS",hOpen,
  "ASC(","ASC( string$ )",
  "ASIN(","ASIN( radians ) ",
  "ASTRO","ASTRO body alt, az [, ra, dec]  or  ASTRO alt, az, ra2000, dec2000 [, pm_ra, pm_dec] [, ra, dec]",
@@ -270,14 +274,14 @@ const char *  const __attribute__((section(".bank2.help")))help[] = {
  "LINSTR(","LINSTR(array%(), search$ [,start])",
  "LIST","LIST [file$]",
  "LIST ALL","LIST ALL [file$]",
- "LIST COLLISIONS","LIST COLLISIONS",
- "LIST COMMANDS","LIST COMMANDS",
+ "LIST COLLISIONS",hLColl,
+ "LIST COMMANDS",hLComm,
  "LIST FILES","LIST FILES [fspec$] [, sort]",
- "LIST FUNCTIONS","LIST FUNCTIONS",
- "LIST OPTIONS","LIST OPTIONS",
- "LIST PAGES","LIST PAGES",
- "LIST PINS","LIST PINS",
- "LIST VARIABLES","LIST VARIABLES [array%()]",
+ "LIST FUNCTIONS",hLFunc,
+ "LIST OPTIONS",hLOpt,
+ "LIST PAGES",hLPages,
+ "LIST PINS",hLPins,
+ "LIST VARIABLES",hLVar,
  "LLEN(","LLEN(array%())",
  "LOAD BMP","LOAD BMP file$ [, x, y]",
  "LOAD FONT","LOAD FONT file$",
@@ -358,7 +362,7 @@ const char *  const __attribute__((section(".bank2.help")))help[] = {
  "MATH(SUM","MATH(SUM a())",
  "MATH(TANH","MATH(TANH a)",
  "MAX(","MAX( arg1 [, arg2 [, ?]] )",
- "MEMORY","MEMORY",
+ "MEMORY",hMemory,
  "MEMORY COPY","MEMORY COPY sourceaddress%, destinationaddres%, numberofbytes%",
  "MEMORY SET","MEMORY SET address%, byte%, numberofbytes%",
  "MEMORY SET BYTE","MEMORY SET BYTE address%, byte%, numberofbytes%",
@@ -452,7 +456,7 @@ const char *  const __attribute__((section(".bank2.help")))help[] = {
  "ONEWIRE READ","ONEWIRE READ pin, flag, length,  [,  ...]",
  "ONEWIRE RESET","ONEWIRE RESET pin",
  "ONEWIRE WRITE","ONEWIRE WRITE pin, flag, length,  [,  ...]",
- "OPEN","OPEN fname$ FOR mode AS [#]fnbr | OPEN comspec$ AS [#]fnbr | OPEN comspec$ AS GPS [, , monitor]",
+ "OPEN",hOpen,
  "OPTION ANGLE","OPTION ANGLE mode",
  "OPTION AUDIO","OPTION AUDIO BLUETOOTH [idle] | DAC",
  "OPTION AUTORUN","OPTION AUTORUN OFF | ON | n [, NORESET]",
@@ -484,7 +488,7 @@ const char *  const __attribute__((section(".bank2.help")))help[] = {
  "OPTION KEYBOARD REPEAT","OPTION KEYBOARD REPEAT firstchar, nextchar",
  "OPTION LCDPANEL","OPTION LCDPANEL options",
  "OPTION LEGACY","OPTION LEGACY ON | OFF",
- "OPTION LIST","OPTION LIST",
+ "OPTION LIST",hOptList,
  "OPTION LOGGING","OPTION LOGGING ON | OFF",
  "OPTION MILLISECONDS","OPTION MILLISECONDS ON | OFF",
  "OPTION PICOMITE","OPTION PICOMITE VGA | HDMI | device [, resolution] | NONE",

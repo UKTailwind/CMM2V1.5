@@ -2457,6 +2457,11 @@ static void ld_compile(char *src, char *bc, char *options) {
     if(ld_app(LD_CC_DIR "cc.app", NULL, args, NULL)) error("$ did not compile", src);
 }
 
+// a loadable program that a command runs for itself, args its words: its exit code
+int LoaderApp(char *fname, char *args) {
+    return ld_app(fname, NULL, args, NULL);
+}
+
 // prog.c's object, prog.bc beside it
 static void ld_bcname(char *src, char *bc) {
     int n = strlen(src);

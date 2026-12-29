@@ -116,6 +116,8 @@ SECTIONS
     *Src/Gif.c.obj(.text .text* .rodata .rodata*)
     *Src/TTS.o(.text .text* .rodata .rodata*)               /* PLAY TTS by its module (26 Dec 2026): as LOAD GIF's */
     *Src/TTS.c.obj(.text .text* .rodata .rodata*)
+    *Src/Lpt.o(.text .text* .rodata .rodata*)               /* OPEN "LPT1:" (28 Dec 2026): statements */
+    *Src/Lpt.c.obj(.text .text* .rodata .rodata*)
     *(.net.help)                                            /* HELP's texts, those that are named arrays (Inc/help.h) */
     *Third_Party/btstack/*(.text .text* .rodata .rodata*)   /* Bluetooth (docs/Bluetooth_Plan.md); Src/net/bt is Src/net */
     . = ALIGN(4);

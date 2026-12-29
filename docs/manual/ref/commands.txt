@@ -396,7 +396,7 @@ See ERASE for deleting specific array variables.
 or
 CLOSE GPS
 --- keep
-Close the file(s) or serial communications port(s) previously opened with the file number ‘#fnbr’.  The # is optional.  Before a serial port is closed the data waiting in its output buffer is sent.
+Close the file(s) or serial communications port(s) previously opened with the file number ‘#fnbr’.  The # is optional.  Before a serial port is closed the data waiting in its output buffer is sent.  Closing LPT1: prints what has been written to it (see OPEN "LPT1:").
 CLOSE GPS closes the serial port opened for a GPS receiver (OPEN ... AS GPS); GPS can also be one of a list of file numbers.  Also see the OPEN command.
 
 === CLS [colour]
@@ -1409,7 +1409,7 @@ This listing writes ? as Print and adds spaces, so a line can be longer in it th
 --- keep
 The same as FILES.
 
-=+= LIST PAGES
+=+= LIST PAGES [#nbr]
 --- keep
 Lists the video pages of the current mode (see MODE and PAGE): for each its number, address, width, height and size in bytes (in hexadecimal), and whether its lines are each shown twice on the screen (2) or once (1).  In the 4 and 1-bit colour depths it also gives the address of the display that MMBasic builds from the pages, and in the 1-bit depth the address of the tiles' colours.
 
@@ -1426,29 +1426,29 @@ Lists the profile of the program last run with OPTION PROFILING ON: how many tim
 LIST PROFILE lists on the console and can only be used at the command prompt.  LIST PROFILE CSV writes the same to a file in the program's directory, named as the program's file with .CSV in place of .BAS.  It can be used in a program, eg to save the profile of each part of a run in its own file (rename the file before the next).
 The errors "Profiling not enabled" and "Nothing profiled: RUN the program first" say why there is nothing to list.
 
-=+= LIST TYPE [name]
+=+= LIST TYPE [#nbr ,] [name]
 --- keep
 Lists the structure types (see TYPE) that the program has defined, or only the type ‘name’: each member with its type and its offset, and the size of the structure in bytes.
 
-=+= LIST COMMANDS [V]
+=+= LIST COMMANDS [V | #nbr]
 or
-LIST FUNCTIONS [V]
+LIST FUNCTIONS [V | #nbr]
 --- keep
-Lists all the commands, or all the functions and operators, that MMBasic recognises, in columns, and how many there are.  With V it also gives the number of tokens they use.
+Lists all the commands, or all the functions and operators, that MMBasic recognises, in columns, and how many there are.  With V it also gives the number of tokens they use.  LIST COMMANDS #nbr sends the list to the file, serial port or printer open as ‘nbr’, in four columns.
 
-=+= LIST VARIABLES [array%()]
+=+= LIST VARIABLES [#nbr | array%()]
 --- keep
 The PicoMite's: lists the program's variables, each as the DIM (a global) or LOCAL (a local of the SUB or FUNCTION running) that would make it, with its type and its array dimensions, in alphabetical order (eg, DIM FLOAT DATA(99,2), DIM INTEGER COUNT, LOCAL STRING NAME).  With ‘array%()’ the list goes into that LONGSTRING array, each line ended by a carriage return and line feed, in place of the console.
 
-=+= LIST OPTIONS
+=+= LIST OPTIONS [#nbr]
 --- keep
-The same as OPTION LIST (the PicoMite's name).
+The same as OPTION LIST (the PicoMite's name).  LIST OPTIONS #nbr sends it to the file, serial port or printer open as ‘nbr’, and LIST PAGES, TYPE, VARIABLES and COLLISIONS take #nbr in the same way.
 
 =+= LIST PINS [#nbr]
 --- keep
 The PicoMite's: lists each I/O pin of the rear connector with its PicoMite GP name (- for none: see PicoMite Pin Names in the chapter Using the I/O Pins) and what it is set to: the SETPIN mode (OFF, AIN, ARAW, DIN, FIN, PIN, CIN, INTH, INTL, INTB, DOUT or DOUT OC), DS18B20, or Reserved (in use by a COM port, I2C, SPI, PWM, the stepper or another function).  LIST PINS #nbr sends the list to the serial port or file open as ‘nbr’ (as PRINT #nbr does), without pauses.
 
-=+= LIST COLLISIONS
+=+= LIST COLLISIONS [#nbr]
 --- keep
 The PicoMite's: lists the global variables whose names start their search at the same place in the variable table (a hash collision, which makes them a little slower to find), a group for each place.  Local variables are not hashed.
 
@@ -1962,9 +1962,9 @@ In both cases the output is prepended with the IV.
 For CBC and CTR, decryption requires that the first 16 elements of the input are the initialisation vector.
 In the case where you want to transmit a message without IV you should remove the IV before sending the message using standard MMBasic manipulations. In this case the recipient must know the IV as well as the key and create a complete message before using DECRYPT by prepending the IV to the incoming message.
 
-=== MEMORY
+=== MEMORY [#nbr]
 ---
-List the amount of memory currently in use.  For example:
+List the amount of memory currently in use, on the console or to the file, serial port or printer open as ‘nbr’.  For example:
 {t=n360 b=0 a=0 l=720}`Program:`
 {t=n360 b=0 a=0 l=720}`  12K ( 2%) Program (475 lines)`
 {t=n360 b=0 a=0 l=720}` 504K (98%) Free`
@@ -2190,6 +2190,18 @@ APPEND will also open the file for writing but it will not overwrite an existing
 RANDOM will open the file for both read and write and will allow random access using the SEEK command.  When opened the read/write pointer is positioned at the end of the file.  If the file does not exist , it will be created.
 ‘fnbr’ is the file number (1 to 10).  The # is optional.  Up to 10 files can be open simultaneously and can be on either or both the A: and B: drives.  The INPUT, LINE INPUT, PRINT, WRITE and CLOSE commands as well as the EOF() and INPUT$() functions all use ‘fnbr’ to identify the file being operated on.
 See also ON ERROR and MM.ERRNO for error handling.
+
+=+= OPEN "LPT1:[options]" FOR OUTPUT AS [#]fnbr
+--- keep
+Opens a printer on the network.  What is then written to ‘fnbr’ (1 to 10) by PRINT #fnbr, or by a listing such as LIST PINS #fnbr or OPTION LIST #fnbr, is printed when it is closed with CLOSE.  For example:
+{t=n360 b=0 a=0 l=720}`OPEN "LPT1:" FOR OUTPUT AS #1`
+{t=n360 b=0 a=0 l=720}`PRINT #1, "Temperature: "; t`
+{t=n360 b=0 a=0 l=720}`LIST PINS #1`
+{t=n360 b=0 a=0 l=720}`CLOSE #1`
+{t=n360 b=0 a=0 l=720}
+The loadable program printer.app does the printing, so it must be in A:/printer on the SD card, with the printer's address set in it once as its guide describes, and OPTION WIFI must be set.  ‘options’ are words for printer.app: "LPT1:-d" prints on both sides of the paper.
+A page has 62 lines of 80 characters (58 lines on US letter paper) under a heading with the program's name, the date and time and the page number.  CHR$(12) starts a new page.  Only text can be printed.  To print a picture, or the screen (see SAVE IMAGE), run printer.app with the picture's file name.
+CLOSE waits until the printer has everything, and stops any sound that is playing.  If it cannot be printed there is an error, and the text stays in A:/printer/printout.txt.  Nothing is printed if the program ends without CLOSE.  Only one LPT1: can be open at a time, and not in a thread.
 
 === OPEN comspec$ AS [#]fnbr
 --- keep

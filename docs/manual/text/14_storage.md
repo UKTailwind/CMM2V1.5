@@ -39,7 +39,7 @@ All programs reside on the SD card (or a USB flash drive) and so it must be pres
 
 ## File Access Within a Program
 
-- OPEN fname$ FOR mode AS #fnbr - Opens a file for reading or writing. 'fname$' is the file name, 'mode' can be INPUT, OUTPUT, APPEND or RANDOM, 'fnbr' is the file number (1 to 10).
+- OPEN fname$ FOR mode AS #fnbr - Opens a file for reading or writing. 'fname$' is the file name, 'mode' can be INPUT, OUTPUT, APPEND or RANDOM, 'fnbr' is the file number (1 to 10). OPEN "LPT1:" FOR OUTPUT AS #fnbr opens a network printer instead of a file - see the OPEN command.
 - PRINT #fnbr, expression [[,; ]expression] … etc - Outputs text to the file opened as #fnbr.
 - INPUT #fnbr, list of variables - Read a list of comma separated data into the variables specified from the file previously opened as #fnbr.
 - LINE INPUT #fnbr, variable$ - Read a complete line into the string variable specified from the file previously opened as #fnbr.

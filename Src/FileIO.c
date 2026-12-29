@@ -64,6 +64,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 //** SD CARD INCLUDES ***********************************************************
 #include "ff.h"
 #include "diskio.h"
+#include "Lpt.h"
 //#include "integer.h"
 #include "ltdc.h"
 #include "picojpeg.h"
@@ -2649,6 +2650,7 @@ int FileTry(int (*fn)(void *), void *arg) {
 // it will NOT generate an error
 void ForceFileClose(int fnbr) {
     if(fnbr && FileTable[fnbr].fptr != NULL){
+        if(fnbr == LptFnbr) LptFnbr = 0;                            // (LPT1:'s: nothing is printed unless CLOSE does it)
         FSerror = f_close(FileTable[fnbr].fptr);
         FreeMemorySafe((void *)(char *)&FileTable[fnbr].fptr);
 //        FreeMemorySafe((void *)&SDbuffer[fnbr]);

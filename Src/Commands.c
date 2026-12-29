@@ -1169,18 +1169,19 @@ void MIPS16 OPTSIZE cmd_list(void) {
         ListProgramFlash((char *)ProgMemory, true);
         checkend(p);
     } else if((p = checkstring(cmdline, "OPTIONS"))) {              // the PicoMite's: OPTION LIST
-        checkend(p);
+        p = OutputRedirect(p);                                      // LIST OPTIONS #n, and VARIABLES, COLLISIONS, PAGES, TYPE,
+        checkend(p);                                                // COMMANDS and FUNCTIONS (28 Dec 2026, for LPT1:)
         printoptions();
     } else if((p = checkstring(cmdline, "VARIABLES"))) {            // the PicoMite's LIST VARIABLES, COLLISIONS and PINS
-        ListVariables(p);
+        ListVariables(OutputRedirect(p));
     } else if((p = checkstring(cmdline, "COLLISIONS"))) {
+        p = OutputRedirect(p);
         checkend(p);
         ListCollisions();
     } else if((p = checkstring(cmdline, "PINS"))) {
         p = OutputRedirect(p);                                      // LIST PINS #n (the PicoMite's)
         checkend(p);
         ListPins();                                                 // (External.c)
-        ConsoleRedirect = 0;
     } else if(checkstring(cmdline, "PROFILE CSV")) {
     	if(Option.profile==0)error("Profiling not enabled");
     	if(ProfileTable==NULL)error("Nothing profiled: RUN the program first");
@@ -1290,6 +1291,7 @@ void MIPS16 OPTSIZE cmd_list(void) {
     } else if((tp = checkstring(cmdline,"FILES"))){
     	do_listfiles(tp);
     } else if((tp = checkstring(cmdline,"PAGES"))){
+    	OutputRedirect(tp);
     	PO("MODE ",3);PInt(VideoMode);putConsole(',');PInt(VideoColour);MMPrintString(" has ");PInt(LastPage+1);MMPrintString(" pages\r\n");
     	if(VideoColour==4){                                         // the display the merge writes (Rgb121.c)
     		MMPrintString("Display at &H");PIntH((uint32_t)Rgb121Display);
@@ -1321,12 +1323,13 @@ void MIPS16 OPTSIZE cmd_list(void) {
     		PRet();
     	}
     } else if((p = checkstring(cmdline, "TYPE"))) {
-        ListTypes(p);                                               // LIST TYPE [name] (Struct.c)
+        ListTypes(OutputRedirect(p));                               // LIST TYPE [#n,] [name] (Struct.c)
     } else if((p = checkstring(cmdline, "FLASH"))) {
         ListProgramFlash((char *)ProgMemory, false);
         checkend(p);
     } else if((p = checkstring(cmdline, "COMMANDS"))) {
-    	step=maxW/gui_font_width/20;
+    	OutputRedirect(p);
+    	step=ConsoleRedirect ? 4 : maxW/gui_font_width/20;          // (to #n: 80 columns, whatever the MODE)
     	m=0;
     	static const char *const extra[] = {"ELSE IF", "END IF", "Exit Do", "Cat", "Bit(", "Byte(", "Flag("};   // the spellings the tokeniser turns into other commands
     	int x = sizeof(extra) / sizeof(extra[0]);
@@ -1354,7 +1357,8 @@ void MIPS16 OPTSIZE cmd_list(void) {
 		}
 
       } else if((p = checkstring(cmdline, "FUNCTIONS"))) {
-       	step=maxW/gui_font_width/20;
+       	OutputRedirect(p);
+       	step=ConsoleRedirect ? 4 : maxW/gui_font_width/20;
      	m=0;
      	int x=MMEND+FoldCount;                                      // the MM. names and the functions that share a token (MMBasic.c)
 
@@ -1399,6 +1403,7 @@ void MIPS16 OPTSIZE cmd_list(void) {
         }
         cleanend();
     }
+    ConsoleRedirect = 0;                                            // (what went to #n has gone)
 }
 
 

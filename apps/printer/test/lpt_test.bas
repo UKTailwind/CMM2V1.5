@@ -92,7 +92,7 @@ Open "LPT1:" For Output As #1
 On Error Skip: Open "LPT1:" For Output As #2
 Check "a second LPT1: is an error", MM.Errno <> 0
 On Error Clear
-On Error Skip: Open d + "lpt1.txt" For Input As #1
+On Error Skip: Open d + "printout.txt" For Input As #1
 Check "its number is taken", MM.Errno <> 0
 On Error Clear
 Close #1
@@ -116,7 +116,7 @@ On Error Skip: Close #1
 Check "a job that fails is an error", MM.Errno <> 0
 Print MM.ErrMsg$
 On Error Clear
-Check "the text is kept", MM.Info(FILESIZE d + "lpt1.txt") = 19
+Check "the text is kept", MM.Info(FILESIZE d + "printout.txt") = 19
 Open "LPT1:-o " + out + "6.prn" For Output As #1
 Print #1, "and it works again"
 Close #1

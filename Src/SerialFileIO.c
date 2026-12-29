@@ -60,6 +60,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "MMBasic_Includes.h"
 #include "Hardware_Includes.h"
 #include "Draw.h"
+#include "Lpt.h"
 
 #include "ff.h"
 #include "diskio.h"
@@ -89,6 +90,10 @@ void cmd_open(void) {
 
 		// check that it is a serial port that we are opening
 
+        if(argc < 7 && mem_equal(fname, "LPT1:", 5)) {                 // the printer (Lpt.c), FOR OUTPUT or just AS #n
+            LptOpen(fname, argc == 5 ? argv[2] : "OUTPUT", argv[argc - 1]);
+            return;
+        }
         if(argc == 5 && !checkword(argv[2], "GPS")) {                  // (the word GPS, not any G: the PicoMite's #107)
             FileOpen(fname, argv[2], argv[4]);
             return;
@@ -150,6 +155,10 @@ void cmd_close(void) {
 		if(*argv[i] == '#') argv[i]++;
 		fnbr = getint(argv[i], 1, MAXOPENFILES);
         if(FileTable[fnbr].com == 0) error("File number is not open");
+        if(fnbr == LptFnbr) {                                       // LPT1:, printed now (Lpt.c)
+            LptClose();
+            continue;
+        }
         if(FileTable[fnbr].com > MAXCOMPORTS) FileClose(fnbr);
         else {
         	while(SerialTxStatus(FileTable[fnbr].com) && !MMAbort)      // wait for anything in the buffer to be transmitted

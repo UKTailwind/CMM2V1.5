@@ -532,6 +532,7 @@ void MIPS16 cmd_memory(void) {
     int ProgramSize, ProgramPercent, VarSize, VarPercent, GeneralSize, GeneralPercent, SavedVarSize, SavedVarSizeK, SavedVarPercent, SavedVarCnt;
     int CFunctSize, CFunctSizeK, CFunctNbr, CFunctPercent, FontSize, FontSizeK, FontNbr, FontPercent;
     unsigned int CurrentRAM, *pint;
+	OutputRedirect(cmdline);                                        // MEMORY #n
 	SCB_CleanInvalidateDCache();
     CurrentRAM = ((unsigned int)RAMEND - (unsigned int)RAMBASE) + ((unsigned int)SDRAMEXEC - (unsigned int)SDRAMBASE) ;   // (not the executable window)
 
@@ -711,6 +712,7 @@ void MIPS16 cmd_memory(void) {
             MMPrintString(inpbuf);
         }
     }
+    ConsoleRedirect = 0;
 #else
     // count the number of lines in the program
     char *p = ProgMemory;
