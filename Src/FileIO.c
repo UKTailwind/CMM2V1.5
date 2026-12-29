@@ -1546,16 +1546,14 @@ int PathResolve(char *p, char drv, char *rp) {
     char *t = GetTempStrMemory();                                   // (resolve_path takes its input apart)
     strcpy(t, rp);
     resolve_path(t, rp, rp);
+    ClearSpecificTempMemory(t);
     if(rp[1] == ':' && rp[2] == 0) strcat(rp, "/");                 // a root
     if(strlen(rp) >= FF_MAX_LFN) return PathTooLong(0);             // (resolved first: ".." may make a long path fit)
     return 1;
 }
 
-/* fullpathname = the absolute path q names, without its drive when that is the current one. The path with its drive
-   has at most FF_MAX_LFN - 1 characters, so DrivePath can put the drive back in a path buffer. 0 if too long. */
-int fullpath(char *q){
-	char *p=GetTempStrMemory();
-	char *rp=GetTempStrMemory();
+/* fullpath with its two buffers (STRINGSIZE each) */
+static int FullPathIn(char *q, char *p, char *rp){
 	int i;
 	if(strlen(q) >= STRINGSIZE) return PathTooLong(0);
 	strcpy(p,q);
@@ -1579,6 +1577,20 @@ int fullpath(char *q){
 	if(fullpathname[0] == filepath[0])                              // on the current drive: FatFs's current drive (InitSDCard)
 		memmove(fullpathname, &fullpathname[2],strlen(fullpathname));
 	return 1;
+}
+
+/* fullpathname = the absolute path q names, without its drive when that is the current one. The path with its drive
+   has at most FF_MAX_LFN - 1 characters, so DrivePath can put the drive back in a path buffer. 0 if too long.
+   The buffers are given back here, and PathResolve's there, not left for the end of the command: a file that the TFTP
+   server opens belongs to no command, and with the prompt idle each one kept 768 bytes. About 255 transfers used up
+   the internal memory ("Not enough internal memory", Peter, 29 December 2026). */
+int fullpath(char *q){
+	char *p=GetTempStrMemory();
+	char *rp=GetTempStrMemory();
+	int ok = FullPathIn(q, p, rp);
+	ClearSpecificTempMemory(rp);
+	ClearSpecificTempMemory(p);
+	return ok;
 }
 
 /* p split into its directory, into dir, and its name, into name, both FF_MAX_LFN buffers, "\" taken as "/": "name",
