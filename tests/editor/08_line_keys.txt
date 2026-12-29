@@ -25,6 +25,7 @@ get t.bas expect8a.bas
 # Tab 4: Shift-Tab deletes four spaces; Tab after one character inserts three
 cmd OPTION TAB 4
 prompt
+forget
 cmd EDIT "t.bas"
 key down 7
 key shift-tab
@@ -39,6 +40,7 @@ prompt
 # Tab 3, then 8, on new lines after the first (no indent to carry)
 cmd OPTION TAB 3
 prompt
+forget
 cmd EDIT "t.bas"
 key end
 key enter
@@ -52,6 +54,7 @@ key f1
 prompt
 cmd OPTION TAB 8
 prompt
+forget
 cmd EDIT "t.bas"
 key end
 key enter
