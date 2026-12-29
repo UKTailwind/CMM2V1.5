@@ -8,7 +8,7 @@ Getting started with the programs for the Colour Maximite 2
    the folders A:/Doom, A:/nes and so on.
 
 3. Put the card in the Colour Maximite 2 and switch it on. It needs firmware
-   8.00.00RC7.
+   8.00.00RC8.
 
 4. Set up your network (it needs the WiFi module or a USB Wi-Fi adapter). At the prompt type:
 

@@ -96,7 +96,7 @@ These are the numbers of Windows-1252. Text that a program reads from a file or 
 
     FONT CLOSE [#]font | name$ | ALL
 
-This gives its memory back. All are closed when the program ends.
+This gives its memory back. All are closed by the next RUN or NEW.
 
 ## Memory
 

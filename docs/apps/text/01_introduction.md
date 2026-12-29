@@ -1,6 +1,6 @@
 # Introduction
 
-Your Colour Maximite 2 can run much more than MMBasic. This guide covers the programs that come with the firmware: games, emulators, a C compiler, MicroPython, Forth, a terminal, a word processor, a spreadsheet, a web browser, an internet radio that also plays podcasts, a band that plays your songs, a voice that reads out what you type, curl for fetching from the internet, zip, unzip, gzip and tar for archives, neural networks that recognise digits drawn on the screen and what is in a photograph, and GitHub, to keep your programs on the internet. It tells you how to install each one, start it, use it and leave it.
+Your Colour Maximite 2 can run much more than MMBasic. This guide covers the programs that come with the firmware: games, emulators, a C compiler, MicroPython, Forth, a terminal, a word processor, a spreadsheet, a web browser, an internet radio that also plays podcasts, a band that plays your songs, a voice that reads out what you type, printing on a network printer, curl for fetching from the internet, zip, unzip, gzip and tar for archives, neural networks that recognise digits drawn on the screen and what is in a photograph, and GitHub, to keep your programs on the internet. It tells you how to install each one, start it, use it and leave it.
 
 You do not need to be a programmer to use any of them, apart from the C compiler, MicroPython and zeptoforth. If you want to write programs of this kind yourself, that is what the companion manual *Colour Maximite 2 Loadable Programs* is for.
 
@@ -16,7 +16,7 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | ScummVM | Classic adventure games from LucasArts, Sierra and others | A:/quest |
 | NES | A Nintendo Entertainment System emulator, with two free games | A:/nes |
 | ZX Spectrum | A 48K and 128K Spectrum emulator | A:/spectrum |
-| ZX81 and ZX80 | The Sinclair ZX81 and ZX80 emulator picozx81, with your own ROM. It is not in the 8.00.00RC7 zip: see its chapter | A:/zx81 |
+| ZX81 and ZX80 | The Sinclair ZX81 and ZX80 emulator picozx81, with your own ROM | A:/zx81 |
 | Amstrad CPC | A 464, 664 and 6128 emulator | A:/cpc |
 | Commodore 64 | A C64 emulator, with its 1541 disk drive | A:/c64 |
 | Atari 8-bit | The Atari 400/800, XL/XE and 5200 emulator atari800 | A:/atari800 |
@@ -43,6 +43,8 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | Internet Radio | Plays internet radio stations and podcasts through the Colour Maximite 2's own sound | A:/radio |
 | The Maximite Orchestra | Plays your songs with a band: you touch the chords and choose a style | A:/orchestra |
 | Text to speech | Says what you type, or a text file, in one of six voices, and gives PLAY TTS its voices | A:/tts |
+| Printing | Prints listings, text files and pictures on a network printer, and what a program writes to LPT1: | A:/printer |
+| TrueType fonts | The fonts, and the module that draws them, for the commands LOAD FONT, TEXT, FONT and PRINT. See TrueType Fonts in the User Manual's chapter Graphics Functions | A:/ttf |
 | Neural networks | Recognises a digit you draw and what is in a photograph, and shows a network learning | A:/nn |
 | GitHub | Keeps a folder of the SD card in step with a repository on GitHub (the GIT command) | A:/git |
 
@@ -50,7 +52,7 @@ All of them run on both the Generation 1 and the Generation 2, from the same fil
 
 ## Installing the Programs
 
-The programs are in the file CMM2_Programs_8.00.00RC7.zip, which is posted with the firmware.
+The programs are in the file CMM2_Programs_8.00.00RC8.zip, which is posted with the firmware.
 
 1. Update the firmware first. Some of these programs need the firmware of the same release.
 

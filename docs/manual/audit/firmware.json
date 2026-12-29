@@ -1,5 +1,5 @@
 {
- "version": "8.00.00RC7",
+ "version": "8.00.00RC8",
  "keywords": [
   {
    "table": "command",
@@ -287,7 +287,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3749,
+     "line": 3755,
      "via": [
       "cmd_call",
       "DefinedSubFun"
@@ -297,7 +297,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3751,
+     "line": 3757,
      "via": [
       "cmd_call",
       "DefinedSubFun"
@@ -307,14 +307,14 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3753,
+     "line": 3759,
      "via": [
       "cmd_call",
       "DefinedSubFun"
      ]
     }
    ],
-   "where": "Commands.c:1768"
+   "where": "Commands.c:1774"
   },
   {
    "table": "command",
@@ -330,11 +330,11 @@
      "kw": "VARS",
      "func": "cmd_clear",
      "file": "Commands.c",
-     "line": 4149,
+     "line": 4155,
      "via": []
     }
    ],
-   "where": "Commands.c:4147"
+   "where": "Commands.c:4153"
   },
   {
    "table": "command",
@@ -346,7 +346,7 @@
    "handler": "cmd_erase",
    "line": 414,
    "subkeywords": [],
-   "where": "Commands.c:4143"
+   "where": "Commands.c:4149"
   },
   {
    "table": "command",
@@ -362,11 +362,11 @@
      "kw": "DO",
      "func": "cmd_continue",
      "file": "Commands.c",
-     "line": 1746,
+     "line": 1752,
      "via": []
     }
    ],
-   "where": "Commands.c:1740"
+   "where": "Commands.c:1746"
   },
   {
    "table": "command",
@@ -378,7 +378,7 @@
    "handler": "cmd_null",
    "line": 416,
    "subkeywords": [],
-   "where": "Commands.c:133"
+   "where": "Commands.c:134"
   },
   {
    "table": "command",
@@ -394,11 +394,11 @@
      "kw": "BREAK",
      "func": "cmd_debug",
      "file": "Commands.c",
-     "line": 492,
+     "line": 493,
      "via": []
     }
    ],
-   "where": "Commands.c:490"
+   "where": "Commands.c:491"
   },
   {
    "table": "command",
@@ -414,7 +414,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3749,
+     "line": 3755,
      "via": [
       "cmd_dim"
      ]
@@ -423,7 +423,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3751,
+     "line": 3757,
      "via": [
       "cmd_dim"
      ]
@@ -432,13 +432,13 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3753,
+     "line": 3759,
      "via": [
       "cmd_dim"
      ]
     }
    ],
-   "where": "Commands.c:3844"
+   "where": "Commands.c:3850"
   },
   {
    "table": "command",
@@ -450,7 +450,7 @@
    "handler": "cmd_do",
    "line": 419,
    "subkeywords": [],
-   "where": "Commands.c:2815"
+   "where": "Commands.c:2821"
   },
   {
    "table": "command",
@@ -462,7 +462,7 @@
    "handler": "cmd_else",
    "line": 421,
    "subkeywords": [],
-   "where": "Commands.c:2144"
+   "where": "Commands.c:2150"
   },
   {
    "table": "command",
@@ -474,7 +474,7 @@
    "handler": "cmd_case",
    "line": 422,
    "subkeywords": [],
-   "where": "Commands.c:2350"
+   "where": "Commands.c:2356"
   },
   {
    "table": "command",
@@ -486,7 +486,7 @@
    "handler": "cmd_else",
    "line": 423,
    "subkeywords": [],
-   "where": "Commands.c:2144"
+   "where": "Commands.c:2150"
   },
   {
    "table": "command",
@@ -502,11 +502,11 @@
      "kw": "IS",
      "func": "cmd_select",
      "file": "Commands.c",
-     "line": 2267,
+     "line": 2273,
      "via": []
     }
    ],
-   "where": "Commands.c:2220"
+   "where": "Commands.c:2226"
   },
   {
    "table": "command",
@@ -518,7 +518,7 @@
    "handler": "cmd_null",
    "line": 426,
    "subkeywords": [],
-   "where": "Commands.c:133"
+   "where": "Commands.c:134"
   },
   {
    "table": "command",
@@ -530,7 +530,7 @@
    "handler": "cmd_case",
    "line": 427,
    "subkeywords": [],
-   "where": "Commands.c:2350"
+   "where": "Commands.c:2356"
   },
   {
    "table": "command",
@@ -542,7 +542,7 @@
    "handler": "cmd_endfun",
    "line": 429,
    "subkeywords": [],
-   "where": "Commands.c:3176"
+   "where": "Commands.c:3182"
   },
   {
    "table": "command",
@@ -554,7 +554,7 @@
    "handler": "cmd_return",
    "line": 430,
    "subkeywords": [],
-   "where": "Commands.c:3167"
+   "where": "Commands.c:3173"
   },
   {
    "table": "command",
@@ -566,7 +566,7 @@
    "handler": "cmd_null",
    "line": 431,
    "subkeywords": [],
-   "where": "Commands.c:133"
+   "where": "Commands.c:134"
   },
   {
    "table": "command",
@@ -582,21 +582,11 @@
      "kw": "NOEND",
      "func": "cmd_end",
      "file": "Commands.c",
-     "line": 2191,
+     "line": 2197,
      "via": []
     },
     {
      "kw": "ON",
-     "func": "cmd_cursor",
-     "file": "Draw.c",
-     "line": 661,
-     "via": [
-      "cmd_end",
-      "cleanend"
-     ]
-    },
-    {
-     "kw": "COLOUR",
      "func": "cmd_cursor",
      "file": "Draw.c",
      "line": 683,
@@ -606,10 +596,20 @@
      ]
     },
     {
+     "kw": "COLOUR",
+     "func": "cmd_cursor",
+     "file": "Draw.c",
+     "line": 705,
+     "via": [
+      "cmd_end",
+      "cleanend"
+     ]
+    },
+    {
      "kw": "COLOR",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 684,
+     "line": 706,
      "via": [
       "cmd_end",
       "cleanend"
@@ -619,7 +619,7 @@
      "kw": "OFF",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 695,
+     "line": 717,
      "via": [
       "cmd_end",
       "cleanend"
@@ -629,7 +629,7 @@
      "kw": "HIDE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 701,
+     "line": 723,
      "via": [
       "cmd_end",
       "cleanend"
@@ -639,7 +639,7 @@
      "kw": "LOAD",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 708,
+     "line": 730,
      "via": [
       "cmd_end",
       "cleanend"
@@ -649,7 +649,7 @@
      "kw": "SHOW",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 718,
+     "line": 740,
      "via": [
       "cmd_end",
       "cleanend"
@@ -659,7 +659,7 @@
      "kw": "LINK MOUSE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 725,
+     "line": 747,
      "via": [
       "cmd_end",
       "cleanend"
@@ -669,14 +669,14 @@
      "kw": "UNLINK MOUSE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 732,
+     "line": 754,
      "via": [
       "cmd_end",
       "cleanend"
      ]
     }
    ],
-   "where": "Commands.c:2189"
+   "where": "Commands.c:2195"
   },
   {
    "table": "command",
@@ -688,7 +688,7 @@
    "handler": "cmd_exitfor",
    "line": 434,
    "subkeywords": [],
-   "where": "Commands.c:2956"
+   "where": "Commands.c:2962"
   },
   {
    "table": "command",
@@ -700,7 +700,7 @@
    "handler": "cmd_return",
    "line": 435,
    "subkeywords": [],
-   "where": "Commands.c:3167"
+   "where": "Commands.c:3173"
   },
   {
    "table": "command",
@@ -712,7 +712,7 @@
    "handler": "cmd_endfun",
    "line": 436,
    "subkeywords": [],
-   "where": "Commands.c:3176"
+   "where": "Commands.c:3182"
   },
   {
    "table": "command",
@@ -724,7 +724,7 @@
    "handler": "cmd_exit",
    "line": 437,
    "subkeywords": [],
-   "where": "Commands.c:2965"
+   "where": "Commands.c:2971"
   },
   {
    "table": "command",
@@ -736,7 +736,7 @@
    "handler": "cmd_error",
    "line": 439,
    "subkeywords": [],
-   "where": "Commands.c:2974"
+   "where": "Commands.c:2980"
   },
   {
    "table": "command",
@@ -748,7 +748,7 @@
    "handler": "cmd_for",
    "line": 440,
    "subkeywords": [],
-   "where": "Commands.c:2493"
+   "where": "Commands.c:2499"
   },
   {
    "table": "command",
@@ -760,7 +760,7 @@
    "handler": "cmd_subfun",
    "line": 441,
    "subkeywords": [],
-   "where": "Commands.c:2991"
+   "where": "Commands.c:2997"
   },
   {
    "table": "command",
@@ -772,7 +772,7 @@
    "handler": "cmd_gosub",
    "line": 442,
    "subkeywords": [],
-   "where": "Commands.c:3021"
+   "where": "Commands.c:3027"
   },
   {
    "table": "command",
@@ -784,7 +784,7 @@
    "handler": "cmd_goto",
    "line": 443,
    "subkeywords": [],
-   "where": "Commands.c:1760"
+   "where": "Commands.c:1766"
   },
   {
    "table": "command",
@@ -796,7 +796,7 @@
    "handler": "cmd_help",
    "line": 444,
    "subkeywords": [],
-   "where": "Commands.c:311"
+   "where": "Commands.c:312"
   },
   {
    "table": "command",
@@ -808,7 +808,7 @@
    "handler": "cmd_if",
    "line": 445,
    "subkeywords": [],
-   "where": "Commands.c:1969"
+   "where": "Commands.c:1975"
   },
   {
    "table": "command",
@@ -820,7 +820,7 @@
    "handler": "cmd_inc",
    "line": 446,
    "subkeywords": [],
-   "where": "Commands.c:429"
+   "where": "Commands.c:430"
   },
   {
    "table": "command",
@@ -832,7 +832,7 @@
    "handler": "cmd_lineinput",
    "line": 447,
    "subkeywords": [],
-   "where": "Commands.c:3613"
+   "where": "Commands.c:3619"
   },
   {
    "table": "command",
@@ -844,7 +844,7 @@
    "handler": "cmd_input",
    "line": 448,
    "subkeywords": [],
-   "where": "Commands.c:2375"
+   "where": "Commands.c:2381"
   },
   {
    "table": "command",
@@ -856,7 +856,7 @@
    "handler": "cmd_let",
    "line": 449,
    "subkeywords": [],
-   "where": "Commands.c:707"
+   "where": "Commands.c:708"
   },
   {
    "table": "command",
@@ -872,126 +872,116 @@
      "kw": "ALL",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1149,
+     "line": 1150,
      "via": []
     },
     {
      "kw": "FLASH ALL",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1168,
+     "line": 1169,
      "via": []
     },
     {
      "kw": "OPTIONS",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1171,
+     "line": 1172,
      "via": []
     },
     {
      "kw": "VARIABLES",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1174,
+     "line": 1176,
      "via": []
     },
     {
      "kw": "COLLISIONS",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1176,
+     "line": 1178,
      "via": []
     },
     {
      "kw": "PINS",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1179,
+     "line": 1182,
      "via": []
     },
     {
      "kw": "PROFILE CSV",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1184,
+     "line": 1186,
      "via": []
     },
     {
      "kw": "PROFILE",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1241,
+     "line": 1243,
      "via": []
     },
     {
      "kw": "FILES",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1290,
+     "line": 1292,
      "via": []
     },
     {
      "kw": "PAGES",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1292,
+     "line": 1294,
      "via": []
     },
     {
      "kw": "TYPE",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1323,
+     "line": 1326,
      "via": []
     },
     {
      "kw": "FLASH",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1325,
+     "line": 1328,
      "via": []
     },
     {
      "kw": "COMMANDS",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1328,
+     "line": 1331,
      "via": []
     },
     {
      "kw": "COMMANDS V",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1352,
+     "line": 1356,
      "via": []
     },
     {
      "kw": "FUNCTIONS",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1356,
+     "line": 1360,
      "via": []
     },
     {
      "kw": "FUNCTIONS V",
      "func": "cmd_list",
      "file": "Commands.c",
-     "line": 1383,
+     "line": 1388,
      "via": []
     },
     {
      "kw": "ON",
-     "func": "cmd_cursor",
-     "file": "Draw.c",
-     "line": 661,
-     "via": [
-      "cmd_list",
-      "cleanend"
-     ]
-    },
-    {
-     "kw": "COLOUR",
      "func": "cmd_cursor",
      "file": "Draw.c",
      "line": 683,
@@ -1001,10 +991,20 @@
      ]
     },
     {
+     "kw": "COLOUR",
+     "func": "cmd_cursor",
+     "file": "Draw.c",
+     "line": 705,
+     "via": [
+      "cmd_list",
+      "cleanend"
+     ]
+    },
+    {
      "kw": "COLOR",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 684,
+     "line": 706,
      "via": [
       "cmd_list",
       "cleanend"
@@ -1014,7 +1014,7 @@
      "kw": "OFF",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 695,
+     "line": 717,
      "via": [
       "cmd_list",
       "cleanend"
@@ -1024,7 +1024,7 @@
      "kw": "HIDE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 701,
+     "line": 723,
      "via": [
       "cmd_list",
       "cleanend"
@@ -1034,7 +1034,7 @@
      "kw": "LOAD",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 708,
+     "line": 730,
      "via": [
       "cmd_list",
       "cleanend"
@@ -1044,7 +1044,7 @@
      "kw": "SHOW",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 718,
+     "line": 740,
      "via": [
       "cmd_list",
       "cleanend"
@@ -1054,7 +1054,7 @@
      "kw": "LINK MOUSE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 725,
+     "line": 747,
      "via": [
       "cmd_list",
       "cleanend"
@@ -1064,7 +1064,7 @@
      "kw": "UNLINK MOUSE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 732,
+     "line": 754,
      "via": [
       "cmd_list",
       "cleanend"
@@ -1074,7 +1074,7 @@
      "kw": "NAME",
      "func": "do_listfiles",
      "file": "Commands.c",
-     "line": 842,
+     "line": 843,
      "via": [
       "cmd_list"
      ]
@@ -1083,7 +1083,7 @@
      "kw": "TIME",
      "func": "do_listfiles",
      "file": "Commands.c",
-     "line": 843,
+     "line": 844,
      "via": [
       "cmd_list"
      ]
@@ -1092,13 +1092,13 @@
      "kw": "SIZE",
      "func": "do_listfiles",
      "file": "Commands.c",
-     "line": 844,
+     "line": 845,
      "via": [
       "cmd_list"
      ]
     }
    ],
-   "where": "Commands.c:1141"
+   "where": "Commands.c:1142"
   },
   {
    "table": "command",
@@ -1114,7 +1114,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3749,
+     "line": 3755,
      "via": [
       "cmd_dim"
      ]
@@ -1123,7 +1123,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3751,
+     "line": 3757,
      "via": [
       "cmd_dim"
      ]
@@ -1132,13 +1132,13 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3753,
+     "line": 3759,
      "via": [
       "cmd_dim"
      ]
     }
    ],
-   "where": "Commands.c:3844"
+   "where": "Commands.c:3850"
   },
   {
    "table": "command",
@@ -1150,7 +1150,7 @@
    "handler": "cmd_loop",
    "line": 452,
    "subkeywords": [],
-   "where": "Commands.c:2902"
+   "where": "Commands.c:2908"
   },
   {
    "table": "command",
@@ -1162,7 +1162,7 @@
    "handler": "cmd_new",
    "line": 453,
    "subkeywords": [],
-   "where": "Commands.c:2588"
+   "where": "Commands.c:2594"
   },
   {
    "table": "command",
@@ -1174,7 +1174,7 @@
    "handler": "cmd_next",
    "line": 454,
    "subkeywords": [],
-   "where": "Commands.c:2617"
+   "where": "Commands.c:2623"
   },
   {
    "table": "command",
@@ -1190,53 +1190,53 @@
      "kw": "KEY",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3655,
+     "line": 3661,
      "via": []
     },
     {
      "kw": "ERROR",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3681,
+     "line": 3687,
      "via": []
     },
     {
      "kw": "ABORT",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3683,
+     "line": 3689,
      "via": []
     },
     {
      "kw": "CLEAR",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3690,
+     "line": 3696,
      "via": []
     },
     {
      "kw": "IGNORE",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3691,
+     "line": 3697,
      "via": []
     },
     {
      "kw": "RESTART",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3695,
+     "line": 3701,
      "via": []
     },
     {
      "kw": "SKIP",
      "func": "cmd_on",
      "file": "Commands.c",
-     "line": 3699,
+     "line": 3705,
      "via": []
     }
    ],
-   "where": "Commands.c:3649"
+   "where": "Commands.c:3655"
   },
   {
    "table": "command",
@@ -1248,7 +1248,7 @@
    "handler": "cmd_print",
    "line": 456,
    "subkeywords": [],
-   "where": "Commands.c:510"
+   "where": "Commands.c:511"
   },
   {
    "table": "command",
@@ -1264,18 +1264,18 @@
      "kw": "SAVE",
      "func": "cmd_read",
      "file": "Commands.c",
-     "line": 3189,
+     "line": 3195,
      "via": []
     },
     {
      "kw": "RESTORE",
      "func": "cmd_read",
      "file": "Commands.c",
-     "line": 3196,
+     "line": 3202,
      "via": []
     }
    ],
-   "where": "Commands.c:3183"
+   "where": "Commands.c:3189"
   },
   {
    "table": "command",
@@ -1287,7 +1287,7 @@
    "handler": "cmd_null",
    "line": 458,
    "subkeywords": [],
-   "where": "Commands.c:133"
+   "where": "Commands.c:134"
   },
   {
    "table": "command",
@@ -1299,7 +1299,7 @@
    "handler": "cmd_restore",
    "line": 459,
    "subkeywords": [],
-   "where": "Commands.c:3564"
+   "where": "Commands.c:3570"
   },
   {
    "table": "command",
@@ -1311,7 +1311,7 @@
    "handler": "cmd_return",
    "line": 460,
    "subkeywords": [],
-   "where": "Commands.c:3167"
+   "where": "Commands.c:3173"
   },
   {
    "table": "command",
@@ -1327,7 +1327,7 @@
      "kw": "COLOR",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2125,
+     "line": 2128,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1337,7 +1337,7 @@
      "kw": "WII",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2128,
+     "line": 2131,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1347,7 +1347,7 @@
      "kw": "PIXEL FAST",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2131,
+     "line": 2134,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1357,7 +1357,7 @@
      "kw": "ELSE IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2134,
+     "line": 2137,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1367,7 +1367,7 @@
      "kw": "END IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2137,
+     "line": 2140,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1377,7 +1377,7 @@
      "kw": "EXIT DO",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2140,
+     "line": 2143,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1387,7 +1387,7 @@
      "kw": "CAT",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2143,
+     "line": 2146,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1397,7 +1397,7 @@
      "kw": "AS",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2193,
+     "line": 2196,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1407,7 +1407,7 @@
      "kw": "ELSE",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2221,
+     "line": 2224,
      "via": [
       "cmd_run",
       "RunNameExpr"
@@ -1417,14 +1417,14 @@
      "kw": "DEFINE",
      "func": "ProgramText",
      "file": "FileIO.c",
-     "line": 883,
+     "line": 884,
      "via": [
       "cmd_run",
       "FileLoadProgram"
      ]
     }
    ],
-   "where": "Commands.c:1603"
+   "where": "Commands.c:1609"
   },
   {
    "table": "command",
@@ -1440,7 +1440,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3749,
+     "line": 3755,
      "via": [
       "cmd_dim"
      ]
@@ -1449,7 +1449,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3751,
+     "line": 3757,
      "via": [
       "cmd_dim"
      ]
@@ -1458,13 +1458,13 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3753,
+     "line": 3759,
      "via": [
       "cmd_dim"
      ]
     }
    ],
-   "where": "Commands.c:3844"
+   "where": "Commands.c:3850"
   },
   {
    "table": "command",
@@ -1476,7 +1476,7 @@
    "handler": "cmd_subfun",
    "line": 463,
    "subkeywords": [],
-   "where": "Commands.c:2991"
+   "where": "Commands.c:2997"
   },
   {
    "table": "command",
@@ -1492,25 +1492,25 @@
      "kw": "ON",
      "func": "cmd_trace",
      "file": "Commands.c",
-     "line": 2442,
+     "line": 2448,
      "via": []
     },
     {
      "kw": "OFF",
      "func": "cmd_trace",
      "file": "Commands.c",
-     "line": 2444,
+     "line": 2450,
      "via": []
     },
     {
      "kw": "LIST",
      "func": "cmd_trace",
      "file": "Commands.c",
-     "line": 2446,
+     "line": 2452,
      "via": []
     }
    ],
-   "where": "Commands.c:2441"
+   "where": "Commands.c:2447"
   },
   {
    "table": "command",
@@ -1522,7 +1522,7 @@
    "handler": "cmd_do",
    "line": 465,
    "subkeywords": [],
-   "where": "Commands.c:2815"
+   "where": "Commands.c:2821"
   },
   {
    "table": "command",
@@ -1534,7 +1534,7 @@
    "handler": "cmd_const",
    "line": 466,
    "subkeywords": [],
-   "where": "Commands.c:3955"
+   "where": "Commands.c:3961"
   },
   {
    "table": "command",
@@ -1547,7 +1547,7 @@
    "handler": "cmd_mid",
    "line": 467,
    "subkeywords": [],
-   "where": "Commands.c:3108"
+   "where": "Commands.c:3114"
   },
   {
    "table": "command",
@@ -1560,7 +1560,7 @@
    "handler": "cmd_lmid",
    "line": 468,
    "subkeywords": [],
-   "where": "Commands.c:3076"
+   "where": "Commands.c:3082"
   },
   {
    "table": "command",
@@ -1572,7 +1572,7 @@
    "handler": "cmd_execute",
    "line": 469,
    "subkeywords": [],
-   "where": "Commands.c:326"
+   "where": "Commands.c:327"
   },
   {
    "table": "command",
@@ -1584,7 +1584,7 @@
    "handler": "cmd_triangle",
    "line": 470,
    "subkeywords": [],
-   "where": "Draw.c:4980"
+   "where": "Draw.c:5001"
   },
   {
    "table": "command",
@@ -1596,7 +1596,7 @@
    "handler": "cmd_text",
    "line": 471,
    "subkeywords": [],
-   "where": "Draw.c:3264"
+   "where": "Draw.c:3286"
   },
   {
    "table": "command",
@@ -1612,11 +1612,11 @@
      "kw": "FILL",
      "func": "cmd_pixel",
      "file": "Draw.c",
-     "line": 3549,
+     "line": 3570,
      "via": []
     }
    ],
-   "where": "Draw.c:3548"
+   "where": "Draw.c:3569"
   },
   {
    "table": "command",
@@ -1628,7 +1628,7 @@
    "handler": "cmd_circle",
    "line": 473,
    "subkeywords": [],
-   "where": "Draw.c:4110"
+   "where": "Draw.c:4131"
   },
   {
    "table": "command",
@@ -1644,25 +1644,25 @@
      "kw": "PLOT",
      "func": "cmd_line",
      "file": "Draw.c",
-     "line": 4389,
+     "line": 4410,
      "via": []
     },
     {
      "kw": "GRAPH",
      "func": "cmd_line",
      "file": "Draw.c",
-     "line": 4423,
+     "line": 4444,
      "via": []
     },
     {
      "kw": "AA",
      "func": "cmd_line",
      "file": "Draw.c",
-     "line": 4431,
+     "line": 4452,
      "via": []
     }
    ],
-   "where": "Draw.c:4352"
+   "where": "Draw.c:4373"
   },
   {
    "table": "command",
@@ -1678,32 +1678,32 @@
      "kw": "AND_PIXELS",
      "func": "cmd_box",
      "file": "Draw.c",
-     "line": 4517,
+     "line": 4538,
      "via": []
     },
     {
      "kw": "OR_PIXELS",
      "func": "cmd_box",
      "file": "Draw.c",
-     "line": 4517,
+     "line": 4538,
      "via": []
     },
     {
      "kw": "XOR_PIXELS",
      "func": "cmd_box",
      "file": "Draw.c",
-     "line": 4517,
+     "line": 4538,
      "via": []
     },
     {
      "kw": "FRAMEBUFFER",
      "func": "cmd_box",
      "file": "Draw.c",
-     "line": 4553,
+     "line": 4574,
      "via": []
     }
    ],
-   "where": "Draw.c:4512"
+   "where": "Draw.c:4533"
   },
   {
    "table": "command",
@@ -1715,7 +1715,7 @@
    "handler": "cmd_rbox",
    "line": 476,
    "subkeywords": [],
-   "where": "Draw.c:4854"
+   "where": "Draw.c:4875"
   },
   {
    "table": "command",
@@ -1727,7 +1727,7 @@
    "handler": "cmd_cls",
    "line": 477,
    "subkeywords": [],
-   "where": "Draw.c:5072"
+   "where": "Draw.c:5093"
   },
   {
    "table": "command",
@@ -1738,8 +1738,27 @@
    "prec": 0,
    "handler": "cmd_font",
    "line": 478,
-   "subkeywords": [],
-   "where": "Draw.c:5179"
+   "subkeywords": [
+    {
+     "kw": "CLOSE",
+     "func": "TTFClose",
+     "file": "TTF.c",
+     "line": 338,
+     "via": [
+      "cmd_font"
+     ]
+    },
+    {
+     "kw": "ALL",
+     "func": "TTFClose",
+     "file": "TTF.c",
+     "line": 341,
+     "via": [
+      "cmd_font"
+     ]
+    }
+   ],
+   "where": "Draw.c:5200"
   },
   {
    "table": "command",
@@ -1755,11 +1774,11 @@
      "kw": "MAP",
      "func": "cmd_colour",
      "file": "Draw.c",
-     "line": 5237,
+     "line": 5258,
      "via": []
     }
    ],
-   "where": "Draw.c:5235"
+   "where": "Draw.c:5256"
   },
   {
    "table": "command",
@@ -1775,77 +1794,77 @@
      "kw": "WRITE",
      "func": "cmd_page",
      "file": "Draw.c",
-     "line": 2749,
+     "line": 2771,
      "via": []
     },
     {
      "kw": "COPY",
      "func": "cmd_page",
      "file": "Draw.c",
-     "line": 2749,
+     "line": 2771,
      "via": []
     },
     {
      "kw": "SCROLL",
      "func": "cmd_page",
      "file": "Draw.c",
-     "line": 2749,
+     "line": 2771,
      "via": []
     },
     {
      "kw": "DISPLAY",
      "func": "cmd_page",
      "file": "Draw.c",
-     "line": 2752,
+     "line": 2774,
      "via": []
     },
     {
      "kw": "FRAMEBUFFER",
      "func": "cmd_page",
      "file": "Draw.c",
-     "line": 2792,
+     "line": 2814,
      "via": []
     },
     {
      "kw": "RESIZE",
      "func": "cmd_page",
      "file": "Draw.c",
-     "line": 2804,
+     "line": 2826,
      "via": []
     },
     {
      "kw": "MERGE",
      "func": "cmd_page",
      "file": "Draw.c",
-     "line": 2816,
+     "line": 2838,
      "via": []
     },
     {
      "kw": "STITCH",
      "func": "cmd_page",
      "file": "Draw.c",
-     "line": 2984,
+     "line": 3006,
      "via": []
     },
     {
      "kw": "AND_PIXELS",
      "func": "cmd_page",
      "file": "Draw.c",
-     "line": 3046,
+     "line": 3068,
      "via": []
     },
     {
      "kw": "OR_PIXELS",
      "func": "cmd_page",
      "file": "Draw.c",
-     "line": 3106,
+     "line": 3128,
      "via": []
     },
     {
      "kw": "XOR_PIXELS",
      "func": "cmd_page",
      "file": "Draw.c",
-     "line": 3166,
+     "line": 3188,
      "via": []
     },
     {
@@ -1894,7 +1913,7 @@
      ]
     }
    ],
-   "where": "Draw.c:2744"
+   "where": "Draw.c:2766"
   },
   {
    "table": "command",
@@ -1906,7 +1925,7 @@
    "handler": "cmd_arc",
    "line": 481,
    "subkeywords": [],
-   "where": "Draw.c:3745"
+   "where": "Draw.c:3766"
   },
   {
    "table": "command",
@@ -1918,7 +1937,7 @@
    "handler": "cmd_polygon",
    "line": 482,
    "subkeywords": [],
-   "where": "Draw.c:4106"
+   "where": "Draw.c:4127"
   },
   {
    "table": "command",
@@ -1935,39 +1954,39 @@
      "kw": "SET",
      "func": "cmd_clut",
      "file": "Draw.c",
-     "line": 2670,
+     "line": 2692,
      "via": []
     },
     {
      "kw": "RESET",
      "func": "cmd_clut",
      "file": "Draw.c",
-     "line": 2678,
+     "line": 2700,
      "via": []
     },
     {
      "kw": "GREYSCALE",
      "func": "cmd_clut",
      "file": "Draw.c",
-     "line": 2680,
+     "line": 2702,
      "via": []
     },
     {
      "kw": "GRAYSCALE",
      "func": "cmd_clut",
      "file": "Draw.c",
-     "line": 2680,
+     "line": 2702,
      "via": []
     },
     {
      "kw": "MAXIMITE",
      "func": "cmd_clut",
      "file": "Draw.c",
-     "line": 2706,
+     "line": 2728,
      "via": []
     }
    ],
-   "where": "Draw.c:2667"
+   "where": "Draw.c:2689"
   },
   {
    "table": "command",
@@ -1983,39 +2002,39 @@
      "kw": "SET",
      "func": "cmd_clut",
      "file": "Draw.c",
-     "line": 2670,
+     "line": 2692,
      "via": []
     },
     {
      "kw": "RESET",
      "func": "cmd_clut",
      "file": "Draw.c",
-     "line": 2678,
+     "line": 2700,
      "via": []
     },
     {
      "kw": "GREYSCALE",
      "func": "cmd_clut",
      "file": "Draw.c",
-     "line": 2680,
+     "line": 2702,
      "via": []
     },
     {
      "kw": "GRAYSCALE",
      "func": "cmd_clut",
      "file": "Draw.c",
-     "line": 2680,
+     "line": 2702,
      "via": []
     },
     {
      "kw": "MAXIMITE",
      "func": "cmd_clut",
      "file": "Draw.c",
-     "line": 2706,
+     "line": 2728,
      "via": []
     }
    ],
-   "where": "Draw.c:2667"
+   "where": "Draw.c:2689"
   },
   {
    "table": "command",
@@ -2031,53 +2050,53 @@
      "kw": "ROTATE_FAST",
      "func": "cmd_image",
      "file": "Draw.c",
-     "line": 2136,
+     "line": 2158,
      "via": []
     },
     {
      "kw": "FRAMEBUFFER",
      "func": "cmd_image",
      "file": "Draw.c",
-     "line": 2146,
+     "line": 2168,
      "via": []
     },
     {
      "kw": "ROTATE",
      "func": "cmd_image",
      "file": "Draw.c",
-     "line": 2246,
+     "line": 2268,
      "via": []
     },
     {
      "kw": "WARP_H",
      "func": "cmd_image",
      "file": "Draw.c",
-     "line": 2286,
+     "line": 2308,
      "via": []
     },
     {
      "kw": "WARP_V",
      "func": "cmd_image",
      "file": "Draw.c",
-     "line": 2427,
+     "line": 2449,
      "via": []
     },
     {
      "kw": "RESIZE_FAST",
      "func": "cmd_image",
      "file": "Draw.c",
-     "line": 2567,
+     "line": 2589,
      "via": []
     },
     {
      "kw": "RESIZE",
      "func": "cmd_image",
      "file": "Draw.c",
-     "line": 2578,
+     "line": 2600,
      "via": []
     }
    ],
-   "where": "Draw.c:2133"
+   "where": "Draw.c:2155"
   },
   {
    "table": "command",
@@ -2093,42 +2112,42 @@
      "kw": "WINDOW",
      "func": "cmd_framebuffer",
      "file": "Draw.c",
-     "line": 1003,
+     "line": 1025,
      "via": []
     },
     {
      "kw": "WRITE",
      "func": "cmd_framebuffer",
      "file": "Draw.c",
-     "line": 1027,
+     "line": 1049,
      "via": []
     },
     {
      "kw": "CLOSE",
      "func": "cmd_framebuffer",
      "file": "Draw.c",
-     "line": 1050,
+     "line": 1072,
      "via": []
     },
     {
      "kw": "BACKUP",
      "func": "cmd_framebuffer",
      "file": "Draw.c",
-     "line": 1057,
+     "line": 1079,
      "via": []
     },
     {
      "kw": "RESTORE",
      "func": "cmd_framebuffer",
      "file": "Draw.c",
-     "line": 1074,
+     "line": 1096,
      "via": []
     },
     {
      "kw": "CREATE",
      "func": "cmd_framebuffer",
      "file": "Draw.c",
-     "line": 1097,
+     "line": 1119,
      "via": []
     },
     {
@@ -2271,7 +2290,7 @@
      ]
     }
    ],
-   "where": "Draw.c:997"
+   "where": "Draw.c:1019"
   },
   {
    "table": "command",
@@ -2287,102 +2306,102 @@
      "kw": "CREATE",
      "func": "cmd_3D",
      "file": "Draw.c",
-     "line": 1446,
+     "line": 1468,
      "via": []
     },
     {
      "kw": "DIAGNOSE",
      "func": "cmd_3D",
      "file": "Draw.c",
-     "line": 1678,
+     "line": 1700,
      "via": []
     },
     {
      "kw": "LIGHT",
      "func": "cmd_3D",
      "file": "Draw.c",
-     "line": 1691,
+     "line": 1713,
      "via": []
     },
     {
      "kw": "SHOW",
      "func": "cmd_3D",
      "file": "Draw.c",
-     "line": 1701,
+     "line": 1723,
      "via": []
     },
     {
      "kw": "SET FLAGS",
      "func": "cmd_3D",
      "file": "Draw.c",
-     "line": 1718,
+     "line": 1740,
      "via": []
     },
     {
      "kw": "ROTATE",
      "func": "cmd_3D",
      "file": "Draw.c",
-     "line": 1736,
+     "line": 1758,
      "via": []
     },
     {
      "kw": "HIDE ALL",
      "func": "cmd_3D",
      "file": "Draw.c",
-     "line": 1770,
+     "line": 1792,
      "via": []
     },
     {
      "kw": "RESET",
      "func": "cmd_3D",
      "file": "Draw.c",
-     "line": 1781,
+     "line": 1803,
      "via": []
     },
     {
      "kw": "HIDE",
      "func": "cmd_3D",
      "file": "Draw.c",
-     "line": 1797,
+     "line": 1819,
      "via": []
     },
     {
      "kw": "RESTORE",
      "func": "cmd_3D",
      "file": "Draw.c",
-     "line": 1812,
+     "line": 1834,
      "via": []
     },
     {
      "kw": "WRITE",
      "func": "cmd_3D",
      "file": "Draw.c",
-     "line": 1823,
+     "line": 1845,
      "via": []
     },
     {
      "kw": "CLOSE ALL",
      "func": "cmd_3D",
      "file": "Draw.c",
-     "line": 1840,
+     "line": 1862,
      "via": []
     },
     {
      "kw": "CLOSE",
      "func": "cmd_3D",
      "file": "Draw.c",
-     "line": 1843,
+     "line": 1865,
      "via": []
     },
     {
      "kw": "CAMERA",
      "func": "cmd_3D",
      "file": "Draw.c",
-     "line": 1854,
+     "line": 1876,
      "via": []
     }
    ],
-   "where": "Draw.c:1444"
+   "where": "Draw.c:1466"
   },
   {
    "table": "command",
@@ -3509,46 +3528,46 @@
      "kw": "CONTEXT",
      "func": "cmd_save",
      "file": "FileIO.c",
-     "line": 377,
+     "line": 378,
      "via": []
     },
     {
      "kw": "CLEAR",
      "func": "cmd_save",
      "file": "FileIO.c",
-     "line": 380,
+     "line": 381,
      "via": []
     },
     {
      "kw": "IMAGE",
      "func": "cmd_save",
      "file": "FileIO.c",
-     "line": 385,
+     "line": 386,
      "via": []
     },
     {
      "kw": "COMPRESSED IMAGE",
      "func": "cmd_save",
      "file": "FileIO.c",
-     "line": 385,
+     "line": 386,
      "via": []
     },
     {
      "kw": "PNG",
      "func": "cmd_save",
      "file": "FileIO.c",
-     "line": 432,
+     "line": 433,
      "via": []
     },
     {
      "kw": "DATA",
      "func": "cmd_save",
      "file": "FileIO.c",
-     "line": 458,
+     "line": 459,
      "via": []
     }
    ],
-   "where": "FileIO.c:365"
+   "where": "FileIO.c:366"
   },
   {
    "table": "command",
@@ -3564,67 +3583,67 @@
      "kw": "CONTEXT",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1079,
+     "line": 1101,
      "via": []
     },
     {
      "kw": "KEEP",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1081,
+     "line": 1103,
      "via": []
     },
     {
      "kw": "BMP",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1087,
+     "line": 1109,
      "via": []
     },
     {
      "kw": "IMAGE",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1088,
+     "line": 1110,
      "via": []
     },
     {
      "kw": "JPG",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1093,
+     "line": 1115,
      "via": []
     },
     {
      "kw": "GIF",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1098,
+     "line": 1120,
      "via": []
     },
     {
      "kw": "PNG",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1103,
+     "line": 1125,
      "via": []
     },
     {
      "kw": "FONT",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1108,
+     "line": 1130,
      "via": []
     },
     {
      "kw": "DATA",
      "func": "cmd_load",
      "file": "FileIO.c",
-     "line": 1113,
+     "line": 1135,
      "via": []
     }
    ],
-   "where": "FileIO.c:1076"
+   "where": "FileIO.c:1098"
   },
   {
    "table": "command",
@@ -3636,7 +3655,7 @@
    "handler": "cmd_mkdir",
    "line": 506,
    "subkeywords": [],
-   "where": "FileIO.c:1361"
+   "where": "FileIO.c:1383"
   },
   {
    "table": "command",
@@ -3648,7 +3667,7 @@
    "handler": "cmd_rmdir",
    "line": 507,
    "subkeywords": [],
-   "where": "FileIO.c:1373"
+   "where": "FileIO.c:1395"
   },
   {
    "table": "command",
@@ -3660,7 +3679,7 @@
    "handler": "cmd_chdir",
    "line": 508,
    "subkeywords": [],
-   "where": "FileIO.c:1624"
+   "where": "FileIO.c:1658"
   },
   {
    "table": "command",
@@ -3676,11 +3695,11 @@
      "kw": "ALL",
      "func": "cmd_kill",
      "file": "FileIO.c",
-     "line": 1695,
+     "line": 1729,
      "via": []
     }
    ],
-   "where": "FileIO.c:1682"
+   "where": "FileIO.c:1716"
   },
   {
    "table": "command",
@@ -3692,7 +3711,7 @@
    "handler": "cmd_seek",
    "line": 510,
    "subkeywords": [],
-   "where": "FileIO.c:1742"
+   "where": "FileIO.c:1776"
   },
   {
    "table": "command",
@@ -3708,7 +3727,7 @@
      "kw": "NAME",
      "func": "do_listfiles",
      "file": "Commands.c",
-     "line": 842,
+     "line": 843,
      "via": [
       "cmd_listfiles"
      ]
@@ -3717,7 +3736,7 @@
      "kw": "TIME",
      "func": "do_listfiles",
      "file": "Commands.c",
-     "line": 843,
+     "line": 844,
      "via": [
       "cmd_listfiles"
      ]
@@ -3726,7 +3745,7 @@
      "kw": "SIZE",
      "func": "do_listfiles",
      "file": "Commands.c",
-     "line": 844,
+     "line": 845,
      "via": [
       "cmd_listfiles"
      ]
@@ -3735,13 +3754,13 @@
      "kw": "TYPE",
      "func": "do_listfiles",
      "file": "Commands.c",
-     "line": 845,
+     "line": 846,
      "via": [
       "cmd_listfiles"
      ]
     }
    ],
-   "where": "Commands.c:1000"
+   "where": "Commands.c:1001"
   },
   {
    "table": "command",
@@ -3753,7 +3772,7 @@
    "handler": "cmd_name",
    "line": 512,
    "subkeywords": [],
-   "where": "FileIO.c:1759"
+   "where": "FileIO.c:1793"
   },
   {
    "table": "command",
@@ -3765,7 +3784,7 @@
    "handler": "cmd_copy",
    "line": 513,
    "subkeywords": [],
-   "where": "FileIO.c:1297"
+   "where": "FileIO.c:1319"
   },
   {
    "table": "command",
@@ -4582,7 +4601,7 @@
      "kw": "DEFINE",
      "func": "ProgramText",
      "file": "FileIO.c",
-     "line": 883,
+     "line": 884,
      "via": [
       "cmd_autosave",
       "FileLoadProgram"
@@ -4592,7 +4611,7 @@
      "kw": "COLOR",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2125,
+     "line": 2128,
      "via": [
       "cmd_autosave"
      ]
@@ -4601,7 +4620,7 @@
      "kw": "WII",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2128,
+     "line": 2131,
      "via": [
       "cmd_autosave"
      ]
@@ -4610,7 +4629,7 @@
      "kw": "PIXEL FAST",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2131,
+     "line": 2134,
      "via": [
       "cmd_autosave"
      ]
@@ -4619,7 +4638,7 @@
      "kw": "ELSE IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2134,
+     "line": 2137,
      "via": [
       "cmd_autosave"
      ]
@@ -4628,7 +4647,7 @@
      "kw": "END IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2137,
+     "line": 2140,
      "via": [
       "cmd_autosave"
      ]
@@ -4637,7 +4656,7 @@
      "kw": "EXIT DO",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2140,
+     "line": 2143,
      "via": [
       "cmd_autosave"
      ]
@@ -4646,7 +4665,7 @@
      "kw": "CAT",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2143,
+     "line": 2146,
      "via": [
       "cmd_autosave"
      ]
@@ -4655,7 +4674,7 @@
      "kw": "AS",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2193,
+     "line": 2196,
      "via": [
       "cmd_autosave"
      ]
@@ -4664,23 +4683,13 @@
      "kw": "ELSE",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2221,
+     "line": 2224,
      "via": [
       "cmd_autosave"
      ]
     },
     {
      "kw": "ON",
-     "func": "cmd_cursor",
-     "file": "Draw.c",
-     "line": 661,
-     "via": [
-      "cmd_autosave",
-      "cleanend"
-     ]
-    },
-    {
-     "kw": "COLOUR",
      "func": "cmd_cursor",
      "file": "Draw.c",
      "line": 683,
@@ -4690,10 +4699,20 @@
      ]
     },
     {
+     "kw": "COLOUR",
+     "func": "cmd_cursor",
+     "file": "Draw.c",
+     "line": 705,
+     "via": [
+      "cmd_autosave",
+      "cleanend"
+     ]
+    },
+    {
      "kw": "OFF",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 695,
+     "line": 717,
      "via": [
       "cmd_autosave",
       "cleanend"
@@ -4703,7 +4722,7 @@
      "kw": "HIDE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 701,
+     "line": 723,
      "via": [
       "cmd_autosave",
       "cleanend"
@@ -4713,7 +4732,7 @@
      "kw": "LOAD",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 708,
+     "line": 730,
      "via": [
       "cmd_autosave",
       "cleanend"
@@ -4723,7 +4742,7 @@
      "kw": "SHOW",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 718,
+     "line": 740,
      "via": [
       "cmd_autosave",
       "cleanend"
@@ -4733,7 +4752,7 @@
      "kw": "LINK MOUSE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 725,
+     "line": 747,
      "via": [
       "cmd_autosave",
       "cleanend"
@@ -4743,7 +4762,7 @@
      "kw": "UNLINK MOUSE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 732,
+     "line": 754,
      "via": [
       "cmd_autosave",
       "cleanend"
@@ -5242,7 +5261,7 @@
      "kw": "COLOUR",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 683,
+     "line": 705,
      "via": [
       "cmd_option",
       "cleanend"
@@ -5252,7 +5271,7 @@
      "kw": "COLOR",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 684,
+     "line": 706,
      "via": [
       "cmd_option",
       "cleanend"
@@ -5262,7 +5281,7 @@
      "kw": "HIDE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 701,
+     "line": 723,
      "via": [
       "cmd_option",
       "cleanend"
@@ -5272,7 +5291,7 @@
      "kw": "LOAD",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 708,
+     "line": 730,
      "via": [
       "cmd_option",
       "cleanend"
@@ -5282,7 +5301,7 @@
      "kw": "SHOW",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 718,
+     "line": 740,
      "via": [
       "cmd_option",
       "cleanend"
@@ -5292,7 +5311,7 @@
      "kw": "LINK MOUSE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 725,
+     "line": 747,
      "via": [
       "cmd_option",
       "cleanend"
@@ -5302,7 +5321,7 @@
      "kw": "UNLINK MOUSE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 732,
+     "line": 754,
      "via": [
       "cmd_option",
       "cleanend"
@@ -5566,7 +5585,7 @@
    "handler": "cmd_null",
    "line": 530,
    "subkeywords": [],
-   "where": "Commands.c:133"
+   "where": "Commands.c:134"
   },
   {
    "table": "command",
@@ -5846,7 +5865,7 @@
    "handler": "cmd_newedit",
    "line": 535,
    "subkeywords": [],
-   "where": "Editor.c:1060"
+   "where": "Editor.c:1061"
   },
   {
    "table": "command",
@@ -5882,7 +5901,7 @@
    "handler": "cmd_null",
    "line": 538,
    "subkeywords": [],
-   "where": "Commands.c:133"
+   "where": "Commands.c:134"
   },
   {
    "table": "command",
@@ -6197,7 +6216,7 @@
      "kw": "ON",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 661,
+     "line": 683,
      "via": [
       "cmd_gui",
       "cmd_guiMX170"
@@ -6207,7 +6226,7 @@
      "kw": "COLOUR",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 683,
+     "line": 705,
      "via": [
       "cmd_gui",
       "cmd_guiMX170"
@@ -6217,7 +6236,7 @@
      "kw": "COLOR",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 684,
+     "line": 706,
      "via": [
       "cmd_gui",
       "cmd_guiMX170"
@@ -6227,7 +6246,7 @@
      "kw": "LOAD",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 708,
+     "line": 730,
      "via": [
       "cmd_gui",
       "cmd_guiMX170"
@@ -6237,7 +6256,7 @@
      "kw": "LINK MOUSE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 725,
+     "line": 747,
      "via": [
       "cmd_gui",
       "cmd_guiMX170"
@@ -6247,7 +6266,7 @@
      "kw": "UNLINK MOUSE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 732,
+     "line": 754,
      "via": [
       "cmd_gui",
       "cmd_guiMX170"
@@ -6366,7 +6385,7 @@
    "handler": "cmd_open",
    "line": 544,
    "subkeywords": [],
-   "where": "SerialFileIO.c:76"
+   "where": "SerialFileIO.c:78"
   },
   {
    "table": "command",
@@ -6378,7 +6397,7 @@
    "handler": "cmd_close",
    "line": 545,
    "subkeywords": [],
-   "where": "SerialFileIO.c:126"
+   "where": "SerialFileIO.c:132"
   },
   {
    "table": "command",
@@ -6984,7 +7003,7 @@
    "handler": "cmd_arrayset",
    "line": 556,
    "subkeywords": [],
-   "where": "Commands.c:4381"
+   "where": "Commands.c:4387"
   },
   {
    "table": "command",
@@ -6996,7 +7015,7 @@
    "handler": "cmd_arrayadd",
    "line": 557,
    "subkeywords": [],
-   "where": "Commands.c:4382"
+   "where": "Commands.c:4388"
   },
   {
    "table": "command",
@@ -7008,7 +7027,7 @@
    "handler": "cmd_arrayinsert",
    "line": 558,
    "subkeywords": [],
-   "where": "Commands.c:4383"
+   "where": "Commands.c:4389"
   },
   {
    "table": "command",
@@ -7020,7 +7039,7 @@
    "handler": "cmd_arrayslice",
    "line": 559,
    "subkeywords": [],
-   "where": "Commands.c:4384"
+   "where": "Commands.c:4390"
   },
   {
    "table": "command",
@@ -7033,7 +7052,7 @@
    "handler": "cmd_bitbyteflag",
    "line": 560,
    "subkeywords": [],
-   "where": "Commands.c:3040"
+   "where": "Commands.c:3046"
   },
   {
    "table": "command",
@@ -7045,7 +7064,7 @@
    "handler": "cmd_flags",
    "line": 561,
    "subkeywords": [],
-   "where": "Commands.c:3069"
+   "where": "Commands.c:3075"
   },
   {
    "table": "command",
@@ -7061,11 +7080,11 @@
      "kw": "PRESERVE",
      "func": "cmd_redim",
      "file": "Commands.c",
-     "line": 4095,
+     "line": 4101,
      "via": []
     }
    ],
-   "where": "Commands.c:4091"
+   "where": "Commands.c:4097"
   },
   {
    "table": "command",
@@ -7077,7 +7096,7 @@
    "handler": "cmd_bezier",
    "line": 563,
    "subkeywords": [],
-   "where": "Draw.c:3885"
+   "where": "Draw.c:3906"
   },
   {
    "table": "command",
@@ -7089,7 +7108,7 @@
    "handler": "cmd_fill",
    "line": 564,
    "subkeywords": [],
-   "where": "Draw.c:3494"
+   "where": "Draw.c:3515"
   },
   {
    "table": "command",
@@ -7125,14 +7144,14 @@
      "kw": "DEFINE",
      "func": "ProgramText",
      "file": "FileIO.c",
-     "line": 883,
+     "line": 884,
      "via": [
       "cmd_chain",
       "FileLoadProgram"
      ]
     }
    ],
-   "where": "Commands.c:1708"
+   "where": "Commands.c:1714"
   },
   {
    "table": "command",
@@ -7144,7 +7163,7 @@
    "handler": "cmd_drive",
    "line": 567,
    "subkeywords": [],
-   "where": "FileIO.c:1500"
+   "where": "FileIO.c:1522"
   },
   {
    "table": "command",
@@ -7542,7 +7561,7 @@
    "handler": "cmd_randomize",
    "line": 573,
    "subkeywords": [],
-   "where": "Commands.c:4761"
+   "where": "Commands.c:4767"
   },
   {
    "table": "command",
@@ -7554,7 +7573,7 @@
    "handler": "cmd_flush",
    "line": 574,
    "subkeywords": [],
-   "where": "SerialFileIO.c:431"
+   "where": "SerialFileIO.c:443"
   },
   {
    "table": "command",
@@ -7570,7 +7589,7 @@
      "kw": "ON",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 661,
+     "line": 683,
      "via": [
       "cmd_fm",
       "UiMouseOpen"
@@ -7580,7 +7599,7 @@
      "kw": "COLOUR",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 683,
+     "line": 705,
      "via": [
       "cmd_fm",
       "UiMouseOpen"
@@ -7590,7 +7609,7 @@
      "kw": "COLOR",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 684,
+     "line": 706,
      "via": [
       "cmd_fm",
       "UiMouseOpen"
@@ -7600,7 +7619,7 @@
      "kw": "OFF",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 695,
+     "line": 717,
      "via": [
       "cmd_fm",
       "UiMouseOpen"
@@ -7610,7 +7629,7 @@
      "kw": "HIDE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 701,
+     "line": 723,
      "via": [
       "cmd_fm",
       "UiMouseOpen"
@@ -7620,7 +7639,7 @@
      "kw": "LOAD",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 708,
+     "line": 730,
      "via": [
       "cmd_fm",
       "UiMouseOpen"
@@ -7630,7 +7649,7 @@
      "kw": "SHOW",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 718,
+     "line": 740,
      "via": [
       "cmd_fm",
       "UiMouseOpen"
@@ -7640,7 +7659,7 @@
      "kw": "LINK MOUSE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 725,
+     "line": 747,
      "via": [
       "cmd_fm",
       "UiMouseOpen"
@@ -7650,7 +7669,7 @@
      "kw": "UNLINK MOUSE",
      "func": "cmd_cursor",
      "file": "Draw.c",
-     "line": 732,
+     "line": 754,
      "via": [
       "cmd_fm",
       "UiMouseOpen"
@@ -7770,7 +7789,7 @@
      "kw": "DEFINE",
      "func": "ProgramText",
      "file": "FileIO.c",
-     "line": 883,
+     "line": 884,
      "via": [
       "cmd_ram",
       "ProgramFileImage"
@@ -8728,7 +8747,7 @@
    "handler": "cmd_cc",
    "line": 589,
    "subkeywords": [],
-   "where": "Loader.c:2522"
+   "where": "Loader.c:2532"
   },
   {
    "table": "command",
@@ -9036,7 +9055,7 @@
    "handler": "cmd_null",
    "line": 597,
    "subkeywords": [],
-   "where": "Commands.c:133"
+   "where": "Commands.c:134"
   },
   {
    "table": "token",
@@ -9453,186 +9472,186 @@
      "kw": "WHITE",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5094,
+     "line": 5115,
      "via": []
     },
     {
      "kw": "BLACK",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5095,
+     "line": 5116,
      "via": []
     },
     {
      "kw": "NOTBLACK",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5096,
+     "line": 5117,
      "via": []
     },
     {
      "kw": "BLUE",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5097,
+     "line": 5118,
      "via": []
     },
     {
      "kw": "GREEN",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5098,
+     "line": 5119,
      "via": []
     },
     {
      "kw": "CYAN",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5099,
+     "line": 5120,
      "via": []
     },
     {
      "kw": "RED",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5100,
+     "line": 5121,
      "via": []
     },
     {
      "kw": "MAGENTA",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5101,
+     "line": 5122,
      "via": []
     },
     {
      "kw": "YELLOW",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5102,
+     "line": 5123,
      "via": []
     },
     {
      "kw": "BROWN",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5103,
+     "line": 5124,
      "via": []
     },
     {
      "kw": "GRAY",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5104,
+     "line": 5125,
      "via": []
     },
     {
      "kw": "GREY",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5105,
+     "line": 5126,
      "via": []
     },
     {
      "kw": "LIGHTGRAY",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5106,
+     "line": 5127,
      "via": []
     },
     {
      "kw": "LIGHTGREY",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5107,
+     "line": 5128,
      "via": []
     },
     {
      "kw": "ORANGE",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5108,
+     "line": 5129,
      "via": []
     },
     {
      "kw": "PINK",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5109,
+     "line": 5130,
      "via": []
     },
     {
      "kw": "GOLD",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5110,
+     "line": 5131,
      "via": []
     },
     {
      "kw": "SALMON",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5111,
+     "line": 5132,
      "via": []
     },
     {
      "kw": "LILAC",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5112,
+     "line": 5133,
      "via": []
     },
     {
      "kw": "FUCHSIA",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5113,
+     "line": 5134,
      "via": []
     },
     {
      "kw": "RUST",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5114,
+     "line": 5135,
      "via": []
     },
     {
      "kw": "CERULEAN",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5115,
+     "line": 5136,
      "via": []
     },
     {
      "kw": "MIDGREEN",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5116,
+     "line": 5137,
      "via": []
     },
     {
      "kw": "COBALT",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5117,
+     "line": 5138,
      "via": []
     },
     {
      "kw": "MYRTLE",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5118,
+     "line": 5139,
      "via": []
     },
     {
      "kw": "BEIGE",
      "func": "fun_rgb",
      "file": "Draw.c",
-     "line": 5119,
+     "line": 5140,
      "via": []
     }
    ],
-   "where": "Draw.c:5089"
+   "where": "Draw.c:5110"
   },
   {
    "table": "token",
@@ -9649,11 +9668,11 @@
      "kw": "FRAMEBUFFER",
      "func": "fun_pixel",
      "file": "Draw.c",
-     "line": 4966,
+     "line": 4987,
      "via": []
     }
    ],
-   "where": "Draw.c:4954"
+   "where": "Draw.c:4975"
   },
   {
    "table": "token",
@@ -9670,60 +9689,60 @@
      "kw": "XMIN",
      "func": "fun_3D",
      "file": "Draw.c",
-     "line": 1877,
+     "line": 1899,
      "via": []
     },
     {
      "kw": "XMAX",
      "func": "fun_3D",
      "file": "Draw.c",
-     "line": 1882,
+     "line": 1904,
      "via": []
     },
     {
      "kw": "YMIN",
      "func": "fun_3D",
      "file": "Draw.c",
-     "line": 1887,
+     "line": 1909,
      "via": []
     },
     {
      "kw": "YMAX",
      "func": "fun_3D",
      "file": "Draw.c",
-     "line": 1892,
+     "line": 1914,
      "via": []
     },
     {
      "kw": "X",
      "func": "fun_3D",
      "file": "Draw.c",
-     "line": 1897,
+     "line": 1919,
      "via": []
     },
     {
      "kw": "Y",
      "func": "fun_3D",
      "file": "Draw.c",
-     "line": 1902,
+     "line": 1924,
      "via": []
     },
     {
      "kw": "DISTANCE",
      "func": "fun_3D",
      "file": "Draw.c",
-     "line": 1907,
+     "line": 1929,
      "via": []
     },
     {
      "kw": "Z",
      "func": "fun_3D",
      "file": "Draw.c",
-     "line": 1912,
+     "line": 1934,
      "via": []
     }
    ],
-   "where": "Draw.c:1875"
+   "where": "Draw.c:1897"
   },
   {
    "table": "token",
@@ -9736,7 +9755,7 @@
    "handler": "fun_clut",
    "line": 642,
    "subkeywords": [],
-   "where": "Draw.c:2656"
+   "where": "Draw.c:2678"
   },
   {
    "table": "token",
@@ -9749,7 +9768,7 @@
    "handler": "fun_getscanline",
    "line": 643,
    "subkeywords": [],
-   "where": "Draw.c:2643"
+   "where": "Draw.c:2665"
   },
   {
    "table": "token",
@@ -9762,7 +9781,7 @@
    "handler": "fun_at",
    "line": 644,
    "subkeywords": [],
-   "where": "Draw.c:1124"
+   "where": "Draw.c:1146"
   },
   {
    "table": "token",
@@ -9828,7 +9847,7 @@
    "handler": "fun_cwd",
    "line": 649,
    "subkeywords": [],
-   "where": "FileIO.c:1662"
+   "where": "FileIO.c:1696"
   },
   {
    "table": "token",
@@ -9845,25 +9864,25 @@
      "kw": "DIR",
      "func": "fun_dir",
      "file": "FileIO.c",
-     "line": 1158,
+     "line": 1180,
      "via": []
     },
     {
      "kw": "FILE",
      "func": "fun_dir",
      "file": "FileIO.c",
-     "line": 1160,
+     "line": 1182,
      "via": []
     },
     {
      "kw": "ALL",
      "func": "fun_dir",
      "file": "FileIO.c",
-     "line": 1162,
+     "line": 1184,
      "via": []
     }
    ],
-   "where": "FileIO.c:1146"
+   "where": "FileIO.c:1168"
   },
   {
    "table": "token",
@@ -10367,7 +10386,7 @@
      "kw": "COLOR",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2125,
+     "line": 2128,
      "via": [
       "fun_eval"
      ]
@@ -10376,7 +10395,7 @@
      "kw": "WII",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2128,
+     "line": 2131,
      "via": [
       "fun_eval"
      ]
@@ -10385,7 +10404,7 @@
      "kw": "PIXEL FAST",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2131,
+     "line": 2134,
      "via": [
       "fun_eval"
      ]
@@ -10394,7 +10413,7 @@
      "kw": "ELSE IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2134,
+     "line": 2137,
      "via": [
       "fun_eval"
      ]
@@ -10403,7 +10422,7 @@
      "kw": "END IF",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2137,
+     "line": 2140,
      "via": [
       "fun_eval"
      ]
@@ -10412,7 +10431,7 @@
      "kw": "EXIT DO",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2140,
+     "line": 2143,
      "via": [
       "fun_eval"
      ]
@@ -10421,7 +10440,7 @@
      "kw": "CAT",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2143,
+     "line": 2146,
      "via": [
       "fun_eval"
      ]
@@ -10430,7 +10449,7 @@
      "kw": "AS",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2193,
+     "line": 2196,
      "via": [
       "fun_eval"
      ]
@@ -10439,7 +10458,7 @@
      "kw": "ELSE",
      "func": "tokenise",
      "file": "MMBasic.c",
-     "line": 2221,
+     "line": 2224,
      "via": [
       "fun_eval"
      ]
@@ -10660,7 +10679,7 @@
      "kw": "INTEGER",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3749,
+     "line": 3755,
      "via": [
       "fun_call",
       "DefinedSubFun"
@@ -10670,7 +10689,7 @@
      "kw": "STRING",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3751,
+     "line": 3757,
      "via": [
       "fun_call",
       "DefinedSubFun"
@@ -10680,7 +10699,7 @@
      "kw": "FLOAT",
      "func": "CheckIfTypeSpecified",
      "file": "Commands.c",
-     "line": 3753,
+     "line": 3759,
      "via": [
       "fun_call",
       "DefinedSubFun"
@@ -12542,7 +12561,7 @@
    "handler": "fun_eofloclof",
    "line": 721,
    "subkeywords": [],
-   "where": "SerialFileIO.c:260"
+   "where": "SerialFileIO.c:270"
   },
   {
    "table": "token",
@@ -12555,7 +12574,7 @@
    "handler": "fun_inputstr",
    "line": 722,
    "subkeywords": [],
-   "where": "SerialFileIO.c:167"
+   "where": "SerialFileIO.c:177"
   },
   {
    "table": "token",
@@ -13737,7 +13756,7 @@
    "handler": "cmd_null",
    "line": 738,
    "subkeywords": [],
-   "where": "Commands.c:133"
+   "where": "Commands.c:134"
   }
  ],
  "mm_variables": [

@@ -157,7 +157,7 @@ MM.INFO(FONT ADDRESS n)
 MM.INFO(FONT POINTER n)
 --- keep
 The number of the current font (see FONT).
-The address in memory of the data of font ‘n’ (1 to 16, 0 if there is no such font), and (POINTER) the address of the entry of MMBasic's font table that holds that address.  The first four bytes at the font's address are its width, height, first character and number of characters.
+The address in memory of the data of font ‘n’ (1 to 16, 0 if there is no such font), and (POINTER) the address of the entry of MMBasic's font table that holds that address.  The first four bytes at the font's address are its width, height, first character and number of characters.  For a TrueType font the number of characters there is 0.
 
 =+= MM.INFO(FRAMEBUFFER)
 MM.INFO(FRAMEH)
@@ -341,6 +341,13 @@ In a program both wait for a network that is still being joined, as MM.INFO$(IP 
 =+= MM.INFO(TELNET)
 --- keep
 __WITH THE WIFI ONLY__ 1 while a Telnet client is connected to the console, otherwise 0.  It reports the connection, not the setting: it is 0 whenever nothing is connected, even with OPTION TELNET CONSOLE ON or ONLY.
+
+=+= MM.INFO(TEXT WIDTH text$ [, font [, size]])
+MM.INFO(TEXT FIT text$, pixels [, font [, size]])
+--- keep
+(TEXT WIDTH) How many pixels wide TEXT and PRINT draw ‘text$’.
+(TEXT FIT) How many characters of ‘text$’ go into ‘pixels’, up to the end of a word if one fits, with the space after it.
+‘font’ and ‘size’ are as in TEXT, and are the current font and its size if they are not given.  These are most useful with TrueType fonts, whose letters can each have their own width, but work with the built in fonts too.
 
 =+= MM.INFO(THREAD)
 MM.INFO(THREAD n)

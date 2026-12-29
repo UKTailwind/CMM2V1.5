@@ -64,7 +64,7 @@ There are nine built in fonts. These are:
 
 In fonts 1 to 7 (including font #6) the back quote character (60 hex or 96 decimal) has been replaced with the degree symbol (º).
 
-Fonts 8 and 9 are the PicoMite's, so that its programs find the same fonts. A program can replace either of them, as it can fonts 2 to 5: LOAD FONT installs a font as font 8, and DEFINEFONT #8 or #9 replaces it. The built in font comes back when a program is next run.
+Fonts 8 and 9 are the PicoMite's, so that its programs find the same fonts. A program can replace either of them, as it can fonts 2 to 5: LOAD FONT installs a font as font 8, and DEFINEFONT #8 or #9 replaces it. The built in font comes back when a program is next run. TrueType fonts, described below, can be any size and have smooth edges.
 
 Font #1 (the default font) and font #4 have an extended character set covering all characters from CHR$(32) to CHR$(255) or 20 to FF (hex) as illustrated below.
 
@@ -85,7 +85,7 @@ It must start with the keyword "DefineFont" followed by the font number (which m
 
 Additional fonts and information can be found in the Embedded Fonts folder in the Colour Maximite 2 firmware download. These fonts cover a wide range of character sets including a symbol font (Dingbats) which is handy for creating on screen icons, etc.
 
-In addition to using embedded fonts a program can dynamically load one font from the SD card using the LOAD FONT command. A program can load many fonts using this method during the course of its execution but each new font will overwrite the previously loaded font.
+In addition to using embedded fonts a program can dynamically load one font of this kind from a .FNT file on the SD card using the LOAD FONT command. A program can load many fonts using this method during the course of its execution but each new font will overwrite the previously loaded font. (LOAD FONT also loads TrueType fonts, and more than one at a time: see below.)
 
 The format of fonts loaded using LOAD FONT have a similar format as the embedded fonts described above except that no comments or blank lines are allowed, the font number must always be #8, the first word must be on a line on its own and the following lines (except the last) must have exactly eight words per line.
 
@@ -107,6 +107,58 @@ End DefineFont
 ```
 
 You can convert the original Colour Maximite's font files to this format using the program FontTweak, which is included in the Colour Maximite 2 download zip.
+
+## TrueType Fonts
+
+TEXT, FONT and PRINT can also write with TrueType fonts, the .ttf files that a PC uses: any size from 6 to 250 pixels, with smooth edges, in any colour and over any picture. They work on all three generations and in every colour depth.
+
+They need the folder ttf of the programs zip, copied to the SD card as A:/ttf. It holds the module ttf.mod, which draws the letters, a demonstration (RUN "A:/ttf/ttfdemo.bas") and four free fonts: DejaVuSans, DejaVuSans-Bold and DejaVuSerif, whose letters each have their own width, and DejaVuSansMono, whose letters are all of one width. Other .ttf files can be put there too, if their licence lets you. OpenType fonts, whose files end in .otf, cannot be used.
+
+```
+LOAD FONT "DejaVuSans", 10, 24
+TEXT 400, 100, "Hello", "CM", 10
+TEXT 400, 200, "Hello", "CM", 10, 60, RGB(yellow), -1
+```
+
+This loads the font as number 10, with lines 24 pixels high, and writes with it at that size and at 60 pixels. The font's name in quotes can be used in place of its number in TEXT and FONT, and loads it if it is not loaded yet, as the first free number from 10 to 16:
+
+```
+TEXT 400, 300, "Hello", "CM", "DejaVuSerif", 48
+```
+
+After FONT 10, or FONT "DejaVuSans", PRINT writes with the font, and so do the GUI controls that are made after it:
+
+- A comma in PRINT goes to the next stop. The stops are eight widths of "0" apart, so columns line up.
+- TAB(n) and spaces do not make columns with a font whose letters have different widths, as they count characters. Use commas, PRINT @ or DejaVuSansMono.
+- A line that is too long goes on to the next one, before the character that does not fit.
+- What is typed at INPUT and LINE INPUT appears in the prompt's font. FONT at the command prompt takes built in fonts and .FNT ones only, but TEXT works there with any.
+
+MM.INFO(TEXT WIDTH text$, font, size) is how many pixels wide a text is, and MM.INFO(TEXT FIT text$, pixels, font, size) how many of its characters go into a width, up to the end of a word. This writes a long string as a paragraph 300 pixels wide:
+
+```
+DO WHILE t$ <> ""
+  n = MM.INFO(TEXT FIT t$, 300, 10, 24)
+  TEXT 20, y, LEFT$(t$, n), "LT", 10, 24, RGB(white), -1
+  t$ = MID$(t$, n + 1)
+  y = y + 24
+LOOP
+```
+
+**Accented letters and symbols.** MMBasic keeps only the plain characters of a program's own text, so é or ° between quotes in a program does not arrive as it was typed. Give its number in Windows-1252 instead, with CHR$ or, after OPTION ESCAPE, with a backslash and three figures. For example, "21.5" + CHR$(176) + "C" writes 21.5°C, and with OPTION ESCAPE "caf\233" writes café. Some of the numbers are:
+
+{widths: 10,15,10,15,10,15,10,15}
+| Letter | Number | Letter | Number | Letter | Number | Letter | Number |
+|---|---|---|---|---|---|---|---|
+| ° | 176 | é | 233 | ä | 228 | € | 128 |
+| ± | 177 | è | 232 | ö | 246 | £ | 163 |
+| µ | 181 | ç | 231 | ü | 252 | © | 169 |
+| ½ | 189 | ñ | 241 | ß | 223 | × | 215 |
+
+Text that a program reads from a file or gets from the network may be in UTF-8 too: a string whose bytes are all valid UTF-8 is shown as that.
+
+**Memory.** A font takes the size of its file (340 to 760 KB for the four in the folder), and the module about 200 KB more, with 256 KB of the program's memory. On a Generation 1, load only the fonts that you need. FONT CLOSE gives a font's memory back, and FONT CLOSE ALL that of them all. They are also closed when a program is next run, and by NEW.
+
+**Colours.** The more colours a mode has, the smoother the edges: they are sharp in 1 bit and 4 bits, a little smooth in 8 bits, and smooth in 12, 16 and 32 bits.
 
 ## Drawing Commands
 

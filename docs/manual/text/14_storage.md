@@ -54,6 +54,35 @@ Also there are a number of functions that support the above commands:
 - LOC(#fnbr) - For an open file this will return the current position of the read/write pointer in the file.
 - LOF(#fnbr) - Will return the current length of the file in bytes.
 
+## Printing
+
+A program can print on a printer that is on the network, as it would write to a file. It opens the printer with OPEN "LPT1:" and everything written to it is printed when it is closed:
+
+```
+OPEN "LPT1:" FOR OUTPUT AS #1
+PRINT #1, "Temperature: "; t
+LIST PINS #1
+CLOSE #1
+```
+
+The program printer.app does the printing. It is in the printer folder of the programs zip, which goes on the SD card as A:/printer. The network must be set with OPTION WIFI, and the printer's address must be given to printer.app once:
+
+```
+RUN "A:/printer/printer.app", "-a 192.168.1.20"
+```
+
+It works with Epson inkjet printers, printers of any make that have AirPrint or IPP Everywhere, and laser printers that take PCL. The Colour Maximite 2 App User Guide has a chapter on it, with what to type for each kind of printer.
+
+Besides PRINT #fnbr, these listings can be sent to the printer, or to any file, by putting the file number after their names: LIST ALL, LIST PINS, LIST OPTIONS, LIST VARIABLES, LIST TYPE, LIST COMMANDS, LIST FUNCTIONS, LIST COLLISIONS, LIST PAGES, MEMORY, OPTION LIST, FLASH LIST, LIBRARY LIST ALL, BLUETOOTH STATUS and, at the command prompt, FILES.
+
+printer.app also prints .BAS files, text files and pictures by itself. This prints a program, and then the screen:
+
+```
+RUN "A:/printer/printer.app", "A:/myprog.bas"
+SAVE IMAGE "A:/screen.bmp"
+RUN "A:/printer/printer.app", "A:/screen.bmp"
+```
+
 ## File and Directory Management
 
 - FILES [wildcard] [,sortorder] (or LIST FILES) - Search the current directory and list the files/directories found. These can only be used at the command prompt, not within a program. The file manager (FM) is a full screen alternative - see the chapter File Manager.

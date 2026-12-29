@@ -826,10 +826,17 @@ It can only be used at the command prompt, where the F1 key also starts it.  See
 Causes any buffered writes to a file previously opened with the file number ‘#fnbr’ to be written to disk. The # is optional. Using this command ensures that no data is lost if there is a power cut after a write command.
 
 === FONT [#]font-number [, scaling]
+or
+FONT [#]font | name$ [, pixels]
 --- keep
 This will set the default font for displaying text on the screen.
 Fonts are specified as a number.  For example, #2 (the # is optional).  See the chapter *Graphics Functions* for details of the available fonts.  A number that is not a built in font or one loaded by DEFINEFONT or LOAD FONT gives the error "Invalid font number".
 'scaling' can range from 1 to 15 (the default is 1) and will multiply the size of the pixels making the displayed character correspondingly wider and higher.  Eg, a scale of 2 will double the height and width.
+A TrueType font (see LOAD FONT) can be given by its number or by its name in quotes, and is loaded if it is not loaded yet.  A second number of 1 to 5 multiplies the size it was loaded with, and 6 to 250 is the height of its lines in pixels.  PRINT then writes with it, and so do the GUI controls that are made after it.  FONT at the command prompt takes built in fonts and .FNT ones only.  See TrueType Fonts in the chapter *Graphics Functions*.
+
+=+= FONT CLOSE [#]font | name$ | ALL
+--- keep
+Closes a TrueType font, or ALL of them, and gives its memory back.  A built in font with that number comes back.  If it was the current font, the current font is then the default one.  They are all closed when a program is next run, and by NEW.
 
 === FOR counter = start TO finish [STEP increment]
 ---
@@ -1467,7 +1474,8 @@ All the usual types of the BMP format are supported including black and white an
 
 === LOAD CONTEXT [KEEP]
 --- keep
-Restores the variable space to the previously saved state and optionally preserves the stored variables to allow a second LOAD if required.
+Restores the global variables that SAVE CONTEXT saved.  Those made since then are deleted.  The file is deleted too, unless KEEP is used, which allows a second LOAD CONTEXT.
+LOAD CONTEXT can be used inside a FOR or DO loop.  (In firmware 8.00.00RC7 and older version 8 firmware, a loop that it was in could go wrong.)  A file that version 8.00.00RC7 saved can be loaded, but not the other way round.
 See also SAVE CONTEXT
 
 === LOAD DATA fname$, address
@@ -1475,9 +1483,17 @@ See also SAVE CONTEXT
 Loads the file ‘fname$ as binary data and writes it to the memory address specified.  
 Note that there is no validation of the address so the command must be used with care.
 
-=== LOAD FONT file$
+=== LOAD FONT file$ [, [#]font [, pixels [, smooth]]]
 --- keep
-Loads the font contained in ‘file$’ and installs it as font #8, in place of the built in font 8 (which comes back when the next program runs).  If an extension is not specified “.FNT” will be added to the file name.  A program can load many fonts this way during the course of its execution but each new font replaces the one loaded before.
+Loads a TrueType font (a .ttf file, as a PC uses) as font number ‘font’, which can be 2 to 5 or 8 to 16 (8 if it is not given).  ‘pixels’ is the height of its lines, 6 to 250 (20 if it is not given), and ‘smooth’ is 1 for smooth edges (the default) or 0 for sharp ones.  For example:
+{t=n360 b=0 a=0 l=720}`LOAD FONT "DejaVuSans", 10, 24`
+{t=n360 b=0 a=0 l=720}`TEXT 400, 100, "Hello", "CM", 10`
+{t=n360 b=0 a=0 l=720}
+This needs the folder ttf of the programs zip on the SD card, as A:/ttf.  A name with no folder is looked for in the current folder, then in A:/ttf, then in A:/browser/fonts, and .ttf can be left off.  OpenType fonts in .otf files cannot be used.  See TrueType Fonts in the chapter *Graphics Functions*.
+
+=+= LOAD FONT file$
+--- keep
+Loads a font in MMBasic's own form from ‘file$’ and installs it as font #8, in place of the built in font 8 (which comes back when the next program runs).  If an extension is not specified “.FNT” will be added to the file name.  A program can load many fonts this way during the course of its execution but each new font replaces the one loaded before.
 The file has the format of an embedded font (see DEFINEFONT) except that no comments or blank lines are allowed, the first line must be `DefineFont #8` (spelt so), the first word must be on a line on its own and the following lines (except the last) must have exactly eight words per line.  See Embedded Fonts in the chapter *Graphics Functions*.
 You can convert font files designed for the original Colour Maximite using FontTweak, included in the Colour Maximite 2 download.
 
@@ -3152,7 +3168,7 @@ Any number of these conversions (on different pins) can be started and be runnin
 The optional timeout parameter (100 to 2000 ms) overrides the conversion times above to allow for slow devices.
 'pin' can be any I/O pin, or pin 42 for a sensor fitted on the motherboard (see the chapter *Hardware Features*).
 
-=== TEXT  x,  y,  string$  [,alignment$]  [, font]  [, scale]  [, c]  [, bc]
+=== TEXT  x,  y,  string$  [,alignment$]  [, font | name$]  [, scale | pixels]  [, c]  [, bc]
 --- keep
 {t=l2592}Displays a string on the screen starting at 'x' and 'y'. 
 {t=l2592}‘string$’ is the string to be displayed.  Numeric data should be converted to a string and formatted using the Str$() function.
@@ -3161,6 +3177,7 @@ The optional timeout parameter (100 to 2000 ms) overrides the conversion times a
 {t=l2592}The 'alignment$' string can be a constant (eg, “CM”) or it can be a string variable.  For backwards compatibility with earlier versions of MMBasic the string can also be unquoted (eg, CM).
 A third letter can be used in the alignment string to indicate the rotation of the text.  This can be 'N' for normal orientation, 'V' for vertical text with each character under the previous running from top to bottom, 'I' the text will be inverted (i.e. upside down), 'U' the text will be rotated counter clockwise by 90º and 'D' the text will be rotated clockwise by 90º
 {t=l2592}'font' and 'scale' are optional and default to that set by the FONT command.  
+{t=l2592}For a TrueType font (see LOAD FONT) 'font' can also be its name in quotes, which loads it if it is not loaded yet.  'scale' is then its size: 1 to 5 multiply the size it was loaded with, and 6 to 250 is the height of its lines in pixels.  If it is left out, the size is the one the font was loaded with, or for the current font the one that FONT gave.
 {t=l2592}'c' is the drawing colour and 'bc' is the background colour.  They are optional and default to the current foreground and background colours.  'bc' can be -1, and then the background of the characters is not drawn (see Transparent Text in the chapter *Graphics Functions*).
 {t=l2592}See the chapter *Graphics Functions* for a definition of the colours and graphics coordinates.
 

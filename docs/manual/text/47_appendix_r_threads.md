@@ -101,7 +101,7 @@ Each belongs to one thread. The main program may use it first, to set up (WEB CO
 
 An error in any thread ends the whole program, and says where it was ("Error in thread 3, line 40"). So do END in any thread and Ctrl-C. After an error or Ctrl-C each thread's line and state is listed, and CONTINUE is not possible. When the main program reaches its end, the threads stop with it: THREAD WAIT n lets the main program wait for a thread first.
 
-These are refused in a thread other than the main program: RUN, CHAIN, FLASH RUN and CHAIN, RAM RUN and CHAIN, LIBRARY LOAD, LIST, DEBUG BREAK, XMODEM, ZMODEM, MsgBox() and GUI CLICK. ERASE, REDIM, CLEAR, SAVE CONTEXT and LOAD CONTEXT are refused while any thread runs.
+These are refused in a thread other than the main program: RUN, CHAIN, FLASH RUN and CHAIN, RAM RUN and CHAIN, LIBRARY LOAD, LIST, OPEN "LPT1:" and its CLOSE, DEBUG BREAK, XMODEM, ZMODEM, MsgBox() and GUI CLICK. ERASE, REDIM, CLEAR, SAVE CONTEXT and LOAD CONTEXT are refused while any thread runs.
 
 ## Memory and limits
 

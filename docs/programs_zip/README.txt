@@ -1,4 +1,4 @@
-Loadable programs for the Colour Maximite 2, firmware 8.00.00RC7
+Loadable programs for the Colour Maximite 2, firmware 8.00.00RC8
 ================================================================
 
 These programs are written in C and C++ and run with MMBasic's RUN command
@@ -31,6 +31,8 @@ Copy everything here to the root of the SD card, keeping the folders:
   A:/trs80/                   a TRS-80 Model I, III, 4 and 4P emulator: roms.bas
                               fetches its ROMs and system disks
   A:/bbc/                     a BBC Micro Model B and Master 128 emulator
+  A:/zx81/                    a Sinclair ZX81 and ZX80 emulator: add its ROM (see
+                              below)
   A:/ace/                     a Jupiter Ace emulator, the home computer that
                               runs Forth
   A:/dragon/                  a Dragon 32 and Dragon 64 emulator: roms.bas
@@ -57,6 +59,9 @@ Copy everything here to the root of the SD card, keeping the folders:
   A:/tts/                     text to speech: the voices of PLAY TTS, and a
                               program that says what you type
   A:/ttf/                     TrueType fonts for LOAD FONT, TEXT, FONT and PRINT
+  A:/printer/                 prints listings, text and pictures on a network
+                              printer, and is what OPEN "LPT1:" uses (with the
+                              WiFi)
   A:/zip/                     zip, unzip, gzip and tar, for .zip, .gz, .tar
                               and .tar.gz archives
   A:/cpm/                     CP/M 2.2, with CP/M's tools, Microsoft BASIC and
@@ -93,18 +98,16 @@ ace, dragon, msx and electron have been tried on 8.00.00RC3 and RC4.
 git needs 8.00.00RC4 or later.
 tts needs 8.00.00RC7 or later for PLAY TTS.
 ttf needs 8.00.00RC8 or later.
-All the others run on 8.00.00RC5 and later. New since 8.00.00RC6's zip of 26
-December 2026: tts, text to speech. Changed since that zip: git, whose GIT PULL
-no longer loses a file when only the capitals of its name have changed, or when
-the connection breaks. New or changed since 8.00.00RC6's zip of 24 December:
-atarist, an Atari ST emulator, and amiga, which shows F17 Challenge's sky in
-its right place. No other program has changed.
-This zip was replaced on 27 December 2026: atarist.app no longer leaves
-MMBasic's screen slow and corrupted when you go back to it with F12. If you have
-the zip of 26 December, that one file is all you need to copy.
-It was replaced again that day: quest/scummvm.app no longer scrambles Full
-Throttle's pictures after a video. Copy that file as well.
-The WiFi, which curl, the browser, the radio and git need, is the WiFi
+printer needs 8.00.00RC8 or later for OPEN "LPT1:".
+zx81 has been tried on 8.00.00RC7.
+All the others run on 8.00.00RC5 and later. New since 8.00.00RC7's zip: printer,
+which prints on a network printer, ttf, the TrueType fonts, and zx81, a Sinclair
+ZX81 and ZX80 emulator. No other program has changed since that zip was last
+replaced, on 27 December 2026. If yours is older than that, atarist/atarist.app
+and quest/scummvm.app are new to you as well: the first left MMBasic's screen
+slow and corrupted when you went back to it with F12, and the second scrambled
+Full Throttle's pictures after a video.
+The WiFi, which curl, the browser, the radio, printer and git need, is the WiFi
 module or, from 8.00.00RC5, a USB Wi-Fi adapter on a board without the
 module (see the User Manual).
 A Generation 3 runs them as a Generation 2 does, with the picture and the
@@ -1038,6 +1041,53 @@ of one width); you can put other .ttf files here too, and delete those that
 you do not want. ttfdemo.bas shows what can be done, a key at a time.
 
 
+Printing on a network printer (Generation 1, 2 and 3)
+-----------------------------------------------------
+  RUN "A:/printer/printer.app", "-a 192.168.1.20"
+  RUN "A:/printer/printer.app", "listing.bas"
+  RUN "A:/printer/printer.app", "photo.jpg"
+
+Prints text files, .BAS listings and pictures (JPG, PNG and BMP) on a printer
+that is on your network. The first line tells it once where the printer is:
+
+  "-a 192.168.1.20"           an Epson inkjet that takes ESC/P-R, as most do
+  "-a ipp:192.168.1.20"       any make that has AirPrint or IPP Everywhere, as
+                              most sold since about 2012 have
+  "-p pcl -a 192.168.1.20"    a laser printer that takes PCL 5e, as most that
+                              say PCL 6 do: in black only
+
+It prints on A4, or on US letter paper after "-s letter". -d prints on both
+sides, if the printer can turn the paper over, and -h lists the other options.
+
+A BASIC program prints with OPEN "LPT1:" FOR OUTPUT AS #1, and then PRINT #1 or a
+listing such as LIST PINS #1. CLOSE #1 prints it.
+
+It cannot use a printer that is connected only by USB, that takes only encrypted
+connections, or that works only with its maker's own Windows driver.
+printer_guide.md in the folder says more. It has been run on a Generation 1 and a
+Generation 3, not on a Generation 2 yet.
+
+
+Sinclair ZX81 and ZX80 (Generation 1, 2 and 3)
+----------------------------------------------
+  RUN "A:/zx81/zx81.app"
+
+The emulator picozx81, by Ian Jordan, at the ZX81's own speed: 1 to 48 KB of
+memory, high resolution graphics, the ZonX and QuickSilva sound boards, Chroma's
+colours, and LOAD and SAVE to the SD card. F5 shows the ZX81's keyboard, F2 lists
+your programs (.p, .81 and .p81, or .o and .80 for a ZX80), and F8 and then Enter
+leaves.
+
+The ZX81's ROM is still copyright and is not here, and roms.bas does not fetch
+it. picozx81 has it in its source. Open this address on a PC and save the page in
+the zx81 folder as zx81rom.h (zx81rom.h.txt will do), at your own risk:
+
+  https://raw.githubusercontent.com/ikjordan/picozx81/main/src/zx81rom.h
+
+There is nothing to convert. A zx81.rom of 8192 bytes works as well. It has been
+run on a Generation 1 and a Generation 3, not on a Generation 2 yet.
+
+
 zip, unzip, gzip and tar (Generation 1 and 2)
 ---------------------------------------------
   RUN "A:/zip/unzip.app", A:/games.zip -d A:/games
@@ -1455,7 +1505,19 @@ freedos.img       FreeDOS 1.3 (www.freedos.org), as pico-386 installed it: each
                   program under its own licence, most of them the GNU GPL
                   (licences/GPL-2.0.txt). Their source is at www.freedos.org.
 
-The firmware (CMM2_MMBasic_8.00.00RC7.bin) has its own licence, LICENSE in
+printer.app       Copyright 2026 Peter Mather, the MIT licence. It has the DejaVu
+                  Sans Mono font under its own licence
+                  (licences/DejaVu-LICENSE.txt), libpng 1.6.59 (the libpng
+                  licence) and zlib 1.3.1 (licences/zlib-LICENSE.txt), and is
+                  based in part on the work of the Independent JPEG Group. Its
+                  source is apps/printer of the firmware's repository.
+zx81.app          picozx81 by Ian Jordan, from sz81 and z81 by Ian Collier, Russell
+                  Marks and others: GNU GPL version 2 or later
+                  (licences/GPL-2.0.txt). Its source is
+                  github.com/ikjordan/picozx81, with the patches and files of
+                  apps/zx81 of the firmware's repository.
+
+The firmware (CMM2_MMBasic_8.00.00RC8.bin) has its own licence, LICENSE in
 its repository. For its WiFi and Bluetooth it also includes:
 lwIP              BSD 3-Clause licence (licences/firmware-lwIP-COPYING.txt).
 Mbed TLS          Apache-2.0 (licences/firmware-MbedTLS-LICENSE.txt).

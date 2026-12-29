@@ -1,6 +1,6 @@
 # Appendix A: Licences
 
-The programs have their own licences, which are in the licences folder of CMM2_Programs_8.00.00RC7.zip. README.txt in the same zip gives each in full, with the permissions for the ROMs. Keep the licences folder with the programs if you pass them on.
+The programs have their own licences, which are in the licences folder of CMM2_Programs_8.00.00RC8.zip. README.txt in the same zip gives each in full, with the permissions for the ROMs. Keep the licences folder with the programs if you pass them on.
 
 The source of each program is named in the file make.py of its folder in the firmware's repository, https://github.com/UKTailwind/CMM2V1.5, with the changes made for the Colour Maximite 2 beside it.
 
@@ -14,7 +14,7 @@ The source of each program is named in the file make.py of its folder in the fir
 | ScummVM | GNU GPL version 2 or later, with parts under other licences as ScummVM's files say |
 | NES | frank-nes: GNU GPL version 3. QuickNES: GNU LGPL version 2.1 or later. Nova the Squirrel: code GNU GPL version 3 or later, graphics and levels Creative Commons BY-NC-SA 4.0. Thwaite: GNU GPL version 3 or later |
 | ZX Spectrum | pico-spec: GNU GPL version 3. miniz and the WD1793 emulation in it: MIT. The ROMs are not under the GPL (see README.txt) |
-| ZX81 and ZX80 | picozx81, from sz81 and z81: GNU GPL version 2 or later. It is in ZX81_Emulator_Test.zip, with its licence and its source. No ROM and no Sinclair software comes with it |
+| ZX81 and ZX80 | picozx81, from sz81 and z81: GNU GPL version 2 or later. No ROM and no Sinclair software comes with it |
 | Amstrad CPC | frank-cpc: GNU GPL version 3, with Caprice32 and cpc4x under GNU GPL version 2 or later. The ROMs are not under the GPL (see README.txt) |
 | Commodore 64 | frank-c64 and Frodo: GNU GPL version 2 or later. The ROMs are not under the GPL (see README.txt) |
 | Atari 8-bit | atari800: GNU GPL version 2 or later. AltirraOS and Altirra BASIC, built in: copyright Avery Lee, and free to copy and pass on with their notice (see README.txt) |
@@ -35,6 +35,8 @@ The source of each program is named in the file make.py of its folder in the fir
 | zeptoforth | zeptoforth: MIT. Its console has libvterm: MIT, and the Spleen fonts: BSD 2-Clause |
 | WordGrinder | WordGrinder, Lua, lpeg, LuaBitOp, Lunamark and xpattern: MIT. MiniZip and zlib: the zlib licence. uthash: BSD. wcwidth: free to use, copy and change. PDCursesMod and dlmalloc: public domain. The Spleen fonts: BSD 2-Clause. The dictionaries, from SCOWL: free to use, copy and change with their notice |
 | Text to speech (tts) | PicoTTS and its voices: Apache License 2.0 (SVOX AG). tts.app and tts.mod: MIT |
+| Printing (printer) | printer.app: MIT. The DejaVu fonts: their own licence, free to use, copy and change (Bitstream Vera's). The Independent JPEG Group's libjpeg: its own licence. This software is based in part on the work of the Independent JPEG Group. libpng: the libpng licence. zlib: the zlib licence |
+| TrueType fonts (ttf) | FreeType: the FreeType licence. The DejaVu fonts: as above |
 | Neural networks (nn) | nn.mod: TinyMaix, Apache License 2.0, with the MMBasic licence for its own part. The example models: TinyMaix's, Apache License 2.0. The weights of nn_digits.bas: trained on the MNIST digits (Yann LeCun, Corinna Cortes and Christopher J.C. Burges), Creative Commons Attribution-Share Alike 3.0 |
 | sc-im | sc-im: BSD 4-Clause, which asks for the line "This product includes software developed by Andrés G. Martinelli". Its regular expressions, from newlib: BSD (Henry Spencer, the University of California and Andrey Chernov). PDCursesMod: public domain. The Spleen fonts: BSD 2-Clause |
 | GitHub (git) | git.mod: MIT. cacert.pem, from Mozilla's list: Mozilla Public License 2.0 |
