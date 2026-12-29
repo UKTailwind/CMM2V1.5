@@ -74,7 +74,7 @@ extern int sendCRLF;
 int USBcode = -1;                   /* the last key's HID scancode */
 uint32_t repeattime;                /* ms to the next auto-repeat (hid_app_task) */
 
-const int UKkeyValue[202] = {
+const uint8_t UKkeyValue[202] = {
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_RESERVED_NO_EVENT_INDICATED                      = 0x00,
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_KEYBOARD_ERROR_ROLL_OVER                         = 0x01,
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_KEYBOARD_POST_FAIL                               = 0x02,
@@ -178,7 +178,7 @@ const int UKkeyValue[202] = {
 	92, 124		// USB_HID_KEYBOARD_KEYPAD_KEYBOARD_NON_US_FORWARD_SLASH_AND_PIPE           = 0x64,
 };
 
-const int USkeyValue[202] = {
+const uint8_t USkeyValue[202] = {
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_RESERVED_NO_EVENT_INDICATED                      = 0x00,
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_KEYBOARD_ERROR_ROLL_OVER                         = 0x01,
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_KEYBOARD_POST_FAIL                               = 0x02,
@@ -281,7 +281,7 @@ const int USkeyValue[202] = {
 	46, 0x7f,	// USB_HID_KEYBOARD_KEYPAD_KEYPAD_PERIOD_AND_DELETE                         = 0x63,
 	92, 124		// USB_HID_KEYBOARD_KEYPAD_KEYBOARD_NON_US_FORWARD_SLASH_AND_PIPE           = 0x64,
 };
-const int DEkeyValue[202] = {
+const uint8_t DEkeyValue[202] = {
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_RESERVED_NO_EVENT_INDICATED                      = 0x00,
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_KEYBOARD_ERROR_ROLL_OVER                         = 0x01,
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_KEYBOARD_POST_FAIL                               = 0x02,
@@ -384,7 +384,7 @@ const int DEkeyValue[202] = {
 	46, 0x7f,	// USB_HID_KEYBOARD_KEYPAD_KEYPAD_PERIOD_AND_DELETE                         = 0x63,
 	60, 62		// USB_HID_KEYBOARD_KEYPAD_KEYBOARD_NON_US_FORWARD_SLASH_AND_PIPE           = 0x64,
 };
-const int FRkeyValue[202] = {
+const uint8_t FRkeyValue[202] = {
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_RESERVED_NO_EVENT_INDICATED                      = 0x00,
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_KEYBOARD_ERROR_ROLL_OVER                         = 0x01,
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_KEYBOARD_POST_FAIL                               = 0x02,
@@ -487,7 +487,7 @@ const int FRkeyValue[202] = {
 	46, 0x7f,	// USB_HID_KEYBOARD_KEYPAD_KEYPAD_PERIOD_AND_DELETE                     = 0x63,
 	60, 62		// USB_HID_KEYBOARD_KEYPAD_KEYBOARD_NON_US_FORWARD_SLASH_AND_PIPE          = 0x64, FR < >
 };
-const int ESkeyValue[202] = {
+const uint8_t ESkeyValue[202] = {
 	0, 0,		//          USB_HID_KEYBOARD_KEYPAD_RESERVED_NO_EVENT_INDICATED                    = 0x00,
 	0, 0,		//          USB_HID_KEYBOARD_KEYPAD_KEYBOARD_ERROR_ROLL_OVER                       = 0x01,
 	0, 0,		//          USB_HID_KEYBOARD_KEYPAD_KEYBOARD_POST_FAIL                             = 0x02,
@@ -590,7 +590,7 @@ const int ESkeyValue[202] = {
 	46, 0x7f,	//      USB_HID_KEYBOARD_KEYPAD_KEYPAD_PERIOD_AND_DELETE                       = 0x63,
 	60, 62		//        USB_HID_KEYBOARD_KEYPAD_KEYBOARD_NON_US_FORWARD_SLASH_AND_PIPE         = 0x64,
 };
-const int BEkeyValue[202] = {
+const uint8_t BEkeyValue[202] = {
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_RESERVED_NO_EVENT_INDICATED                      = 0x00,
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_KEYBOARD_ERROR_ROLL_OVER                         = 0x01,
 	0, 0,		//    USB_HID_KEYBOARD_KEYPAD_KEYBOARD_POST_FAIL                               = 0x02,
@@ -701,7 +701,7 @@ int caps_lock = 0;
 int num_lock = 0;
 int scroll_lock = 0;
 int KeyDown[7];
-const int *keylayout;
+const uint8_t *keylayout;
 
 static bool notbefore(int i, uint8_t *current_keys, uint8_t *prev_keys);
 static void process_key(int key, uint8_t n, int modifier);

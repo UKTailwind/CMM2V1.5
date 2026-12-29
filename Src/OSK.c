@@ -391,7 +391,7 @@ static const char *const osk_cap_fn[OSK_KEYS] = {
 /* Corresponding value tables. OSK_V_NONE entries are dead cells; bytes
    0x01..0xFF are emitted verbatim. Single-byte arrow / nav / function
    key codes match Hardware_Includes.h. */
-static const int osk_val_alpha_lo[OSK_KEYS] = {
+static const uint16_t osk_val_alpha_lo[OSK_KEYS] = {
     /* row 0 */ OSK_BOTTOM_VALS,
     /* row 1 */ OSK_V_SHIFT,
     'z',
@@ -430,7 +430,7 @@ static const int osk_val_alpha_lo[OSK_KEYS] = {
     '"',
     '\b',
 };
-static const int osk_val_alpha_hi[OSK_KEYS] = {
+static const uint16_t osk_val_alpha_hi[OSK_KEYS] = {
     /* row 0 */ OSK_BOTTOM_VALS,
     /* row 1 */ OSK_V_SHIFT,
     'Z',
@@ -469,7 +469,7 @@ static const int osk_val_alpha_hi[OSK_KEYS] = {
     '"',
     '\b',
 };
-static const int osk_val_sym_lo[OSK_KEYS] = {
+static const uint16_t osk_val_sym_lo[OSK_KEYS] = {
     /* row 0 */ OSK_BOTTOM_VALS,
     /* row 1 */ OSK_V_SHIFT,
     '!',
@@ -508,7 +508,7 @@ static const int osk_val_sym_lo[OSK_KEYS] = {
     '-',
     '\b',
 };
-static const int osk_val_sym_hi[OSK_KEYS] = {
+static const uint16_t osk_val_sym_hi[OSK_KEYS] = {
     /* row 0 */ OSK_BOTTOM_VALS,
     /* row 1 */ OSK_V_SHIFT,
     '!',
@@ -547,7 +547,7 @@ static const int osk_val_sym_hi[OSK_KEYS] = {
     '_',
     '\b',
 };
-static const int osk_val_fn[OSK_KEYS] = {
+static const uint16_t osk_val_fn[OSK_KEYS] = {
     /* row 0 */ OSK_BOTTOM_VALS,
     /* row 1 */ OSK_V_SHIFT,
     '<',
@@ -595,7 +595,7 @@ static const char *const *OSK_CaptionTable(void)
         return osk_shift ? osk_cap_sym_hi : osk_cap_sym_lo;
     return osk_shift ? osk_cap_alpha_hi : osk_cap_alpha_lo;
 }
-static const int *OSK_ValueTable(void)
+static const uint16_t *OSK_ValueTable(void)
 {
     if (osk_fn)
         return osk_val_fn;
@@ -664,7 +664,7 @@ static void OSK_DrawKeyAt(int k)
 {
     int x1, y1, x2, y2, fc, bc;
     const char *const *caps = OSK_CaptionTable();
-    const int *vals = OSK_ValueTable();
+    const uint16_t *vals = OSK_ValueTable();
     /* NONE cells are dead — drawn as part of their left-anchor's wide box. */
     if (vals[k] == OSK_V_NONE)
         return;
@@ -787,7 +787,7 @@ void OSK_Invalidate(void)
 static int OSK_HitTest(int x, int y)
 {
     int x1, y1, x2, y2;
-    const int *vals = OSK_ValueTable();
+    const uint16_t *vals = OSK_ValueTable();
     if (y < OSK_ReservedTop())
         return -1;
     for (int k = 0; k < OSK_KEYS; k++)
@@ -830,7 +830,7 @@ void OSK_HandleTouchDown(int x, int y)
     int k = OSK_HitTest(x, y);
     if (k < 0)
         return;
-    const int *vals = OSK_ValueTable();
+    const uint16_t *vals = OSK_ValueTable();
     int v = vals[k];
     if (v == OSK_V_NONE)
         return;
@@ -901,7 +901,7 @@ void OSK_PollFinger2(void)
             int k = OSK_HitTest(usb_touch_x2, usb_touch_y2);
             if (k >= 0)
             {
-                const int *vals = OSK_ValueTable();
+                const uint16_t *vals = OSK_ValueTable();
                 int v = vals[k];
                 if (v != OSK_V_NONE && v != OSK_V_SHIFT && v != OSK_V_CTRL && v != OSK_V_SYM && v != OSK_V_FN)
                 {
@@ -941,7 +941,7 @@ bool OSK_HandleTouchUp(void)
     int k = osk_pressed;
     osk_pressed = -1;
 
-    const int *vals = OSK_ValueTable();
+    const uint16_t *vals = OSK_ValueTable();
     int v = vals[k];
 
     /* Multi-touch (Option.Multi) — modifier was engaged on the DOWN edge

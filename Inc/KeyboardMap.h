@@ -101,8 +101,8 @@ extern int scroll_lock;
 extern int KeyDown[7];
 
 /* The layout table in use, set when a keyboard is mounted. */
-extern const int *keylayout;
-extern const int UKkeyValue[], USkeyValue[], DEkeyValue[], FRkeyValue[], ESkeyValue[], BEkeyValue[];
+extern const uint8_t *keylayout;
+extern const uint8_t UKkeyValue[], USkeyValue[], DEkeyValue[], FRkeyValue[], ESkeyValue[], BEkeyValue[];
 
 extern int USBcode;                 /* the last key's HID scancode */
 extern uint32_t repeattime;         /* ms to the next auto-repeat */
