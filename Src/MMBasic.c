@@ -3409,13 +3409,71 @@ static struct s_vartbl *VarChunkMemory(void) {
     return r;
 }
 
+// does a running FOR have its counter in the global's record r: forstack holds the address of its value
+static int VarLoopUses(const struct s_vartbl *r) {
+    for(int i = 0; i < forindex; i++)
+        if((char *)forstack[i].var >= (char *)r && (char *)forstack[i].var < (char *)(r + 1)) return 1;
+    return 0;
+}
+
+// is r a record of the chunks that no global has, but a running FOR its counter in: its variable went (SAVE CONTEXT CLEAR,
+// or LOAD CONTEXT of a file without it). It is kept from every other variable (VarRecordsGather)
+static int VarLoopOrphan(const struct s_vartbl *r) {
+    int c, i;
+    if(r == NULL || !VarLoopUses(r)) return 0;
+    for(c = 0; c < varmem.chunks && !(r >= varmem.chunk[c] && r < varmem.chunk[c] + VARCHUNK); c++);
+    if(c == varmem.chunks || ((char *)r - (char *)varmem.chunk[c]) % sizeof(*r)) return 0;
+    for(i = MAXLOCALVARS; i < MAXVARS && slotrec[i] != r; i++);
+    return i == MAXVARS;
+}
+
+// every record of the chunks that no global has on the free list, the first at its head, but for those that running FORs
+// have their counters in
+static void VarRecordsGather(void) {
+    uint32_t used[MAXGLOBALVARS / VARCHUNK + 1] = {0};
+    int c, i;
+    _Static_assert(VARCHUNK == 32, "a bit for each record of a chunk");
+    for(i = MAXLOCALVARS; i < MAXVARS; i++)
+        for(c = 0; VarRecordReal(slotrec[i]) && c < varmem.chunks; c++)
+            if(slotrec[i] >= varmem.chunk[c] && slotrec[i] < varmem.chunk[c] + VARCHUNK) used[c] |= 1u << (slotrec[i] - varmem.chunk[c]);
+    varmem.free = NULL;
+    for(c = varmem.chunks - 1; c >= 0; c--)
+        for(i = VARCHUNK - 1; i >= 0; i--) {
+            struct s_vartbl *r = varmem.chunk[c] + i;
+            if((used[c] >> i & 1) || VarLoopUses(r)) continue;
+            memcpy(r->name, &varmem.free, sizeof(varmem.free));
+            varmem.free = r;
+        }
+    varmem.cur = varmem.chunks ? varmem.chunks - 1 : 0;             // (none is left to hand out but the list's)
+    varmem.next = varmem.end;
+}
+
+// LOAD CONTEXT: the record that the next global to be made had when it was saved. It has it again if it is free, so that
+// what holds the address of its value goes on being right: a running FOR, and the interrupts of SETPIN, IR, KEYPAD...
+static struct s_vartbl *VarWanted;
+static struct s_vartbl *VarTakeWanted(void) {
+    struct s_vartbl *w = VarWanted, *q, *next, *last = NULL;
+    VarWanted = NULL;
+    if(w == NULL) return NULL;
+    for(q = varmem.free; q != NULL; last = q, q = next) {
+        memcpy(&next, q->name, sizeof(next));
+        if(q != w) continue;
+        if(last) memcpy(last->name, &next, sizeof(next));
+        else varmem.free = next;
+        return w;
+    }
+    return VarLoopOrphan(w) ? w : NULL;
+}
+
 // a zeroed record for the global about to be made in slot: an erased global's, else the next unused one in
 // the chunks, else one of a new chunk.  Called before anything else is allocated for the variable or counted,
 // so "not enough memory" leaves nothing behind; a record already in the slot (a failed DIM's) is used again.
 static void VarRecordTake(int slot) {
     struct s_vartbl *r = slotrec[slot];
     if(!VarRecordReal(r)) {
-        if((r = varmem.free) != NULL)
+        if((r = VarTakeWanted()) != NULL)
+            ;                                                       // (LOAD CONTEXT: the one it had)
+        else if((r = varmem.free) != NULL)
             memcpy(&varmem.free, r->name, sizeof(varmem.free));
         else {
             if(varmem.next == varmem.end) {
@@ -5161,12 +5219,20 @@ void MIPS16 ClearRuntimeKeepGlobals(void) {
 
 /* SAVE CONTEXT [CLEAR] and LOAD CONTEXT [KEEP] (the PicoMite's): the global variables, each one's record and its data,
    in A:/.vars on the SD card (the PicoMite keeps a copy of its whole heap in PSRAM or on its A: drive). Only the
-   globals: the locals belong to the calls running now. LOAD CONTEXT deletes the globals there are and makes the
-   saved ones again through findvar, so each is laid out as any other; one of a structure type refers to the type
-   by its number, so the program must define the same TYPEs in the same order. Both are for the program's top level:
-   a SUB's parameter that refers to a global would refer to nothing after LOAD CONTEXT. */
+   globals: the locals belong to the calls running now.
+
+   LOAD CONTEXT reads the whole file first, and changes nothing if there is anything wrong with it. A global that is there
+   now as it was saved (its type, its size) stays where it is and is given its saved value: a running FOR's counter, a DO
+   WHILE's fast condition and an interrupt's variable are found by their addresses, not by name. (Every global was deleted
+   and made again, in another order: NEXT then added to whatever had its counter's place, and a loop with LOAD CONTEXT in
+   it spoilt a variable or stopped the board.) The other globals go, and the rest of the saved ones are made through
+   findvar, so each is laid out as any other, and with the record it had when that is free (VarTakeWanted). One of a
+   structure type refers to the type by its number, so the program must define the same TYPEs in the same order.
+
+   Both are for the program's top level: a SUB's parameter that refers to a global refers to nothing when that has gone. */
 #define CONTEXT_FILE "A:/.vars"
-#define CONTEXT_MAGIC 0x31585443                                    // "CTX1"
+#define CONTEXT_MAGIC 0x32585443                                    // "CTX2": each global's record's address after its length
+#define CONTEXT_MAGIC1 0x31585443                                   // "CTX1", RC7's and before: without
 struct s_ctxhead { uint32_t magic; int count, optionbase, dimused; };
 
 // a global SAVE CONTEXT writes
@@ -5216,14 +5282,28 @@ static void CtxXfer(FIL *f, void *p, int n, int out) {
     }
 }
 
-// every global deleted, the locals kept (LOAD CONTEXT, SAVE CONTEXT CLEAR)
-void ClearGlobals(void) {
-    int i;
-    for(i = MAXLOCALVARS; i < MAXVARS; i++) {
-        struct s_vartbl *r = VREC(i);
-        if(VarRecordReal(r) && VarOwnsBlock(r) && (uint32_t)r->val.s > 0x24000000) FreeMemorySafe((void *)&r->val.s);
+// the global in slot deleted, as ERASE does it. A FOR with its counter in the data that is freed (an array's element, a
+// structure's member) has ended, and its NEXT finds no FOR; one with it in the record goes on counting there
+static void CtxDelete(int slot) {
+    struct s_vartbl *r = VREC(slot);
+    int i, n, k = slot + 1 == MAXVARS ? MAXLOCALVARS : slot + 1;
+    if(VarOwnsBlock(r) && (uint32_t)r->val.s > 0x24000000) {
+        int size = MemSize(r->val.s);
+        for(i = n = 0; i < forindex; i++)
+            if((char *)forstack[i].var < r->val.s || (char *)forstack[i].var >= r->val.s + size) forstack[n++] = forstack[i];
+        forindex = n;
+        FreeMemorySafe((void *)&r->val.s);
     }
-    VarRecordsReset();                                              // (the locals' slots are theirs again: unchanged)
+    DoFastForget(slot);                                             // (a DO condition that pointed at it is evaluated again)
+    slotrec[slot] = VREC(k)->type != T_NOTYPE ? &blockedrec : &emptyrec;   // (its record: VarRecordsGather, after the last)
+    Globalvarcnt--;
+}
+
+// every global deleted, the locals kept (SAVE CONTEXT CLEAR)
+void ClearGlobals(void) {
+    for(int i = MAXVARS - 1; i >= MAXLOCALVARS; i--) if(VarRecordReal(VREC(i))) CtxDelete(i);
+    InitVarSlots();                                                 // (the locals' slots are theirs again: unchanged)
+    VarRecordsGather();
     SymBindResetGlobals();
     Globalvarcnt = 0;
     varcnt = Localvarcnt;
@@ -5243,30 +5323,97 @@ void SaveContext(void) {
         n = CtxDataBytes(r);
         CtxXfer(&f, r, sizeof(*r), 1);
         CtxXfer(&f, &n, sizeof(n), 1);                              // (its data's length: a TYPE of another size is caught)
+        CtxXfer(&f, &r, sizeof(r), 1);                              // (and where it is)
         if(n > 0) CtxXfer(&f, r->val.s, n, 1);
     }
     CtxCheck(&f, f_close(&f));
 }
 
+// the next global of the file: its record, its data's length, and where its record was (NULL: a CTX1 file)
+static void CtxNext(FIL *f, struct s_ctxhead *h, struct s_vartbl *r, int *len, struct s_vartbl **at) {
+    *at = NULL;
+    CtxXfer(f, r, sizeof(*r), 0);
+    CtxXfer(f, len, sizeof(*len), 0);
+    if(h->magic == CONTEXT_MAGIC) CtxXfer(f, at, sizeof(*at), 0);
+}
+
+// where the global that the file has as r was, for it to be made there again: but not if another variable's FOR counts there
+static struct s_vartbl *CtxWhere(struct s_vartbl *r, struct s_vartbl *at) {
+    if(!VarLoopOrphan(at)) return at;                               // (its name and type are still in the record)
+    return !DimIsAllocated(r->dimtbl[0]) && TypeMask(r->type) == TypeMask(at->type) && strncmp(r->name, at->name, MAXVARLEN) == 0 ? at : NULL;
+}
+
+// the slot of the global that the file has as r, if it is there now with the same type, size and dimensions: else -1. Not a
+// constant's string, whose room is only for the string that it has
+static int CtxSame(struct s_vartbl *r, struct s_vartbl *at, int base) {
+    uint32_t hash = FNV_offset_basis;
+    int slot, gfree, n = strnlen(r->name, MAXVARLEN);
+    struct s_vartbl *v;
+    if((r->type & (T_CONST | T_STR)) == (T_CONST | T_STR)) return -1;
+    for(int i = 0; i < n; i++) {
+        hash ^= r->name[i];
+        hash *= FNV_prime;
+    }
+    slot = probe_global_slot(r->name, n, MAXLOCALVARS + (hash & (MAXGLOBALVARS - 1)), &gfree);
+    if(gfree != -1) return -1;
+    v = VREC(slot);
+    if(v->type != r->type || v->size != r->size || v->dimtbl[0] != r->dimtbl[0]) return -1;
+    if(DimIsRealArray(r->dimtbl[0]) && (base != OptionBase || memcmp(v->dimtbl, r->dimtbl, sizeof(r->dimtbl)))) return -1;
+    if(at != v && VarLoopOrphan(at) && CtxWhere(r, at)) return -1;  // (made again after SAVE CONTEXT CLEAR in a FOR that
+    return slot;                                                    // counts where it was: it goes back there)
+}
+
 void RestoreContext(int keep) {
     FIL f;
     struct s_ctxhead h;
-    struct s_vartbl r;
+    struct s_vartbl r, *at;
+    uint32_t stays[MAXGLOBALVARS / 32] = {0}, slots[MAXGLOBALVARS / 32] = {0};   // the globals that stay: by the file's order, by slot
     char text[MAXVARLEN + 8 * (MAXDIM + 1) + 16];
-    int i, d, n, SaveLocalIndex = LocalIndex;
+    int i, d, n, len, slot, SaveLocalIndex = LocalIndex, SaveBase = OptionBase;
     if(!InitACard()) return;
     FRESULT fr = f_open(&f, CONTEXT_FILE, FA_READ);
     if(fr == FR_NO_FILE) error("No context saved");
     CtxCheck(&f, fr);
     CtxXfer(&f, &h, sizeof(h), 0);
-    if(h.magic != CONTEXT_MAGIC || h.count < 0 || h.count > MAXGLOBALVARS) { f_close(&f); error("Invalid context file"); }
-    ClearGlobals();
-    OptionBase = h.optionbase;                                      // (the dimensions are as they were saved)
+    if((h.magic != CONTEXT_MAGIC && h.magic != CONTEXT_MAGIC1) || h.count < 0 || h.count > MAXGLOBALVARS) { f_close(&f); error("Invalid context file"); }
+    FSIZE_t start = f_tell(&f);
+    for(i = 0; i < h.count; i++) {                                  // is it all there, and what of it is in memory now?
+        CtxNext(&f, &h, &r, &len, &at);
+        if((r.type & T_STRUCT) && r.size >= g_structcnt) d = -1;
+        else {
+            OptionBase = h.optionbase;                              // (the dimensions are as they were saved)
+            d = CtxDataBytes(&r);
+            OptionBase = SaveBase;
+        }
+        if(d != len) {
+            f_close(&f);
+            r.name[MAXVARLEN - 1] = 0;
+            error("$ is not as it was saved (its TYPE?)", r.name);
+        }
+        FSIZE_t next = f_tell(&f) + len;
+        CtxCheck(&f, f_lseek(&f, next));
+        if(f_tell(&f) != next) { f_close(&f); error("Invalid context file"); }
+        slot = CtxSame(&r, at, h.optionbase);
+        if(slot < 0) continue;
+        stays[i >> 5] |= 1u << (i & 31);
+        slots[(slot - MAXLOCALVARS) >> 5] |= 1u << ((slot - MAXLOCALVARS) & 31);
+    }
+    for(i = MAXVARS - 1; i >= MAXLOCALVARS; i--)
+        if(VarRecordReal(VREC(i)) && !(slots[(i - MAXLOCALVARS) >> 5] >> ((i - MAXLOCALVARS) & 31) & 1)) CtxDelete(i);
+    VarRecordsGather();
+    SymBindResetGlobals();
+    varcnt = Globalvarcnt + Localvarcnt;
+    OptionBase = h.optionbase;
     LocalIndex = 0;                                                 // findvar makes globals, past any local of the same name
+    CtxCheck(&f, f_lseek(&f, start));
     for(i = 0; i < h.count; i++) {
-        int len;
-        CtxXfer(&f, &r, sizeof(r), 0);
-        CtxXfer(&f, &len, sizeof(len), 0);
+        CtxNext(&f, &h, &r, &len, &at);
+        if(stays[i >> 5] >> (i & 31) & 1) {
+            struct s_vartbl *v = VREC(CtxSame(&r, NULL, OptionBase));
+            if(len > 0) CtxXfer(&f, v->val.s, len, 0);
+            else v->val = r.val;                                    // a number
+            continue;
+        }
         n = strnlen(r.name, MAXVARLEN);                             // the name, its dimensions, a string's length
         memcpy(text, r.name, n);
         if(DimIsRealArray(r.dimtbl[0])) {
@@ -5283,7 +5430,9 @@ void RestoreContext(int keep) {
             IntToStr(text + strlen(text), r.size, 10);
         }
         g_StructArg = (r.type & T_STRUCT) ? r.size : -1;
+        VarWanted = CtxWhere(&r, at);
         void *p = findvar(text, V_FIND | V_DIM_VAR | T_IMPLIED | (r.type & (T_NBR | T_INT | T_STR | T_STRUCT)));
+        VarWanted = NULL;
         g_StructArg = -1;
         struct s_vartbl *v = VREC(VarIndex);
         if(CtxDataBytes(v) != len) { f_close(&f); error("$ is not as it was saved (its TYPE?)", text); }
