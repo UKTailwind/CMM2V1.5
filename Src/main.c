@@ -106,7 +106,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define LOGO_BYTES   1244                                           // number of bytes in logo image
 #define LOGO_WIDTH   205                                            // width of the logo image in bits
 #define SDRAM_TIMEOUT                    ((uint32_t)0xFFFF)
-#define REFRESH_COUNT                    ((uint32_t)(G1Hardware==1 ? 0x0603 : (HAL_GetREVID()==0x1003 ? 781 : 938)))  /* SDRAM refresh counter */
+#define REFRESH_COUNT                    ((uint32_t)(G1Hardware==1 ? 0x0603 : (HAL_GetREVID()==0x1003 ? 761 : 917)))  /* SDRAM refresh counter: 64 ms / 8192 rows at 100 or 120 MHz, less the 20 clocks the reference manual asks for (a G1 4096 rows) */
 #define SDRAM_MODEREG_BURST_LENGTH_1             ((uint16_t)0x0000)
 #define SDRAM_MODEREG_BURST_LENGTH_2             ((uint16_t)0x0001)
 #define SDRAM_MODEREG_BURST_LENGTH_4             ((uint16_t)0x0002)
@@ -477,7 +477,8 @@ void RAMSETUP(void){
 	  /* SDRAM device configuration */
 	  hsdram.Instance = FMC_SDRAM_DEVICE;
 
-	    /* Timing configuration for 100Mhz as SDRAM clock frequency (System clock is up to 200Mhz) */
+	    /* In SDRAM clocks: 100 MHz on a G1 (IS42S16400J-7), 120 MHz on a G2 or G3 (W9825G6KH-6). Measured on a G3, 27 Dec 2026:
+	       more write recovery than 2 slows every change of row, reads too; the controller itself keeps rows 9 clocks apart */
 	  SDRAM_Timing.LoadToActiveDelay    = 2;
 	  SDRAM_Timing.ExitSelfRefreshDelay = 7;
 	  SDRAM_Timing.SelfRefreshTime      = 4;
@@ -491,7 +492,7 @@ void RAMSETUP(void){
 	  hsdram.Init.RowBitsNumber      = ((G1Hardware & 1) ? FMC_SDRAM_ROW_BITS_NUM_12 :  FMC_SDRAM_ROW_BITS_NUM_13);
 	  hsdram.Init.MemoryDataWidth    = FMC_SDRAM_MEM_BUS_WIDTH_16;
 	  hsdram.Init.InternalBankNumber = FMC_SDRAM_INTERN_BANKS_NUM_4;
-	  hsdram.Init.CASLatency         = FMC_SDRAM_CAS_LATENCY_3;
+	  hsdram.Init.CASLatency         = ((G1Hardware & 1) ? FMC_SDRAM_CAS_LATENCY_3 : FMC_SDRAM_CAS_LATENCY_2);   // (the mode register too, below)
 	  hsdram.Init.WriteProtection    = FMC_SDRAM_WRITE_PROTECTION_DISABLE;
 	  hsdram.Init.SDClockPeriod      = FMC_SDRAM_CLOCK_PERIOD_2;
 	  hsdram.Init.ReadBurst          = FMC_SDRAM_RBURST_ENABLE;
@@ -742,12 +743,21 @@ MX_I2C2_Init();
 MX_I2C4_Init();
 MX_GPIO_Init();
 RAMSETUP();
-FMC_Bank1_R->BTCR[1] = 0x000030D2;
+// the FMC's bank 1 (0x60000000) off: nothing is on it, but it is enabled after a reset and the M7 may read it speculatively,
+// slow reads that keep the display from the SDRAM (ST's AN4861). MBKEN alone: BCR1 has the whole FMC's enable too, so not
+// AN4861's 0x30D2, which until 27 Dec 2026 was written to BTCR[1], the bank's timing, and left it enabled
+FMC_Bank1_R->BTCR[0] &= ~FMC_BCRx_MBKEN;
 // the LTDC first for the SDRAM: its read QoS in the AXI interconnect (GPV: initiator 6's READ_QOS) 15, the CPU's, the
 // DMA2D's and the others' staying 0. At 1280x720 16-bit the display reads 148 MB/s, and a loadable program running
 // from the SDRAM with the DMA2D copying left it short: its FIFO ran dry many times a second, lines on the screen torn
 // (the web browser, 27 Nov 2026). With this, about half as often.
 *(volatile uint32_t *)0x51047100 = 15;
+// and one read at a time passed on to the FMC (the same interconnect: target 5, the FMC, its FN_MOD_ISS_BM's READ_ISS_OVERRIDE):
+// the priority only orders what still waits in the interconnect, not the reads already queued at the FMC, and behind the
+// DMA2D's the LTDC's came too late for its line, every line after it in the frame shown further to the right (a G3, 27 Dec
+// 2026: 1280x720 in 16 bits with a PAGE COPY running, 266 lines looked at of 270; with this 0 of 1977, the CPU copying as
+// well 0 of 1961). A PAGE COPY there takes 7% longer, Quake 1%. It cures a G1 too (29 Dec 2026), but is not set on one
+if(!(G1Hardware & 1)) *(volatile uint32_t *)0x51006008 = 1;
 MS7210_Release();                                                   // (PG3 high once it is 10 ms old: MS7210.c)
 ProgMemory = (char *)PROGRAM_RAM;                                   // V8: the program always runs from the SDRAM, never the
                                                                     // flash (Memory.h; Option.ProgramStartCode is not used)
@@ -5025,7 +5035,7 @@ static void SDRAM_Initialization_Sequence(SDRAM_HandleTypeDef *hsdram, FMC_SDRAM
   /* Step 5: Program the external memory mode register */
   tmpmrd = (uint32_t)SDRAM_MODEREG_BURST_LENGTH_1          |
                      SDRAM_MODEREG_BURST_TYPE_SEQUENTIAL   |
-                     SDRAM_MODEREG_CAS_LATENCY_3           |
+                     ((G1Hardware & 1) ? SDRAM_MODEREG_CAS_LATENCY_3 : SDRAM_MODEREG_CAS_LATENCY_2) |
                      SDRAM_MODEREG_OPERATING_MODE_STANDARD |
                      SDRAM_MODEREG_WRITEBURST_MODE_SINGLE;
 
