@@ -3,11 +3,11 @@ put t.bas start14.bas
 cmd EDIT "t.bas"
 status 1/1/100
 key pgdn
-status 1/38/100
+status 1/{h}/100
 key pgdn
-status 1/76/100
+status 1/{2*h}/100
 key pgup
-status 1/39/100
+status 1/{h+1}/100
 key pgup
 status 1/1/100
 key end
@@ -22,8 +22,8 @@ status 1/1/100
 key f4
 key pgdn
 key del
-status 63 lines
-line 0 line 038
+status {101-h} lines
+line 0 line {h:03d}
 key esc
 message discard
 type Y

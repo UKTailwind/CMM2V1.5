@@ -19,6 +19,7 @@ prompt
 get t.bas start1.bas
 # with A:/help.txt the topics come from it: the word's, and those that start with it and a space
 cmd COPY "help.txt" TO "A:/help.txt"
+forget
 cmd EDIT "t.bas"
 key down
 key f11

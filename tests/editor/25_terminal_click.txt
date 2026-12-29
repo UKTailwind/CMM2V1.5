@@ -1,0 +1,40 @@
+# 25 a click of a terminal's mouse (Tera Term's) after End on a line wider than the screen: the line left goes back to its start, and the cursor is on the character clicked
+put click.txt start25.txt
+cmd EDIT "click.txt"
+# to a row below
+key end
+status 151/1/4
+line 0 4567890123
+click 3 1
+status 4/2/4
+line 0 0123456789
+type X
+line 1 abcXdefghij
+# to a row above, a long line too
+key down
+key end
+status 151/3/4
+line 2 EFGHIJABCD
+click 5 0
+status 6/1/4
+line 2 ABCDEFGHIJ
+type Y
+line 0 01234Y56789
+# on the scrolled line itself, which stays as it is
+key down 2
+key end
+click 10 2
+status 65/3/4
+line 2 EFGHIJABCD
+type Z
+line 2 EFGHIJABCDZEFGHIJ
+# past the end of a short line
+key end
+click 90 3
+status 5/4/4
+type !
+line 3 last!
+key f1
+prompt
+get click.txt expect25.txt
+kill click.txt click.txt.bak

@@ -53,6 +53,15 @@ FILES = {
     'start23.txt': ['a\tb'],
     'expect23.txt': ['a\tb', 'a\tb'],
     'start24.bas': ['Print "L%02d"' % i for i in range(1, 61)],
+    # 25: lines longer than the screen, clicked on with a terminal's mouse
+    'start25.txt': ['0123456789' * 15, 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJ' * 15, 'last'],
+    'expect25.txt': ['01234Y56789' + '0123456789' * 14, 'abcXdefghijklmnopqrstuvwxyz',
+                     'ABCDEFGHIJ' * 6 + 'ABCDZEFGHIJ' + 'ABCDEFGHIJ' * 8, 'last!'],
+    # 26: a line longer than the screen that ends in a keyword (help), and one that ends in a comment marker
+    'start26.bas': ['Print "one"', 'a$ = "%s" : Print' % ('0123456789' * 13), 'Print "three"',
+                    'b$ = "%s" /*' % ('0123456789' * 13), 'Print "five"', 'Print "six"'],
+    'expect26.bas': ['Print "one"', 'a$ = "%s" : Print' % ('0123456789' * 13), 'Print "three"',
+                     'b$ = "%s" /' % ('0123456789' * 13), 'Print "five"', 'Print "six"'],
     'expect18.bas': ['Sub A', '    Print 1', '    Print 2', '  Print 3', 'x=1', 'End Sub'],
 }
 

@@ -1,0 +1,26 @@
+# 26 End on a line wider than the screen scrolls that line only: closing the help, and Delete on a comment marker, draw the other lines from their start
+put t.bas start26.bas
+cmd EDIT "t.bas"
+key down
+key end
+line 0 Print "one"
+line 2 Print "three"
+key f11
+status HELP: Print
+key esc
+status t.bas
+line 0 Print "one"
+line 2 Print "three"
+line 4 Print "five"
+# Delete takes the * of the /* away, which draws the whole screen again
+key down 2
+key end
+key left
+key del
+line 0 Print "one"
+line 2 Print "three"
+line 4 Print "five"
+line 5 Print "six"
+key f1
+prompt
+get t.bas expect26.bas

@@ -27,6 +27,7 @@ key enter
 prompt
 get t.bas start1.bas
 cmd RMDIR "t.bas.$$$"
+forget
 cmd EDIT "t.bas"
 key down 5
 key end

@@ -16,10 +16,10 @@ key pgdn
 key f4
 key down 3
 line 0 Print "L04"
-line 37 Print "L41"
-key up 40
+line {h-1} Print "L{h+3}"
+key up {h+2}
 line 0 Print "L01"
-line 37 Print "L38"
+line {h-1} Print "L{h}"
 key esc
 key esc
 message discard

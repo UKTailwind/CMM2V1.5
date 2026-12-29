@@ -2298,26 +2298,7 @@ void FullScreenEditor(int xx, int yy, char *fname, int edit_buff_size)
                         buf[2] = 0;
                     }
                     else if (c == ' ' && x >= 0 && x < VWidth && y >= 0 && y < VHeight)
-                    { // c == ' ' means mouse down and no shift, ctrl, etc
-                        // first position on the y axis
-                        while (*txtp != 0 && y > cury) // assume we have to move down the screen
-                            if (*txtp++ == '\n')
-                                cury++;
-                        while (txtp != EdBuff && y < cury) // assume we have to move up the screen
-                            if (*--txtp == '\n')
-                                cury--;
-                        while (txtp != EdBuff && *(txtp - 1) != '\n')
-                            txtp--; // move to the beginning of the line
-                        // x is a screen column; the character under it is at
-                        // absolute column edx+x once the line has scrolled.
-                        for (curx = 0; curx < edx + x && *txtp && *txtp != '\n'; curx++)
-                            txtp++; // now position on the x axis (absolute column)
-                        curx -= edx; // convert back to a screen-relative column
-                        if (curx < 0)
-                            curx = 0;
-                        PositionCursor(txtp);
-                        EdPrintStatus(); // the line/column readout moved too
-                    }
+                        EdClick(x, y); // c == ' ' means mouse down and no shift, ctrl, etc
                     break;
                 }
                 // this must be an ordinary escape (not part of an escape code)

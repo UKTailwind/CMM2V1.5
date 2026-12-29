@@ -11,6 +11,8 @@ A script is one step a line ('#' starts a comment; the first comment line is the
   type TEXT          TEXT a character at a time; Python escapes (\\t \\r \\xNN) work
   typen N TEXT       TEXT N times over (a long line)
   key NAME [N]       a key, N times (vt100drive.keybytes: f1, ^K, shift-tab, ...)
+  click X Y          a click of the terminal's mouse on the screen's column X, row Y (from 0): Tera Term's VT200 reports,
+                     the button's press and its release
   wait SECS          read for SECS seconds
   prompt [SECS]      wait for the prompt (the editor has exited), 20 s at most or SECS
   get NAME LOCAL     NAME, fetched by ZMODEM, has the bytes of tests/editor/LOCAL
@@ -26,8 +28,10 @@ A script is one step a line ('#' starts a comment; the first comment line is the
   show               print the screen (for writing a script)
   requires EXPR      the script runs only where the board prints 1 for EXPR, and is otherwise reported as SKIP:
                      what it needs that is not always there (a USB drive: mm.info(exists dir "C:/"))
+  forget             EDIT opens the next file at its top, and not where it was left (put does this too)
   known TEXT         kilo fails this script, for the reason TEXT: its failure is reported as KNOWN, not FAIL (the
                      script still says what the editor should do, and the new editor has to pass it)
+{EXPR} in a step is worked out, with h the rows of text on the screen (38 in a 640x480 mode, 48 at 800x600): {h+1}, {h:03d}.
 A failed check is reported and the script goes on; a step that cannot be done (no prompt, a transfer that fails, a
 key when the editor has closed) ends the script, and the board is brought back to the prompt (Esc three times, then
 Ctrl-C) for the next one.
@@ -38,6 +42,7 @@ import argparse
 import codecs
 import glob
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -120,6 +125,15 @@ class Run:
             self.fresh_prompt()
         finally:
             shutil.rmtree(d, ignore_errors=True)
+        self.forget_place()
+
+    def forget_place(self):
+        """EDIT opens the file it was last left in where it was left (since 24 Nov 2026): another one is opened and left, so
+        that the file a script has just put on the card opens at its top"""
+        self.t.cmd('EDIT "zz_other.txt"')
+        self.t.settle(0.5)
+        self.t.key('esc')
+        self.fresh_prompt()
 
     def zmodem_started(self, timeout=10.0):
         """wait for the board's ZMODEM sender to begin (its ZRQINIT, '**' ZDLE 'B'): the receiver's handshake sent
@@ -161,22 +175,30 @@ class Run:
             self.at_prompt('if mm.info(exists file "%s") then kill "%s"' % (n, n))
 
     def step(self, line):
-        verb, _, arg = line.partition(' ')
         t = self.t
+        line = re.sub(r'\{([^{}:]+)(?::(\w+))?\}', lambda m: format(eval(m[1], {}, {'h': t.screen.rows - 2}), m[2] or ''), line)
+        verb, _, arg = line.partition(' ')
         if verb == 'put':
             name, local = arg.split()
             self.put(name, local)
+        elif verb == 'forget':
+            self.forget_place()
         elif verb == 'kill':
             self.kill(arg.split())
         elif verb == 'cmd':
             t.cmd(arg)
             t.settle(0.5)
-        elif verb in ('type', 'typen', 'key'):
+        elif verb in ('type', 'typen', 'key', 'click'):
             if t.at_prompt():                           # (the editor has closed: keys now would be commands)
                 last = [l for l in t.text().replace('\r', '').split('\n') if l.strip() and l.strip() != '>']
                 raise Abort('the editor has closed' + (': ' + last[-1].strip() if last else ''))
             if verb == 'type':
                 t.type(codecs.decode(arg.encode('latin-1'), 'unicode_escape'))
+            elif verb == 'click':
+                at = bytes(33 + int(v) for v in arg.split())
+                t.send(b'\x1b[M ' + at, settle=False)      # (in one go: the editor waits 50 ms for the rest of an Esc)
+                time.sleep(0.15)
+                t.send(b'\x1b[M#' + at)
             elif verb == 'typen':
                 n, _, text = arg.partition(' ')
                 t.type(codecs.decode(text.encode('latin-1'), 'unicode_escape') * int(n))
