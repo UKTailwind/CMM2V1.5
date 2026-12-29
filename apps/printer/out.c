@@ -289,9 +289,17 @@ int net_failed(void) {
     return stopped ? 1 : error("%s", net_reason(failed ? failed : -104));
 }
 
-void net_close(void) {
-    uint64_t end;
-    if(sock >= 0) cmm2->sock_close(sock);
+/* wait: the seconds that the printer is given to close its side first, which it was asked to do when it has all of the job
+   and has answered. What it may still have said is read: closed with it unread, the connection would be reset */
+void net_close(int wait) {
+    uint8_t b[64];
+    uint64_t end = cmm2->micros() + wait * 1000000ull;
+    int r;
+    if(sock >= 0) {
+        while(((r = cmm2->sock_recv(sock, b, sizeof(b), NULL, NULL)) > 0 || r == -11) && !stopped &&
+              cmm2->micros() < end + (r > 0 ? 3000000 : 0)) pump();         /* (3 s more for one that goes on talking) */
+        cmm2->sock_close(sock);
+    }
     sock = -1;
     on = chunked = 0;
     for(end = cmm2->micros() + 100000; cmm2->micros() < end;) pump();
