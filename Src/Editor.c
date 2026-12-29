@@ -517,9 +517,10 @@ static int EdSetClip(char *from, int len)
     return 1;
 }
 
-/* after a change that may have moved the cursor anywhere: the screen redrawn with the cursor's line on it (centred if
-   it was off the screen), scrolled sideways if the cursor, and the ahead characters after it (a search's match), are
-   past the right edge (only the cursor's line, as the editor does elsewhere) */
+/* after a change that may have moved the cursor anywhere, and for every full redraw in edit mode: the screen redrawn
+   with the cursor's line on it (centred if it was off the screen), scrolled sideways if the cursor, and the ahead
+   characters after it (a search's match), are past the right edge (only the cursor's line, as the editor does
+   elsewhere). printScreen() alone draws every line scrolled when edx is left set, as End on a long line leaves it. */
 static void EdShowCursor(int ahead)
 {
     int col, ln = EdLineOf(txtp, &col);                 // (E6)
@@ -868,7 +869,7 @@ static void EdHelp(void)
     ClearSpecificTempMemory(start);
     ClearSpecificTempMemory(text);
     EdDisplay(DISPLAY_CLS);
-    printScreen();
+    EdShowCursor(0);
     PrintFunctKeys(EDIT);
     PositionCursor(txtp);
 }
@@ -2066,13 +2067,13 @@ void FullScreenEditor(int xx, int yy, char *fname, int edit_buff_size)
                 TextChanged = true;
                 PositionCursor(txtp);
                 if (currdel == '/' && nextdel == '*' && EdColourCode)
-                    printScreen();
+                    EdShowCursor(0);
                 if (currdel == '*' && nextdel == '/' && EdColourCode)
-                    printScreen();
+                    EdShowCursor(0);
                 if (currdel == '/' && lastdel == '*' && EdColourCode)
-                    printScreen();
+                    EdShowCursor(0);
                 if (currdel == '*' && lastdel == '/' && EdColourCode)
-                    printScreen();
+                    EdShowCursor(0);
                 break;
 
             case SHIFT_TAB:                             // CMM2 (kilo's): up to a tab stop's worth of the spaces at the
@@ -2134,6 +2135,12 @@ void FullScreenEditor(int xx, int yy, char *fname, int edit_buff_size)
                     break; // already at the end
                 if (lastkey == END || lastkey == CTRLKEY('K'))
                 { // jump to the end of the file
+                    if (edx != 0)
+                    { // the line being left goes back to its start, as Up and Down put it
+                        edx = 0;
+                        SCursor(0, cury);
+                        printLine(edy + cury);
+                    }
                     i = 0;
                     p = txtp = EdBuff;
                     while (*txtp != 0)
@@ -2223,8 +2230,7 @@ void FullScreenEditor(int xx, int yy, char *fname, int edit_buff_size)
                     txtp++; // and position at the start of the line
                 for (i = 0; i < edx + curx && *txtp != 0 && *txtp != '\n'; i++, txtp++)
                     ; // move the cursor to the column
-                printScreen();
-                PositionCursor(txtp);
+                EdShowCursor(0);
                 break;
 
             case CTRLKEY('L'):
@@ -2267,8 +2273,7 @@ void FullScreenEditor(int xx, int yy, char *fname, int edit_buff_size)
                 for (i = 0; i < edx + curx && *txtp != 0 && *txtp != '\n'; i++, txtp++)
                     ; // move the cursor to the column
                 // y = cury;
-                printScreen();
-                PositionCursor(txtp);
+                EdShowCursor(0);
                 break;
 
             // Abort without saving
@@ -2581,8 +2586,7 @@ void FullScreenEditor(int xx, int yy, char *fname, int edit_buff_size)
                 txtp = saved_txtp;
 
                 TextChanged = true;
-                printScreen();
-                PositionCursor(txtp);
+                EdShowCursor(0);
 
                 // Display success message (CMM2: or why it stopped short, the characters before it inserted)
                 char msg[48];
@@ -2716,7 +2720,7 @@ void FullScreenEditor(int xx, int yy, char *fname, int edit_buff_size)
                 // SCursor(x, cury);
                 tempx = cury; // used to track the preferred cursor position
                 if (multi && EdColourCode)
-                    printScreen();
+                    EdShowCursor(0);
                 EdPrintStatus();
                 break;
             }
