@@ -6,7 +6,7 @@ The firmware has not changed. Both computers' programs are in **Game_Boy_Emulato
 
 ## What it runs on
 
-- **Colour Maximite 2:** firmware 8.00.00RC7 or later. It has been run on a Generation 2 and a Generation 3, with test builds of the next version, RC8. It uses nothing that is not in RC7. It should start on a Generation 1, but nobody has tried it on one yet.
+- **Colour Maximite 2:** firmware 8.00.00RC7 or later. It has been run on all three generations, with test builds of the next version, RC8. It uses nothing that is not in RC7.
 - **PicoMite:** firmware 8.00.00RC9 or later, on a board with PSRAM and HDMI, set to OPTION RESOLUTION 640x480. The PicoComputer 3 is the only HDMI board tried.
 - **PicoCalc:** firmware 8.00.00RC9 or later, and a processor module with PSRAM. It uses the PicoCalc's own screen and keys.
 
@@ -64,7 +64,7 @@ https://hh.gbdev.io
 
 ## What to expect
 
-It makes the Game Boy's 59.7 pictures a second, with no gaps in the sound, on all four computers that I have tried. A CMM2 has more than half of its time to spare, and a PicoComputer 3 at 315 MHz has 18% or more. A PicoCalc's screen takes longer to fill than a Game Boy's picture lasts, so it shows every second one, but the game still runs at full speed.
+It makes the Game Boy's 59.7 pictures a second, with no gaps in the sound, on all five computers that I have tried. A Generation 2 or 3 has more than half of its time to spare, a Generation 1 has 43% or more, and a PicoComputer 3 at 315 MHz has 18% or more. A PicoCalc's screen takes longer to fill than a Game Boy's picture lasts, so it shows every second one, but the game still runs at full speed.
 
 So far it has been worked from the serial console, so USB keyboards and gamepads are the least tested part of it.
 
@@ -76,4 +76,4 @@ https://github.com/DnCraptor/pico-gameboy
 
 It began as xrip's pico-gameboy, and has Peanut-GB by Mahyar Koshkouei in it, and minigb_apu by Alex Baines and Mahyar Koshkouei. All of them are free, under the MIT licence.
 
-Please tell me which games do not work, how it runs on a Generation 1 or another HDMI board, and whether your keyboard and gamepad do what they should.
+Please tell me which games do not work, how it runs on another HDMI board, and whether your keyboard and gamepad do what they should.
