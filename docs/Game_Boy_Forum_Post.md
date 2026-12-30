@@ -1,6 +1,6 @@
 # A Game Boy for the Colour Maximite 2 and the PicoMite
 
-The Colour Maximite 2 and the PicoMite can now be a Nintendo Game Boy or a Game Boy Color. The new emulator, **gameboy.app**, runs the games at their own speed, with sound. It is a port of pico-gameboy, DnCraptor's emulator for the Raspberry Pi Pico.
+The Colour Maximite 2 and the PicoMite can now be a Nintendo Game Boy or a Game Boy Color. The new emulator, **gameboy.app**, runs the games at their own speed, with sound. It is a port of **pico-gameboy**, the emulator for the Raspberry Pi Pico by **DnCraptor**, also known as **MikeV73**.
 
 The firmware has not changed. Both computers' programs are in **Game_Boy_Emulator.zip**, attached to this post.
 
@@ -70,8 +70,10 @@ So far it has been worked from the serial console, so USB keyboards and gamepads
 
 ## Thanks
 
-pico-gameboy is by DnCraptor, from xrip's. It has Peanut-GB by Mahyar Koshkouei in it, and minigb_apu by Alex Baines and Mahyar Koshkouei. All of them are free, under the MIT licence.
+The emulator is the work of **DnCraptor (MikeV73)**, and my thanks go to them for it. I have only made it run on our computers. The original is here:
 
 https://github.com/DnCraptor/pico-gameboy
+
+It began as xrip's pico-gameboy, and has Peanut-GB by Mahyar Koshkouei in it, and minigb_apu by Alex Baines and Mahyar Koshkouei. All of them are free, under the MIT licence.
 
 Please tell me which games do not work, how it runs on a Generation 1 or another HDMI board, and whether your keyboard and gamepad do what they should.
