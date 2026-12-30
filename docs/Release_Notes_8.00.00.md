@@ -266,7 +266,7 @@ As in 8.00.00RC7:
 
 ### The manuals
 
-- **The User Manual:** OPEN "LPT1:" in the command listing, with a new section, Printing, in the chapter Program and Data Storage, and #nbr for the listings and MEMORY. LOAD FONT, FONT, FONT CLOSE, TEXT and MM.INFO(TEXT WIDTH) and (TEXT FIT) for TrueType fonts, with a new section in the chapter Graphics Functions. LOAD CONTEXT in a loop. The lists of the programs that come with the firmware (the Introduction, Loadable Programs and Appendix O) have the ZX81 emulator.
+- **The User Manual:** OPEN "LPT1:" in the command listing, with a new section, Printing, in the chapter Program and Data Storage, and #nbr for the listings and MEMORY. LOAD FONT, FONT, FONT CLOSE, TEXT and MM.INFO(TEXT WIDTH) and (TEXT FIT) for TrueType fonts, with a new section in the chapter Graphics Functions. LOAD CONTEXT in a loop. A WiFi network that is lost and joined again. The lists of the programs that come with the firmware (the Introduction, Loadable Programs and Appendix O) have the ZX81 emulator.
 - **The App User Guide:** three new chapters: The Sinclair ZX81 and ZX80 Emulator, Printing, and TrueType Fonts, which says how to add fonts from your PC for your own use. Their licences are in Appendix A.
 - **printer.app** also has a guide of its own, printer_guide.md, in its folder in the programs zip.
 - **Colour Maximite 2 Loadable Programs and Colour Maximite 2 C Compiler:** the new version and the programs zip's new name only.

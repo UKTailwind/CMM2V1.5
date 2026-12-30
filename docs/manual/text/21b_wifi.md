@@ -124,6 +124,8 @@ The option is remembered: the Colour Maximite 2 joins the network at every start
 192.168.1.106
 ```
 
+If the network goes away later, as when a router restarts, the Colour Maximite 2 joins it again by itself. It starts trying after 10 seconds, at first every few seconds and then every 30, and goes on until the network is back. A program runs on meanwhile, and nothing is printed; its web server answers again once the network is there. A program that wants to know can use MM.INFO(TCPIP STATUS), which is 3 while the network is joined: MM.INFO(IP ADDRESS) can still give the old address. With a USB Wi-Fi adapter, use version 0.8 or later of its firmware for this.
+
 OPTION WIFI "", "" forgets the network and turns the WiFi off again (and restarts). A Generation 3 with its module on the board forgets the network but leaves the WiFi on, joined to nothing, so that WEB SCAN still works: OPTION RADIO NONE turns it off.
 
 A program started by OPTION AUTORUN does not need to wait for the network itself. It starts at once, while the network is still being joined, and its first WEB command, or the first time it uses MM.INFO(IP ADDRESS), MM.INFO(WIFI STATUS) or MM.INFO(TCPIP STATUS), waits until the network has been joined or 30 seconds have passed since the start. CTRL-C ends the wait. If the network has not been joined by then a WEB command that needs it stops with the error "WIFI not connected", while the Colour Maximite 2 goes on trying in the background. A program that can do nothing without the network can wait for as long as it takes like this:
