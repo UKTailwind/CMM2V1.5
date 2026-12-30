@@ -1,0 +1,99 @@
+; HELP's topics that the manual does not give as a syntax (helpgen.py reads this file). One to a line: the text shown,
+; which begins with the name, or NAME => text. "NOTE syntax => note" puts a note after a topic of the manual's.
+
+; the operators (the manual's chapter Expressions and Operators)
+NOT => NOT expression  (inverts the logical value)
+INV => INV expression  (inverts each bit)
+^ => x ^ y  (x to the power of y)
+* => x * y  (multiply)
+/ => x / y  (divide)
+\ => x \ y  (integer division)
+MOD => x MOD y  (the remainder of an integer division)
++ => x + y  (add, or join two strings)
+- => x - y  (subtract, or negate)
+<< => x << y  (x shifted left by y bits)
+>> => x >> y  (x shifted right by y bits)
+>>> => x >>> y  (x shifted right by y bits, keeping its sign)
+<> => x <> y  (not equal)
+<= => x <= y  (less than or equal; also =<)
+=< => x =< y  (less than or equal; also <=)
+>= => x >= y  (greater than or equal; also =>)
+=> => x => y  (greater than or equal; also >=)
+< => x < y  (less than)
+> => x > y  (greater than)
+= => x = y  (equal; also assigns a value to a variable)
+AND => x AND y  (bitwise)
+OR => x OR y  (bitwise)
+XOR => x XOR y  (bitwise)
+
+; the types of a variable
+$ => name$  (a string variable)
+% => name%  (an integer variable)
+! => name!  (a floating point variable)
+
+; words that are part of another command
+AS => OPEN fname$ FOR mode AS [#]fnbr, DIM name AS type
+STEP => FOR counter = start TO finish [STEP increment]
+THEN => IF expr THEN stmt [: stmt]
+TO => FOR counter = start TO finish [STEP increment]
+UNTIL => DO ... LOOP UNTIL expression, DO UNTIL expression ... LOOP
+WHILE => DO WHILE expression ... LOOP, DO ... LOOP WHILE expression
+@( => PRINT @(x [, y] [, m]) expression
+CASE IS => CASE IS comparison
+B: => A: , B: or C:
+C: => A: , B: or C:
+
+; forms that the manual describes in words
+DIM FLOAT decl [,decl]..
+DIM INTEGER decl [,decl]..
+DIM STRING decl [,decl]..
+LOCAL FLOAT variable [, variables]
+LOCAL INTEGER variable [, variables]
+LOCAL STRING variable [, variables]
+STATIC FLOAT variable [, variables]
+STATIC INTEGER variable [, variables]
+STATIC STRING variable [, variables]
+DAY$(NOW)
+I2C2 CLOSE
+I2C2 OPEN speed, timeout
+I2C2 READ addr, option, rcvlen, rcvbuf
+I2C2 WRITE addr, option, sendlen, senddata [,senddata ..]
+I2C3 CLOSE
+I2C3 OPEN speed, timeout
+I2C3 READ addr, option, rcvlen, rcvbuf
+I2C3 WRITE addr, option, sendlen, senddata [,senddata ..]
+SPI2 CLOSE
+SPI2 OPEN speed, mode [, bits]
+SPI2 READ nbr, data [, data...]
+SPI2 WRITE nbr, data [, data...]
+TOUCH(SWIPE | SWL | SWR | SWU | SWD | TAP | DTAP | HOLD | TTAP)
+TOUCH(PINCH | EXPAND | CONTRACT | ROTATE | CW | CCW)
+WII CLASSIC CLOSE [channel]
+WII CLASSIC OPEN [channel] [, interrupt [, bitmask]]
+WII MOUSE CLOSE [channel]
+WII MOUSE OPEN [channel] [, LBinterrupt] [, RBinterrupt] [, sensitivity] [, LBUpinterrupt]
+WII NUNCHUK CLOSE [channel]
+WII NUNCHUK OPEN [channel] [, Zinterrupt [, Cinterrupt]]
+SQL(ID)
+SQL(ISNULL n)
+SQL(NAME n)
+SQL(ROWS)
+SQL(TYPE n)
+
+; other spellings that are likely to be typed
+MM.INFO(BLUETOOTH => MM.INFO$(BLUETOOTH SPEAKER | KEYBOARD | SERIAL)
+MM.INFO(IP ADDRESS => MM.INFO$(IP ADDRESS)
+MM.INFO(OPTION => MM.INFO$(OPTION option)
+MM.INFO(RESET => MM.INFO$(RESET)
+TURTLE BACKWARD distance
+TURTLE HEADING angle
+TURTLE MOVE x, y
+TURTLE TURN LEFT [angle]
+TURTLE TURN RIGHT [angle]
+
+; what a command needs on the SD card
+NOTE PLAY TTS text$ [, interrupt] => (with the folder A:/tts on the SD card)
+NOTE LOAD FONT file$ [, [#]font [, pixels [, smooth]]] => (a TrueType .ttf file, with the folder A:/ttf on the SD card)
+NOTE LOAD FONT file$ => (a .FNT file, into font 8)
+NOTE FONT CLOSE [#]font | name$ | ALL => (TrueType fonts)
+NOTE OPEN "LPT1:[options]" FOR OUTPUT AS [#]fnbr => (a network printer, with the folder A:/printer on the SD card)

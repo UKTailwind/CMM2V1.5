@@ -5,8 +5,8 @@ cmd EDIT "t.bas"
 key down
 key f11
 status HELP: Dim
-screen DIM [type] decl [,decl]...
-screen DIM FLOAT decl [,decl]...
+screen DIM [type] decl [,decl]..
+screen DIM FLOAT decl [,decl]..
 key esc
 line 1 Dim a%, b$
 status t.bas

@@ -159,6 +159,13 @@ extern char *OnKeyGOSUB;
 extern void OnKeyOff(void);                                         // ON KEY k off (Commands.c)
 extern char EchoOption;
 extern void do_help(char *p);
+typedef struct {                                // one of HELP's topics, as HelpNext() reads them (Commands.c)
+	const char *p;                              // the next one, in help.h's help_data
+	char text[STRINGSIZE];                      // it begins with the topic's name
+} HelpTopic;
+extern void HelpFirst(HelpTopic *h);
+extern int HelpNext(HelpTopic *h);              // the length of the next one's name, 0 at the end
+extern const char *HelpText(HelpTopic *h);      // the text shown
 void array_set(char *tp);                       // ARRAY SET / MATH SET (Commands.c)
 void array_add(char *tp);
 void array_insert(char *tp);

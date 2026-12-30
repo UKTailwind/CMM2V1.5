@@ -134,40 +134,61 @@ void execute(char *mycmd);
 void cmd_null(void) {
 	// do nothing (this is just a placeholder for commands that have no action)
 }
-// 1 if what is typed (buff) begins the topic name help[i], ignoring case: past the name's end, only spaces match (the
-// names had spaces to 25 characters for that; 26 Oct 2026, without them, 12 KB less)
-static int HelpIs(int i, const char *buff){
-	const char *s = help[i];
+/* HELP's topics, one after another in help_data (help.h, which tools/manual/helpgen.py makes from the user manual).
+   HelpFirst() goes to the start; HelpNext() reads the next one: 0 at the end, or the length of its name, which is what
+   text begins with. Where the text shown does not begin with the name, a \003 divides the two (HelpText() finds it).
+   HELP's code is in bank 2, as only the foreground runs it: bank 1 is full. */
+#define HELPCODE __attribute__((section(".bank2.help")))
+HELPCODE void HelpFirst(HelpTopic *h){
+	h->p = help_data;
+	h->text[0] = 0;
+}
+HELPCODE int HelpNext(HelpTopic *h){
+	const unsigned char *p = (const unsigned char *)h->p;
+	int same = p[0], name = p[1];                                   // the characters it shares with the one before it
+	if(name == 0) return 0;
+	strcpy(h->text + same, h->p + 2);
+	h->p += 2 + strlen(h->p + 2) + 1;
+	return name;
+}
+HELPCODE const char *HelpText(HelpTopic *h){
+	char *s = strchr(h->text, 3);
+	return s ? s + 1 : h->text;
+}
+// topic i (from 0) in h; 0 if there are not so many
+HELPCODE static int HelpAt(HelpTopic *h, int i){
+	HelpFirst(h);
+	while(HelpNext(h)) if(i-- == 0) return 1;
+	return 0;
+}
+// 1 if what is typed (buff) begins the topic, ignoring case: past its end, only spaces match
+HELPCODE static int HelpIs(HelpTopic *h, const char *buff){
+	const char *s = h->text;
 	for(; *buff; buff++) {
-		if(toupper(*buff) != (*s ? *s : ' ')) return 0;
+		if(toupper(*buff) != (*s ? toupper(*s) : ' ')) return 0;
 		if(*s) s++;
 	}
 	return 1;
 }
-void display_help(int current, char *buff){
+// topic current and the two after it, those that begin with buff, on three lines
+HELPCODE static void display_help(int current, char *buff){
+	   HelpTopic h;
+	   int k, n, more = HelpAt(&h, current);
 	   MMPrintString("\r\n");
-	   CurrentX=3;
-	   int k;
-	   for(k=0;k<Option.Width-1;k++)putConsole(k<strlen(help[current+1])? help[current+1][k] : ' ');
-	   PRet();
-	   CurrentX=3;
-	   if(HelpIs(current+2, buff)){
-		   for(k=0;k<Option.Width-1;k++)putConsole(k<strlen(help[current+3])? help[current+3][k] : ' ');
-	   } else {
-		 for(k=0;k<Option.Width-1;k++)putConsole(' ');
-	   }
-	   PRet();
-	   CurrentX=3;
-	   if(HelpIs(current+4, buff)){
-		   for(k=0;k<Option.Width-1;k++)putConsole(k<strlen(help[current+5])? help[current+5][k] : ' ');
-	   } else {
-		 for(k=0;k<Option.Width-1;k++)putConsole(' ');
+	   for(n = 0; n < 3; n++) {
+		   const char *s = more && HelpIs(&h, buff) ? HelpText(&h) : "";
+		   int len = strlen(s);
+		   if(n) PRet();
+		   CurrentX=3;
+		   for(k=0;k<Option.Width-1;k++)putConsole(k<len ? s[k] : ' ');
+		   if(more) more = HelpNext(&h);
 	   }
 }
-void do_help(char *p){
+HELPCODE void do_help(char *p){
     if(CurrentLinePtr) error("Invalid in a program");
     char buff[STRINGSIZE]={0};
     strcpy(buff,p);
+    HelpTopic h;
     int i,currsave=CurrentY, up=1;
     int current=0;
     int firstin=1;
@@ -192,7 +213,6 @@ void do_help(char *p){
     	if(c==0x1b || c==F12){
     		ShowCursor(false);
     		MMPrintString("\r\n\n\n\n");
-    		strcpy(p,help[current+1]);
     		break;
     	}
     	if(c=='\b' && strlen(buff)){
@@ -202,41 +222,28 @@ void do_help(char *p){
     		SerUSBPutS("\033[1K");
     		DisplayPutC(' ');
     		putConsole('\r');
-    	} else if(c==UP){
-    	    current-=2;
-    	    if(current==-2)current=0;
-		    if(HelpIs(current, buff)){
+    	} else if(c==UP || c==DOWN){
+    	    i = c==UP ? current-1 : current+1;
+    	    if(i >= 0 && HelpAt(&h, i) && HelpIs(&h, buff)){
+			   current=i;
 			   display_help(current, buff);
 			   up=1;
 			   continue;
-		    } else {
-			   current+=2;
 		    }
-    	} else if(c==DOWN){
-    	    current+=2;
-    	    if(*help[current]=='Z')current-=2;
- 		    if(HelpIs(current, buff)){
- 			   display_help(current, buff);
- 			   up=1;
- 			   continue;
- 		    } else {
- 			   current-=2;
- 		    }
-      	} else if(IsPrint(c)){
+      	} else if(IsPrint(c) && strlen(buff) < STRINGSIZE-1){
     		ShowCursor(false);
     		buff[strlen(buff)]=c;
-    		buff[strlen(buff)]=0;
     	}
     	routinechecks(1);
 		ShowCursor(false);
-    	for(i=0;*help[i]!='Z';i+=2){
-  	       if(*buff && HelpIs(i, buff)){
+		HelpFirst(&h);
+		up=0;
+    	for(i=0;*buff && HelpNext(&h);i++){
+  	       if(HelpIs(&h, buff)){
   	    	   current=i;
   	    	   display_help(current, buff);
   	    	   up=1;
   	    	   break;
-  	       } else {
-  	    	   up=0;
   	       }
     	}
     }

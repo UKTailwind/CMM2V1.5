@@ -227,6 +227,12 @@ __IN THE 4-BIT COLOUR DEPTH ONLY__ Copies an area of the framebuffer ‘from’ 
 ‘xin’ and ‘yin’ define the top left of the area of ‘width’ and ‘height’ on the source framebuffer to be copied, which must be within it.  ‘xout’ and ‘yout’ define the top left of the area on the target framebuffer to receive the copy; the copy is clipped to the target.
 The optional parameter ‘colour’ defines a pixel colour on the source which will not be copied.  If omitted (or -1) all pixels are copied.  The colour is specified as a number between 0 and 15 representing:\nBlack, Blue, Myrtle, Cobalt, Midgreen, Cerulean, Green, Cyan, Red, Magenta, Rust, Fuchsia, Brown, Lilac, Yellow and White
 
+=+= BLIT RESIZE from, to, xin, yin, widthin, heightin, xout, yout, widthout, heightout [,colour]
+---
+__IN THE 4-BIT COLOUR DEPTH ONLY__ Copies an area of the framebuffer ‘from’ to the framebuffer ‘to’, making it larger or smaller to fit, as on the PicoMite.  ‘from’ and ‘to’ are each N, L, F, 2 or T, as for BLIT FRAMEBUFFER, and can be the same one, even when the two areas overlap.
+‘xin’, ‘yin’, ‘widthin’ and ‘heightin’ define the area to be copied, which must be within its framebuffer.  ‘xout’, ‘yout’, ‘widthout’ and ‘heightout’ define the area that receives it; the copy is clipped to the target.  Each pixel drawn is the nearest one of the source: the colours are not mixed.
+The optional parameter ‘colour’ (0 to 15, as for BLIT FRAMEBUFFER) defines a pixel colour on the source which will not be copied.  If omitted (or -1) all pixels are copied.
+
 =+= BLIT FLASH n, to, xin, yin, xout, yout, width, height [,colour]
 ---
 Copies an area of the image held in image slot ‘n’ to a framebuffer or a page, as the PicoMite's BLIT FLASH does.  ‘n’ is 1 to 8: the image slots are loaded with FLASH LOAD IMAGE (see Image Slots in the chapter Video Modes and Pages).
@@ -285,6 +291,12 @@ Draws a box on the screen with the top left hand corner at ‘x’ and ‘y’ w
 ‘c’ is the colour and defaults to the default foreground colour if not specified.  ‘fill’ is the fill colour.  It can be omitted or set to -1 in which case the box will not be filled.
 All parameters can be expressed as arrays and the software will plot the number of boxes as determined by the dimensions of the smallest array.  ‘x’ and ‘y’ must both be arrays or both be single variables/constants otherwise an error will be generated.  ‘w’, ‘h’, ‘lw’, ‘c’ and ‘fill’ can be either arrays or single variables/constants (a single value is used for every box).
 See the chapter *Graphics Functions* for a definition of the colours and graphics coordinates.
+
+=+= BLUETOOTH TEST freq
+or
+BLUETOOTH TEST STOP
+--- keep
+__WITH BLUETOOTH ONLY__ Plays a steady tone of ‘freq’ Hz (0 to 20000) on the connected Bluetooth speaker or headphones, to test the connection.  A ‘freq’ of 0 ends the tone and leaves the silent stream running.  BLUETOOTH TEST STOP ends the tone and the stream.  The error is "No speaker connected" if there is none (see BLUETOOTH CONNECT).
 
 =+= BOX AND_PIXELS x, y, w, h, colour [,page]
 or
@@ -753,9 +765,11 @@ EXIT SUB provides an early exit from a defined subroutine.
 The old standard of EXIT on its own (exit a do loop) is also supported.
 
 === FILES [#nbr ,] [fspec$] [,sort]
+or
+LS [fspec$] [,sort]
 ---
 Lists the files and directories in the current directory of the current drive (see DRIVE), or in the directory given in 'fspec$'.  FILES can only be used at the command prompt.\n'fspec$' (if specified) can contain a path and search wildcards in the filename.  Question marks (?) will match any character and an asterisk (\*) will match any number of characters.  If omitted, all files will be listed.  \nFor example:\n\* Find all entries\n\*.TXT Find all entries with an extension of TXT\nE\*.\* Find all entries starting with E\nX?X.\* Find all three letter file names starting and ending with X\nmydir/\* Find all entries in directory mydir\nC:/\*.BAS Find all entries with an extension of BAS in the root directory of the USB flash drive\nNB: putting wildcards in the pathname will result in an error\n'sort' specifies the sort order as follows:\nsize by ascending size \ntime by descending time/date\nname by file name (default if not specified)\ntype by file extension
-Directories are listed before files, which are shown with their date, time and size, followed by the number of each; hidden and system files are not listed.  The listing pauses each time the screen is full, and up to 2048 entries can be listed.  FILES #nbr sends the list to the serial port or file open as ‘nbr’ (as PRINT #nbr does), without pauses.  LIST FILES does the same, and FM is a full screen alternative (see the chapter *File Manager*).
+Directories are listed before files, which are shown with their date, time and size, followed by the number of each; hidden and system files are not listed.  The listing pauses each time the screen is full, and up to 2048 entries can be listed.  FILES #nbr sends the list to the serial port or file open as ‘nbr’ (as PRINT #nbr does), without pauses.  LIST FILES does the same, as does LS at the command prompt, and FM is a full screen alternative (see the chapter *File Manager*).
 
 === FILL x, y, fillcolour [,bordercolour]
 --- keep
@@ -1159,7 +1173,7 @@ Following, the search string the next line would typically give the syntax of a 
 {kn=1}e.g.
 *~COLOR\nCOLOR fore [, back]\nSets the default color for commands (PRINT, etc)\nthat display on the screen.\n'fore' is the foreground colour, 'back' is the background colour.\nThe background is optional and if not specified will default to black.*
 The command will return all entries that match the ‘searchtext’ and these will be paged to match the console device. Various versions of help.txt are available on <<https://www.thebackshed.com/forum/ViewTopic.php?FID=16&TID=17865>>
-Without A:/help.txt the help built into MMBasic is used.  HELP then shows up to three lines of it that start with the text typed so far (‘searchtext’ and any characters typed after it, which can be deleted with backspace), and the up and down arrow keys move through the matches.  Esc or F12 ends the command.
+Without A:/help.txt the help built into MMBasic is used.  It is made from this manual, and has the syntax of every command, function, option and read only variable.  HELP then shows up to three lines of it that start with the text typed so far (‘searchtext’ and any characters typed after it, which can be deleted with backspace), and the up and down arrow keys move through the matches.  Esc or F12 ends the command.
 
 === HUMID pin, tvar, hvar [,DHT11]
 or

@@ -92,7 +92,7 @@ screen). Check each title page's version and date, and the bookmarks.
 
 | Asset | Source | How |
 |---|---|---|
-| Colour_Maximite_2_User_Manual.pdf | docs/manual (text/*.md, ref/*.txt, docx) | tools/manual/chapter.py and reftext.py; Appendix N by appendix_n.py from a fresh firmware.json (inventory.py); Inc/help.h by hand (CRLF) |
+| Colour_Maximite_2_User_Manual.pdf | docs/manual (text/*.md, ref/*.txt, docx) | tools/manual/chapter.py and reftext.py; Appendix N by appendix_n.py from a fresh firmware.json (inventory.py); Inc/help.h by helpgen.py (never by hand; `helpgen.py --check` before every build) |
 | Colour_Maximite_2_Loadable_Programs.pdf | docs/loadable/text | `python tools/manual/guide.py loadable`, then word.ps1 |
 | Colour_Maximite_2_App_User_Guide.pdf | docs/apps/text | `python tools/manual/guide.py apps`, then word.ps1 |
 | Colour_Maximite_2_C_Compiler.pdf | docs/cc/text | `python tools/manual/guide.py cc`, then word.ps1 |

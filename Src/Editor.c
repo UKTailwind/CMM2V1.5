@@ -708,15 +708,15 @@ static int EdHelpWord(char *w, int size)
     return n;
 }
 
-/* is a topic's name (len characters) the word, or the word and more after a space? Blind to case; a name's trailing
-   spaces and '(' (the built-in help's: "LEFT$(  ") left out */
+/* is a topic's name (len characters) the word, or the word and more after a space or a '(' (SQL OPEN and SQL(FETCH for
+   SQL)? Blind to case; a name's trailing spaces and '(' (the built-in help's: "LEFT$(") left out */
 static int EdHelpMatch(const char *name, int len, const char *w, int wl)
 {
     while (len > 0 && (name[len - 1] == ' ' || name[len - 1] == '('))
         len--;
     if (len < wl || strncasecmp(name, w, wl))
         return 0;
-    return len == wl || name[wl] == ' ';
+    return len == wl || name[wl] == ' ' || name[wl] == '(';
 }
 
 // the topics' text for the word w, each line ended by '\n', a blank line between topics, in out; its length
@@ -765,13 +765,19 @@ static int EdHelpText(char *w, char *out, int size)
         FreeMemory(fp);
     }
     else
-        for (i = 0; *help[i] != 'Z'; i += 2)
-            if (EdHelpMatch(help[i], strlen(help[i]), w, wl) && n + strlen(help[i + 1]) + 1 < size)
+    {
+        HelpTopic h;
+        for (HelpFirst(&h); (i = HelpNext(&h)) != 0;)
+        {
+            const char *s = HelpText(&h);
+            if (EdHelpMatch(h.text, i, w, wl) && n + strlen(s) + 1 < size)
             {
-                strcpy(out + n, help[i + 1]);
-                n += strlen(help[i + 1]);
+                strcpy(out + n, s);
+                n += strlen(s);
                 out[n++] = '\n';
             }
+        }
+    }
     out[n] = 0;
     return n;
 }

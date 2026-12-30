@@ -1,807 +1,1342 @@
- /*
- * CLUT.h
- *
- *  Created on: 8 Sep 2019
- *      Author: peter
- */
+/* HELP's topics, made from the user manual by tools/manual/helpgen.py: do not change them here, but in the manual's
+   reference text (docs/manual/ref) or, for what is not there, in tools/manual/help_extra.txt, and run it again.
 
+   A topic: how many characters it begins with are those of the topic before it, the length of its name, and the rest
+   of its text (HelpNext() in Commands.c). Where the name is not what the text begins with, the name and a \003 come
+   before it. A name of no length ends them. */
 #ifndef __HELP_H
 #define __HELP_H
-// (in bank 2 since 8.00.00b5: read by HELP and the editor, both in the foreground; bank 1 had 536 bytes left)
-// A topic's text is a string literal, which is Commands.c's .rodata, in bank 1: GIT's (14 Dec 2026) are named arrays in
-// bank 2 instead, as bank 1 had 308 bytes left. New topics should do the same. (In the network's part of it since
-// 26 Dec 2026, .net.help: the table's own, .bank2, had 144 bytes left, and .net 16 KB.)
-#define HELP_B2(name, text) static const char __attribute__((section(".net.help"))) name[] = text;
-HELP_B2(hGitClone, "GIT CLONE") HELP_B2(hGitCloneS, "GIT CLONE \"owner/repo\" [, branch$] [, folder$]")
-HELP_B2(hGitClose, "GIT CLOSE") HELP_B2(hGitLog, "GIT LOG") HELP_B2(hGitLogS, "GIT LOG [n]")
-HELP_B2(hGitPull, "GIT PULL") HELP_B2(hGitPush, "GIT PUSH") HELP_B2(hGitPushS, "GIT PUSH message$")
-HELP_B2(hGitStatus, "GIT STATUS") HELP_B2(hGitInfo, "MM.INFO(GIT")
-HELP_B2(hGitInfoS, "MM.INFO(GIT STATUS) MM.INFO$(GIT BRANCH | REPO | COMMIT)")
-HELP_B2(hOpen, "OPEN fname$ FOR mode AS [#]fnbr | OPEN \"LPT1:[options]\" FOR OUTPUT AS [#]fnbr | OPEN comspec$ AS [#]fnbr | OPEN comspec$ AS GPS [, , monitor]")
-HELP_B2(hLColl, "LIST COLLISIONS [#nbr]") HELP_B2(hLComm, "LIST COMMANDS [V | #nbr]") HELP_B2(hLFunc, "LIST FUNCTIONS [V | #nbr]")
-HELP_B2(hLOpt, "LIST OPTIONS [#nbr]") HELP_B2(hLPages, "LIST PAGES [#nbr]") HELP_B2(hLPins, "LIST PINS [#nbr]")
-HELP_B2(hLVar, "LIST VARIABLES [#nbr | array%()]") HELP_B2(hMemory, "MEMORY [#nbr]") HELP_B2(hOptList, "OPTION LIST [#nbr]")
-HELP_B2(hTts, "PLAY TTS text$ | text%() [, interrupt]  (with the folder A:/tts on the SD card)")
-HELP_B2(hTtsClose, "PLAY TTS CLOSE") HELP_B2(hTtsFile, "PLAY TTS FILE") HELP_B2(hTtsFileS, "PLAY TTS FILE file$ [, interrupt]")
-HELP_B2(hTtsPhon, "PLAY TTS PHONETIC") HELP_B2(hTtsSam, "PLAY TTS [PHONETIC] text$ [, speed] [, pitch] [, mouth] [, throat] [, interrupt]  (SAM's voice)")
-HELP_B2(hTtsVoice, "PLAY TTS VOICE") HELP_B2(hTtsVoiceS, "PLAY TTS VOICE voice$ [, speed] [, pitch]")
-HELP_B2(hFont, "FONT [#]font | name$ [, scaling | pixels]") HELP_B2(hFontC, "FONT CLOSE") HELP_B2(hFontCS, "FONT CLOSE [#]font | name$ | ALL  (TrueType fonts)")
-HELP_B2(hLoadFont, "LOAD FONT file$ [, [#]font [, pixels [, smooth]]]  (a .FNT file into #8, or a TrueType .ttf one, with the folder A:/ttf on the SD card)")
-HELP_B2(hText, "TEXT x, y, string$ [,alignment$] [, font | name$] [, scale | pixels] [, colour] [, bc]")
-HELP_B2(hTxtFit, "MM.INFO(TEXT FIT") HELP_B2(hTxtFitS, "MM.INFO(TEXT FIT string$, pixels [, font [, scale | pixels]])")
-HELP_B2(hTxtWid, "MM.INFO(TEXT WIDTH") HELP_B2(hTxtWidS, "MM.INFO(TEXT WIDTH string$ [, font [, scale | pixels]])")
-const char *  const __attribute__((section(".bank2.help")))help[] = {
- "*","* multiply",
- "+","+ add",
- "-","- subtract",
- "/","/ divide",
- "<=","<= less than or equal",
- "<>","<> not equal",
- "=","= equal or asignment",
- "=<","=< less than or equal",
- "=>","=> greater than or equal",
- ">","> greater than",
- ">=",">= greater than or equal",
- ">>",">> right shift",
- "<<","<< left shift",
- "\\","\\ integer divide",
- "^","^ exponent",
- "$","$ string$",
- "%","i% integer%",
- "!","! float!",
- "'","' comment",
- "?","? String$ (PRINT)",
- "@(","@( PRINT @(x,[ y] [, m] ) expression",
- "#INCLUDE","#INCLUDE file$",
- "#MMDEBUG ON","#MMDEBUG ON",
- "#MMDEBUG OFF","#MMDEBUG OFF",
- "#DEFINE","#DEFINE oldstring, newstring",
- "ABS(","ABS( number )",
- "ACOS(","ACOS( number )",
- "ADC CLOSE","ADC CLOSE",
- "ADC FREQUENCY","ADC FREQUENCY frequency",
- "ADC OPEN","ADC OPEN frequency,channel1-pin [,channel2-pin] [,channel3-pin] [,interrupt]",
- "ADC START","ADC START channel1array!() [,channel2array!()] [,channel3array!()]",
- "ADC TRIGGER","ADC TRIGGER channel, level",
- "AND","AND condition AND condition",
- "AND_PIXELS","PAGE AND_PIXELS sourcepage1, sourcepage2, destinationpage",
- "ARC","ARC x, y, r1, [r2], rad1, rad2, colour",
- "AS",hOpen,
- "ASC(","ASC( string$ )",
- "ASIN(","ASIN( radians ) ",
- "ASTRO","ASTRO body alt, az [, ra, dec]  or  ASTRO alt, az, ra2000, dec2000 [, pm_ra, pm_dec] [, ra, dec]",
- "ATAN2(","ATAN2( y, x )",
- "ATN(","ATN( radians )",
- "AUTOSAVE","AUTOSAVE [APPEND] [N] file$",
- "BAUDRATE(","BAUDRATE( comm [, timeout] )",
- "BIN$(","BIN$( number [, chars])",
- "BIN2STR$(","BIN2STR$(type, value [,BIG])",
- "BITBANG BITSTREAM","BITBANG BITSTREAM pinno, n_transitions, array%()",
- "BITBANG WS2812","BITBANG WS2812 type, pin, colours%()",
- "BITSTREAM","BITSTREAM pin, n, array() [, mode]",
- "BITSTREAM","BITSTREAM pin1, n1, array1(), mode1, pin2, n2, array2() [, mode2 [, logic]]",
- "BLIT","BLIT x1, y1, x2, y2, w, h [,page] [,orientation]",
- "BLIT CLOSE","BLIT CLOSE [#]b",
- "BLIT COMPRESSED","BLIT COMPRESSED address, x, y [,colour]",
- "BLIT MEMORY","BLIT MEMORY address, x, y [,colour]",
- "BLIT READ","BLIT READ [#]b, x, y, w, h [,pagenumber]",
- "BLIT RESIZE","BLIT RESIZE src, dst, sx, sy, sw, sh, dx, dy, dw, dh [,transparent]",
- "BLIT WRITE","BLIT WRITE [#]b, x, y",
- "BLUETOOTH CONNECT","BLUETOOTH CONNECT [SPEAKER | SERIAL | KEYBOARD] name$ | addr$ [, pin$]",
- "BLUETOOTH DISCONNECT","BLUETOOTH DISCONNECT [SERIAL]",
- "BLUETOOTH FORGET","BLUETOOTH FORGET [addr$]",
- "BLUETOOTH SCAN","BLUETOOTH SCAN [seconds]",
- "BLUETOOTH STATUS","BLUETOOTH STATUS [#n]",
- "BLUETOOTH TEST","BLUETOOTH TEST freq | 0 | STOP",
- "BOUND(","BOUND(array() [,dimension]",
- "BOX","BOX x, y, w, h [, lw] [,c] [,fill]",
- "CALL","CALL usersubname$ [,usersubparameters,....]",
- "CASE","CASE testexp [[, testexp] ?]",
- "CASE ELSE","CASE ELSE",
- "CASE IS","CASE [IS] comparison",
- "CAT","CAT string$1, string$2",
- "CC","CC file$ [, options$]",
- "CHDIR","CHDIR dir$",
- "CHOICE(","CHOICE(condition, expression, expression)",
- "CHR$(","CHR$( number )",
- "CINT(","CINT( number )",
- "CIRCLE","CIRCLE x, y, r [, lw] [, a] [, colour] [, fill]",
- "CLASSIC CLOSE","CONTROLLER CLASSIC CLOSE [n]",
- "CLASSIC OPEN","CONTROLLER CLASSIC OPEN [n] [,interrupt [,bitmask] ]",
- "CLASSIC(","CLASSIC(funct, channel)",
- "CLEAR","CLEAR",
- "CLICK(","CLICK( DOWN|UP|X|Y|REF|LASTREF|LASTX|LASTY )",
- "CLOSE","CLOSE [#]nbr [,[#]nbr] ?",
- "CLS","CLS [colour]",
- "COLOR","COLOR fore [, back]",
- "COLOUR","COLOUR fore [, back]",
- "CONST","CONST id = expression [, id = expression] ...",
- "CONTINUE","CONTINUE",
- "CONTINUE DO","CONTINUE DO",
- "CONTINUE FOR","CONTINUE FOR",
- "CONTROLLER","CONTROLLER option",
- "CONTROLLER CLASSIC CLOSE","CONTROLLER CLASSIC CLOSE [n]",
- "CONTROLLER CLASSIC OPEN","CONTROLLER CLASSIC OPEN [n] [,interrupt [,bitmask] ]",
- "CONTROLLER MOUSE OPEN","CONTROLLER MOUSE OPEN [n] [,LEFTBUTTONint] [,RIGHTBUTTONint]",
- "CONTROLLER MOUSE CLOSE","CONTROLLER MOUSE CLOSE [n]",
- "CONTROLLER NUMCHUK OPEN","CONTROLLER NUNCHUK OPEN [n] [,Zinterrupt [,Cinterrupt] ]",
- "CONTROLLER NUNCHUK CLOSE","CONTROLLER NUNCHUK CLOSE [n]",
- "COPY","COPY fname1$ TO fname2$",
- "COS(","COS( radians ) ",
- "CPU RESTART","CPU RESTART",
- "CPU SLEEP","CPU SLEEP seconds",
- "CSUB","CSUB name [type [, type] ?]",
- "CWD$","CWD$",
- "DAC","DAC n, voltage",
- "DAC START","DAC START frequency, DAC1array%() [,DAC2array%()] [,interrupt]",
- "DAC STOP","DAC STOP",
- "DAY$(NOW)","DAY$(NOW)",
- "DAY$(DATE$)","DAY$(DATE$)",
- "DATE$","DATE$ = 'DD-MM-YY' or 'DD/MM/YY' or string$ =  DATE$",
- "DATETIME$(","DATETIME$(n | NOW | UTC)",
- "DAY$(","DAY$(date$)",
- "DEFINEFONT","DEFINEFONT #n",
- "DEG(","DEG( radians )",
- "DEVICE SERIALRX","DEVICE SERIALRX pin, baudrate, string$, timeout, status [, nbr] [, terminators$]",
- "DEVICE SERIALTX","DEVICE SERIALTX pin, baudrate, string$",
- "DHT22","DHT22 pin, tvar, hvar",
- "DIM","DIM [type] decl [,decl]...",
- "DIM FLOAT","DIM FLOAT decl [,decl]...",
- "DIM INTEGER","DIM INTEGER  decl [,decl]...",
- "DIM STRING","DIM STRING decl [,decl]...",
- "DIR$(","DIR$( [fspec [, type ]] )",
- "DISTANCE(","DISTANCE( trigger [, echo ] )",
- "DO","DO",
- "DO WHILE","DO WHILE expression",
- "EDIT","EDIT [file$]",
- "ELSE","ELSE",
- "ELSEIF","ELSEIF expression THEN",
- "END","END",
- "END CSUB","END CSUB",
- "END DEFINEFONT","END DEFINEFONT",
- "END FUNCTION","END FUNCTION",
- "END IF","END IF",
- "END SELECT","END SELECT",
- "END SUB","END SUB",
- "ENDIF","ENDIF",
- "EOF(","EOF( [#]nbr )",
- "EPOCH(","EPOCH(DATETIME$ | NOW | UTC)",
- "ERASE","ERASE variable [,variable]...",
- "ERROR","ERROR [error_msg$]",
- "EVAL(","EVAL( string$ )",
- "EXECUTE","EXECUTE command$",
- "EXIT","EXIT [DO]",
- "EXIT DO","EXIT DO",
- "EXIT FOR","EXIT FOR",
- "EXIT FUNCTION","EXIT FUNCTION",
- "EXIT SUB","EXIT SUB",
- "EXP(","EXP( number )",
- "FIELD$(","FIELD$( string1, nbr, string2 [, string3] )",
- "FILES","FILES",
- "FIX(","FIX( number )",
- "FONT",hFont,
- hFontC,hFontCS,
- "FOR","FOR counter = start TO finish [STEP increment]",
- "FORMAT$(","FORMAT$( nbr [, fmt$] )",
- "FRAMEBUFFER","FRAMEBUFFER option",
- "FRAMEBUFFER AFFINE","FRAMEBUFFER AFFINE from, to, u%(), v%(), du%(), dv%() [,step] [,first] [,left] [,width] [,edge] [,transparent]",
- "FRAMEBUFFER BACKUP","FRAMEBUFFER BACKUP",
- "FRAMEBUFFER CLOSE","FRAMEBUFFER CLOSE",
- "FRAMEBUFFER CREATE","FRAMEBUFFER CREATE HorizontalSize%, VerticalSize%",
- "FRAMEBUFFER RESTORE","FRAMEBUFFER RESTORE [x, y, w, h]",
- "FRAMEBUFFER SPAN","FRAMEBUFFER SPAN from, to, left%(), right%() [,step] [,first] [,fill] [,transparent] [,outside]",
- "FRAMEBUFFER WAIT","FRAMEBUFFER WAIT",
- "FRAMEBUFFER WARPH","FRAMEBUFFER WARPH from, to, xoff%() [,step] [,first] [,phase] [,edge] [,transparent] [,rows%()]",
- "FRAMEBUFFER WARPV","FRAMEBUFFER WARPV from, to, yoff%() [,step] [,first] [,phase] [,edge] [,transparent]",
- "FRAMEBUFFER WINDOW","FRAMEBUFFER WINDOW x, y, page [,I or B]",
- "FRAMEBUFFER WRITE","FRAMEBUFFER WRITE",
- "FUNCTION","FUNCTION xxx (arg1 [,arg2, ...]) [AS <type>]",
- "GETSCANLINE","GETSCANLINE",
- hGitClone,hGitCloneS,
- hGitClose,hGitClose,
- hGitLog,hGitLogS,
- hGitPull,hGitPull,
- hGitPush,hGitPushS,
- hGitStatus,hGitStatus,
- "GOSUB","GOSUB target",
- "GOTO","GOTO target",
- "GPS(","GPS(option)",
- "GPS(ALTITUDE","GPS(ALTITUDE)",
- "GPS(DATE","GPS(DATE)",
- "GPS DOP","GPS(DOP)",
- "GPS(FIX","GPS(FIX)",
- "GPS(GEOID","GPS(GEOID)",
- "GPS(JULIAN","GPS(JULIAN)",
- "GPS(LATITUDE","GPS(LATITUDE)",
- "GPS(LONGITUDE","GPS(LONGITUDE)",
- "GPS(SATELLITES","GPS(SATELLITES)",
- "GPS(SIDEREAL","GPS(SIDEREAL)",
- "GPS(SPEED","GPS(SPEED)",
- "GPS(TIME","GPS(TIME)",
- "GPS(TRACK","GPS(TRACK)",
- "GPS(VALID","GPS(VALID)",
- "GUI","GUI option",
- "GUI CLICK","GUI CLICK [x, y] | DOWN | UP | PIN pin [, INV] | PIN OFF",
- "GUI CURSOR ON","GUI CURSOR ON [cursorno] [x, y] [cursorcolour]",
- "GUI CURSOR","GUI CURSOR x, y",
- "GUI CURSOR OFF","GUI CURSOR OFF",
- "GUI CURSOR HIDE","GUI CURSOR HIDE",
- "GUI CURSOR SHOW","GUI CURSOR SHOW",
- "GUI CURSOR COLOUR","GUI CURSOR COLOUR colour",
- "GUI CURSOR LINK MOUSE","GUI CURSOR LINK MOUSE",
- "GUI CURSOR LOAD","GUI CURSOR LOAD fname$",
- "GUI CURSOR UNLINK MOUSE","GUI CURSOR UNLINK MOUSE",
- "GUI TEST","GUI TEST LCDPANEL | TOUCH",
- "HELP","HELP",
- "HEX$(","HEX$( number [, chars])",
- "I2C CLOSE","I2C CLOSE",
- "I2C OPEN","I2C OPEN speed, timeout",
- "I2C READ","I2C READ addr, option, rcvlen, rcvbuf",
- "I2C WRITE","I2C WRITE addr, option, sendlen, send [,sen ...]",
- "I2C2 CLOSE","I2C2 CLOSE",
- "I2C2 OPEN","I2C2 OPEN speed, timeout",
- "I2C2 READ","I2C2 READ addr, option, rcvlen, rcvbuf",
- "I2C2 WRITE","I2C2 WRITE addr, option, sendlen, send [,sen ...]",
- "I2C3 CLOSE","I2C3 CLOSE",
- "I2C3 OPEN","I2C3 OPEN speed, timeout",
- "I2C3 READ","I2C3 READ addr, option, rcvlen, rcvbuf",
- "I2C3 WRITE","I2C3 WRITE addr, option, sendlen, send [,sen ...]",
- "IF","IF expr THEN stmt [: stmt]",
- "IMAGE","IMAGE option",
- "IMAGE RESIZE","IMAGE RESIZE x, y, width, height, new_x, new_y, new_width, new_height [,page_number]",
- "IMAGE RESIZE_FAST","IMAGE RESIZE_FAST x, y, width, height, new_x, new_y, new_width, new_height [,page_number] [,flag]",
- "IMAGE ROTATE","IMAGE ROTATE x, y, width, height, new_x, new_y, angle! [,page_number]",
- "IMAGE ROTATE_FAST","IMAGE ROTATE_FAST x, y, width, height, new_x, new_y, angle! [,page_number] [,flag]",
- "IMAGE WARP_H","IMAGE WARP_H x, y, w, h, x1, y1, h1, x2, y2, h2 [,readpage] [,dontcopyblack]",
- "IMAGE WARP_V","IMAGE WARP_V x, y, w, h, x1, y1, w1, x2, y2, w2 [,readpage] [,dontcopyblack]",
- "INC","INC var [,increment]",
- "INKEY$","INKEY$",
- "INPUT","INPUT ['prompt$';] var1 [,var2 [, var3 ...]] or INPUT #nbr, list of variables",
- "INPUT$(","INPUT$(nbr, [#]fnbr)",
- "INSTR(","INSTR( [start-position,] stringsearched$, string-pattern$ )",
- "INT(","INT( number )",
- "INV","INV expression",
- "IR","IR dev, key , int",
- "IR CLOSE","IR CLOSE",
- "IR SEND","IR SEND pin, dev, key",
- "IRETURN","IRETURN",
- "KEYBOARD","KEYBOARD ON | OFF",
- "KEYDOWN(","KEYDOWN(n)",
- "KILL","KILL file$",
- "LCASE$(","LCASE$( string$ )",
- "LCOMPARE(","LCOMPARE(array1%(), array2%())",
- "LEFT$(","LEFT$( string$, nbr )",
- "LEN(","LEN( string$ )",
- "LET","LET variable = expression",
- "LGETBYTE(","LGETBYTE(array%(), n)",
- "LGETSTR$(","LGETSTR$(array%(), start, length)",
- "LINE","LINE x1, y1, x2, y2 [, LW [, C]]",
- "LINE INPUT","LINE INPUT [prompt$,] string-variable$",
- "LINSTR(","LINSTR(array%(), search$ [,start])",
- "LIST","LIST [file$]",
- "LIST ALL","LIST ALL [file$]",
- "LIST COLLISIONS",hLColl,
- "LIST COMMANDS",hLComm,
- "LIST FILES","LIST FILES [fspec$] [, sort]",
- "LIST FUNCTIONS",hLFunc,
- "LIST OPTIONS",hLOpt,
- "LIST PAGES",hLPages,
- "LIST PINS",hLPins,
- "LIST VARIABLES",hLVar,
- "LLEN(","LLEN(array%())",
- "LOAD BMP","LOAD BMP file$ [, x, y]",
- "LOAD FONT",hLoadFont,
- "LOAD GIF","LOAD GIF [file$ [, x, y]]",
- "LOAD JPG","LOAD JPG file$ [, x, y]",
- "LOAD PNG","LOAD PNG file$ [, x, y] [, transparency_cut_off]",
- "LOC(","LOC( [#]fnbr )",
- "LOCAL","LOCAL variable [, variables]",
- "LOCAL FLOAT","LOCAL FLOAT variable [, variables]",
- "LOCAL INTEGER","LOCAL INTEGER variable [, variables]",
- "LOCAL STRING","LOCAL STRING variable [, variables]",
- "LOCATION","LOCATION date$, latitude, longitude [, sidereal]",
- "LOF(","LOF( [#]fnbr )",
- "LOG(","LOG( number )",
- "LONGSTRING","LONGSTRING option",
- "LONGSTRING APPEND","LONGSTRING APPEND array%(), string$",
- "LONGSTRING CLEAR","LONGSTRING CLEAR array%()",
- "LONGSTRING CONCAT","LONGSTRING CONCAT dest%(), src%()",
- "LONGSTRING COPY","LONGSTRING COPY dest%(), src%()",
- "LONGSTRING LCASE","LONGSTRING LCASE array%()",
- "LONGSTRING LEFT","LONGSTRING LEFT dest%(), src%(), nbr",
- "LONGSTRING LOAD","LONGSTRING LOAD array%(), nbr, string$",
- "LONGSTRING MID","LONGSTRING MID dest%(), src%(), start, nbr",
- "LONGSTRING PRINT","LONGSTRING PRINT [#n,] src%()",
- "LONGSTRING REPLACE","LONGSTRING REPLACE array%() , string$, start",
- "LONGSTRING RESIZE","LONGSTRING RESIZE n",
- "LONGSTRING RIGHT","LONGSTRING RIGHT dest%(), src%(), nbr",
- "LONGSTRING SETBYTE","LONGSTRING SETBYTE  , n",
- "LONGSTRING TRIM","LONGSTRING TRIM array%(), nbr",
- "LONGSTRING UCASE","LONGSTRING UCASE array%()",
- "LOOP","LOOP [UNTIL expression]",
- "LOOP UNTIL","LOOP [UNTIL expression]",
- "LS","LS",
- "MAP MAXIMITE","MAP MAXIMITE",
- "MAP RESET","MAP RESET",
- "MAP SET","MAP SET",
- "MAP(","MAP( n ) = rgb%",
- "MATH ADD","MATH ADD in(), num, out()",
- "MATH CONV2D","MATH CONV2D in(), kernel(), out() [, stride]",
- "MATH FFT","MATH FFT signalarray!(), FFTarray!()",
- "MATH FFT INVERSE","MATH FFT INVERSE FFTarray!(), signalarray!()",
- "MATH FFT MAGNITUDE","MATH FFT MAGNITUDE signalarray!(),magnitudearray!()",
- "MATH FFT PHASE","MATH FFT PHASE signalarray!(), phasearray!()",
- "MATH INSERT","MATH INSERT targetarray(), [d1] [,d2] [,d3] [,d4] [,d5] , sourcearray()",
- "MATH M_MULT","MATH M_MULT in1(), in2(), out()",
- "MATH M_PRINT","MATH M_PRINT array()",
- "MATH M_TRANSPOSE","MATH M_TRANSPOSE in(), out()",
- "MATH POOL","MATH POOL in(), size, out() [, AVERAGE]",
- "MATH Q_CREATE","MATH Q_CREATE theta, x, y, z, outRQ()",
- "MATH Q_INVERT","MATH Q_INVERT inQ(), outQ()",
- "MATH Q_MULT","MATH Q_MULT inQ1(), inQ2(), outQ()",
- "MATH Q_ROTATE","MATH Q_ROTATE RQ(), inVQ(), outVQ()",
- "MATH Q_VECTOR","MATH Q_VECTOR x, y, z, outVQ()",
- "MATH SCALE","MATH SCALE in(), scale ,out()",
- "MATH SET","MATH SET nbr, array()",
- "MATH SIGMOID","MATH SIGMOID in(), out()",
- "MATH SLICE","MATH SLICE sourcearray(), [d1] [,d2] [,d3] [,d4] [,d5] , destinationarray()",
- "MATH SOFTMAX","MATH SOFTMAX in(), out()",
- "MATH TANH","MATH TANH in(), out()",
- "MATH V_CROSS","MATH V_CROSS inV1(), inV2(), outV()",
- "MATH V_MULT","MATH V_MULT matrix(), inV(), outV()",
- "MATH V_NORMALISE","MATH V_NORMALISE inV(), outV()",
- "MATH V_OUTER","MATH V_OUTER a(), b(), out()",
- "MATH V_PRINT","MATH V_PRINT array()",
- "MATH(ATAN3","MATH(ATAN3 x,y)",
- "MATH(CHI","MATH(CHI a())",
- "MATH(CHI_p","MATH(CHI_p a())",
- "MATH(COSH","MATH(COSH a)",
- "MATH(DOTPRODUCT","MATH(DOTPRODUCT v1(), v2()",
- "MATH(LOG10","MATH(LOG10 a)",
- "MATH(MAGNITUDE","MATH(MAGNITUDE v())",
- "MATH(MAX","MATH(MAX a())",
- "MATH(MEAN","MATH(MEAN a())",
- "MATH(MEDIAN","MATH(MEDIAN a())",
- "MATH(MIN","MATH(MIN a())",
- "MATH(SD","MATH(SD a())",
- "MATH(SINH","MATH(SINH a)",
- "MATH(SUM","MATH(SUM a())",
- "MATH(TANH","MATH(TANH a)",
- "MAX(","MAX( arg1 [, arg2 [, ?]] )",
- "MEMORY",hMemory,
- "MEMORY COPY","MEMORY COPY sourceaddress%, destinationaddres%, numberofbytes%",
- "MEMORY SET","MEMORY SET address%, byte%, numberofbytes%",
- "MEMORY SET BYTE","MEMORY SET BYTE address%, byte%, numberofbytes%",
- "MEMORY SET SHORT","MEMORY SET SHORT address%, short%, numberofshorts%",
- "MEMORY SET WORD","MEMORY SET WORD address%, word%, numberofwords%",
- "MEMORY SET INTEGER","MEMORY SET INTEGER address%, integer%, numberofintegers%",
- "MEMORY SET FLOAT","MEMORY SET FLOAT address%, float!, numberoffloats%",
- "MID$(","MID$( str$, start [, num]) = str2$ or str2$ =  MID$( string$, start [, nbr]  )",
- "MIN(","MIN( arg1 [, arg2 [, ?]] )",
- "MKDIR","MKDIR dir$",
- "MM.ADDRESS$","MM.ADDRESS$",
- "MM.CMDLINE$","MM.CMDLINE$",
- "MM.CODE","MM.CODE",
- "MM.DEVICE$","MM.DEVICE$",
- "MM.DISPLAY","MM.DISPLAY",
- "MM.ERRMSG$","MM.ERRMSG$",
- "MM.ERRNO","MM.ERRNO",
- "MM.FONTHEIGHT","MM.FONTHEIGHT ",
- "MM.FONTWIDTH","MM.FONTWIDTH",
- "MM.HRES","MM.HRES",
- "MM.I2C","MM.I2C",
- "MM.INFO$(CPUSPEED","MM.INFO$( CPUSPEED)",
- "MM.INFO$(CURRENT","MM.INFO$( CURRENT)",
- "MM.INFO$(KEYBOARD","MM.INFO$( KEYBOARD)",
- "MM.INFO$(MODIFIED","MM.INFO$(MODIFIED file$)",
- "MM.INFO$(OPTION AUTORUN","MM.INFO$( OPTION AUTORUN)",
- "MM.INFO$(PIN","MM.INFO$(PIN pinno)",
- "MM.INFO$(SDCARD","MM.INFO$( SDCARD)",
- "MM.INFO$(SEARCH PATH","MM.INFO$( SEARCH PATH)",
- "MM.INFO$(SOUND","MM.INFO$( SOUND)",
- "MM.INFO$(TRACK","MM.INFO$( TRACK)",
- "MM.INFO(DISK SIZE","MM.INFO( DISK SIZE)",
- "MM.INFO(FILESIZE","MM.INFO(FILESIZE file$)",
- "MM.INFO(FONTHEIGHT","MM.INFO( FONTHEIGHT)",
- "MM.INFO(FONTWIDTH","MM.INFO( FONTWIDTH)",
- "MM.INFO(FRAMEH","MM.INFO( FRAMEH)",
- "MM.INFO(FRAMEV","MM.INFO( FRAMEV)",
- "MM.INFO(FREE SPACE","MM.INFO( FREE SPACE)",
- hGitInfo,hGitInfoS,
- "MM.INFO(HPOS","MM.INFO( HPOS)",
- "MM.INFO(MAX PAGES","MM.INFO( MAX PAGES)",
- "MM.INFO(MODE","MM.INFO( MODE)",
- "MM.INFO(OPTION","MM.INFO(OPTION option)",
- "MM.INFO(PAGE ADDRESS","MM.INFO(PAGE ADDRESS n)",
- "MM.INFO(PROGRAM","MM.INFO( PROGRAM)",
- "MM.INFO(RESET","MM.INFO(RESET) or MM.INFO(BOOT)",
- "MM.INFO(VERSION","MM.INFO( VERSION)",
- "MM.INFO(VPOS","MM.INFO( VPOS)",
- "MM.INFO(WRITE PAGE","MM.INFO( WRITE PAGE)",
- "MM.INFO(BLUETOOTH","MM.INFO$(BLUETOOTH SPEAKER | KEYBOARD | SERIAL)",
- "MM.INFO(IP ADDRESS","MM.INFO$(IP ADDRESS)",
- "MM.INFO(MAX CONNECTIONS","MM.INFO(MAX CONNECTIONS)",
- "MM.INFO(TCP PORT","MM.INFO(TCP PORT)",
- "MM.INFO(TCP REQUEST","MM.INFO(TCP REQUEST n)",
- "MM.INFO(TCPIP STATUS","MM.INFO(TCPIP STATUS)",
- "MM.INFO(TELNET","MM.INFO(TELNET)",
- hTxtFit,hTxtFitS,
- hTxtWid,hTxtWidS,
- "MM.INFO(THREAD","MM.INFO(THREAD [n])",
- "MM.INFO(THREAD LOCK","MM.INFO(THREAD LOCK k)",
- "MM.INFO(UDP PORT","MM.INFO(UDP PORT)",
- "MM.INFO(WIFI STATUS","MM.INFO(WIFI STATUS)",
- "MM.MESSAGE$","MM.MESSAGE$",
- "MM.MOUSE","MM.MOUSE",
- "MM.ONEWIRE","MM.ONEWIRE",
- "MM.TOPIC$","MM.TOPIC$",
- "MM.USB","MM.USB",
- "MM.VER","MM.VER ",
- "MM.VRES","MM.VRES",
- "MM.WATCHDOG","MM.WATCHDOG",
- "MMDEBUG","MMDEBUG",
- "MOD","MOD value MOD value",
- "MODE","MODE r, bits [, bg [, int]]",
- "MOUSE(","MOUSE( function [,i2channel])",
- "NEW","NEW",
- "NEXT","NEXT [counter-variable] [, counter-variable], etc",
- "NN CLOSE","NN CLOSE",
- "NN INFO","NN INFO w, h, c, n",
- "NN OPEN","NN OPEN file$",
- "NN READ","NN READ file$, array() [, FLOAT | DOUBLE | BYTE [, offset]]",
- "NN RUN","NN RUN in(), out() | NN RUN SCREEN x, y, w, h, out() | NN RUN PICTURE file$, out()",
- "NN STAT","NN STAT",
- "NN TIME","NN TIME ms",
- "NOT","NOT expression",
- "NUNCHUK(","NUNCHUK(funct, channel)",
- "OCT$(","OCT$( number [, chars])",
- "ON","ON nbr GOTO | GOSUB target1 [, target2, ...]",
- "ON ERROR ABORT","ON ERROR ABORT",
- "ON ERROR CLEAR","ON ERROR CLEAR",
- "ON ERROR IGNORE","ON ERROR IGNORE",
- "ON ERROR SKIP","ON ERROR SKIP [nn]",
- "ON KEY","ON KEY [ASCIIcode,] interrupt_routine",
- "ONEWIRE READ","ONEWIRE READ pin, flag, length,  [,  ...]",
- "ONEWIRE RESET","ONEWIRE RESET pin",
- "ONEWIRE WRITE","ONEWIRE WRITE pin, flag, length,  [,  ...]",
- "OPEN",hOpen,
- "OPTION ANGLE","OPTION ANGLE mode",
- "OPTION AUDIO","OPTION AUDIO BLUETOOTH [idle] | DAC",
- "OPTION AUTORUN","OPTION AUTORUN OFF | ON | n [, NORESET]",
- "OPTION BASE","OPTION BASE 0 | 1",
- "OPTION BAUDRATE","OPTION BAUDRATE nbr",
- "OPTION BREAK","OPTION BREAK nn",
- "OPTION CASE","OPTION CASE UPPER | LOWER | TITLE",
- "OPTION CLOCKTRIM","OPTION CLOCKTRIM ?n",
- "OPTION COLOURCODE","OPTION COLOURCODE ON | OFF | REVERSE",
- "OPTION CONSOLE","OPTION CONSOLE SCREEN | SERIAL | BOTH or OPTION CONSOLE SAVE",
- "OPTION CONSOLE AUTO","OPTION CONSOLE AUTO",
- "OPTION CONSOLE ECHO","OPTION CONSOLE ECHO | NOECHO",
- "OPTION CONSOLE INVERT","OPTION CONSOLE INVERT | NOINVERT",
- "OPTION CONTROLS","OPTION CONTROLS nn",
- "OPTION COUNT","OPTION COUNT pin1, pin2, pin3, pin4",
- "OPTION CRLF","OPTION CRLF CR | LF | CRLF",
- "OPTION DEFAULT","OPTION DEFAULT FLOAT | INTEGER | STRING | NONE",
- "OPTION DEFAULT COLOURS","OPTION DEFAULT COLOURS foreground [,background]",
- "OPTION DEFAULT MODE","OPTION DEFAULT MODE n [, bits [, font]]",
- "OPTION DISPLAY","OPTION DISPLAY lines [,chars]",
- "OPTION DVI","OPTION DVI ON | OFF",
- "OPTION EDIT FONT","OPTION EDIT FONT SMALL | NORMAL | MEDIUM | LARGE",
- "OPTION EXPLICIT","OPTION EXPLICIT",
- "OPTION F1","OPTION F1 string$",
- "OPTION F5","OPTION F5 | F6 | F7 | F8 | F9 string$",
- "OPTION F11","OPTION F11 string$",
- "OPTION F12","OPTION F12 string$",
- "OPTION KEYBOARD","OPTION KEYBOARD nn [, capslock] [, numlock] [, repeatstart] [, repeatrate]",
- "OPTION KEYBOARD REPEAT","OPTION KEYBOARD REPEAT firstchar, nextchar",
- "OPTION LCDPANEL","OPTION LCDPANEL options",
- "OPTION LEGACY","OPTION LEGACY ON | OFF",
- "OPTION LIST",hOptList,
- "OPTION LOGGING","OPTION LOGGING ON | OFF",
- "OPTION MILLISECONDS","OPTION MILLISECONDS ON | OFF",
- "OPTION PICOMITE","OPTION PICOMITE VGA | HDMI | device [, resolution] | NONE",
- "OPTION PIN","OPTION PIN nbr",
- "OPTION PRINTSCREEN","OPTION PRINTSCREEN ON | OFF | FORMAT PNG | BMP",
- "OPTION RADIO","OPTION RADIO BOTH | WEB | BLUETOOTH | NONE",
- "OPTION RESET","OPTION RESET",
- "OPTION RESOLUTION","OPTION RESOLUTION resolution [, speed]",
- "OPTION RTC CALIBRATE","OPTION RTC CALIBRATE ?n",
- "OPTION SD TIMING","OPTION SD TIMING NORMAL | FAST",
- "OPTION SDCARD","OPTION SDCARD CS [, CD [,WP]] | DISABLE",
- "OPTION SCREEN KEYBOARD","OPTION SCREEN KEYBOARD n [, M]",
- "OPTION SEARCH PATH","OPTION SEARCH PATH pathname$",
- "OPTION SERIAL PULLUP","OPTION SERIAL PULLUP ENABLE | DISABLE",
- "OPTION STATUS","OPTION STATUS ON | OFF",
- "OPTION TAB","OPTION TAB 2 | 3 | 4 | 8",
- "OPTION TCP SERVER PORT","OPTION TCP SERVER PORT n [, timeout]",
- "OPTION TELNET CONSOLE","OPTION TELNET CONSOLE ON | ONLY | OFF",
- "OPTION TFTP","OPTION TFTP OFF | ON",
- "OPTION TIMEZONE","OPTION TIMEZONE hours [, EU | US | AU | NZ | rule$] | OFF",
- "OPTION UDP SERVER PORT","OPTION UDP SERVER PORT n [, timeout]",
- "OPTION USBKEYBOARD","OPTION USBKEYBOARD | UK | US | DE | FR | ES [,noLED]",
- "OPTION VCC","OPTION VCC voltage",
- "OPTION WEB MESSAGES","OPTION WEB MESSAGES ON | OFF",
- "OPTION WIFI","OPTION WIFI ssid$, password$ [, name$] [, ipaddress$, mask$, gateway$] [, country$]",
- "OPTION Y_AXIS","OPTION Y_AXIS UP | DOWN",
- "OR","OR value OR value",
- "PAGE AFFINE","PAGE AFFINE from TO to, u%(), v%(), du%(), dv%() [,step] [,first] [,left] [,width] [,edge] [,transparent]",
- "PAGE AND_PIXELS","PAGE AND_PIXELS sourcepage1, sourcepage2, destinationpage",
- "PAGE COPY","PAGE COPY n TO m [,when]",
- "PAGE LIST","PAGE LIST",
- "PAGE OR_PIXELS","PAGE OR_PIXELS sourcepage1, sourcepage2, destinationpage",
- "PAGE RESIZE","PAGE RESIZE pageno, width, height",
- "PAGE SCROLL","PAGE SCROLL pageno, x, y [,fillcolour]",
- "PAGE SPAN","PAGE SPAN from TO to, left%(), right%() [,step] [,first] [,fill] [,transparent] [,outside]",
- "PAGE STITCH","PAGE STITCH frompage1, from_page_2, topage, offset",
- "PAGE WARPH","PAGE WARPH from TO to, xoff%() [,step] [,first] [,phase] [,edge] [,transparent] [,rows%()]",
- "PAGE WARPV","PAGE WARPV from TO to, yoff%() [,step] [,first] [,phase] [,edge] [,transparent]",
- "PAGE WRITE","PAGE WRITE n",
- "PAGE XOR_PIXELS","PAGE XOR_PIXELS sourcepage1, sourcepage2, destinationpage",
- "PAUSE","PAUSE delay mS",
- "PEEK(BP","PEEK(BP var)",
- "PEEK(BYTE","PEEK(BYTE addr%)",
- "PEEK(FLOAT","PEEK(FLOAT addr%",
- "PEEK(INTEGER","PEEK(INTEGER addr%)",
- "PEEK(PROGMEM","PEEK( PROGMEM, ?offset)",
- "PEEK(SHORT","PEEK(SHORT addr%)",
- "PEEK(SP","PEEK(SP var)",
- "PEEK(STEPPER","PEEK(STEPPER X | Y | Z | A | ACTIVE | STATUS | BUFFER)",
- "PEEK(VAR","PEEK(VAR var, ?offset)",
- "PEEK(VARADDR","PEEK(VARADDR var)",
- "PEEK(VARHEADER","PEEK(VARHEADER var)",
- "PEEK(WORD","PEEK(WORD addr%)",
- "PEEK(WP","PEEK(WP var)",
- "PHONETIC",hTtsSam,
- "PI","PI",
- "PIN","PIN( pin | function$)",
- "PIN(","PIN( pin ) = value",
- "PIXEL","PIXEL x, y [,colour]",
- "PIXEL(","PIXEL( x, y [,page_number])",
- "PLAY EFFECT","PLAY EFFECT file$ [,interrupt]",
- "PLAY FLAC","PLAY FLAC file$ [, interrupt]",
- "PLAY MODFILE","PLAY MODFILE file$ [,samplerate]",
- "PLAY MODSAMPLE","PLAY MODSAMPLE sampleno, channelno [,volume] [,samplerate] [,pan] [,LOOP]",
- "PLAY MODSAMPLE CHANGE","PLAY MODSAMPLE CHANGE channelno [,volume] [,samplerate] [,pan]",
- "PLAY MODSAMPLE STOP","PLAY MODSAMPLE STOP [channelno]",
- "PLAY MP3","PLAY MP3 file$ [, interrupt]",
- "PLAY NEXT","PLAY NEXT",
- "PLAY PAUSE","PLAY PAUSE",
- "PLAY PREVIOUS","PLAY PREVIOUS",
- "PLAY RESUME","PLAY RESUME",
- "PLAY SOUND","PLAY SOUND soundno, channelno, type [,frequency] [,volume]",
- "PLAY STOP","PLAY STOP",
- "PLAY TONE","PLAY TONE left , right [, dur [, interrupt]]",
- "PLAY TTS",hTts,
- hTtsClose,hTtsClose,
- hTtsFile,hTtsFileS,
- hTtsPhon,hTtsSam,
- hTtsVoice,hTtsVoiceS,
- "PLAY VOLUME","PLAY VOLUME left, right",
- "PLAY WAV","PLAY WAV file$ [, interrupt]",
- "POKE BYTE","POKE BYTE addr%, byte",
- "POKE FLOAT","POKE FLOAT addr%, float!",
- "POKE INTEGER","POKE INTEGER addr%, int%",
- "POKE SHORT","POKE SHORT addr%, short%",
- "POKE VAR","POKE VAR var, offset, byte",
- "POKE WORD","POKE WORD addr%, word%",
- "POLYGON","POLYGON n[()], xarray%(), yarray%() [, bordercolour[()]] [, fillcolour[()]]",
- "PORT(","PORT(start, nbr [,start, nbr] ...) = value or value = PORT(start, nbr [,start, nbr]?)",
- "POS","POS",
- "PRINT","PRINT expression [[,; ]expression] ... | PRINT #nbr, expression [[,; ]expression] ?",
- "PRINT #GPS","PRINT #GPS, string$",
- "PRINT @(","PRINT @(x, y [, m] ) expression",
- "PULSE","PULSE pin, width",
- "PULSIN(","pulsewidth = PULSIN( pin, polarity [, t1 [, t2]])",
- "PWM","PWM channel, freq, chA [, chB [, chC ]] | PWM channel, STOP",
- "RAD(","RAD( degrees )",
- "RAY CAMERA","RAY CAMERA x, y, angle [, fov]",
- "RAY CAST","RAY CAST angle",
- "RAY CELL","RAY CELL x, y, value",
- "RAY CLOSE","RAY CLOSE",
- "RAY COLOUR","RAY COLOUR floor, ceiling [, floor_bg, ceiling_bg, floor_pat, ceiling_pat]",
- "RAY DEFINE","RAY DEFINE type, fg, bg, pattern [, door]",
- "RAY DOOR","RAY DOOR x, y, offset  or  RAY DOOR CLOSE x, y  or  RAY DOOR CLEAR",
- "RAY MAP","RAY MAP w, h, map%()  or  RAY MAP w, h, map$()",
- "RAY MINIMAP","RAY MINIMAP x, y, size",
- "RAY MOVE","RAY MOVE speed [, strafe]",
- "RAY RENDER","RAY RENDER",
- "RAY SPRITE","RAY SPRITE id, n, x, y  or  RAY SPRITE REMOVE id  or  RAY SPRITE CLEAR",
- "RAY TURN","RAY TURN degrees",
- "RAY(","RAY(MAPW|MAPH|CAMX|CAMY|CAMA|DIST col|WALL col|CELL x,y|CASTDIST|CASTWALL|CASTSIDE|CASTX|CASTY|DOOR x,y|DEFINE type,p|SPRITES|SPRITEX id|SPRITEY id)",
- "RBOX","RBOX x, y, w, h [, r] [,colour] [,fill]",
- "READ","READ variable[, variable]...",
- "REM","REM text$",
- "RENAME","RENAME old$ AS new$",
- "RESTORE","RESTORE [line]",
- "RETURN","RETURN",
- "RGB(","RGB(red, green, blue [, trans])",
- "RIGHT$(","RIGHT$( string$, number-of-chars)",
- "RMDIR","RMDIR dir$",
- "RND(","RND( [ number ] )",
- "ROTATE","IMAGE ROTATE x, y, width, height, new_x, new_y, angle! [,page_number]",
- "RUN","RUN file$ [, cmdline]",
- "SAVE COMPRESSED IMAGE","SAVE COMPRESSED IMAGE file$ [,x, y, w, h]",
- "SAVE IMAGE","SAVE IMAGE file$ [,x, y, w, h]",
- "SAVE PNG","SAVE PNG file$ [,x, y, w, h]",
- "SEEK","SEEK [#]fnbr, pos",
- "SELECT","SELECT CASE value",
- "SELECT CASE","SELECT CASE value",
- "SERVO","SERVO channel, freq, chA [, chB [, chC ]] | SERVO channel, STOP",
- "SETPIN","SETPIN pin, cfg [, target] [, option]",
- "SETPIN","SETPIN pin, ARAW",
- "SETTICK","SETTICK period, target [, nbr]",
- "SGN(","SGN( number )",
- "SIN(","SIN( radians ) ",
- "SLEW","SLEW dRA1, dDec1, flipRA, flipDec, dRA2, dDec2, mountRA, mountDec, ra, dec, lst",
- "SORT","SORT array() [,indexarray()]",
- "SPACE$(","SPACE$( number )",
- "SPI CLOSE","SPI CLOSE",
- "SPI OPEN","SPI OPEN speed, mode, bits",
- "SPI READ","SPI READ nbr, array()",
- "SPI WRITE","SPI WRITE nbr,[ 1, ... | String$ | array() ]",
- "SPI(","SPI(  )",
- "SPI2 CLOSE","SPI2 CLOSE",
- "SPI2 OPEN","SPI2 OPEN speed, mode, bits",
- "SPI2 READ","SPI2 READ nbr, array()",
- "SPI2 WRITE","SPI2 WRITE nbr,[ 1, ... | String$ | array() ]",
- "SPI2(","SPI2(  )",
- "SPRITE CLOSE","SPRITE CLOSE [#]n",
- "SPRITE CLOSE ALL","SPRITE CLOSE ALL",
- "SPRITE COPY","SPRITE COPY [#]n, [#]m, nbr",
- "SPRITE HIDE","SPRITE HIDE [#]n",
- "SPRITE HIDE ALL","SPRITE HIDE ALL",
- "SPRITE HIDE SAFE","SPRITE HIDE SAFE [#]n",
- "SPRITE INTERRUPT","SPRITE INTERRUPT sub",
- "SPRITE LOAD","SPRITE LOAD fname$ [,start_sprite_number]",
- "SPRITE LOADARRAY","SPRITE LOADARRAY [#]n, w, h, array%()",
- "SPRITE LOADPNG","SPRITE LOADPNG [#]n, fname$ [, transparency_cut_off]",
- "SPRITE MOVE","SPRITE MOVE",
- "SPRITE NEXT","SPRITE NEXT [#]n, x, y",
- "SPRITE NOINTERUPT","SPRITE NOINTERRUPT",
- "SPRITE READ","SPRITE READ [#]n, x , y, w, h [,pagenumber]",
- "SPRITE RESTORE","SPRITE RESTORE",
- "SPRITE SCROLL","SPRITE SCROLL x, y [,col]",
- "SPRITE SCROLLR","SPRITE SCROLLR x, y, w, h, delta_x, delta_y [,col]",
- "SPRITE SHOW","SPRITE SHOW [#]n, x,y, layer, [orientation]",
- "SPRITE SHOW SAFE","SPRITE SHOW SAFE [#]n, x,y, layer [,orientation] [,ontop]",
- "SPRITE SWAP","SPRITE SWAP [#]n1, [#]n2 [,orientation]",
- "SPRITE TRANSPARENCY","SPRITE TRANSPARENCY [#]n, transparency",
- "SPRITE WRITE","SPRITE WRITE [#]n, x y",
- "SPRITE(C","SPRITE(C, [#]n [, m ])",
- "SPRITE(D","SPRITE(D, ,spriteno1, spriteno2)",
- "SPRITE(E","SPRITE(E,spriteno)",
- "SPRITE(H","SPRITE(H,[#]n)",
- "SPRITE(L","SPRITE(L, [#]n)",
- "SPRITE(N","SPRITE(N [,n ])",
- "SPRITE(S","SPRITE(S)",
- "SPRITE(T","SPRITE(T,spriteno)",
- "SPRITE(V","SPRITE(V,spriteno1,spriteno2)",
- "SPRITE(W","SPRITE(W, [#]n)",
- "SPRITE(X","SPRITE(X, [#]n)",
- "SPRITE(Y","SPRITE(Y, [#]n)",
- "SQL CLOSE","SQL CLOSE [QUERY]",
- "SQL CREATE","SQL CREATE type [, table$]",
- "SQL EXEC","SQL EXEC sql$ [, value ...]",
- "SQL INSERT","SQL INSERT var [, table$]",
- "SQL OPEN","SQL OPEN file$ [, poolKB [, cacheKB]]",
- "SQL QUERY","SQL QUERY sql$ [, value ...]",
- "SQL(","SQL( NEXT | n | FETCH var | SELECT sql$, array() [, value ...] | COLUMNS | NAME n | ISNULL n | TYPE n | ROWS | ID | LONGSTRING n, array%() )",
- "SQR(","SQR( number )",
- "STAR","STAR body alt, az [, ra, dec]  or  STAR alt, az, ra2000, dec2000 [, pm_ra, pm_dec] [, ra, dec]",
- "STATIC","STATIC variable [, variables]",
- "STATIC FLOAT","STATIC FLOAT variable [, variables]",
- "STATIC INTEGER","STATIC INTEGER variable [, variables]",
- "STATIC STRING","STATIC STRING variable [, variables]",
- "STEP","FOR counter = start TO finish [STEP increment]",
- "STEPPER","STEPPER INIT | CLOSE | AXIS | TUNE | GCODE | RUN | STATUS | ... (see Stepper_Reference.pdf)",
- "STR$(","STR$( number [, m [, n [, c$ ]]]  )",
- "STR2BIN(","STR2BIN(type, string$ [,BIG])",
- "STRING$(","STRING$( nbr, ascii | string$ )",
- "SUB","SUB xxx (arg1 [,arg2, ?])",
- "TAB(","TAB( number )",
- "TAN(","TAN( radians ) ",
- "TEMPR START","TEMPR START pin [, precision]",
- "TEMPR(","TEMPR( pin )",
- "TEXT",hText,
- "THEN","IF expr THEN stmt [: stmt]",
- "THREAD EXIT","THREAD EXIT",
- "THREAD HOLD","THREAD HOLD",
- "THREAD LIST","THREAD LIST",
- "THREAD LOCK","THREAD LOCK k [, timeout]",
- "THREAD PAUSE","THREAD PAUSE n",
- "THREAD PRIORITY","THREAD PRIORITY n, p",
- "THREAD RELEASE","THREAD RELEASE",
- "THREAD RESUME","THREAD RESUME n",
- "THREAD SIZE","THREAD SIZE kb [, locals [, nest]]",
- "THREAD SLICE","THREAD SLICE ms",
- "THREAD START","THREAD START n [SIZE kb] [LOCALS m] [NEST d] [PRIORITY p], sub [, argument ...]",
- "THREAD STOP","THREAD STOP n",
- "THREAD UNLOCK","THREAD UNLOCK k",
- "THREAD WAIT","THREAD WAIT n [, timeout]",
- "THREAD WAIT FLAG","THREAD WAIT FLAG f [, timeout]",
- "THREAD YIELD","THREAD YIELD",
- "TIME$","TIME$ = 'HH:MM:SS'  | TIME$ = ?sec or string$ = TIME$",
- "TIMER","TIMER = msec or value = TIMER",
- "TMC22XX","TMC22xx pin, chip, address, current, holdpct, microsteps [,rsense] [,stealthchop] | SGTHRS | TCOOLTHRS | CLOSE",
- "TO","TO FOR counter = start TO finish [STEP increment]",
- "TOUCH(","TOUCH( X|Y|DOWN|UP|REF|LASTREF|LASTX|LASTY|X2|Y2|XN n|YN n )",
- "TOUCH( SWIPE","TOUCH( SWIPE|SWL|SWR|SWU|SWD|TAP|DTAP|HOLD|TTAP )",
- "TOUCH( PINCH","TOUCH( PINCH|EXPAND|CONTRACT|ROTATE|CW|CCW )",
- "TRACE","TRACE option",
- "TRACE LIST","TRACE LIST nn",
- "TRACE OFF","TRACE OFF",
- "TRACE ON","TRACE ON",
- "TRIANGLE","TRIANGLE X1, Y1, X2, Y2, X3, Y3 [, Colour [, FILL]]",
- "TURTLE BACKWARD","TURTLE BACKWARD n",
- "TURTLE BEGIN FILL","TURTLE BEGIN FILL",
- "TURTLE DOT","TURTLE DOT",
- "TURTLE DRAW CIRCLE","TURTLE DRAW CIRCLE x, y, r",
- "TURTLE DRAW LINE","TURTLE DRAW LINE x1, y1, x2, y2",
- "TURTLE DRAW PIXEL","TURTLE DRAW PIXEL x, y",
- "TURTLE DRAW TURTLE","TURTLE DRAW TURTLE",
- "TURTLE END FILL","TURTLE END FILL",
- "TURTLE FILL COLOUR","TURTLE FILL COLOUR col",
- "TURTLE FILL PIXEL","TURTLE FILL PIXEL x, y",
- "TURTLE FORWARD","TURTLE FORWARD n",
- "TURTLE HEADING","TURTLE HEADING deg",
- "TURTLE MOVE","TURTLE MOVE x, y",
- "TURTLE PEN DOWN","TURTLE PEN DOWN",
- "TURTLE PEN UP","TURTLE PEN UP",
- "TURTLE RESET","TURTLE RESET",
- "TURTLE TURN LEFT","TURTLE TURN LEFT deg",
- "TURTLE TURN RIGHT","TURTLE TURN RIGHT deg",
- "TUTTLE PEN COLOUR","TURTLE PEN COLOUR col",
- "UCASE$(","UCASE$( string$ )",
- "UNTIL","LOOP UNTIL expression",
- "UPDATE FIRMWARE","UPDATE FIRMWARE",
- "USER","USER LOAD file$ | USER CLOSE | USER module's command",
- "USER(","USER( module's function )",
- "VAL(","VAL( string$ )",
- "VAR CLEAR","VAR CLEAR",
- "VAR RESTORE","VAR RESTORE",
- "VAR SAVE","VAR SAVE var [, var] ?",
- "WATCHDOG","WATCHDOG timeout | OFF | HW timeout | HW OFF",
- "WEB CLOSE TCP CLIENT","WEB CLOSE TCP CLIENT",
- "WEB CONNECT","WEB CONNECT [ssid$, password$ [, name$] [, ipaddress$, mask$, gateway$] [, country$]]",
- "WEB MQTT CLOSE","WEB MQTT CLOSE",
- "WEB MQTT CONNECT","WEB MQTT CONNECT address$, port, user$, password$ [, interrupt]",
- "WEB MQTT PUBLISH","WEB MQTT PUBLISH topic$, message$ [, qos] [, retain]",
- "WEB MQTT SUBSCRIBE","WEB MQTT SUBSCRIBE topic$ [, qos]",
- "WEB MQTT UNSUBSCRIBE","WEB MQTT UNSUBSCRIBE topic$",
- "WEB NTP","WEB NTP [, NTPserver$ [, timeout]]",
- "WEB OPEN TCP CLIENT","WEB OPEN TCP CLIENT address$, port [, timeout]",
- "WEB OPEN TCP STREAM","WEB OPEN TCP STREAM address$, port [, timeout]",
- "WEB OPEN TLS CLIENT","WEB OPEN TLS CLIENT address$, port [, timeout]",
- "WEB OPEN TLS STREAM","WEB OPEN TLS STREAM address$, port [, timeout]",
- "WEB PING","WEB PING address$ [, count [, timeout [, avgvar]]]",
- "WEB SCAN","WEB SCAN [array%()]",
- "WEB TCP CLIENT READ","WEB TCP CLIENT READ buff%() [, timeout]",
- "WEB TCP CLIENT REQUEST","WEB TCP CLIENT REQUEST request$, buff%() [, timeout]",
- "WEB TCP CLIENT STREAM","WEB TCP CLIENT STREAM request$, buffer%(), readpointer%, writepointer%",
- "WEB TCP CLIENT WRITE","WEB TCP CLIENT WRITE data%() [, timeout]",
- "WEB TCP CLOSE","WEB TCP CLOSE cb%",
- "WEB TCP INTERRUPT","WEB TCP INTERRUPT InterruptSub",
- "WEB TCP READ","WEB TCP READ cb%, buff%()",
- "WEB TCP SEND","WEB TCP SEND cb%, data%()",
- "WEB TLS CA","WEB TLS CA file$",
- "WEB TLS NOVERIFY","WEB TLS NOVERIFY",
- "WEB TRANSMIT CODE","WEB TRANSMIT CODE cb%, code",
- "WEB TRANSMIT FILE","WEB TRANSMIT FILE cb%, filename$, content-type$",
- "WEB TRANSMIT PAGE","WEB TRANSMIT PAGE cb%, filename$ [, buffersize]",
- "WEB UDP INTERRUPT","WEB UDP INTERRUPT intname | 0",
- "WEB UDP SEND","WEB UDP SEND address$, port, data$",
- "WII CLASSIC CLOSE","WII CLASSIC CLOSE [n]",
- "WII CLASSIC OPEN","WII CLASSIC OPEN [n] [,interrupt [,bitmask] ]",
- "WII MOUSE OPEN","WII MOUSE OPEN [n] [,LEFTBUTTONint] [,RIGHTBUTTONint]",
- "WII MOUSE CLOSE","WII MOUSE CLOSE [n]",
- "WII NUMCHUK OPEN","WII NUNCHUK OPEN [n] [,Zinterrupt [,Cinterrupt] ]",
- "WII NUNCHUK CLOSE","WII NUNCHUK CLOSE [n]",
- "XMODEM RECEIVE","XMODEM RECEIVE [CRUNCH] file$",
- "XMODEM SEND","XMODEM SEND file$",
- "XOR","XOR value XOR value",
- "Z","                ",
- "Z","                ",
- "Z","                ",
- "Z","                "
- };
+static const char help_data[] =
+ "\000\001" "!\003""name!  (a floating point variable)\0"
+ "\000\014" "#COMMENT END\0"
+ "\011\016" "START\0"
+ "\001\007" "DEFINE \"before\", \"after\"\0"
+ "\001\010" "INCLUDE file$\0"
+ "\001\014" "MMDEBUG OFF\0"
+ "\012\013" "N\0"
+ "\000\001" "$\003""name$  (a string variable)\0"
+ "\000\001" "%\003""name%  (an integer variable)\0"
+ "\000\001" "' (single quotation mark)\0"
+ "\000\001" "*[file] [cmdline]\0"
+ "\001\001" "\003""x * y  (multiply)\0"
+ "\001\002" "/\0"
+ "\000\001" "+\003""x + y  (add, or join two strings)\0"
+ "\000\001" "-\003""x - y  (subtract, or negate)\0"
+ "\000\001" "/\003""x / y  (divide)\0"
+ "\001\002" "*\0"
+ "\000\001" "<\003""x < y  (less than)\0"
+ "\001\002" "<\003""x << y  (x shifted left by y bits)\0"
+ "\001\002" "=\003""x <= y  (less than or equal; also =<)\0"
+ "\001\002" ">\003""x <> y  (not equal)\0"
+ "\000\001" "=\003""x = y  (equal; also assigns a value to a variable)\0"
+ "\001\002" "<\003""x =< y  (less than or equal; also <=)\0"
+ "\001\002" ">\003""x => y  (greater than or equal; also >=)\0"
+ "\000\001" ">\003""x > y  (greater than)\0"
+ "\001\002" "=\003""x >= y  (greater than or equal; also =>)\0"
+ "\001\002" ">\003""x >> y  (x shifted right by y bits)\0"
+ "\002\003" ">\003""x >>> y  (x shifted right by y bits, keeping its sign)\0"
+ "\000\001" "\? (question mark)\0"
+ "\000\002" "@(\003""PRINT @(x [, y] [, m]) expression\0"
+ "\000\002" "A: , B: or C:\0"
+ "\001\004" "BS(number)\0"
+ "\001\005" "COS(number)\0"
+ "\001\011" "DC CLOSE\0"
+ "\004\015" "FREQUENCY freq\0"
+ "\004\010" "OPEN freq, pin1 [, pin2] [, pin3] [, interrupt]\0"
+ "\004\011" "START array1!() [, array2!()] [, array3!()] [, C1min, C1max] [, C2min, C2max] [, C3min, C3max]\0"
+ "\004\013" "TRIGGER channel, level [, timeout]\0"
+ "\001\003" "ND\003""x AND y  (bitwise)\0"
+ "\001\003" "RC x, y, r1, [r2], a1, a2 [, c]\0"
+ "\002\011" "RAY ADD in(), value ,out()\0"
+ "\006\014" "INSERT targetarray(), [d1] [,d2] [,d3] [,d4] [,d5] , sourcearray()\0"
+ "\006\011" "SET value, array()\0"
+ "\007\013" "LICE sourcearray(), [d1] [,d2] [,d3] [,d4] [,d5] , destinationarray()\0"
+ "\001\002" "S\003""OPEN fname$ FOR mode AS [#]fnbr, DIM name AS type\0"
+ "\002\004" "C(string$)\0"
+ "\002\005" "IN(number)\0"
+ "\002\005" "TRO body alt, az [, ra, dec]\0"
+ "\006\005" "alt, az, ra2000, dec2000 [, pm_ra, pm_dec] [, ra, dec]\0"
+ "\001\006" "TAN2(y, x)\0"
+ "\002\004" "N(number)\0"
+ "\001\010" "UTOSAVE file$\0"
+ "\011\017" "APPEND [N] file$\0"
+ "\011\012" "N file$\0"
+ "\000\002" "B:\003""A: , B: or C:\0"
+ "\001\006" "ASE$(base, number [, chars])\0"
+ "\002\011" "UDRATE(comm [, timeout])\0"
+ "\001\006" "EZIER x%(), y%() [,n] [,colour]\0"
+ "\001\005" "IN$(number [, chars])\0"
+ "\003\011" "2STR$(type, value [,BIG])\0"
+ "\002\004" "T(var%, bitno) = value\0"
+ "\020\004" "\0"
+ "\003\021" "BANG BITSTREAM pin, n, array()\0"
+ "\010\015" "DHT22 pin, tvar, hvar [,DHT11]\0"
+ "\010\016" "WS2812 type, pin, nbr, colours%()\0"
+ "\003\011" "STREAM pin, n, array() [, mode]\0"
+ "\015\011" "1, n1, array1(), mode1, pin2, n2, array2() [, mode2 [, logic]]\0"
+ "\001\004" "LIT LOAD[BMP] [#]b, fname$ [,x] [,y] [,w] [,h]\0"
+ "\005\004" "x1, y1, x2, y2, w, h [,page] [,orientation]\0"
+ "\005\012" "CLOSE [#]b\0"
+ "\006\017" "OMPRESSED address, x, y [,colour]\0"
+ "\005\012" "FLASH n, to, xin, yin, xout, yout, width, height [,colour]\0"
+ "\006\020" "RAMEBUFFER from, to, xin, yin, xout, yout, width, height [,colour]\0"
+ "\005\013" "MEMORY address, x, y [,colour]\0"
+ "\005\011" "READ [#]b, x, y, w, h [,page]\0"
+ "\007\013" "SIZE from, to, xin, yin, widthin, heightin, xout, yout, widthout, heightout [,colour]\0"
+ "\005\012" "WRITE [#]b, x, y [,orientation]\0"
+ "\002\021" "UETOOTH CONNECT [SPEAKER | SERIAL | KEYBOARD] name$ [, pin$]\0"
+ "\060\021" "addr$ [, pin$]\0"
+ "\012\024" "DISCONNECT\0"
+ "\024\033" " SERIAL\0"
+ "\012\020" "FORGET [addr$]\0"
+ "\012\016" "SCAN [seconds]\0"
+ "\013\020" "TATUS [#nbr]\0"
+ "\012\016" "TEST freq\0"
+ "\017\023" "STOP\0"
+ "\001\006" "OUND(array() [,dimension])\0"
+ "\002\003" "X x, y, w, h [,lw] [,c] [,fill]\0"
+ "\004\016" "AND_PIXELS x, y, w, h, colour [,page]\0"
+ "\004\015" "OR_PIXELS x, y, w, h, colour [,page]\0"
+ "\004\016" "XOR_PIXELS x, y, w, h, colour [,page]\0"
+ "\001\005" "YTE(var$, byteno)=value\0"
+ "\022\005" "\0"
+ "\000\002" "C:\003""A: , B: or C:\0"
+ "\001\004" "ALL usersubname$ [,usersubparameters,..]\0"
+ "\004\005" "(userfunname$ [,userfunparameters,..])\0"
+ "\002\011" "N CLOSE\0"
+ "\004\012" "FILTER index, eid, type, config, id1, id2\0"
+ "\013\021" "GLOBAL id, eid, idr, eidr\0"
+ "\004\010" "OPEN index, speed, mode\0"
+ "\020\010" "0, mode, prescaler, seg1, seg2, sjw\0"
+ "\063\010" ", brs, dsize, dprescaler, dseg1, dseg2, dsjw\0"
+ "\004\010" "READ fifo, id, eid, rtr, dlc, msg, fmi, ret\0"
+ "\045\010" "(), fmi, ret\0"
+ "\004\010" "SEND id, eid, rtr, dlc, msg, ret\0"
+ "\037\010" "(), ret\0"
+ "\005\011" "TART\0"
+ "\006\010" "OP\0"
+ "\002\004" "SE testexp [[, testexp] ...]\0"
+ "\011\004" "-n [[, test-n] ...]\0"
+ "\005\011" "ELSE\0"
+ "\005\007" "IS comparison\0"
+ "\002\003" "T S$, N$\0"
+ "\001\002" "C file$ [, options$]\0"
+ "\001\005" "HAIN file$ [, cmdline$]\0"
+ "\002\005" "DIR dir$\0"
+ "\002\007" "OICE(condition, ExpressionIfTrue, ExpressionIfFalse)\0"
+ "\002\005" "R$(number)\0"
+ "\001\005" "INT(number)\0"
+ "\002\006" "RCLE x, y, r [,lw] [, a] [, c] [, fill]\0"
+ "\001\010" "LASSIC(funct [, channel])\0"
+ "\002\005" "EAR\0"
+ "\002\012" "ICK(DOWN)\0"
+ "\006\015" "LASTREF)\0"
+ "\012\013" "X)\0"
+ "\012\013" "Y)\0"
+ "\006\011" "REF)\0"
+ "\006\010" "UP)\0"
+ "\006\007" "X)\0"
+ "\006\007" "Y)\0"
+ "\002\005" "OSE [#]fnbr [,[#]fnbr] ...\0"
+ "\006\011" "GPS\0"
+ "\002\003" "S [colour]\0"
+ "\001\005" "OLOR fore [, back]\0"
+ "\004\006" "UR fore [, back]\0"
+ "\007\012" "MAP inarray%(), outarray%() [,colourmap%()]\0"
+ "\002\005" "NST id = expression [, id = expression] ... etc\0"
+ "\003\010" "TINUE\0"
+ "\010\013" " DO\0"
+ "\011\014" "FOR\0"
+ "\004\030" "ROLLER CLASSIC CLOSE [channel]\0"
+ "\023\027" "OPEN [channel] [, interrupt [, bitmask]]\0"
+ "\013\026" "MOUSE CLOSE [channel]\0"
+ "\027\026" "0\0"
+ "\021\025" "OPEN [channel] [, LBinterrupt] [, RBinterrupt] [, sensitivity] [, LBUpinterrupt]\0"
+ "\026\025" "0 [, LBinterrupt] [, RBinterrupt] [, sensitivity] [, LBUpinterrupt]\0"
+ "\013\030" "NUNCHUK CLOSE [channel]\0"
+ "\023\027" "OPEN [channel] [, Zinterrupt [, Cinterrupt]]\0"
+ "\002\004" "PY fname1$ TO fname2$\0"
+ "\012\004" "$ TO dirname$\0"
+ "\002\004" "S(number)\0"
+ "\001\013" "PU RESTART\0"
+ "\004\011" "SLEEP s\0"
+ "\001\004" "SUB name [type [, type] ...]\0"
+ "\001\010" "TRLVAL([#]ref)\0"
+ "\001\004" "WD$\0"
+ "\000\003" "DAC n, voltage\0"
+ "\004\011" "START freq, array1%() [, array2%()] [, interrupt]\0"
+ "\006\010" "OP\0"
+ "\002\004" "TA constant[,constant]..\0"
+ "\003\005" "E$ = \"DD-MM-YY[YY]\"\0"
+ "\013\005" "/MM/YY[YY]\"\0"
+ "\005\005" "\0"
+ "\004\012" "TIME$(n)\0"
+ "\002\005" "Y$(date$)\0"
+ "\005\010" "NOW)\0"
+ "\001\012" "EFINEFONT #Nbr\0"
+ "\002\004" "G(radians)\0"
+ "\002\006" "VICE device [arguments]\0"
+ "\007\017" "SERIALRX pin, baudrate, string$, timeout, status [, nbr] [, terminators$]\0"
+ "\015\017" "TX pin, baudrate, string$\0"
+ "\006\016" "(CLASSIC funct)\0"
+ "\007\016" "GAMEPAD channel, funct)\0"
+ "\007\014" "MOUSE channel, funct)\0"
+ "\007\017" "NUNCHUCK funct)\0"
+ "\007\012" "WII funct)\0"
+ "\001\005" "HT22 pin, tvar, hvar [,DHT11]\0"
+ "\001\003" "IM [type] decl [,decl]..\0"
+ "\004\011" "FLOAT decl [,decl]..\0"
+ "\004\013" "INTEGER decl [,decl]..\0"
+ "\004\012" "STRING decl [,decl]..\0"
+ "\002\005" "R$(fspec, type)\0"
+ "\012\005" ")\0"
+ "\005\005" ")\0"
+ "\002\011" "STANCE(trigger, echo)\0"
+ "\015\011" "-echo)\0"
+ "\001\002" "O <statements> LOOP\0"
+ "\024\002" " UNTIL expression\0"
+ "\025\002" "WHILE expression\0"
+ "\003\010" "UNTIL expression <statements> LOOP\0"
+ "\003\010" "WHILE expression <statements> LOOP\0"
+ "\001\013" "RAW3D SHOW n, x, y, z [,nocull] [,usefurthest]\0"
+ "\007\014" "WRITE n, x, y, z [,nocull] [,usefurthest]\0"
+ "\006\017" "(DISTANCE n)\0"
+ "\007\010" "X n)\0"
+ "\010\013" "MAX n)\0"
+ "\011\013" "IN n)\0"
+ "\007\010" "Y n)\0"
+ "\010\013" "MAX n)\0"
+ "\011\013" "IN n)\0"
+ "\007\010" "Z n)\0"
+ "\002\005" "IVE drive$\0"
+ "\000\004" "EDIT [file$]\0"
+ "\001\004" "LSE\0"
+ "\004\007" " IF expression THEN\0"
+ "\004\006" "IF expression THEN\0"
+ "\001\003" "ND [noend]\0"
+ "\004\003" "cmd$\0"
+ "\004\010" "CSUB\0"
+ "\004\016" "DEFINEFONT\0"
+ "\004\014" "FUNCTION\0"
+ "\004\006" "IF\0"
+ "\004\012" "SELECT\0"
+ "\005\007" "UB\0"
+ "\004\010" "TYPE\0"
+ "\003\005" "IF\0"
+ "\001\004" "OF([#]fnbr)\0"
+ "\001\006" "POCH(DATETIME$)\0"
+ "\001\005" "RASE variable [,variable]..\0"
+ "\002\005" "ROR [error_msg$]\0"
+ "\001\005" "VAL(string$)\0"
+ "\001\007" "XECUTE command$\0"
+ "\002\007" "IT DO\0"
+ "\005\010" "FOR\0"
+ "\006\015" "UNCTION\0"
+ "\005\010" "SUB\0"
+ "\002\004" "P(number)\0"
+ "\000\007" "FIELD$(string1, nbr [, string2 [, string3]])\0"
+ "\002\005" "LES [#nbr ,] [fspec$] [,sort]\0"
+ "\003\004" "L x, y, fillcolour [,bordercolour]\0"
+ "\002\004" "X(number)\0"
+ "\001\005" "LAG(n%)=value\0"
+ "\010\005" "\0"
+ "\004\005" "S=value%\0"
+ "\003\013" "SH CHAIN n\0"
+ "\006\017" "DISK LOAD n, file$ [, O]\0"
+ "\035\017" "VERWRITE]\0"
+ "\006\013" "ERASE n\0"
+ "\014\017" "ALL\0"
+ "\006\012" "LIST [#nbr ,] [n [, ALL]]\0"
+ "\007\012" "OAD n\0"
+ "\013\020" "IMAGE n, file$ [, O]\0"
+ "\036\020" "VERWRITE]\0"
+ "\006\017" "OVERWRITE n\0"
+ "\006\011" "RUN n\0"
+ "\006\012" "SAVE n\0"
+ "\002\005" "USH [#]fnbr\0"
+ "\001\002" "M\0"
+ "\001\004" "ONT [#]font-number [, scaling]\0"
+ "\014\004" " | name$ [, pixels]\0"
+ "\005\012" "CLOSE [#]font | name$ | ALL  (TrueType fonts)\0"
+ "\002\003" "R counter = start TO finish [STEP increment]\0"
+ "\003\010" "MAT$(nbr [, fmt$])\0"
+ "\001\013" "RAMEBUFFER\0"
+ "\013\022" " AFFINE from, to, u%(), v%(), du%(), dv%() [, step] [, first] [, left] [, width] [, edge] [, transparent]\0"
+ "\014\022" "BACKUP\0"
+ "\014\021" "CLOSE\0"
+ "\021\021" " [which]\0"
+ "\015\020" "OPY from, to [, B]\0"
+ "\015\022" "REATE [width] [, height]\0"
+ "\022\022" "\0"
+ "\022\022" " 2\0"
+ "\014\021" "LAYER [colour]\0"
+ "\022\025" "TOP [colour]\0"
+ "\014\021" "MERGE [colour] [, B]\0"
+ "\014\023" "RESTORE [x, y, w, h]\0"
+ "\014\020" "SPAN from, to, left%(), right%() [, step] [, first] [, fill] [, transparent] [, outside]\0"
+ "\014\020" "WAIT\0"
+ "\016\021" "RPH from, to, xoff%() [, step] [, first] [, phase] [, edge] [, transparent] [, rows%()]\0"
+ "\020\021" "V from, to, yoff%() [, step] [, first] [, phase] [, edge] [, transparent]\0"
+ "\015\022" "INDOW x, y, page [, I or B]\0"
+ "\015\021" "RITE [F | N]\0"
+ "\022\021" "where\0"
+ "\027\021" "$\0"
+ "\001\010" "UNCTION xxx (arg1 [,arg2, ...]) [AS <type>] <statements> <statements> xxx = <return value> END FUNCTION\0"
+ "\000\016" "GAMEPAD COLOUR channel, colour\0"
+ "\012\021" "NFIGURE vid,pid,i0,c0,i1,c1,i2,c2,i3,c3,i4,c4,i5,c5,i6,c6,i7,c7,i8,c8,i9,c9,i10,c10,i11,c11,i12,c12,i13,c13,i14,c14,i15,c15\0"
+ "\010\016" "HAPTIC channel, left, right\0"
+ "\010\031" "INTERRUPT DISABLE channel\0"
+ "\022\030" "ENABLE channel, int [,mask]\0"
+ "\010\017" "MONITOR or GAMEPAD MONITOR SILENT\0"
+ "\020\023" "OFF\0"
+ "\001\013" "ETSCANLINE\0"
+ "\001\011" "IT CLONE \"owner/repo\" [, branch$] [, folder$]\0"
+ "\007\011" "SE\0"
+ "\004\007" "LOG [n]\0"
+ "\004\010" "PULL\0"
+ "\006\010" "SH message$\0"
+ "\004\012" "STATUS\0"
+ "\001\005" "OSUB target\0"
+ "\002\004" "TO target\0"
+ "\001\004" "PS()\0"
+ "\004\014" "ALTITUDE)\0"
+ "\004\010" "DATE)\0"
+ "\005\007" "OP)\0"
+ "\004\007" "FIX)\0"
+ "\004\011" "GEOID)\0"
+ "\004\012" "JULIAN)\0"
+ "\004\014" "LATITUDE)\0"
+ "\005\015" "ONGITUDE)\0"
+ "\004\016" "SATELLITES)\0"
+ "\005\014" "IDEREAL)\0"
+ "\005\011" "PEED)\0"
+ "\004\010" "TIME)\0"
+ "\005\011" "RACK)\0"
+ "\004\011" "VALID)\0"
+ "\001\003" "UI\0"
+ "\003\012" " BITMAP x, y, bits [, width] [, height] [, scale] [, c] [, bc]\0"
+ "\004\011" "CLICK [x, y]\0"
+ "\012\016" "DOWN\0"
+ "\012\015" "PIN pin [, INV]\0"
+ "\016\021" "OFF\0"
+ "\012\014" "UP\0"
+ "\005\012" "URSOR x, y\0"
+ "\013\021" "COLOUR colour\0"
+ "\013\017" "HIDE\0"
+ "\013\025" "LINK MOUSE\0"
+ "\014\017" "OAD fname$\0"
+ "\013\016" "OFF\0"
+ "\014\015" "N [n [,x, y [,colour]]]\0"
+ "\013\017" "SHOW\0"
+ "\013\027" "UNLINK MOUSE\0"
+ "\004\013" "LISTBOX [#]ref, array$(), x, y, w, h [,fc] [,bc] [,maxrows]\0"
+ "\014\022" "CANCEL\0"
+ "\004\012" "SLIDER [#]ref, x, y, w, h [,fc] [,bc] [,min] [,max] [,inc]\0"
+ "\004\021" "TEST LCDPANEL\0"
+ "\011\016" "TOUCH\0"
+ "\000\004" "HELP [searchtext]\0"
+ "\002\005" "X$(number [, chars])\0"
+ "\001\005" "UMID pin, tvar, hvar [,DHT11]\0"
+ "\000\011" "I2C CHECK addr\0"
+ "\005\011" "LOSE\0"
+ "\004\010" "OPEN speed, timeout\0"
+ "\004\010" "READ addr, option, rcvlen, rcvbuf [,rcvbuf ..]\0"
+ "\004\011" "WRITE addr, option, sendlen, senddata [,senddata ..]\0"
+ "\003\004" "2\0"
+ "\004\012" " CLOSE\0"
+ "\005\011" "OPEN speed, timeout\0"
+ "\005\011" "READ addr, option, rcvlen, rcvbuf\0"
+ "\005\012" "WRITE addr, option, sendlen, senddata [,senddata ..]\0"
+ "\003\004" "3\0"
+ "\004\012" " CLOSE\0"
+ "\005\011" "OPEN speed, timeout\0"
+ "\005\011" "READ addr, option, rcvlen, rcvbuf\0"
+ "\005\012" "WRITE addr, option, sendlen, senddata [,senddata ..]\0"
+ "\001\002" "F expr THEN stmt [: stmt]\0"
+ "\022\002" "ELSE stmt\0"
+ "\007\002" "ession THEN <statements> [ELSEIF expression THEN <statements>] [ELSE <statements>] ENDIF\0"
+ "\003\002" "condition THEN linenbr\0"
+ "\001\005" "MAGE\0"
+ "\005\014" " RESIZE x, y, width, height, new_x, new_y, new_width, new_height [, page] [, flag]\0"
+ "\014\021" "_FAST x, y, width, height, new_x, new_y, new_width, new_height [, page] [, flag]\0"
+ "\007\014" "OTATE x, y, width, height, new_x, new_y, angle! [, page] [, flag]\0"
+ "\014\021" "_FAST x, y, width, height, new_x, new_y, angle! [, page] [, flag]\0"
+ "\006\014" "WARP_H x, y, w, h, x1, y1, h1, x2, y2, h2 [, page] [, flag]\0"
+ "\013\014" "V x, y, w, h, x1, y1, w1, x2, y2, w2 [, page] [, flag]\0"
+ "\001\003" "NC var [,increment]\0"
+ "\002\006" "KEY$\0"
+ "\002\005" "PUT [\"prompt$\";] var1 [,var2 [, var3 [, etc]]]\0"
+ "\006\005" "#nbr, list of variables\0"
+ "\005\007" "$(nbr, [#]fnbr)\0"
+ "\002\006" "STR([start-position,] string-searched$, string-pattern$ [,size])\0"
+ "\002\004" "T(number)\0"
+ "\003\011" "ERRUPT [myint]\0"
+ "\002\003" "V expression  (inverts each bit)\0"
+ "\001\002" "R dev, key, int\0"
+ "\003\010" "CLOSE\0"
+ "\003\007" "SEND pin, dev, key\0"
+ "\002\007" "ETURN\0"
+ "\000\006" "JSON$(array%(), string$)\0"
+ "\000\014" "KEYBOARD OFF\0"
+ "\012\013" "N\0"
+ "\003\010" "DOWN(n)\0"
+ "\001\004" "ILL file$ [, ALL]\0"
+ "\000\007" "LCASE$(string$)\0"
+ "\002\011" "OMPARE(array1%(), array2%())\0"
+ "\001\006" "EFT$(string$, nbr)\0"
+ "\002\004" "N(string$)\0"
+ "\002\003" "T variable = expression\0"
+ "\001\011" "GETBYTE(array%(), n)\0"
+ "\004\011" "STR$(array%(), start, length)\0"
+ "\001\007" "IBRARY\0"
+ "\007\016" " DELETE\0"
+ "\011\021" "ISK LOAD file$\0"
+ "\015\021" "SAVE file$\0"
+ "\010\014" "LIST\0"
+ "\014\020" " ALL [#nbr]\0"
+ "\011\014" "OAD file$ [, file$ ...] [, O] [, RAM]\0"
+ "\010\014" "SAVE\0"
+ "\002\004" "NE x1, y1, x2, y2 [,[-] LW [, C]]\0"
+ "\005\007" "AA x1, y1, x2, y2 [, LW [, C]]\0"
+ "\005\012" "GRAPH x(), y() [, colour]\0"
+ "\005\012" "INPUT [prompt$,] string-variable$\0"
+ "\013\012" "#nbr, string-variable$\0"
+ "\005\011" "PLOT ydata() [,nbr] [,xstart] [,xinc] [,ystart] [,yinc] [,colour]\0"
+ "\003\007" "PUT(array%(),fnbr,nbr)\0"
+ "\003\007" "STR(array%(), search$ [,start] [,size])\0"
+ "\002\004" "ST [file$]\0"
+ "\005\010" "ALL [#nbr ,] [file$]\0"
+ "\005\017" "COLLISIONS [#nbr]\0"
+ "\007\015" "MMANDS [V | #nbr]\0"
+ "\005\012" "FILES [fspec$] [, sort]\0"
+ "\006\012" "LASH\0"
+ "\012\016" " ALL\0"
+ "\006\016" "UNCTIONS [V | #nbr]\0"
+ "\005\014" "OPTIONS [#nbr]\0"
+ "\005\012" "PAGES [#nbr]\0"
+ "\006\011" "INS [#nbr]\0"
+ "\006\014" "ROFILE\0"
+ "\014\020" " CSV\0"
+ "\005\011" "TYPE [#nbr ,] [name]\0"
+ "\005\016" "VARIABLES [#nbr | array%()]\0"
+ "\001\005" "LEN(array%())\0"
+ "\001\005" "MID(array%(),start [,num])=string$\0"
+ "\001\010" "OAD BMP file$ [,x] [,y] [,mode] [,ximage] [,yimage]\0"
+ "\005\014" "CONTEXT [KEEP]\0"
+ "\005\011" "DATA fname$, address\0"
+ "\005\011" "FONT file$ [, [#]font [, pixels [, smooth]]]  (a TrueType .ttf file, with the folder A:/ttf on the SD card)\0"
+ "\020\011" " (a .FNT file, into font 8)\0"
+ "\005\010" "GIF [file$ [,x [,y]]]\0"
+ "\005\012" "IMAGE file$ [,x] [,y] [,mode] [,ximage] [,yimage]\0"
+ "\005\010" "JPG file$ [,x] [,y] [,mode] [,ximage] [,yimage] [,scale]\0"
+ "\005\010" "PNG file$ [,x] [,y] [,t] [,cutoff] [,ximage] [,yimage]\0"
+ "\002\004" "C([#]fnbr)\0"
+ "\003\005" "AL variable [, variables]\0"
+ "\006\013" "FLOAT variable [, variables]\0"
+ "\006\015" "INTEGER variable [, variables]\0"
+ "\006\014" "STRING variable [, variables]\0"
+ "\004\010" "TION date$, latitude, longitude [, sidereal]\0"
+ "\002\004" "F([#]fnbr)\0"
+ "\002\004" "G(number)\0"
+ "\002\012" "NGSTRING\0"
+ "\012\031" " AES128 DECRYPT CBC/ECB/CTR key$/key(), in%(), out%()\0"
+ "\022\031" "ENCRYPT CBC/ECB/CTR key$/key(), in%(), out%() [, iv$/iv()]\0"
+ "\014\021" "PPEND array%(), string$\0"
+ "\013\030" "BASE64 DECODE in%(), out%()\0"
+ "\022\030" "ENCODE in%(), out%()\0"
+ "\013\020" "CLEAR array%()\0"
+ "\014\021" "ONCAT dest%(), src%()\0"
+ "\015\017" "PY dest%(), src%()\0"
+ "\013\020" "LCASE array%()\0"
+ "\014\017" "EFT dest%(), src%(), nbr\0"
+ "\014\017" "OAD array%(), nbr, string$\0"
+ "\013\016" "MID dest%(), src%(), start [, nbr]\0"
+ "\013\020" "PRINT [#n,] src%() [;]\0"
+ "\013\022" "REPLACE array%(), string$, start\0"
+ "\015\021" "SIZE array%(), nbr\0"
+ "\014\020" "IGHT dest%(), src%(), nbr\0"
+ "\013\022" "SETBYTE array%(), nbr, data\0"
+ "\013\017" "TRIM array%(), nbr\0"
+ "\013\020" "UCASE array%()\0"
+ "\002\004" "OP [WHILE expression | UNTIL expression]\0"
+ "\001\002" "S [fspec$] [,sort]\0"
+ "\000\003" "MAP\0"
+ "\003\015" " GRAYSCALE\0"
+ "\006\015" "EYSCALE\0"
+ "\004\014" "MAXIMITE\0"
+ "\004\011" "RESET\0"
+ "\004\007" "SET\0"
+ "\003\004" "(n) = rgb%\0"
+ "\006\004" "\0"
+ "\002\004" "TH\0"
+ "\004\010" " ADD in(), num ,out()\0"
+ "\006\013" "ES128 ENCRYPT/DECRYPT CBC/ECB/CTR key$/key(), in$/in(), out$/out() [,iv$/iv()]\0"
+ "\005\012" "CLAMP in(), lo, hi, out()\0"
+ "\006\013" "ONV2D in(), kernel(), out() [, stride]\0"
+ "\006\012" "_ADD array1(), array2(), array3()\0"
+ "\010\012" "ND array1(), array2(), array3()\0"
+ "\007\012" "DIV array1(), array2(), array3()\0"
+ "\007\012" "MUL array1(), array2(), array3()\0"
+ "\007\011" "OR array1(), array2(), array3()\0"
+ "\007\012" "SUB array1(), array2(), array3()\0"
+ "\007\012" "XOR array1(), array2(), array3()\0"
+ "\005\010" "FFT signalarray!(), FFTarray!()\0"
+ "\011\020" "INVERSE FFTarray!(), signalarray!()\0"
+ "\011\022" "MAGNITUDE signalarray!(),magnitudearray!()\0"
+ "\011\016" "PHASE signalarray!(), phasearray!()\0"
+ "\005\013" "INSERT targetarray(), [d1] [,d2] [,d3] [,d4] [,d5] , sourcearray()\0"
+ "\007\020" "TERPOLATE in1(), in2(), ratio, out()\0"
+ "\005\016" "M_INVERSE array!(), inversearray!()\0"
+ "\007\013" "MULT in1(), in2(), out()\0"
+ "\007\014" "PRINT array()\0"
+ "\007\020" "TRANSPOSE in(), out()\0"
+ "\005\015" "PID INIT channel, pid_params!(), callback\0"
+ "\011\016" "START channel\0"
+ "\013\015" "OP channel\0"
+ "\006\011" "OOL in(), size, out() [, AVERAGE | MAX]\0"
+ "\007\012" "WER inarray(), power, outarray()\0"
+ "\005\015" "Q_CREATE theta, x, y, z, outRQ()\0"
+ "\007\014" "EULER yaw, pitch, roll, outRQ()\0"
+ "\007\015" "INVERT inQ(), outQ()\0"
+ "\007\013" "MULT inQ1(), inQ2(), outQ()\0"
+ "\007\015" "ROTATE RQ(), inVQ(), outVQ()\0"
+ "\007\015" "VECTOR x, y, z, outVQ()\0"
+ "\005\016" "RANDOMIZE [n]\0"
+ "\005\012" "SCALE in(), scale ,out()\0"
+ "\006\021" "ENSORFUSION type ax, ay, az, gx, gy, gz, [mx], [my], [mz], pitch, roll, yaw [,p1] [,p2]\0"
+ "\007\010" "T nbr, array()\0"
+ "\006\012" "HIFT inarray%(), nbr, outarray%() [,U]\0"
+ "\006\014" "IGMOID in(), out()\0"
+ "\007\011" "NC x_in(), y_in(), n , m, window, freq, x_out(), y_out()\0"
+ "\033\011" ", window, freq, x_out(), y_out()\0"
+ "\006\012" "LICE sourcearray(), [d1] [,d2] [,d3] [,d4] [,d5] , destinationarray()\0"
+ "\006\014" "OFTMAX in(), out()\0"
+ "\005\011" "TANH in(), out()\0"
+ "\005\014" "V_CROSS inV1(), inV2(), outV()\0"
+ "\007\013" "MULT matrix(), inV(), outV()\0"
+ "\007\020" "NORMALISE inV(), outV()\0"
+ "\007\014" "OUTER a(), b(), out()\0"
+ "\007\014" "PRINT array() [,HEX]\0"
+ "\007\015" "ROTATE x, y, a, xin(), yin(), xout(), yout()\0"
+ "\005\013" "WINDOW in(), minout, maxout, out() [,minin!, maxin!]\0"
+ "\004\005" "(CRCn data [,length] [,polynome] [,startmask] [,endmask] [,reverseIn] [,reverseOut])\0"
+ "\006\005" "HI_p a())\0"
+ "\005\012" "ATAN3 y, x)\0"
+ "\005\013" "BASE64 ENCODE/DECODE in$/in(), out$/out())\0"
+ "\005\010" "CHI a())\0"
+ "\006\013" "ORREL a(), b())\0"
+ "\007\011" "SH a)\0"
+ "\006\015" "ROSSING array() [,level] [,direction] [,confirm])\0"
+ "\006\012" "_ABS complex2%)\0"
+ "\010\013" "COS complex2%)\0"
+ "\013\014" "H complex2%)\0"
+ "\010\012" "DD complex2%,complex3%)\0"
+ "\010\013" "SIN complex2%)\0"
+ "\013\014" "H complex2%)\0"
+ "\010\013" "TAN complex2%)\0"
+ "\013\014" "H complex2%)\0"
+ "\007\013" "CARG complex%)\0"
+ "\010\013" "ONJ complex2%)\0"
+ "\011\012" "S complex2%)\0"
+ "\012\013" "H complex2%)\0"
+ "\010\013" "PLX r!, i!)\0"
+ "\007\012" "DIV complex2%,complex3%)\0"
+ "\007\012" "EXP complex2%)\0"
+ "\007\013" "IMAG complex%)\0"
+ "\007\012" "LOG complex2%)\0"
+ "\007\012" "MOD complex%)\0"
+ "\010\012" "UL complex2%,complex3%)\0"
+ "\007\014" "PHASE complex%)\0"
+ "\010\014" "OLAR radius!, angle!)\0"
+ "\011\012" "W complex2%,complex3%)\0"
+ "\010\013" "ROJ complex2%)\0"
+ "\007\013" "REAL complex%)\0"
+ "\007\012" "SIN complex2%)\0"
+ "\012\013" "H complex2%)\0"
+ "\010\013" "QRT complex2%)\0"
+ "\010\012" "UB complex2%,complex3%)\0"
+ "\007\012" "TAN complex2%)\0"
+ "\012\013" "H complex2%)\0"
+ "\005\017" "DOTPRODUCT v1(), v2())\0"
+ "\005\012" "LOG10 a)\0"
+ "\005\016" "MAGNITUDE v())\0"
+ "\007\010" "X a() [,index%])\0"
+ "\006\011" "EAN a())\0"
+ "\007\013" "DIAN a())\0"
+ "\006\010" "IN a() [,index%])\0"
+ "\006\022" "_DETERMINANT array!())\0"
+ "\005\010" "PID channel, setpoint!, measurement!)\0"
+ "\005\011" "RAND)\0"
+ "\005\007" "SD a())\0"
+ "\006\011" "INH a)\0"
+ "\006\010" "UM a())\0"
+ "\005\011" "TANH a)\0"
+ "\002\004" "X(arg1 [, arg2 [, ...]])\0"
+ "\001\006" "EMORY [#nbr]\0"
+ "\007\013" "COPY sourceaddress, destinationaddress, numberofbytes\0"
+ "\014\021" "FLOAT sourceaddress, destinationaddress, numberoffloats [,sourceincrement][,destinationincrement]\0"
+ "\014\023" "INTEGER sourceaddress, destinationaddress, numberofintegers [,sourceincrement][,destinationincrement]\0"
+ "\007\014" "INPUT [#]fnbr , nbr, address%/array()\0"
+ "\007\013" "PACK source%()/sourceaddress%, dest%()/destaddress%, number, size\0"
+ "\010\014" "RINT [#]fnbr , nbr, address%/array()\0"
+ "\007\012" "SET address, byte, numberofbytes\0"
+ "\013\017" "BYTE address, byte, numberofbytes\0"
+ "\013\020" "FLOAT address, floatingvalue ,numberofloats [,increment]\0"
+ "\013\022" "INTEGER address, integervalue ,numberofintegers [,increment]\0"
+ "\013\020" "SHORT address, short, numberofshorts\0"
+ "\013\017" "WORD address, word, numberofwords\0"
+ "\007\015" "UNPACK source%()/sourceaddress%, dest%()/destaddress%, number, size\0"
+ "\001\005" "ID$(str$, start [, num]) = str2$\0"
+ "\010\005" "ing$, start)\0"
+ "\023\005" ", nbr)\0"
+ "\002\004" "N(arg1 [, arg2 [, ...]])\0"
+ "\001\005" "KDIR dir$\0"
+ "\001\013" "M.ADDRESS$\0"
+ "\003\013" "CMDLINE$\0"
+ "\004\007" "ODE\0"
+ "\003\012" "DEVICE$\0"
+ "\004\012" "ISPLAY\0"
+ "\003\012" "ERRLINE\0"
+ "\006\012" "MSG$\0"
+ "\006\010" "NO\0"
+ "\003\010" "FLAGS\0"
+ "\004\015" "ONTHEIGHT\0"
+ "\007\014" "WIDTH\0"
+ "\003\011" "HEIGHT\0"
+ "\004\007" "POS\0"
+ "\004\007" "RES\0"
+ "\003\006" "I2C\0"
+ "\004\011" "NFO$()\0"
+ "\011\033" "BLUETOOTH KEYBOARD)\0"
+ "\023\031" "SERIAL)\0"
+ "\024\032" "PEAKER)\0"
+ "\012\015" "OOT)\0"
+ "\011\020" "COMPILE)\0"
+ "\012\020" "URRENT)\0"
+ "\011\017" "DEVICE)\0"
+ "\012\022" "IRECTORY)\0"
+ "\012\016" "RIVE)\0"
+ "\011\017" "ERRMSG)\0"
+ "\011\023" "GIT BRANCH)\0"
+ "\015\023" "COMMIT)\0"
+ "\015\021" "REPO)\0"
+ "\011\013" "ID)\0"
+ "\012\023" "P ADDRESS)\0"
+ "\011\021" "KEYBOARD)\0"
+ "\011\021" "LCDPANEL)\0"
+ "\012\015" "INE)\0"
+ "\011\021" "MODIFIED file$)\0"
+ "\011\017" "OPTION option)\0"
+ "\011\015" "PATH)\0"
+ "\012\014" "IN pinno)\0"
+ "\012\021" "LATFORM)\0"
+ "\011\016" "RESET)\0"
+ "\011\017" "SDCARD)\0"
+ "\012\024" "EARCH PATH)\0"
+ "\012\016" "OUND)\0"
+ "\012\023" "YSTEM I2C)\0"
+ "\011\016" "TRACK)\0"
+ "\011\021" "USBDRIVE)\0"
+ "\007\010" "()\0"
+ "\010\022" "BBC BUFFER [n])\0"
+ "\011\017" "COLOUR)\0"
+ "\011\021" "LUETOOTH\003""MM.INFO$(BLUETOOTH SPEAKER | KEYBOARD | SERIAL)\0"
+ "\011\022" "OOT COUNT)\0"
+ "\010\021" "CALLTABLE)\0"
+ "\011\021" "ODE SIZE)\0"
+ "\011\020" "PUSPEED)\0"
+ "\010\021" "DISK SIZE)\0"
+ "\013\017" "PLAY)\0"
+ "\010\015" "ERRNO)\0"
+ "\011\022" "XISTS DIR dir$)\0"
+ "\017\023" "FILE file$)\0"
+ "\010\017" "FCOLOUR)\0"
+ "\011\020" "ILESIZE file$)\0"
+ "\011\015" "LASH)\0"
+ "\015\025" " ADDRESS n)\0"
+ "\011\014" "ONT)\0"
+ "\014\024" " ADDRESS n)\0"
+ "\015\024" "POINTER n)\0"
+ "\014\022" "HEIGHT)\0"
+ "\014\021" "WIDTH)\0"
+ "\011\023" "RAMEBUFFER)\0"
+ "\015\016" "H)\0"
+ "\015\016" "V)\0"
+ "\012\022" "EE SPACE)\0"
+ "\010\022" "GIT STATUS)\0"
+ "\010\020" "HARDWARE)\0"
+ "\011\014" "EAP)\0"
+ "\014\017" "END)\0"
+ "\011\014" "POS)\0"
+ "\010\013" "I2C)\0"
+ "\011\014" "D48)\0"
+ "\011\015" "HEAP)\0"
+ "\011\022" "P ADDRESS\003""MM.INFO$(IP ADDRESS)\0"
+ "\010\015" "LINES)\0"
+ "\010\027" "MAX CONNECTIONS)\0"
+ "\014\016" "GP)\0"
+ "\014\021" "PAGES)\0"
+ "\014\020" "VARS)\0"
+ "\011\017" "INHEAP)\0"
+ "\011\014" "ODE)\0"
+ "\010\017" "ONEWIRE)\0"
+ "\011\016" "PTION\003""MM.INFO$(OPTION option)\0"
+ "\011\017" "VERRUN)\0"
+ "\010\024" "PAGE ADDRESS n)\0"
+ "\011\015" "INNO GPn)\0"
+ "\011\017" "ROGRAM)\0"
+ "\011\022" "SRAM SIZE)\0"
+ "\010\015" "RESET\003""MM.INFO$(RESET)\0"
+ "\011\013" "TC)\0"
+ "\010\026" "SAMPLE PLAYING n)\0"
+ "\011\015" "HEAP)\0"
+ "\011\015" "TACK)\0"
+ "\015\022" " FREE)\0"
+ "\011\023" "YSTEM HEAP)\0"
+ "\010\020" "TCP PORT)\0"
+ "\014\023" "REQUEST n)\0"
+ "\013\024" "IP STATUS)\0"
+ "\011\016" "ELNET)\0"
+ "\012\020" "XT FIT text$, pixels [, font [, size]])\0"
+ "\015\022" "WIDTH text$ [, font [, size]])\0"
+ "\011\016" "HREAD)\0"
+ "\016\016" " n)\0"
+ "\017\023" "FREE)\0"
+ "\017\023" "LOCK k)\0"
+ "\011\023" "ILE HEIGHT)\0"
+ "\012\020" "MEZONE)\0"
+ "\010\020" "UDP PORT)\0"
+ "\011\016" "PTIME)\0"
+ "\011\013" "SB n)\0"
+ "\014\017" "PID n)\0"
+ "\014\017" "VID n)\0"
+ "\010\016" "VARCNT)\0"
+ "\011\017" "ERSION)\0"
+ "\011\014" "POS)\0"
+ "\010\023" "WIFI STATUS)\0"
+ "\011\022" "RITE PAGE)\0"
+ "\015\021" "BUFF)\0"
+ "\003\013" "MESSAGE$\0"
+ "\004\010" "OUSE\0"
+ "\003\012" "ONEWIRE\0"
+ "\003\011" "TOPIC$\0"
+ "\003\006" "USB\0"
+ "\003\006" "VER\0"
+ "\004\007" "POS\0"
+ "\004\007" "RES\0"
+ "\003\013" "WATCHDOG\0"
+ "\004\010" "IDTH\0"
+ "\002\007" "DEBUG [expression [[,; ]expression] ...]\0"
+ "\010\015" "BREAK\0"
+ "\001\003" "OD\003""x MOD y  (the remainder of an integer division)\0"
+ "\003\004" "E r [, bits [, bg [, int]]]\0"
+ "\002\027" "USE INTERRUPT DISABLE channel\0"
+ "\020\026" "ENABLE channel, int\0"
+ "\006\011" "SET channel, x, y [, wheel]\0"
+ "\005\006" "(funct [, channel])\0"
+ "\001\007" "SGBOX(message$, button$ [, button$ [, button$ [, button$]]])\0"
+ "\000\003" "NEW\0"
+ "\002\004" "XT [counter-variable] [, counter-variable], etc\0"
+ "\001\010" "N CLOSE\0"
+ "\003\007" "INFO w, h, c, n\0"
+ "\003\007" "OPEN file$\0"
+ "\003\007" "READ file$, array() [, FLOAT | DOUBLE | BYTE [, offset]]\0"
+ "\004\006" "UN in(), out()\0"
+ "\007\016" "PICTURE file$, out()\0"
+ "\007\015" "SCREEN x, y, w, h, out()\0"
+ "\003\007" "STAT\0"
+ "\003\007" "TIME ms\0"
+ "\001\003" "OT expression  (inverts the logical value)\0"
+ "\001\010" "UNCHUK(funct [, channel])\0"
+ "\000\005" "OCT$(number [, chars])\0"
+ "\001\002" "N nbr GOTO | GOSUB target [, target, target...]\0"
+ "\032\002" "[,target, target,..]\0"
+ "\003\016" "ERROR ABORT\0"
+ "\011\016" "CLEAR\0"
+ "\011\017" "IGNORE\0"
+ "\011\020" "RESTART\0"
+ "\011\015" "SKIP [nn]\0"
+ "\003\006" "KEY target\0"
+ "\007\006" "ASCIIcode, target\0"
+ "\002\014" "EWIRE READ pin, flag, length, data [, data...]\0"
+ "\012\015" "SET pin\0"
+ "\010\015" "WRITE pin, flag, length, data [, data...]\0"
+ "\001\004" "PEN fname$ FOR mode AS [#]fnbr\0"
+ "\005\004" "\"LPT1:[options]\" FOR OUTPUT AS [#]fnbr  (a network printer, with the folder A:/printer on the SD card)\0"
+ "\005\004" "comspec$ AS [#]fnbr\0"
+ "\021\004" "GPS [, , monitor]\0"
+ "\002\006" "TION\0"
+ "\006\014" " ANGLE RADIANS | DEGREES\0"
+ "\010\026" "UDIO BLUETOOTH [idle]\0"
+ "\015\020" "DAC\0"
+ "\011\016" "TORUN n [, NORESET]\0"
+ "\017\022" "OFF\0"
+ "\020\021" "N [, NORESET]\0"
+ "\007\013" "BASE 0 | 1\0"
+ "\013\023" "LINE OFF\0"
+ "\021\022" "N\0"
+ "\011\017" "UDRATE nbr\0"
+ "\010\014" "REAK nn\0"
+ "\007\022" "CACHE DEBUG\0"
+ "\015\020" "SUB name [, name ...]\0"
+ "\011\013" "SE LOWER | UPPER | TITLE\0"
+ "\010\025" "OLOURCODE OFF\0"
+ "\023\024" "N\0"
+ "\022\031" "REVERSE\0"
+ "\011\022" "MPILE OFF\0"
+ "\020\021" "N\0"
+ "\017\025" "SHADOW\0"
+ "\011\023" "NSOLE BOTH [font [, fc [, bc]]]\0"
+ "\017\023" "NONE\0"
+ "\017\023" "PORT n\0"
+ "\017\023" "SAVE\0"
+ "\020\025" "CREEN\0"
+ "\020\025" "ERIAL\0"
+ "\011\014" "UNT pin1, pin2, pin3, pin4\0"
+ "\010\013" "RLF CR | LF | CRLF\0"
+ "\007\016" "DEFAULT FLOAT | INTEGER | STRING | NONE\0"
+ "\017\026" "COLOURS foreground [,background]\0"
+ "\017\023" "MODE n [, bits [, font]]\0"
+ "\010\020" "ISK LOAD fname$\0"
+ "\014\020" "SAVE fname$\0"
+ "\010\021" "S3231 OFF\0"
+ "\017\020" "N\0"
+ "\010\016" "VI OFF\0"
+ "\014\015" "N\0"
+ "\007\020" "EDIT FONT SMALL | NORMAL | MEDIUM | LARGE | VERY LARGE\0"
+ "\010\022" "RROR ABORT\0"
+ "\015\025" "CONTINUE\0"
+ "\010\015" "SCAPE [OFF]\0"
+ "\010\017" "XPLICIT\0"
+ "\007\011" "F1 string$\0"
+ "\011\012" "1 string$\0"
+ "\011\012" "2 string$\0"
+ "\011\012" "5 string$\0"
+ "\011\012" "6 string$\0"
+ "\011\012" "9 string$\0"
+ "\010\012" "20 string$\0"
+ "\010\011" "5 string$ (and F6, F7, F8, F9)\0"
+ "\007\030" "HORIZONTAL OFFSET mode, offset\0"
+ "\007\017" "KEYBOARD nn [, capslock] [, numlock] [, repeatstart] [, repeatrate]\0"
+ "\020\026" "REPEAT firstchar, nextchar\0"
+ "\007\021" "LEGACY OFF\0"
+ "\017\020" "N\0"
+ "\010\013" "IST [#nbr]\0"
+ "\010\026" "OCAL VARIABLES n\0"
+ "\011\022" "GGING OFF\0"
+ "\020\021" "N\0"
+ "\007\017" "MAXCTRLS n\0"
+ "\010\027" "ILLISECONDS OFF\0"
+ "\025\026" "N\0"
+ "\010\014" "OUSE channel [, sensitivity]\0"
+ "\015\020" "OFF\0"
+ "\015\030" "SENSITIVITY n\0"
+ "\007\022" "NOCHECK OFF\0"
+ "\020\021" "N\0"
+ "\007\024" "OVERCLOCK OFF\0"
+ "\022\023" "N\0"
+ "\007\017" "PICOMITE device [, resolution]\0"
+ "\020\024" "NONE\0"
+ "\011\012" "N nbr\0"
+ "\010\022" "RINTSCREEN ON | OFF\0"
+ "\023\031" "FORMAT PNG | BMP\0"
+ "\011\024" "OFILING OFF\0"
+ "\022\023" "N\0"
+ "\007\014" "RADIO BOTH | WEB | BLUETOOTH | NONE\0"
+ "\010\014" "ESET\0"
+ "\012\021" "OLUTION resolution [, speed]\0"
+ "\010\024" "TC CALIBRATE n\0"
+ "\013\020" "DRIVE n\0"
+ "\007\026" "SCREEN KEYBOARD n [, M]\0"
+ "\010\025" "D TIMING FAST\0"
+ "\021\027" "NORMAL\0"
+ "\010\022" "EARCH PATH pathname$\0"
+ "\023\032" "DISABLE\0"
+ "\011\034" "RIAL PULLUP DISABLE\0"
+ "\025\033" "ENABLE\0"
+ "\010\014" "LEEP n\0"
+ "\010\015" "TATUS ON | OFF\0"
+ "\010\022" "YMBOLS OFF\0"
+ "\007\012" "TAB 2 | 3 | 4 | 8\0"
+ "\010\026" "CP SERVER PORT n [, timeout]\0"
+ "\010\025" "ELNET CONSOLE ON | ONLY | OFF\0"
+ "\010\013" "FTP OFF | ON\0"
+ "\010\017" "IMEZONE hours [, rule]\0"
+ "\020\023" "OFF\0"
+ "\010\024" "RACECACHE ON n\0"
+ "\007\026" "UDP SERVER PORT n [, timeout]\0"
+ "\010\022" "SB POLLING n\0"
+ "\012\022" "KEYBOARD nn [, noLED]\0"
+ "\023\032" "DISABLE\0"
+ "\007\012" "VCC voltage\0"
+ "\010\021" "GA OUTPUT HIGH | MEDIUM | LOW\0"
+ "\007\023" "WEB MESSAGES ON | OFF\0"
+ "\010\013" "IFI ssid$, password$ [, name$] [, country$]\0"
+ "\052\013" "ipaddress$, mask$, gateway$] [, country$]\0"
+ "\007\015" "Y_AXIS DOWN | UP\0"
+ "\001\002" "R\003""x OR y  (bitwise)\0"
+ "\000\004" "PAGE\0"
+ "\004\013" " AFFINE from TO to, u%(), v%(), du%(), dv%() [, step] [, first] [, left] [, width] [, edge] [, transparent]\0"
+ "\006\017" "ND_PIXELS sourcepage1, sourcepage2, destinationpage\0"
+ "\005\011" "COPY n TO m [, when] [, T]\0"
+ "\005\014" "DISPLAY n [, layer]\0"
+ "\015\014" "-1\0"
+ "\005\012" "MERGE frompage1, frompage2, topage [, colour]\0"
+ "\005\016" "OR_PIXELS sourcepage1, sourcepage2, destinationpage\0"
+ "\005\013" "RESIZE pageno, w, h\0"
+ "\005\013" "SCROLL pageno, x, y [, fillcolour]\0"
+ "\006\011" "PAN from TO to, left%(), right%() [, step] [, first] [, fill] [, transparent] [, outside]\0"
+ "\006\013" "TITCH frompage1, frompage2, topage, offset\0"
+ "\005\012" "WARPH from TO to, xoff%() [, step] [, first] [, phase] [, edge] [, transparent] [, rows%()]\0"
+ "\011\012" "V from TO to, yoff%() [, step] [, first] [, phase] [, edge] [, transparent]\0"
+ "\006\012" "RITE n\0"
+ "\013\026" "FRAMEBUFFER\0"
+ "\005\017" "XOR_PIXELS sourcepage1, sourcepage2, destinationpage\0"
+ "\002\005" "USE delay\0"
+ "\001\007" "EEK(BP var)\0"
+ "\006\011" "YTE addr%)\0"
+ "\005\015" "CFUNADDR cfun)\0"
+ "\005\012" "FLOAT addr%)\0"
+ "\005\014" "INTEGER addr%)\0"
+ "\005\014" "PROGMEM, +/-offset)\0"
+ "\005\012" "SHORT addr%)\0"
+ "\006\007" "P var)\0"
+ "\006\014" "TEPPER X | Y | Z | A | ACTIVE | STATUS | BUFFER)\0"
+ "\005\010" "VAR var, +/-offset)\0"
+ "\010\014" "ADDR var)\0"
+ "\010\016" "HEADER var)\0"
+ "\010\013" "TBL, +/-offset)\0"
+ "\005\011" "WORD addr%)\0"
+ "\006\007" "P var)\0"
+ "\001\002" "I\0"
+ "\002\004" "N(pin) = value\0"
+ "\010\004" "\0"
+ "\004\004" "function$)\0"
+ "\002\005" "XEL x, y [,c]\0"
+ "\006\012" "FAST x, y [,c]\0"
+ "\007\012" "ILL x, y, c\0"
+ "\005\006" "(x, y [,page])\0"
+ "\001\004" "LAY\0"
+ "\004\012" " ARRAY left%(), right%(), freq [, start] [, end] [, interrupt]\0"
+ "\005\021" "BBC ENVELOPE n, T, PI1, PI2, PI3, PN1, PN2, PN3, AA, AD, AS, AR, ALA, ALD\0"
+ "\011\016" "SOUND channel, amplitude, pitch, duration\0"
+ "\005\012" "CLOSE\0"
+ "\005\013" "EFFECT file$ [, interrupt]\0"
+ "\005\011" "FLAC file$ [, interrupt]\0"
+ "\005\017" "LOAD SOUND array%()\0"
+ "\005\011" "MIDI\0"
+ "\011\015" " CMD cmd, data1 [, data2]\0"
+ "\012\016" "TEST [n]\0"
+ "\011\015" "FILE file$ [, interrupt]\0"
+ "\006\014" "ODFILE file$ [, samplerate] [, interrupt]\0"
+ "\010\016" "SAMPLE sampleno, channel [, volume] [, samplerate] [, pan] [, LOOP]\0"
+ "\017\025" "CHANGE channel [, volume] [, samplerate] [, pan]\0"
+ "\017\023" "STOP [channel]\0"
+ "\006\010" "P3 file$ [, interrupt]\0"
+ "\005\011" "NEXT\0"
+ "\006\015" "OTE OFF channel, note [, velocity]\0"
+ "\013\014" "N channel, note, velocity\0"
+ "\005\010" "OPL file$ [, interrupt]\0"
+ "\010\010" "\0"
+ "\010\016" " RESET\0"
+ "\011\015" "TEST [seconds [, voices]]\0"
+ "\011\016" "WRITE reg, value [, reg, value ...]\0"
+ "\005\012" "PAUSE\0"
+ "\006\015" "REVIOUS\0"
+ "\005\014" "RELEASE\0"
+ "\007\013" "SUME\0"
+ "\005\013" "SAMPLE left%(), right%(), freq, attack, decay, sustain, release [, freqR, attackR, decayR, sustainR, releaseR] [, interrupt]\0"
+ "\006\012" "OUND soundno, channelno, type [, frequency] [, volume]\0"
+ "\006\011" "TOP\0"
+ "\005\011" "TONE left, right [, dur] [, interrupt]\0"
+ "\006\010" "TS text$ [, interrupt]  (with the folder A:/tts on the SD card)\0"
+ "\015\010" "%() [, interrupt]\0"
+ "\015\010" "$ [, speed] [, pitch] [, mouth] [, throat] [, interrupt]\0"
+ "\011\016" "CLOSE\0"
+ "\011\015" "FILE file$ [, interrupt]\0"
+ "\011\021" "PHONETIC text$ [, speed] [, pitch] [, mouth] [, throat] [, interrupt]\0"
+ "\011\016" "VOICE voice$ [, speed] [, pitch]\0"
+ "\005\013" "VOLUME left [, right]\0"
+ "\005\010" "WAV file$ [, interrupt]\0"
+ "\001\011" "OKE BYTE addr%, byte\0"
+ "\005\021" "DISPLAY VRES n\0"
+ "\005\012" "FLOAT addr%, float!\0"
+ "\005\014" "INTEGER addr%, int%\0"
+ "\005\012" "SHORT addr%, short%\0"
+ "\005\010" "VAR var, offset, byte\0"
+ "\010\013" "TBL, offset, byte\0"
+ "\005\011" "WORD addr%, word%\0"
+ "\002\007" "LYGON n, xarray%(), yarray%() [, bordercolour] [, fillcolour]\0"
+ "\011\007" "(), xarray%(), yarray%() [, bordercolour()] [, fillcolour()]\0"
+ "\061\007" "] [, fillcolour]\0"
+ "\002\005" "RT(start, nbr [,start, nbr]...) = value\0"
+ "\041\005" "\0"
+ "\002\003" "S\0"
+ "\001\005" "RINT expression [[,; ]expression] ... etc\0"
+ "\006\005" "#nbr, expression [[,; ]expression] ... etc\0"
+ "\007\005" "GPS, string$\0"
+ "\006\005" "@(x [, y]) expression\0"
+ "\011\005" ", [y], m) expression\0"
+ "\001\005" "ULSE pin, width\0"
+ "\004\007" "IN(pin, polarity)\0"
+ "\024\007" ", t1)\0"
+ "\030\007" ", t2)\0"
+ "\001\003" "WM 1, freq, 1A [, 1B] [, 1C] [, centre]\0"
+ "\004\003" "2, freq, 2A [, 2B] [, , centre]\0"
+ "\004\003" "channel, STOP (or OFF)\0"
+ "\000\004" "RAD(degrees)\0"
+ "\002\011" "M CHAIN n\0"
+ "\004\011" "ERASE n\0"
+ "\012\015" "ALL\0"
+ "\004\015" "FILE LOAD n, file$ [, O]\0"
+ "\033\015" "VERWRITE]\0"
+ "\004\010" "LIST [n [, ALL]]\0"
+ "\005\010" "OAD n\0"
+ "\004\015" "OVERWRITE n\0"
+ "\004\007" "RUN n\0"
+ "\004\010" "SAVE n\0"
+ "\002\011" "NDOMIZE [nbr]\0"
+ "\002\003" "Y subcommand\0"
+ "\004\012" "CAMERA x, y, angle [, fov]\0"
+ "\006\010" "ST angle\0"
+ "\005\010" "ELL x, y, value\0"
+ "\005\011" "LOSE\0"
+ "\005\012" "OLOUR floor, ceiling [, floor_bg, ceiling_bg, floor_pat, ceiling_pat]\0"
+ "\004\012" "DEFINE type, fg, bg, pattern [, door]\0"
+ "\005\010" "OOR x, y, offset\0"
+ "\011\016" "CLEAR\0"
+ "\013\016" "OSE x, y\0"
+ "\004\007" "MAP w, h, map%()\0"
+ "\021\007" "$()\0"
+ "\005\013" "INIMAP x, y, size\0"
+ "\005\010" "OVE speed [, strafe]\0"
+ "\004\012" "RENDER\0"
+ "\004\012" "SPRITE id, n, x, y\0"
+ "\013\020" "CLEAR\0"
+ "\013\021" "REMOVE id\0"
+ "\004\010" "TURN degrees\0"
+ "\003\004" "(keyword [, arguments])\0"
+ "\004\010" "CAMA)\0"
+ "\007\010" "X)\0"
+ "\007\010" "Y)\0"
+ "\006\014" "STDIST)\0"
+ "\010\014" "SIDE)\0"
+ "\010\014" "WALL)\0"
+ "\010\011" "X)\0"
+ "\010\011" "Y)\0"
+ "\005\010" "ELL x, y)\0"
+ "\004\012" "DEFINE type, property)\0"
+ "\005\010" "IST col)\0"
+ "\005\010" "OOR x, y)\0"
+ "\004\010" "MAPH)\0"
+ "\007\010" "W)\0"
+ "\004\013" "SPRITES)\0"
+ "\012\013" "X id)\0"
+ "\012\013" "Y id)\0"
+ "\004\010" "WALL col)\0"
+ "\001\004" "BOX x, y, w, h [, r] [,c] [,fill]\0"
+ "\001\004" "EAD variable[, variable]..\0"
+ "\005\014" "RESTORE\0"
+ "\005\011" "SAVE\0"
+ "\002\005" "DIM [PRESERVE] array1(dimensions) [, array2(dimensions]...[,arrayn(dimensions]\0"
+ "\002\003" "M string\0"
+ "\002\006" "NAME old$ AS new$\0"
+ "\002\012" "SOLUTION res [, speed]\0"
+ "\003\007" "TORE [line]\0"
+ "\002\006" "TURN\0"
+ "\001\004" "GB(red, green, blue [, trans])\0"
+ "\004\004" "shortcut [, trans])\0"
+ "\001\007" "IGHT$(string$, number-of-chars)\0"
+ "\001\005" "MDIR dir$\0"
+ "\001\003" "ND\0"
+ "\003\004" "(number)\0"
+ "\001\003" "UN [file$] [, cmdline]\0"
+ "\000\025" "SAVE COMPRESSED IMAGE file$ [, x, y, w, h]\0"
+ "\007\014" "NTEXT [CLEAR]\0"
+ "\005\011" "DATA file$, address, nbytes\0"
+ "\005\012" "IMAGE file$ [, x, y, w, h]\0"
+ "\005\010" "PNG file$ [, x, y, w, h]\0"
+ "\001\004" "EEK [#]fnbr, pos\0"
+ "\002\013" "LECT CASE value\0"
+ "\002\005" "RVO 1 [, freq], 1A [, 1B [, 1C]]\0"
+ "\006\005" "2 [, freq], 2A [, 2B]\0"
+ "\006\005" "channel, STOP (or OFF)\0"
+ "\002\006" "TPIN pin, cfg [, option]\0"
+ "\017\006" ", target [, option]\0"
+ "\007\006" "18, FIN [, option]\0"
+ "\013\006" "CIN [, target]\0"
+ "\003\007" "TICK period, target [, nbr]\0"
+ "\010\014" "FAST frequency, target\0"
+ "\010\015" "PAUSE, target [, nbr]\0"
+ "\010\016" "RESUME, target [, nbr]\0"
+ "\001\004" "GN(number)\0"
+ "\001\004" "IN(number)\0"
+ "\001\004" "LEW dRA1, dDec1, flipRA, flipDec, dRA2, dDec2, mountRA, mountDec, ra, dec, lst\0"
+ "\001\004" "ORT array() [,indexarray()] [,flags] [,startposition] [,elementstosort]\0"
+ "\001\007" "PACE$(number)\0"
+ "\002\003" "I (data)\0"
+ "\004\011" "CLOSE\0"
+ "\004\010" "OPEN speed, mode [, bits]\0"
+ "\004\010" "READ nbr, data [, data...]\0"
+ "\004\011" "WRITE nbr, data [, data...]\0"
+ "\003\004" "2\0"
+ "\004\004" " (data)\0"
+ "\005\012" "CLOSE\0"
+ "\005\011" "OPEN speed, mode [, bits]\0"
+ "\005\011" "READ nbr, data [, data...]\0"
+ "\005\012" "WRITE nbr, data [, data...]\0"
+ "\002\006" "RITE\0"
+ "\006\014" " CLOSE [#]n\0"
+ "\015\020" "ALL\0"
+ "\010\013" "OPY [#]n, [#]m, nbr\0"
+ "\007\013" "HIDE [#]n\0"
+ "\014\017" "ALL\0"
+ "\014\020" "SAFE [#]n\0"
+ "\007\020" "INTERRUPT sub\0"
+ "\007\013" "LOAD fname$ [,start_sprite_number] [,palette]\0"
+ "\013\020" "ARRAY [#]n, w, h, array%()\0"
+ "\013\016" "BMP [#]n, fname$ [,x] [,y] [,w] [,h]\0"
+ "\013\016" "PNG [#]n, fname$ [,t] [,cutoff] [,x] [,y] [,w] [,h]\0"
+ "\007\013" "MOVE\0"
+ "\007\013" "NEXT [#]n, x, y\0"
+ "\010\022" "OINTERRUPT\0"
+ "\011\024" "STINTERRUPT\0"
+ "\007\013" "READ [#]n, x, y, w, h [,page]\0"
+ "\011\016" "STORE\0"
+ "\007\015" "SCROLL x, y [,colour]\0"
+ "\015\016" "R x, y, w, h, delta_x, delta_y [,colour]\0"
+ "\010\026" "ET TRANSPARENT colour\0"
+ "\010\013" "HOW [#]n, x, y, layer [,orientation]\0"
+ "\014\020" "SAFE [#]n, x, y, layer [,orientation] [,ontop]\0"
+ "\010\015" "TATIC [#]n, x, y, w, h\0"
+ "\024\015" "OFF\0"
+ "\016\023" "CLEAR\0"
+ "\011\022" "INTERRUPT sub\0"
+ "\010\013" "WAP [#]n1, [#]n2 [,orientation]\0"
+ "\007\023" "TRANSPARENCY [#]n, transparency\0"
+ "\007\014" "WRITE [#]n, x, y [,orientation]\0"
+ "\006\007" "()\0"
+ "\007\010" "A, [#]n)\0"
+ "\007\010" "B, [#]n)\0"
+ "\016\010" ", side)\0"
+ "\007\010" "C, [#]n)\0"
+ "\016\010" ", m)\0"
+ "\007\010" "D, [#]s1, [#]s2)\0"
+ "\007\010" "E, [#]n)\0"
+ "\007\010" "H, [#]n)\0"
+ "\007\010" "L, [#]n)\0"
+ "\007\010" "N)\0"
+ "\010\010" ", n)\0"
+ "\007\010" "S)\0"
+ "\010\011" "T, [#]n, X|Y|W|H|A)\0"
+ "\013\011" "COLLISION)\0"
+ "\013\011" "OBJECT)\0"
+ "\007\010" "T, [#]n)\0"
+ "\007\010" "V, [#]s1, [#]s2)\0"
+ "\007\010" "W, [#]n)\0"
+ "\007\010" "X, [#]n)\0"
+ "\007\010" "Y, [#]n)\0"
+ "\001\011" "QL CLOSE [QUERY]\0"
+ "\005\012" "REATE type [, table$]\0"
+ "\004\010" "EXEC sql$ [, value ...]\0"
+ "\004\012" "INSERT var [, table$]\0"
+ "\004\010" "OPEN file$ [, poolKB [, cacheKB]]\0"
+ "\004\011" "QUERY sql$ [, value ...]\0"
+ "\003\004" "(n)\0"
+ "\004\013" "COLUMNS) or SQL(NAME n) or SQL(ISNULL n) or SQL(TYPE n) or SQL(ROWS) or SQL(ID)\0"
+ "\004\011" "FETCH var)\0"
+ "\004\006" "ID)\0"
+ "\005\012" "SNULL n)\0"
+ "\004\016" "LONGSTRING n, array%())\0"
+ "\004\010" "NAME n)\0"
+ "\005\010" "EXT)\0"
+ "\004\010" "ROWS)\0"
+ "\004\012" "SELECT sql$, array() [, value ...])\0"
+ "\004\010" "TYPE n)\0"
+ "\002\004" "R(number)\0"
+ "\001\004" "TAR body alt, az [, ra, dec]\0"
+ "\005\004" "alt, az, ra2000, dec2000 [, pm_ra, pm_dec] [, ra, dec]\0"
+ "\003\006" "TIC variable [, variables]\0"
+ "\007\014" "FLOAT variable [, variables]\0"
+ "\007\016" "INTEGER variable [, variables]\0"
+ "\007\015" "STRING variable [, variables]\0"
+ "\002\004" "EP\003""FOR counter = start TO finish [STEP increment]\0"
+ "\004\007" "PER\0"
+ "\002\005" "R$(number)\0"
+ "\013\005" ", m)\0"
+ "\016\005" ", n)\0"
+ "\021\005" ", c$)\0"
+ "\003\010" "2BIN(type, string$ [,BIG])\0"
+ "\003\010" "ING$(nbr, ascii)\0"
+ "\015\010" "string$)\0"
+ "\003\006" "UCT\0"
+ "\006\007" "(arg, ...)\0"
+ "\001\003" "UB xxx (arg1 [,arg2, ...]) <statements> <statements> END SUB\0"
+ "\001\004" "YNC time% [,period]\0"
+ "\004\004" "\0"
+ "\000\004" "TAB(number)\0"
+ "\002\004" "N(number)\0"
+ "\001\013" "EMPR START pin [, precision] [,timeout]\0"
+ "\005\006" "(pin [,timeout])\0"
+ "\002\004" "XT x, y, string$ [,alignment$] [, font | name$] [, scale | pixels] [, c] [, bc]\0"
+ "\001\004" "HEN\003""IF expr THEN stmt [: stmt]\0"
+ "\002\006" "READ\0"
+ "\006\013" " EXIT\0"
+ "\007\013" "HOLD\0"
+ "\007\013" "LIST\0"
+ "\010\013" "OCK k [, timeout]\0"
+ "\007\014" "PAUSE n\0"
+ "\010\017" "RIORITY n, p\0"
+ "\007\016" "RELEASE\0"
+ "\011\015" "SUME n\0"
+ "\007\013" "SIZE kb [, locals [, nest]]\0"
+ "\010\014" "LICE ms\0"
+ "\010\014" "TART n [SIZE kb] [LOCALS m] [NEST d] [PRIORITY p], sub [, argument ...]\0"
+ "\011\013" "OP n\0"
+ "\007\015" "UNLOCK k\0"
+ "\007\013" "WAIT n [, timeout]\0"
+ "\014\020" "FLAG f [, timeout]\0"
+ "\007\014" "YIELD\0"
+ "\001\004" "ILE x, y [, foreground] [, background] [, w] [, h]\0"
+ "\005\013" "HEIGHT h\0"
+ "\005\012" "RESET\0"
+ "\004\007" "MAP\0"
+ "\007\010" "(arg, ...)\0"
+ "\002\005" "ME$ = \"HH:MM:SS\"\0"
+ "\016\005" "\"\0"
+ "\013\005" "\"\0"
+ "\010\005" "sec\0"
+ "\005\005" "\0"
+ "\004\005" "R = msec\0"
+ "\005\005" "\0"
+ "\001\007" "MC22xx pin, chip, address, current, holdpct, microsteps [, rsense] [, stealthchop]\0"
+ "\010\015" "CLOSE\0"
+ "\010\016" "SGTHRS address, value\0"
+ "\010\021" "TCOOLTHRS address, value\0"
+ "\001\002" "O\003""FOR counter = start TO finish [STEP increment]\0"
+ "\002\006" "UCH(gesture)\0"
+ "\006\012" "DOWN)\0"
+ "\006\015" "LASTREF)\0"
+ "\012\013" "X)\0"
+ "\012\013" "Y)\0"
+ "\006\013" "PINCH | EXPAND | CONTRACT | ROTATE | CW | CCW)\0"
+ "\006\011" "REF)\0"
+ "\006\013" "SWIPE | SWL | SWR | SWU | SWD | TAP | DTAP | HOLD | TTAP)\0"
+ "\006\010" "UP)\0"
+ "\006\007" "X)\0"
+ "\007\010" "2)\0"
+ "\007\010" "N n)\0"
+ "\006\007" "Y)\0"
+ "\007\010" "2)\0"
+ "\007\010" "N n)\0"
+ "\001\012" "RACE LIST [nn]\0"
+ "\006\011" "OFF\0"
+ "\007\010" "N\0"
+ "\002\013" "IANGLE X1, Y1, X2, Y2, X3, Y3 [, C [, FILL]]\0"
+ "\003\006" "M$(source$ [,mask$] [,where/where$])\0"
+ "\001\006" "URTLE\0"
+ "\006\012" " ARC radius, angle\0"
+ "\012\016" "LEFT radius, angle\0"
+ "\012\017" "RIGHT radius, angle\0"
+ "\011\021" "ECTANGLE width, height\0"
+ "\007\013" "BACK distance\0"
+ "\013\017" "WARD distance\0"
+ "\010\021" "EGIN FILL\0"
+ "\011\015" "ZIER cp1, cp1angle, cp2, cp2angle, end, endangle\0"
+ "\007\015" "CIRCLE radius\0"
+ "\010\024" "URSOR COLOUR colour\0"
+ "\016\022" "SIZE size\0"
+ "\007\012" "DOT [size]\0"
+ "\007\017" "END FILL\0"
+ "\007\016" "FCIRCLE radius\0"
+ "\010\022" "ILL COLOUR colour\0"
+ "\014\023" "PATTERN pattern\0"
+ "\010\016" "ORWARD distance\0"
+ "\010\021" "RECTANGLE width, height\0"
+ "\007\016" "HEADING angle\0"
+ "\010\022" "IDE TURTLE\0"
+ "\010\013" "OME\0"
+ "\007\013" "LEFT [angle]\0"
+ "\007\013" "MOVE x, y\0"
+ "\007\016" "NO FILL\0"
+ "\007\021" "PEN COLOUR colour\0"
+ "\013\017" "DOWN\0"
+ "\013\015" "UP\0"
+ "\013\020" "WIDTH width\0"
+ "\010\012" "OP\0"
+ "\010\013" "USH\0"
+ "\007\014" "RESET [show]\0"
+ "\010\014" "IGHT [angle]\0"
+ "\007\022" "SET HEADING angle\0"
+ "\013\014" "X x\0"
+ "\014\015" "Y x, y\0"
+ "\013\014" "Y y\0"
+ "\010\022" "HOW TURTLE\0"
+ "\010\014" "TAMP\0"
+ "\007\020" "TURN LEFT [angle]\0"
+ "\014\021" "RIGHT [angle]\0"
+ "\007\014" "WEDGE radius, start, end\0"
+ "\001\004" "YPE struct-name struct-member1, struct-member2 ...\0"
+ "\000\007" "UCASE$(string$)\0"
+ "\001\005" "NTIL\003""DO ... LOOP UNTIL expression, DO UNTIL expression ... LOOP\0"
+ "\001\017" "PDATE FIRMWARE\0"
+ "\001\004" "SER command [arguments]\0"
+ "\005\012" "CLOSE\0"
+ "\005\011" "LOAD file$\0"
+ "\004\005" "(function [arguments])\0"
+ "\000\004" "VAL(string$)\0"
+ "\002\011" "R CLEAR\0"
+ "\004\013" "RESTORE\0"
+ "\004\010" "SAVE var [, var]...\0"
+ "\000\010" "WATCHDOG timeout\0"
+ "\011\013" "HW timeout\0"
+ "\014\017" "OFF\0"
+ "\011\014" "OFF\0"
+ "\001\024" "EB CLOSE TCP CLIENT\0"
+ "\005\013" "ONNECT [ssid$, password$ [, name$] [, ipaddress$, mask$, gateway$] [, country$]]\0"
+ "\004\016" "MQTT CLOSE\0"
+ "\012\020" "ONNECT address$, port, user$, password$ [, interrupt]\0"
+ "\011\020" "PUBLISH topic$, message$ [, qos] [, retain]\0"
+ "\011\022" "SUBSCRIBE topic$ [, qos]\0"
+ "\011\024" "UNSUBSCRIBE topic$\0"
+ "\004\007" "NTP [, NTPserver$ [, timeout]]\0"
+ "\004\023" "OPEN TCP CLIENT address$, port [, timeout]\0"
+ "\015\023" "STREAM address$, port [, timeout]\0"
+ "\012\023" "LS CLIENT address$, port [, timeout]\0"
+ "\015\023" "STREAM address$, port [, timeout]\0"
+ "\004\010" "PING address$ [, count [, timeout [, avgvar]]]\0"
+ "\004\010" "SCAN [array%()]\0"
+ "\004\023" "TCP CLIENT READ buff%() [, timeout]\0"
+ "\021\026" "QUEST request$, buff%() [, timeout]\0"
+ "\017\025" "STREAM request$, buffer%(), readpointer%, writepointer%\0"
+ "\017\024" "WRITE data%() [, timeout]\0"
+ "\012\015" "OSE cb%\0"
+ "\010\021" "INTERRUPT InterruptSub\0"
+ "\010\014" "READ cb%, buff%()\0"
+ "\010\014" "SEND cb%, data%()\0"
+ "\005\012" "LS CA file$\0"
+ "\010\020" "NOVERIFY\0"
+ "\005\021" "RANSMIT CODE cb%, code\0"
+ "\015\021" "FILE cb%, filename$, content-type$\0"
+ "\015\021" "PAGE cb%, filename$ [, buffersize]\0"
+ "\004\021" "UDP INTERRUPT intname\0"
+ "\010\014" "SEND address$, port, data$\0"
+ "\001\005" "HILE\003""DO WHILE expression ... LOOP, DO ... LOOP WHILE expression\0"
+ "\001\003" "II\0"
+ "\003\021" " CLASSIC CLOSE [channel]\0"
+ "\014\020" "OPEN [channel] [, interrupt [, bitmask]]\0"
+ "\004\017" "MOUSE CLOSE [channel]\0"
+ "\012\016" "OPEN [channel] [, LBinterrupt] [, RBinterrupt] [, sensitivity] [, LBUpinterrupt]\0"
+ "\004\021" "NUNCHUK CLOSE [channel]\0"
+ "\014\020" "OPEN [channel] [, Zinterrupt [, Cinterrupt]]\0"
+ "\001\006" "S2812 type, pin, nbr, colours%()\0"
+ "\022\006" "1, colour%\0"
+ "\000\016" "XMODEM RECEIVE file$ [, port]\0"
+ "\007\013" "SEND file$ [, port]\0"
+ "\001\003" "OR\003""x XOR y  (bitwise)\0"
+ "\000\016" "ZMODEM RECEIVE [file$]\0"
+ "\007\013" "SEND [file$]\0"
+ "\000\001" "\\\003""x \\ y  (integer division)\0"
+ "\000\001" "^\003""x ^ y  (x to the power of y)\0"
+ "\000\000";
 #endif
