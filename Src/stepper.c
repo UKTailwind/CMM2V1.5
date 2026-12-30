@@ -3580,6 +3580,7 @@ static stepper_axis_t *get_axis_ptr(char axis_char)
 // First pass tests the raw token (allows unquoted literals).
 // Second pass tests getCstring() (allows quoted strings or variables).
 // Returns 1..n on match, or 0 if no match.
+static char *checkparam_text; // what the second pass evaluated: a caller with no match need not evaluate it again
 static int checkparam(char *p, int n, char *test1, ...)
 {
     if (p == NULL || n <= 0)
@@ -3601,7 +3602,7 @@ static int checkparam(char *p, int n, char *test1, ...)
     {
         char *s = p;
         if (pass == 1)
-            s = (char *)getCstring((char *)p);
+            s = checkparam_text = (char *)getCstring((char *)p);
         skipspace(s);
 
         for (int i = 0; i < n; i++)
@@ -5900,7 +5901,7 @@ void cmd_stepper(void)
         if (gcode < 0 && mcode < 0)
         {
             // Fall back to numeric parse for quoted strings, variables, or uncommon G/M codes.
-            char *cmd_str = (char *)getCstring(argv[0]);
+            char *cmd_str = checkparam_text; // (evaluated above, when nothing on the list matched)
             skipspace(cmd_str);
             if (cmd_str[0] == 'G' || cmd_str[0] == 'g')
                 gcode = atoi(&cmd_str[1]);

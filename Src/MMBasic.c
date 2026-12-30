@@ -130,6 +130,7 @@ int ErrLevels = -1;                                                 // and what 
 char __attribute__ ((aligned (8))) inpbuf[STRINGSIZE];                                            // used to store user keystrokes until we have a line
 char __attribute__ ((aligned (8))) tknbuf[TKNBUFSIZE];                                          // used to store the tokenised representation of the users input line
 int hashlistpointer=0;
+int LiveCalls = 0, LiveLocals = 0;                                  // see LiveFromHere()
 /* P6 F2 (the PicoMite's a7154a1): the local region (slots 0 to MAXLOCALVARS - 1) is a stack.  Each local is
    made in the next slot up, and hashlist lists the live ones in the order they were made, each with its
    level: a level's locals are the topmost entries of that level.  localtop is the next slot to use. */
@@ -2602,6 +2603,87 @@ char *getFstring(char *p) {
     return tp;
 }
 
+/* A string's value is a pointer to it, its variable's own data for a variable, and nothing copies it. So what holds one while
+   something else is evaluated must have a copy if that can run a FUNCTION, which may change the variable: s$ + Change$() used
+   the changed s$ (Peter, 30 Dec 2026; the design review in docs/Function_Arguments_Design_Review.md). Few expressions do, so
+   the text is looked at first.
+   Can the expression at p run a FUNCTION? With an operator before it (o), its right operand only: to a comma, to a bracket
+   that closes one before p, or to an operator that is applied after o. With E_END, all of the text at p. A name is taken for a
+   FUNCTION as getvalue takes it. A yes too many costs only a copy. */
+int CallsFunction(char *p, int o) {
+    int depth = 0, value = false;                                   // (value: one has been met, so an operator is not a sign)
+    while(*p && *p != '\'') {
+        if(*p == ' ') { p++; continue; }
+        if(*p >= C_BASETOKEN) {
+            int type = tokentype(*p);
+            if(type & T_FUN) {                                      // (the token has the opening bracket)
+                if(tokenfunction(*p) == fun_call || tokenfunction(*p) == fun_eval) return true;
+                depth++;
+            } else if(depth == 0 && o != E_END) {
+                if((type & T_OPER) && value && tokentbl[o].precedence <= tokentbl[*p - C_BASETOKEN].precedence) return false;
+                if(!(type & (T_OPER | T_FNA))) return false;        // (THEN, TO...)
+            }
+            value = !(type & T_OPER);
+            p++;
+            continue;
+        }
+        value = true;
+        if(*p == '"') {
+            if((p = strchr(p + 1, '"')) == NULL) return false;
+        } else if(*p == T_VALUE) p++;                               // (Stream.h: a letter follows it)
+        else if(isnamestartsym(*p)) {
+            char *name = p;
+            if(issymbol(*p)) p += symbolsize(*p);
+            else while(isnamechar(*p)) p++;
+            if(*p == '$' || *p == '%' || *p == '!') p++;
+            if(*p == '(' && FindSubFun(name, 1) >= 0) return true;
+            continue;
+        } else if(*p == '(') depth++;
+        else if(*p == ')') { if(depth-- == 0) return false; }
+        else if(*p == ',' && depth == 0 && o != E_END) return false;
+        p++;
+    }
+    return false;
+}
+
+// the string s, as a copy if the expression at p can run a FUNCTION (CallsFunction). The last temporary string made is no
+// variable's, and stays as it is, if this level made it: one of a lower level can be the result of the FUNCTION that is
+// running, F$, which is a variable to its statements
+static char * __attribute__((noinline)) StringCopied(char *s, char *p, int o) {
+    char *copy;
+    if(StrTmpIndex > 0 && s == (char *)StrTmp[StrTmpIndex - 1] && StrTmpLocalIndex[StrTmpIndex - 1] >= LocalIndex) return s;
+    if(!CallsFunction(p, o)) return s;
+    copy = GetTempStrMemory();                                      // this will last for the life of the command
+    Mstrcpy(copy, s);
+    return copy;
+}
+// the same: most expressions have no bracket before they end, and need no more than this look, which is in ITCM for its speed
+// (CallsFunction in flash took 0.4 us of a join's 4.3)
+char * __attribute__((noinline)) ITCM_CODE StringKept(char *s, char *p, int o) {
+    char *q = p;
+    for(int value = false; *q; q++) {
+        if(*q >= C_BASETOKEN) {
+            int c = *q - C_BASETOKEN;
+            if(value && o != E_END && (!(tokentbl[c].type & T_OPER) || tokentbl[o].precedence <= tokentbl[c].precedence)) return s;
+            return StringCopied(s, p, o);
+        }
+        if(*q == '(') return StringCopied(s, p, o);
+        if(*q == '"') while(*++q != '"') if(*q == 0) return s;
+        if(*q != ' ') value = true;
+    }
+    return s;
+}
+
+// getstring(argv[i]), whatever a FUNCTION in the arguments after it does to its variable
+char *argstringkept(char *s, char **argv, int argc, int i) {
+    char *kept = s;
+    for(i += 2; i < argc && kept == s; i += 2) kept = StringKept(s, argv[i], E_END);
+    return kept;
+}
+char *getstringkept(char **argv, int argc, int i) {
+    return argstringkept(getstring(argv[i]), argv, argc, i);
+}
+
 // recursively evaluate an expression observing the rules of operator precedence
 inline char ITCM_CODE *doexpr(char *p, MMFLOAT *fa, long long int *ia, char **sa, int *oo, int *ta) {
     MMFLOAT fa1, fa2;
@@ -2615,6 +2697,7 @@ inline char ITCM_CODE *doexpr(char *p, MMFLOAT *fa, long long int *ia, char **sa
     sa1 = *sa;
     t1 = TypeMask(*ta);
     o1 = *oo;
+    if(t1 & T_STR) sa1 = StringKept(sa1, p, o1);                    // (a string is where its variable has it: see CallsFunction)
     p = getvalue(p, &fa2, &ia2, &sa2, &o2, &t2);
     while(1) {
         if(o2 == E_END || tokentbl[o1].precedence <= tokentbl[o2].precedence) {
@@ -3457,11 +3540,46 @@ static struct s_vartbl *VarChunkMemory(void) {
     return r;
 }
 
+// does r, a global's record, own a block of the heap: an array's elements, a string or a structure (not one inside
+// its own record, a short string)
+static int VarOwnsBlock(struct s_vartbl *r) {
+    return ((r->type & (T_STR | T_STRUCT)) || DimIsAllocated(r->dimtbl[0])) && !(r->type & T_PTR) && !VAR_INLINE_STR(r) && r->val.s != NULL;
+}
+
 // does a running FOR have its counter in the global's record r: forstack holds the address of its value
 static int VarLoopUses(const struct s_vartbl *r) {
     for(int i = 0; i < forindex; i++)
         if((char *)forstack[i].var >= (char *)r && (char *)forstack[i].var < (char *)(r + 1)) return 1;
     return 0;
+}
+
+// the FORs that count in the n bytes at p, which are to be given back, are over. They stay on the stack with no variable:
+// their NEXT is an error, and EXIT FOR still leaves that loop and not the one around it. One left by a GOTO after it was
+// ended goes when the same FOR of the same level is ended again, so they do not fill the stack
+static void ForsEnd(const char *p, int n) {
+    int i, j, k;
+    for(i = k = 0; i < forindex; i++) {
+        struct s_forstack f = forstack[i];
+        if((char *)f.var >= p && (char *)f.var < p + n) {
+            f.var = NULL;
+            for(j = 0; j < k; j++)
+                if(forstack[j].var == NULL && forstack[j].forptr == f.forptr && forstack[j].level == f.level) {
+                    memmove(&forstack[j], &forstack[j + 1], (--k - j) * sizeof(f));
+                    break;
+                }
+        }
+        forstack[k++] = f;
+    }
+    forindex = k;
+}
+
+// ERASE and REDIM: those that count in the global in slot, or in an element or a member of it (their NEXT went on counting
+// in the memory given back, which could be another variable's by then)
+void VarLoopsEnd(int slot) {
+    struct s_vartbl *r = VREC(slot);
+    if(forindex == 0) return;
+    ForsEnd((char *)r, sizeof(*r));
+    if(VarOwnsBlock(r)) ForsEnd(r->val.s, MemSize(r->val.s));
 }
 
 // is r a record of the chunks that no global has, but a running FOR its counter in: its variable went (SAVE CONTEXT CLEAR,
@@ -3549,12 +3667,6 @@ int VarChunkBytes(void) {
     for(i = 0; i < varmem.chunks; i++)
         if((uint32_t)varmem.chunk[i] >= (uint32_t)SDRAMBASE && (uint32_t)varmem.chunk[i] < (uint32_t)SDRAMEND) n++;
     return n * VARCHUNK * sizeof(struct s_vartbl);
-}
-
-// does r, a global's record, own a block of the heap: an array's elements, a string or a structure (not one inside
-// its own record, a short string)
-static int VarOwnsBlock(struct s_vartbl *r) {
-    return ((r->type & (T_STR | T_STRUCT)) || DimIsAllocated(r->dimtbl[0])) && !(r->type & T_PTR) && !VAR_INLINE_STR(r) && r->val.s != NULL;
 }
 
 // CHAIN: the heap wiped as for RUN, but for the blocks the globals own (their records' chunks and their data),
@@ -4729,6 +4841,34 @@ void RequireGlobal(void *data) {
     if(!IsGlobalData(data)) error("Must be a global variable");
 }
 
+/* ERASE and REDIM give a variable's memory back, so they are refused where something still has its address (Peter,
+   30 Dec 2026; the design review in docs/Function_Arguments_Design_Review.md):
+   - while a FUNCTION runs, in it or in a SUB it calls: the statement that called it may have found the address of an
+     element already (a(1) = Grow() stored its value in memory that was given back);
+   - for a variable, or an element, that a SUB still running was given as an argument: its parameter points there. */
+void EraseAllowed(void) {
+    for(int k = LiveCalls; k < gosubindex; k++)
+        if(gosubstack[k] == NULL) error("Invalid in a function");   // (a FUNCTION's frame: cmd_endfun)
+}
+// The calls and the locals below these are over, though they are still there: an error, a break or END left them for
+// CONTINUE. Set at each prompt and before MM.END; RUN and CONTINUE put them back to 0.
+void LiveFromHere(void) {
+    LiveCalls = gosubindex;
+    LiveLocals = hashlistpointer;
+}
+int VarInUse(int slot, int from) {                                  // a global's slot: does a running SUB's parameter point at it
+    struct s_vartbl *r = VREC(slot);
+    char *data = VarOwnsBlock(r) ? r->val.s : NULL;
+    int size = data ? MemSize(data) : 0;
+    for(int k = hashlistpointer - 1; k >= from; k--) {
+        struct s_vartbl *l = VREC(hashlist[k].hash);
+        if(!(l->type & T_PTR)) continue;
+        if(l->val.s >= (char *)r && l->val.s < (char *)(r + 1)) return true;     // (a number, or a short string)
+        if(data && l->val.s >= data && l->val.s < data + size) return true;
+    }
+    return false;
+}
+
 void StandardError(int n)
 {
     error((char *)errorstring[n]);
@@ -4771,6 +4911,11 @@ void GetCommsTxData(char *argv[], int argc, int dataidx, int len, unsigned int *
         ptr = findvar(a, V_NOFIND_NULL | V_EMPTY_OK);
         if(ptr != NULL) {
             t = FoundType();
+            if(!emptyarray && (t & (T_NBR | T_INT))) {              // one variable or element: its value from where it was
+                if(len != 1) StandardError(2);                      // found (its index was worked out again below)
+                buf[0] = (t & T_INT) ? *(long long int *)ptr : FloatToInt64(*(MMFLOAT *)ptr);
+                return;
+            }
             if(!((t & T_STR) && !emptyarray) &&
                !(emptyarray && !g_StructMemberType && (t & (T_NBR | T_INT)) && DimIsEnd(VREC(VarIndex)->dimtbl[1])))
                 ptr = NULL;
@@ -5080,6 +5225,7 @@ void MIPS16 ClearVars(int level) {
 		}
 		if(compact) top = LocalListCompact();
 		hashlistpointer = top;
+		if(LiveLocals > top) LiveLocals = top;                      // (a call typed at the prompt clears those a break left)
 		localtop = top ? hashlist[top - 1].hash + 1 : LocalBase;
 	} else {
 		for(i = 0; i < MAXVARS; i++) {
@@ -5119,6 +5265,7 @@ void MIPS16 ClearVars(int level) {
     OptionBase = 0;
     DimUsed = false;
     hashlistpointer=0;
+    LiveLocals = 0;
     localtop = LocalBase;
 }
 
@@ -5131,6 +5278,7 @@ void MIPS16 ClearStack(void) {
     forindex = 0;
     doindex = 0;
     gosubindex = 0;
+    LiveCalls = 0;
     LocalIndex = 0;
     TempMemoryIsChanged = true;                                     // signal that temporary memory should be checked
     InterruptReturn = NULL;
@@ -5341,17 +5489,36 @@ static void CtxXfer(FIL *f, void *p, int n, int out) {
 // structure's member) has ended, and its NEXT finds no FOR; one with it in the record goes on counting there
 static void CtxDelete(int slot) {
     struct s_vartbl *r = VREC(slot);
-    int i, n, k = slot + 1 == MAXVARS ? MAXLOCALVARS : slot + 1;
+    int k = slot + 1 == MAXVARS ? MAXLOCALVARS : slot + 1;
     if(VarOwnsBlock(r) && (uint32_t)r->val.s > 0x24000000) {
-        int size = MemSize(r->val.s);
-        for(i = n = 0; i < forindex; i++)
-            if((char *)forstack[i].var < r->val.s || (char *)forstack[i].var >= r->val.s + size) forstack[n++] = forstack[i];
-        forindex = n;
+        ForsEnd(r->val.s, MemSize(r->val.s));
         FreeMemorySafe((void *)&r->val.s);
     }
     DoFastForget(slot);                                             // (a DO condition that pointed at it is evaluated again)
     slotrec[slot] = VREC(k)->type != T_NOTYPE ? &blockedrec : &emptyrec;   // (its record: VarRecordsGather, after the last)
     Globalvarcnt--;
+}
+
+// the globals that are to go, all but those of the bits in stays: an error, as ERASE's, if a SUB still running was given one
+// of them as an argument. f is the file to close first, or NULL
+static void CtxMayDelete(const uint32_t *stays, FIL *f) {
+    char name[MAXVARLEN + 1] = "";
+    for(int i = MAXLOCALVARS, k; i < MAXVARS; i++) {
+        k = i - MAXLOCALVARS;
+        if(!VarRecordReal(VREC(i)) || (stays && (stays[k >> 5] >> (k & 31) & 1))) continue;
+        if(VarInUse(i, LiveLocals)) {
+            if(f) f_close(f);
+            strncpy(name, VREC(i)->name, MAXVARLEN);
+            error("$ is in use by a subroutine", name);
+        }
+        if(ContinuePoint && VarInUse(i, 0)) ContinuePoint = NULL;   // (typed at the prompt: that SUB cannot go on)
+    }
+}
+
+// may SAVE CONTEXT CLEAR delete them: an error if not, before anything is saved
+void ClearGlobalsAllowed(void) {
+    EraseAllowed();
+    CtxMayDelete(NULL, NULL);
 }
 
 // every global deleted, the locals kept (SAVE CONTEXT CLEAR)
@@ -5364,11 +5531,12 @@ void ClearGlobals(void) {
     varcnt = Localvarcnt;
 }
 
-void SaveContext(void) {
+// SAVE CONTEXT: false if there is no card and file errors do not stop the program
+int SaveContext(void) {
     FIL f;
     struct s_ctxhead h = {CONTEXT_MAGIC, 0, OptionBase, DimUsed};
     int i, n;
-    if(!InitACard()) return;                                       // (A: whatever the current drive)
+    if(!InitACard()) return false;                                 // (A: whatever the current drive)
     for(i = MAXLOCALVARS; i < MAXVARS; i++) if(CtxSaved(VREC(i))) h.count++;
     CtxCheck(&f, f_open(&f, CONTEXT_FILE, FA_WRITE | FA_CREATE_ALWAYS));
     CtxXfer(&f, &h, sizeof(h), 1);
@@ -5382,6 +5550,7 @@ void SaveContext(void) {
         if(n > 0) CtxXfer(&f, r->val.s, n, 1);
     }
     CtxCheck(&f, f_close(&f));
+    return true;
 }
 
 // the next global of the file: its record, its data's length, and where its record was (NULL: a CTX1 file)
@@ -5425,6 +5594,7 @@ void RestoreContext(int keep) {
     uint32_t stays[MAXGLOBALVARS / 32] = {0}, slots[MAXGLOBALVARS / 32] = {0};   // the globals that stay: by the file's order, by slot
     char text[MAXVARLEN + 8 * (MAXDIM + 1) + 16];
     int i, d, n, len, slot, SaveLocalIndex = LocalIndex, SaveBase = OptionBase;
+    EraseAllowed();                                                 // (it deletes the globals that are not in the file)
     if(!InitACard()) return;
     FRESULT fr = f_open(&f, CONTEXT_FILE, FA_READ);
     if(fr == FR_NO_FILE) error("No context saved");
@@ -5453,6 +5623,7 @@ void RestoreContext(int keep) {
         stays[i >> 5] |= 1u << (i & 31);
         slots[(slot - MAXLOCALVARS) >> 5] |= 1u << ((slot - MAXLOCALVARS) & 31);
     }
+    CtxMayDelete(slots, &f);
     for(i = MAXVARS - 1; i >= MAXLOCALVARS; i--)
         if(VarRecordReal(VREC(i)) && !(slots[(i - MAXLOCALVARS) >> 5] >> ((i - MAXLOCALVARS) & 31) & 1)) CtxDelete(i);
     VarRecordsGather();

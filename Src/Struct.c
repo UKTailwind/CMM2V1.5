@@ -1770,6 +1770,8 @@ void fun_struct(void)
 		char *s = NULL;
 		int t = T_NOTYPE;
 		evaluate(argv[2], &f, &i64, &s, &t, false);
+		if (t & T_STR)
+			s = argstringkept(s, argv, argc, 2);
 
 		// Get optional start index (argv[4] if provided and non-empty)
 		// For regex mode (argc==7): start is in argv[4] (optional), size var is in argv[6]
@@ -1924,7 +1926,7 @@ void fun_struct(void)
 			error("Syntax: STRUCT(OFFSET typename$, element$)", "$", "$");   // ($ is error()'s code for a string: the PicoMite's #111)
 
 		// Get the structure type name (argv[0])
-		typename_str = getstring(argv[0]);
+		typename_str = getstringkept(argv, argc, 0);
 
 		// Get the element/member name (argv[2])
 		element_str = getstring(argv[2]);
@@ -1992,7 +1994,7 @@ void fun_struct(void)
 			error("Syntax: STRUCT(TYPE typename$, element$)", "$", "$");   // ($ is error()'s code for a string: the PicoMite's #111)
 
 		// Get the structure type name (argv[0])
-		typename_str = getstring(argv[0]);
+		typename_str = getstringkept(argv, argc, 0);
 
 		// Get the element/member name (argv[2])
 		element_str = getstring(argv[2]);

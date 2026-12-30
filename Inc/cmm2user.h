@@ -88,7 +88,9 @@ struct cmm2_basic {
     int64_t  (*get_integer)(char *p);          /* the expression at p as an integer (a float rounded) */
     int64_t  (*get_int)(char *p, int64_t min, int64_t max);   /* the same, MMBasic's error outside min to max */
     double   (*get_number)(char *p);           /* as a float */
-    char    *(*get_string)(char *p);           /* as an MMBasic string */
+    char    *(*get_string)(char *p);           /* as an MMBasic string. This one and evaluate()'s can be the variable's
+                                                  own data: to have it as it is now, copy it before evaluating another
+                                                  argument, which can run a FUNCTION that changes the variable */
     char    *(*get_cstring)(char *p);          /* as a C string */
     /* variables */
     void    *(*var)(char *p, int mode, cmm2_var *v);   /* the variable p names (x, n%, s$, a(3), a(), rec.field): its

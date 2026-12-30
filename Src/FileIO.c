@@ -376,10 +376,11 @@ void OPTSIZE cmd_save(void) {
 	int maxH=PageTable[ReadPage].ymax;
     int maxW=PageTable[ReadPage].xmax;
     if((p = checkstring(cmdline, "CONTEXT")) != NULL) {            // SAVE CONTEXT [CLEAR]: the globals, to A:/.vars
+        int clear = checkstring(p, "CLEAR") != NULL;
         ThreadsNone();                                              // (the globals are every thread's: Thread.c)
-        SaveContext();
-        if(checkstring(p, "CLEAR")) ClearGlobals();
+        if(clear) ClearGlobalsAllowed();
         else checkend(p);
+        if(SaveContext() && clear) ClearGlobals();                  // (not if there was no card to save them on)
         return;
     }
     fnbr = FindFreeFileNbr();

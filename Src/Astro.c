@@ -815,11 +815,10 @@ static int tryGetStringArg(char *cmd, char *nameBuf, int nameBufLen, char **rest
 
   if (!isStrExpr)
   {
-    // Declared string variable without '$' suffix (DIM s AS STRING).
-    // V_NOFIND_NULL is safe on plain keywords — returns NULL without auto-creating.
-    // (Only on a name: findvar raises "Variable name" on anything else, such as a function's token: the CMM2's.)
-    // (Nor on a FUNCTION's call: findvar would evaluate its arguments as indices, the PicoMite's #102.)
-    if (isnamestart(*p) && FindSubFun(p, 1) < 0 && findvar(p, V_NOFIND_NULL) != NULL && (VREC(VarIndex)->type & T_STR))
+    // Declared string variable without '$' suffix (DIM s AS STRING): found by its name alone, with nothing
+    // made and no index worked out (findvar did that, and evaluate() below did it again).
+    int slot = (isnamestart(*p) && FindSubFun(p, 1) < 0) ? FindVarSlot(p) : -1;
+    if (slot >= 0 && (VREC(slot)->type & T_STR))
       isStrExpr = 1;
   }
 

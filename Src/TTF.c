@@ -553,7 +553,7 @@ int TTFInfo(char *ep) {
     }
     getargs(&tp, 7, ",");
     if(!(argc & 1) || argc < 1 + fit || argc > 5 + fit) error("Argument count");
-    s = getstring(argv[0]);
+    s = getstringkept(argv, argc, 0);
     n = *(unsigned char *)s++;
     if(fit) room = getint(argv[2], -0x7FFFFFFF, 0x7FFFFFFF);
     i = (argc > 2 + fit && *argv[2 + fit] ? FontArg(argv[2 + fit]) : (gui_font >> 4) + 1) - 1;

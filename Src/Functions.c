@@ -382,9 +382,9 @@ void fun_field(void) {
     int fnbr, i, j, k, len, words;
 	getargs(&ep, 7,",");
 	if(!(argc == 3 || argc == 5 || argc == 7)) error("Syntax");
-    p = getstring(argv[0]);                                         // the string containing the fields
+    p = getstringkept(argv, argc, 0);                               // the string containing the fields
     fnbr = getint(argv[2], 1, MAXSTRLEN);                           // field nbr to return
-    if(argc > 3 && *argv[4]) delims = getstring(argv[4]);           // delimiters for fields
+    if(argc > 3 && *argv[4]) delims = getstringkept(argv, argc, 4); // delimiters for fields
     if(argc == 7) quotes = getstring(argv[6]);                      // delimiters for quoted text
 	sret = GetTempStrMemory();                                      // this will last for the life of the command
     targ = T_STR;
@@ -841,7 +841,7 @@ void fun_instr(void) {
 		n=0;
 	} else error("Syntax");
 	if(argc < (n==2 ? 7 : 5)){
-		s1 = n ? getstring(argv[2]) : ss;
+		s1 = argstringkept(n ? getstring(argv[2]) : ss, argv, argc, n);
 		s2 = getstring(argv[2+n]);
 		targ = T_INT;
 		iret = StrInstr(s1, s2, start);                             // find s2 in s1 using MMBasic strings
@@ -1158,7 +1158,7 @@ void fun_schange(void) {
 		case 'E':
 		case 'R':
 			if(argc != 5) error("Argument count");
-			s = getstring(argv[2]);
+			s = getstringkept(argv, argc, 2);
 			i = getint(argv[4], 0, MAXSTRLEN);
 			sret = toupper(*argv[0]) == 'E' ? StrLeft(GetTempStrMemory(), s, i) : StrRight(GetTempStrMemory(), s, i);
 			break;
@@ -1204,20 +1204,13 @@ void fun_log(void) {
 // S$ = MID$(s, spos [, nbr])
 void fun_mid(void) {
 	char *s;
-	int spos, nbr = 0;
+	int spos, nbr;
 	getargs(&ep, 5, ",");
 
-	if(argc == 5) {													// we have MID$(s, n, m)
-		nbr = getint(argv[4], 0, MAXSTRLEN);						// nbr of chars to return
-	}
-	else if(argc == 3) {											// we have MID$(s, n)
-		nbr = MAXSTRLEN;											// default to all chars
-	}
-	else
-		error("Argument count");
-
-	s = getstring(argv[0]);											// the string
+	if(argc != 3 && argc != 5) error("Argument count");
+	s = getstringkept(argv, argc, 0);								// the string
 	spos = getint(argv[2], 1, MAXSTRLEN);						    // the mid position
+	nbr = argc == 5 ? getint(argv[4], 0, MAXSTRLEN) : MAXSTRLEN;	// nbr of chars to return: MID$(s, n) has all of them
 	sret = StrMid(GetTempStrMemory(), s, spos, nbr);                // (a null string if the numbers are not in it)
     targ = T_STR;
 }

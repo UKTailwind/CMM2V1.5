@@ -916,7 +916,7 @@ void fun_port(void) {
 
 static int PicoSetpin(int argc, char **argv);
 void cmd_setpin(void) {
-	int i, pin, value, option = 0;
+	int i, pin = 0, value, option = 0;
 	getargs(&cmdline, 7, ",");
 	if(argc%2 == 0 || argc < 3) error("Argument count");
     if(PicoSetpin(argc, argv)) return;                              // (the PicoMite's forms: a port's pins, PWM, IR)
@@ -983,7 +983,8 @@ void cmd_setpin(void) {
                                 option = 1000;
                             break;
         case EXT_CNT_IN:   if(argc == 5) {
-                                if(GetPinArg(argv[0]) == COUNT5) option = (int)GetIntAddress(argv[4]);   // its interrupt (pin is read below)
+                                pin = GetPinArg(argv[0]);                                 // (here, and not again below)
+                                if(pin == COUNT5) option = (int)GetIntAddress(argv[4]);   // its interrupt
                                 else option = getint(argv[4], 1, 5);                      // the edge and pull (ExtCfg)
                             } else
                                 option = 0;
@@ -1003,7 +1004,7 @@ void cmd_setpin(void) {
         default:            if(argc > 3) error("Unexpected text");
     }
 
-	pin = GetPinArg(argv[0]);                                       // (CIN's fifth argument is the edge and pull on pins 7-10, the interrupt on 18)
+	if(pin == 0) pin = GetPinArg(argv[0]);                          // (CIN's fifth argument is the edge and pull on pins 7-10, the interrupt on 18)
     {
         CheckPin(pin, CP_IGNORE_INUSE);
         ExtCfg(pin, value, option);
@@ -1435,8 +1436,7 @@ static unsigned short *BitstreamTimes(char *arg, int num, int argn, const char *
 	return data;
 }
 
-static int BitstreamPin(char *arg, int mode, int num, const char *odd) {
-	int pin=GetPinArg(arg);
+static int BitstreamPin(int pin, int mode, int num, const char *odd) {
 	if(IsInvalidPin(pin)) error("Invalid pin");
 	if(!(ExtCurrentConfig[pin] == EXT_DIG_OUT || ExtCurrentConfig[pin] == EXT_OC_OUT || ExtCurrentConfig[pin] == EXT_NOT_CONFIG))
 		error("Pin is not an output");
@@ -1589,9 +1589,9 @@ void Bitstream(char *tp){
 		num2=getint(argv[10],1,250000);
 		if(argc >= 15 && *argv[14]) mode2=getint(argv[14],0,1);
 		if(argc == 17) logic=getint(argv[16],0,2);
-		pin=BitstreamPin(argv[0], mode, num, "Open-collector mode requires even number of transitions for pin1");
+		pin=BitstreamPin(GetPinArg(argv[0]), mode, num, "Open-collector mode requires even number of transitions for pin1");
 		pin2=GetPinArg(argv[8]);
-		if(pin2 != pin) pin2=BitstreamPin(argv[8], mode2, num2, "Open-collector mode requires even number of transitions for pin2");
+		if(pin2 != pin) pin2=BitstreamPin(pin2, mode2, num2, "Open-collector mode requires even number of transitions for pin2");
 		else if(mode2 && (num2 & 1)) error("Open-collector mode requires even number of transitions for pin2");
 		if(pin2 != pin && logic) error("Logic parameter only valid when both pins are the same");
 		data=BitstreamTimes(argv[4], num, 3, "Array 1 too small");
@@ -1602,7 +1602,7 @@ void Bitstream(char *tp){
 	if(!(argc == 5 || argc == 7)) error("Argument count");
 	num=getint(argv[2],1,250000);
 	if(argc == 7 && *argv[6]) mode=getint(argv[6],0,1);
-	pin=BitstreamPin(argv[0], mode, num, "Open-collector mode requires even number of transitions");
+	pin=BitstreamPin(GetPinArg(argv[0]), mode, num, "Open-collector mode requires even number of transitions");
 	data=BitstreamTimes(argv[4], num, 3, "Array too small");
 	if(mode) {                                                      // (the PicoMite's: one stream through bitstream2)
 		Bitstream2(pin, mode, data, num, pin, mode, NULL, 0, 1, 0);

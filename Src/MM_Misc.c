@@ -717,8 +717,10 @@ void cmd_guiMX170(void) {
             error("Invalid argument");
         else if(t & T_INT)
             s = (char *)&i64;
-        else if(t & T_STR)
+        else if(t & T_STR) {
+            s = argstringkept(s, argv, argc, 4);
             bytes = *s++;
+        }
 
         if(argc > 5 && *argv[6]) w = getint(argv[6], 1, HRes);
         if(argc > 7 && *argv[8]) h = getint(argv[8], 1, VRes);
@@ -878,14 +880,19 @@ long long int PauseUntil;                                           // (each thr
    lets the program's other threads run (docs/Threads_Plan.md, Stage 2: ThreadSleepUntil). The time it ends at is kept
    in PauseUntil across an interrupt that cuts it short, as the count was; each thread has its own PauseUntil and
    PauseInterrupted (Thread.c's context), since each takes the interrupts it set up (Stage 4b). */
-static void PauseFor(MMFLOAT f, char *pausetoken) {
+static int PauseGoesOn(void) {                                      // this PAUSE was cut short by an interrupt and goes on now:
+    return PauseInterrupted && InterruptReturn == NULL;             // its time is known, and the argument is not evaluated again
+}                                                                   // (a FUNCTION in it was called once more for every interrupt)
+static void PauseFor(MMFLOAT f, char *pausetoken) {                 // (f is not looked at when it goes on)
     long long int t;
-    if(f < 0) error("Number out of bounds");
-    if(f < 0.05) return;
+    if(!PauseGoesOn()) {
+        if(f < 0) error("Number out of bounds");
+        if(f < 0.05) return;
 
-	if(f < 1.5) {
-		uSec(f * 1000);                                             // if less than 1.5mS do the pause right now
-		return;                                                     // and exit straight away
+        if(f < 1.5) {
+            uSec(f * 1000);                                         // if less than 1.5mS do the pause right now
+            return;                                                 // and exit straight away
+        }
     }
     if(InterruptReturn == NULL) {
         // we are running pause in a normal program
@@ -919,7 +926,7 @@ static void PauseFor(MMFLOAT f, char *pausetoken) {
 void cmd_pause(void) {
     char *pausetoken = CmdTokenPtr;                                 // this statement, to re-run if an interrupt cuts the pause
                                                                     // short (taken now: a FUNCTION in the argument moves it)
-    PauseFor(getnumber(cmdline), pausetoken);
+    PauseFor(PauseGoesOn() ? 0 : getnumber(cmdline), pausetoken);
 }
 
 // a position v in a long string of max characters. Checked last: a FUNCTION in an argument can change the array's length
@@ -990,9 +997,9 @@ void cmd_longString(void){
         long long int nbr;
         getargs(&tp, 5, (char *)",");
         if(argc != 5)error("Argument count");
-        nbr=getinteger(argv[4]);                                    // (first: a FUNCTION in it can change the text's variable, which
-        p=(char *)getstring(argv[2]);                               // getstring() does not copy, and one in either can change the
-        parseintegerarray(argv[0],&dest,1,1,NULL,true, NULL);       // array: so the position is checked last)
+        p=getstringkept(argv,argc,2);
+        nbr=getinteger(argv[4]);
+        parseintegerarray(argv[0],&dest,1,1,NULL,true, NULL);       // (last: a FUNCTION in either can change the array)
         LongCheck(nbr, dest[0]-*p+1);
         q=(char *)&dest[1];
         q+=nbr-1;
@@ -1454,12 +1461,15 @@ void fun_LInstr(void){
     getargs(&ep, 7, ",");
     if(argc < 3 || argc > 7) error("Argument count");
     int64_t start;
+    int tmp = OptionEscape;
+    if(argc == 7) OptionEscape = 0;                                 // (a regular expression has its own \ sequences)
+    Mstrcpy(srch, getstring(argv[2]));                              // (first: a FUNCTION in start can change its variable)
+    OptionEscape = tmp;
     if(argc >= 5 && *argv[4]) start = getinteger(argv[4]) - 1;
     else start = 0;
     j = (parseintegerarray(argv[0], &src, 2, 1, NULL, false, NULL) - 1);
     str = (char *)&src[0];
     if(argc < 7) {
-        Mstrcpy(srch, getstring(argv[2]));
         slen = *srch;
         iret = 0;
         if(start > src[0] || start < 0 || slen == 0 || src[0] == 0 || slen > src[0] - start) found = 1;
@@ -1474,10 +1484,6 @@ void fun_LInstr(void){
             }
         }
     } else {                                                        // search$ is a regular expression
-        int tmp = OptionEscape;
-        OptionEscape = 0;
-        Mstrcpy(srch, getstring(argv[2]));
-        OptionEscape = tmp;
         int match_length;
         void *temp;
         MMFLOAT *tempf = NULL;
@@ -2307,7 +2313,9 @@ void cmd_time(void) {
 	++cmdline;
     evaluate(cmdline, &f, &i64, &ss, &t, false);
 	if(t & T_STR){
-		arg = getCstring(cmdline);
+		arg = GetTempStrMemory();                                   // (the value above: evaluated again here, a FUNCTION in it
+		Mstrcpy(arg, ss);                                           // was called twice)
+		MtoC(arg);
 		{
 			getargs(&arg, 5, ":");								// this is a macro and must be the first executable stmt in a block
 			if(argc%2 == 0) error("Syntax");
@@ -2321,7 +2329,7 @@ void cmd_time(void) {
 	    }
 	} else {
 		long long utc;
-		offset=getinteger(cmdline);                                 // TIME$ = n: the clock moved by n seconds (across midnight
+		offset=(t & T_INT) ? i64 : FloatToInt64(f);                 // TIME$ = n: the clock moved by n seconds (across midnight
 		utc = ClockUTC() + offset;                                  // the date changes too); 2000 to 2099 is what it holds
 		if(utc < 946684800LL || utc > 4102444799LL) error("Invalid time");
 		SecondsTimer = 0;
@@ -3558,7 +3566,7 @@ void cmd_cpu(void) {
         SoftReset();                                                // this will restart the processor ? only works when not in debug
     } else if((p = checkstring(cmdline, "SLEEP"))) {                // the PicoMite's CPU SLEEP s: a PAUSE of s seconds here (Peter,
         char *pausetoken = CmdTokenPtr;                             // 26 Oct), interrupts and Ctrl-C as in a PAUSE
-        MMFLOAT s = getnumber(p);
+        MMFLOAT s = PauseGoesOn() ? 1 : getnumber(p);
         if(s <= 0) error("Invalid period");
         PauseFor(s * 1000, pausetoken);
     } else error("Syntax");

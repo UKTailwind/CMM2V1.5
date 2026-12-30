@@ -1054,6 +1054,7 @@ if(Option.sleep)SleepTimer=Option.sleep*1000*60;
       LocalIndex = 0;                                             // this should not be needed but it ensures that all space will be cleared
       ClearTempMemory();                                           // clear temp string space (might have been used by the prompt)
       CurrentLinePtr = NULL;                                      // do not use the line number in error reporting
+      LiveFromHere();                                             // (ERASE and REDIM: the program's calls are over)
       if(MMCharPos > 1) MMPrintString("\r\n");                    // prompt should be on a new line
       if(StackLow) {                                              // the stack reached its last 1K above its floor since
           char sbuf[96];                                          // the last prompt (StackNearLimit, MMBasic.c): the

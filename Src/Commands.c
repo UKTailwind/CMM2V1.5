@@ -446,15 +446,23 @@ void cmd_inc(void){
         vtype = TypeMask(FoundType());
         if(vtype & T_STR){
         	int size=FoundSize();
+        	char *was = p;
+        	if(CallsFunction(argv[2], E_END)) {                     // (the old value as it was before the FUNCTION, as in s$ = s$ + ...)
+        		was = GetTempStrMemory();
+        		Mstrcpy(was, p);
+        	}
         	q=getstring(argv[2]);
-        	//if(*p + *q > MAXSTRLEN) error("String too long");
-        	if(*p + *q > size) error("String too long");
-			//Mstrcat(p, getstring(argv[2]));
-        	Mstrcat(p, q);
+        	if(*was + *q > size) error("String too long");
+        	if(was != p) {
+        		Mstrcat(was, q);
+        		Mstrcpy(p, was);
+        	} else Mstrcat(p, q);
         } else if(vtype & T_NBR){
-        	 (*(MMFLOAT *)p) = (*(MMFLOAT *)p)+getnumber(argv[2]);
+        	 MMFLOAT was = *(MMFLOAT *)p;                           // (first: a FUNCTION in the amount can change it)
+        	 *(MMFLOAT *)p = was + getnumber(argv[2]);
         } else if(vtype & T_INT){
-        	*(long long int *)p = *(long long int *)p+getinteger(argv[2]);
+        	long long int was = *(long long int *)p;
+        	*(long long int *)p = was + getinteger(argv[2]);
         } else error("syntax");
  	}
 }
@@ -1759,6 +1767,7 @@ void MIPS16 cmd_continue(void) {
 	if(CurrentLinePtr) error("Invalid in a program");
 	if(ContinuePoint == NULL) error("Cannot continue");
     IgnorePIN = false;
+    LiveCalls = LiveLocals = 0;                                     // (its calls run on: LiveFromHere)
     LocalIndex = ContinueLocalIndex;                                // back at the level it stopped at (a SUB's: its locals,
 	nextstmt = ContinuePoint;                                       // and the level its END SUB clears)
 }
@@ -2198,6 +2207,7 @@ void cmd_end(void) {
 	ThreadsStop();                                                  // (no other thread runs from here on: Thread.c)
 	if(!noend && !InMMEND && FindSubFun("MM.END", 0) >= 0) {
 		InMMEND = true;
+		LiveFromHere();                                             // (END does not go back to the SUB or FUNCTION it is in)
 		ExecuteProgram("MM.END\0");
 	} else if(argc == 1 && !noend && !InMMEND) {
 		char *s = getCstring(argv[0]);
@@ -2214,6 +2224,7 @@ void ImpliedEnd(void) {
 	ThreadsStop();
 	if(!InMMEND && FindSubFun("MM.END", 0) >= 0) {
 		InMMEND = true;
+		LiveFromHere();                                             // (END does not go back to the SUB or FUNCTION it is in)
 		ExecuteProgram("MM.END\0");
 	}
 	InMMEND = false;
@@ -2303,6 +2314,7 @@ void cmd_select(void) {
                 if(*p == tokenTO) {                      			// is there is a TO keyword?
                     p++;
                     t = type;
+                    if(type & T_STR) st = StringKept(st, p, E_END); // (a FUNCTION in it can change st's variable)
                     p = evaluate(p, &ftt, &i64tt, &stt, &t, false); // evaluate the right hand side of the TO expression
                     if(((type & T_NBR) && f >= ft && f <= ftt) || ((type & T_INT) && i64 >= i64t && i64 <= i64tt) || (((type & T_STR) && Mstrcmp(s, st) >= 0) && (Mstrcmp(s, stt) <= 0))) {
                         skipelement(p);
@@ -2631,6 +2643,7 @@ void cmd_next(void) {
     error("Cannot find a matching FOR");
 
 breakout:
+    if(forstack[i].var == NULL) error("Cannot find a matching FOR");   // (its variable was erased: ForsEnd, MMBasic.c)
     // apply the STEP value to the variable and test against the TO value
     if(forstack[i].vartype & T_INT) {
         *(long long int *)forstack[i].var += forstack[i].stepvalue.i;
@@ -3040,6 +3053,7 @@ void cmd_gosub(void) {
 	CurrentLinePtr = nextstmt;
 }
 
+static char *StringToChange(char *arg);
 // BIT(var%, n) = 0|1, BYTE(s$, pos) = 0..255 and FLAG(n) = 0|1 are one token: tokenise() writes them BITBYTEFLAG(1, 2
 // or 3 and a comma before the arguments (SubstFold), and LIST turns them back (ListUnfold).  The PicoMite's cmd_bit,
 // cmd_byte and cmd_flag.
@@ -3057,10 +3071,7 @@ void cmd_bitbyteflag(void) {
 		value = getint(cmdline, 0, 1);
 		if(value) *source |= bit; else *source &= ~bit;
 	} else if(which == 2) {                                         // BYTE(s$, pos) = 0..255
-		findvar(argv[2], V_NOFIND_ERR);
-		if(VREC(VarIndex)->type & T_CONST) error("Cannot change a constant");
-		if(!(FoundType() & T_STR)) error("Not a string");
-		unsigned char *sourcestring = (unsigned char *)getstring(argv[2]);
+		unsigned char *sourcestring = (unsigned char *)StringToChange(argv[2]);
 		int start = getint(argv[4], 1, sourcestring[0]);
 		value = getint(cmdline, 0, 255);
 		sourcestring[start] = value;
@@ -3111,21 +3122,30 @@ void cmd_lmid(void){
 	}
 }
 
+// MID$( = and BYTE( ='s string: the variable's own, found once (an index with a FUNCTION in it was worked out twice).
+// Anything more than a variable, as a$ + b$, is a string of its own, and the change is lost, as it always was.
+static char *StringToChange(char *arg) {
+	char *s = findvar(arg, V_NOFIND_ERR), *end;
+	if(VREC(VarIndex)->type & T_CONST) error("Cannot change a constant");
+	if(!(FoundType() & T_STR)) error("Not a string");
+	end = skipvar(arg, true);
+	skipspace(end);
+	return *end ? getstring(arg) : s;
+}
+
 void cmd_mid(void){
 	char *p;
 	getargs(&cmdline,5,",");
-	findvar(argv[0], V_NOFIND_ERR);
-    if(VREC(VarIndex)->type & T_CONST) error("Cannot change a constant");
-	if(!(FoundType() & T_STR)) error("Not a string");
+	char *sourcestring=StringToChange(argv[0]);
 	int size=FoundSize();
-	char *sourcestring=getstring(argv[0]);
 	int start=getint(argv[2],1,sourcestring[0]);
 	int num=-1;                                                     // -1: the value's own length; 0 inserts (the PicoMite's)
 	if(argc==5)num=getint(argv[4],0,sourcestring[0]);
 	if(start+(num<0 ? 0 : num-1)>sourcestring[0])error("Selection exceeds length of string");
 	cmdline = GetAssignedValue(cmdline, "Syntax");          // the = after the ) (#101)
 	char *value = getstring(cmdline);
-	int len=value[0];
+	if(start+(num<0 ? 0 : num-1)>sourcestring[0])error("Selection exceeds length of string");   // (a FUNCTION in the value, or
+	int len=value[0];                                               // in the arguments, can have made the string shorter)
 	if(num==-1) {                                                   // no length: the value's own, up to the end of the string
 		if(len>sourcestring[0]-start+1)len=sourcestring[0]-start+1;     // (the rest went into the variable after it: #27)
 		num=len;
@@ -3185,9 +3205,44 @@ void cmd_endfun(void) {
 	nextstmt = "\0\0\0";                                            // now terminate this run of ExecuteProgram()
 }
 
+// a DATA item's text q into the string s, which holds size characters: made in a buffer, as the item can be longer than s
+// (it was written straight into s, over what followed, and its length checked after that: a long one stopped the computer)
+static void __attribute__((noinline)) ReadString(char *q, char *s, int size) {
+    char buf[STRINGSIZE];
+    int i, k, n = 0, quoted = *q == '"';
+    if(quoted) q++;
+    while(*q && *q != (quoted ? '"' : '\'')) {
+        if(n == MAXSTRLEN) error("String too long");
+        if(!quoted) {
+            if(*q < 0x20 || *q >= 0x7f) error("Invalid character");
+            buf[++n] = *q++;                                        // copy up to the comma
+        } else if(*q != '\\' || q[1] == '"' || q[1] == 0 || !OptionEscape)
+            buf[++n] = *q++;
+        else if(IsDigit(q[1]) && IsDigit(q[2]) && IsDigit(q[3])) {  // the escape sequences, as getvalue reads them
+            i = (q[1] - '0') * 100 + (q[2] - '0') * 10 + q[3] - '0';
+            if(i == 0) error("Illegal escape sequence, use CHR$(0) for the Null character", "$");
+            buf[++n] = i;
+            q += 4;
+        } else if(q[1] == '&' && IsxDigit(q[2]) && IsxDigit(q[3])) {
+            for(i = 0, k = 2; k < 4; k++) i = i << 4 | (toupper(q[k]) >= 'A' ? toupper(q[k]) - 'A' + 10 : q[k] - '0');
+            if(i == 0) error("Illegal escape sequence, use CHR$(0) for the Null character", "$");
+            buf[++n] = i;
+            q += 4;
+        } else {
+            const char *from = "abefnqrtv", *to = "\a\b\e\f\n\"\r\t\v", *at = strchr(from, q[1]);
+            buf[++n] = at ? to[at - from] : q[1];                   // (\\ is \, and \& without two hex digits the & itself)
+            q += 2;
+        }
+    }
+    if(memchr(buf + 1, 0, n)) n = strlen(buf + 1);                  // (\256 is a zero, and ends the text as in getvalue)
+    if(n > size) error("String too long");
+    *buf = n;
+    memcpy(s, buf, n + 1);
+}
+
 //Updated for Optionescape
 void cmd_read(void) {
-    int i, j, k, len, card;
+    int i, j, k, card;
     char *p, *lineptr = NULL, *ptr;
     CommandToken datatoken;
     int vcnt, vidx, num_to_read=0;
@@ -3210,12 +3265,16 @@ void cmd_read(void) {
     getargs(&cmdline, (MAX_ARG_COUNT * 2) - 1, ",");                // getargs macro must be the first executable stmt in a block
 
     if(argc == 0) error("Syntax");
-	// first count the elements and do the syntax checking
+	// first find each variable, once (it was twice, and called a FUNCTION in an index twice), count the elements and do
+	// the syntax checking
+    struct readarg { char *ptr; int type, size, card; } *arg = GetTempMemory(((argc + 1) / 2) * sizeof(struct readarg)), *a = arg;
     for(vcnt = i = 0; i < argc; i++) {
         if(i & 0x01) {
             if(*argv[i] != ',') error("Syntax");
         } else {
-			findvar(argv[i], V_FIND | V_EMPTY_OK);
+			a->ptr = findvar(argv[i], V_FIND | V_EMPTY_OK);
+			a->type = TypeMask(FoundType());
+			a->size = FoundSize();
 			if(VREC(VarIndex)->type & T_CONST) error("Cannot change a constant");
 			if(emptyarray && g_StructMemberType) error("Struct member arrays not supported for this command");   // (each element's is in a structure of its own)
 			card=1;
@@ -3225,6 +3284,7 @@ void cmd_read(void) {
 					if(j)card *= j;
 				}
 			}
+			(a++)->card = card;
 			num_to_read+=card;
 		}
 	}
@@ -3232,23 +3292,16 @@ void cmd_read(void) {
     int *vtype=GetTempMemory(num_to_read * sizeof (int));
     int *vsize=GetTempMemory(num_to_read * sizeof (int));
     // step through the arguments and save the pointer and type
-    for(vcnt = i = 0; i < argc; i+=2) {
-		ptr = vtbl[vcnt] = findvar(argv[i], V_FIND | V_EMPTY_OK);
-		card=1;
-		if(emptyarray){
-			for(k=0;k<MAXDIM;k++){
-				j=(DimUpper(VREC(VarIndex)->dimtbl[k]) - OptionBase + 1);
-				if(j)card *= j;
-			}
-		}
-		for(k=0;k<card;k++){
+    for(a = arg, vcnt = i = 0; i < argc; i+=2, a++) {
+		ptr = a->ptr;
+		for(k=0;k<a->card;k++){
 			if(k){
-				if(FoundType() & (T_INT | T_NBR))ptr+=8;
-				else ptr+=FoundSize()+1;
-				vtbl[vcnt]=ptr;
+				if(a->type & (T_INT | T_NBR))ptr+=8;
+				else ptr+=a->size+1;
 			}
-			vtype[vcnt] = TypeMask(FoundType());
-			vsize[vcnt] = FoundSize();
+			vtbl[vcnt]=ptr;
+			vtype[vcnt] = a->type;
+			vsize[vcnt] = a->size;
 			vcnt++;
 		}
     }
@@ -3299,94 +3352,7 @@ search_again:
                 goto search_again;
             }
             CurrentLinePtr = lineptr;
-            if(vtype[vidx] & T_STR) {
-                char *p1, *p2;
-                if(*argv[NextData] == '"') {                               // if quoted string
-                  	int toggle=0;
-                    for(len = 0, p1 = vtbl[vidx], p2 = argv[NextData] + 1; *p2 && *p2 != '"'; len++) {
-                    	if(*p2=='\\' && p2[1]!='"' && OptionEscape)toggle^=1;
-	                    if(toggle){
-	                        if(*p2=='\\' && IsDigit(p2[1]) && IsDigit(p2[2]) && IsDigit(p2[3])){
-	                            p2++;
-	                            i=(*p2++)-48;
-	                            i*=10;
-	                            i+=(*p2++)-48;
-	                            i*=10;
-	                            i+=(*p2++)-48;
-	                            if(i==0)error("Illegal escape sequence, use CHR$(0) for the Null character","$");
-	                            *p1++=i;
-	                        } else {
-	                            p2++;
-	                            switch(*p2){
-	                                case '\\':
-	                                    *p1++='\\';
-	                                    p2++;
-	                                    break;
-	                                case 'a':
-	                                    *p1++='\a';
-	                                    p2++;
-	                                    break;
-	                                case 'b':
-	                                    *p1++='\b';
-	                                    p2++;
-	                                    break;
-	                                case 'e':
-	                                    *p1++='\e';
-	                                    p2++;
-	                                    break;
-	                                case 'f':
-	                                    *p1++='\f';
-	                                    p2++;
-	                                    break;
-	                                case 'n':
-	                                    *p1++='\n';
-	                                    p2++;
-	                                    break;
-	                                case 'q':
-	                                    *p1++='\"';
-	                                    p2++;
-	                                    break;
-	                                case 'r':
-	                                    *p1++='\r';
-	                                    p2++;
-	                                    break;
-	                                case 't':
-	                                    *p1++='\t';
-	                                    p2++;
-	                                    break;
-	                                case 'v':
-	                                    *p1++='\v';
-	                                    p2++;
-	                                    break;
-	                                case '&':
-	                                    p2++;
-	                                    if(IsxDigit(*p2) && IsxDigit(p2[1])){
-	                                        i=0;
-	                                        i = (i << 4) | ((toupper(*p2) >= 'A') ? toupper(*p2) - 'A' + 10 : *p2 - '0');
-	                                        p++;
-	                                        i = (i << 4) | ((toupper(*p2) >= 'A') ? toupper(*p2) - 'A' + 10 : *p2 - '0');
-	                                        if(i==0)error("Illegal escape sequence, use CHR$(0) for the Null character","$");
-	                                        p2++;
-	                                        *p1++=i;
-	                                    } else *p1++='x';
-	                                    break;
-	                                default:
-	                                    *p1++=*p2++;
-	                            }
-	                        }
-	                        toggle=0;
-	                    } else *p1++ = *p2++;
-                    }
-                } else {                                            // else if not quoted
-                    for(len = 0, p1 = vtbl[vidx], p2 = argv[NextData]; *p2 && *p2 != '\'' ; len++, p1++, p2++) {
-                        if(*p2 < 0x20 || *p2 >= 0x7f) error("Invalid character");
-                        *p1 = *p2;                                  // copy up to the comma
-                    }
-                }
-                if(len > vsize[vidx]) error("String too long");
-                *p1 = 0;                                            // terminate the string
-                CtoM(vtbl[vidx]);                                   // convert to a MMBasic string
-            }
+            if(vtype[vidx] & T_STR) ReadString(argv[NextData], vtbl[vidx], vsize[vidx]);
             else if(vtype[vidx] & T_INT)
                 *((long long int *)vtbl[vidx]) = getinteger(argv[NextData]); // much easier if integer variable
             else
@@ -3849,9 +3815,70 @@ void StaticLink(char *arg, int typeSave, int VIndexSave) {
     for(j = 0; j < MAXDIM; j++) VREC(VarIndex)->dimtbl[j] = VREC(VIndexSave)->dimtbl[j];// just in case it is an array copy the dimensions
 }
 
+// A declaration's text, name(bounds) LENGTH n, with its bounds and its length written as numbers, each worked out here,
+// once. findvar reads them to see if the variable is there, again to make it, and a third time for a STATIC's local, and
+// a FUNCTION in them was called each time. It is the text itself when they are numbers already or there are none. What
+// findvar has an error for is left as it is for findvar. type is the declaration's: only a string has a LENGTH.
+static char *DimNumbers(char *arg, int type) {
+    char *p = arg, *q, *out, *o, c = '(';
+    int n = 0;
+    skipspace(p);
+    if(issymbol(*p)) p += symbolsize(*p);                           // the name: a symbol (Symbols.h), or text
+    else while(isnamechar(*p)) p++;
+    if(*p == '$') { type = T_STR; p++; }
+    else if(*p == '%' || *p == '!') { type = T_INT; p++; }
+    q = p;                                                          // numbers already?
+    if(*q == '(') {
+        do q++; while(IsDigit(*q) || *q == ' ' || *q == ',');
+        if(*q == ')') q++;
+        else q = NULL;
+    }
+    if(q != NULL) {
+        skipspace(q);
+        if(*q == 0 || !(type & T_STR) || (q = checkstring(q, "LENGTH")) == NULL) return arg;
+        while(IsDigit(*q)) q++;
+        if(*q == 0) return arg;
+    }
+    out = GetTempMemory(STRINGSIZE * 2);                            // (the text, and at most MAXDIM + 1 numbers more)
+    memcpy(out, arg, p - arg);
+    o = out + (p - arg);
+    if(*p == '(') {
+        do {
+            MMFLOAT f;
+            long long int v;
+            char *s;
+            int t = T_NOTYPE;
+            p++;
+            skipspace(p);
+            if(n++ == MAXDIM || *p == ',' || *p == ')') return arg;
+            p = evaluate(p, &f, &v, &s, &t, false);
+            if(t & T_STR) return arg;
+            if(t & T_NBR) v = FloatToInt32(f);
+            if(v < 0) return arg;                                   // (nor is a minus sign as text an operator)
+            *o++ = c;
+            c = ',';
+            IntToStr(o, v, 10);
+            o += strlen(o);
+            skipspace(p);
+        } while(*p == ',');
+        if(*p != ')') return arg;
+        p++;
+        *o++ = ')';
+    }
+    skipspace(p);
+    if((type & T_STR) && (q = checkstring(p, "LENGTH")) != NULL) {
+        strcpy(o, " LENGTH ");
+        IntToStr(o + strlen(o), getint(q, 1, MAXSTRLEN), 10);
+    } else {
+        if(*p) *o++ = ' ';
+        strcpy(o, p);
+    }
+    return out;
+}
+
 void MIPS16 cmd_dim(void) {
     int i, j, k, type, typeSave, ImpliedType = 0, VIndexSave, StaticVar = false, ImpliedStruct, StructArg;
-    char *p, chSave, *chPosit, *vn;
+    char *p, chSave, *chPosit, *vn, *decl;
     char VarName[STRINGSIZE];                                       // STATIC's hidden name
     void *v;
 
@@ -3894,13 +3921,14 @@ void MIPS16 cmd_dim(void) {
                 type |= V_LOCAL;                                    // local if defined in a sub/fun
             }
 
+            decl = DimNumbers(argv[i], type);                       // its bounds and length as numbers, worked out once
             if(cmdtoken == cmdSTATIC) {
                 if(LocalIndex == 0) error("Invalid here");
-                StaticVarName(VarName, argv[i]);
+                StaticVarName(VarName, decl);
                 vn = VarName;
                 StaticVar = true;
             } else
-                vn = argv[i];                                       // (it was copied into VarName, unchecked)
+                vn = decl;                                          // (it was copied into VarName, unchecked)
 
             g_StructArg = StructArg;
             v = findvar(vn, type | V_NOFIND_NULL);               // check if the variable exists
@@ -3954,7 +3982,7 @@ void MIPS16 cmd_dim(void) {
                 *chPosit = 0;                                       // the declaration without "= value", which was put back to set the
                                                                     // global ("Incompatible types": the value read as part of LENGTH;
                                                                     // the PicoMite's 74ed383)
-                StaticLink(argv[i], typeSave, VIndexSave);
+                StaticLink(decl, typeSave, VIndexSave);
             }
         }
     }
@@ -4015,6 +4043,9 @@ uint32_t erase(char *p, int nofree) {
 		}
 		if(!(len == 0 && (*x == 0 || strlen(p) == MAXVARLEN))) continue;
 		// found the variable
+		if(VarInUse(j, LiveLocals)) error("$ is in use by a subroutine", p);   // (one still running was given it as an argument)
+		if(ContinuePoint && VarInUse(j, 0)) ContinuePoint = NULL;   // (typed at the prompt: that SUB cannot go on)
+		VarLoopsEnd(j);
 		if(((VREC(j)->type & (T_STR | T_STRUCT)) || DimIsAllocated(VREC(j)->dimtbl[0])) && !(VREC(j)->type & T_PTR) && !VAR_INLINE_STR(VREC(j))) {
 			addr = (uint32_t)VREC(j)->val.s;
 			if(!nofree) FreeMemory(VREC(j)->val.s);                 // free any memory (if allocated)
@@ -4037,6 +4068,7 @@ void cmd_erasevar(char *erase_args) {
 	char p[STRINGSIZE];
 	ThreadsNone();                                                  // (a thread waiting in the middle of a statement may hold
 	                                                                // the address of the variable's data: Thread.c)
+	EraseAllowed();                                                 // (nor in a FUNCTION: the statement that called it may)
 	getargs(&erase_args, (MAX_ARG_COUNT * 2) - 1, ",");            // getargs macro must be the first executable stmt in a block
 	if((argc & 0x01) == 0) error("Argument count");
 	for(i = 0; i < argc; i += 2) {
@@ -4102,6 +4134,7 @@ void cmd_redim(void) {
 	int oldsize = 0, newsize, length = -1, structIdx = -1;
 	int preserve = ((tp = checkstring(cmdline, "PRESERVE")) != NULL);
 	ThreadsNone();                                                  // (as ERASE: the array's data moves)
+	EraseAllowed();
 	if(tp == NULL) tp = cmdline;
 	{
 		getargs(&tp, MAX_ARG_COUNT, ",");
@@ -4410,6 +4443,9 @@ void array_set(char *tp)
 	evaluate(argv[0], &f, &i64, &s, &t, false);
 	if (t & T_STR)
 	{
+		char *was = GetTempStrMemory();                              // (a copy: it can be an element of the array)
+		Mstrcpy(was, s);
+		s = was;
 		card1 = parsestringarray(argv[2], &a1str, 2, 0, dims, true, &size);
 		copy = (int)size + 1;
 		memset(a1str, 0, copy * card1);
@@ -4470,7 +4506,8 @@ void array_add(char *tp)
 		if (!(t & T_STR))
 			SyntaxError();
 		;
-		toadd = s;                                                   // (evaluate gave it: getstring called a function in it twice, #34)
+		toadd = GetTempStrMemory();                                  // (evaluate gave it: getstring called a function in it twice, #34;
+		Mstrcpy(toadd, s);                                           // a copy, as it can be an element of the array written to)
 		card2 = parsestringarray(argv[4], &a2str, 3, 0, dims, true, &size2);
 		if (card1 != card2)
 			StandardError(16);

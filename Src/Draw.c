@@ -3319,6 +3319,18 @@ void  getargaddress (volatile char *p, long long int **ip, MMFLOAT **fp, volatil
         *n=1;                                           // would evaluate its arguments as indices: the PicoMite's #102)
         return;
     }
+    ptr = pp;                                           // an element, a(i), or one's member, is a value: known by its text, so
+    while(isnamechar(*ptr)) ptr++;                      // that its index is worked out once, by the caller (findvar here was a
+    if(*ptr == '%' || *ptr == '!' || *ptr == '$') ptr++;            // second time: a FUNCTION in it was called twice)
+    skipspace(ptr);
+    if(*ptr == '(') {
+        ptr++;
+        skipspace(ptr);
+        if(*ptr != ')') {
+            *n = 1;
+            return;
+        }
+    }
     ptr = findvar(pp, V_FIND | V_EMPTY_OK | V_NOFIND_NULL);
     if(ptr && VREC(VarIndex)->type & T_NBR) {
         if(!DimIsRealArray(VREC(VarIndex)->dimtbl[0])){ //simple variable
@@ -4030,8 +4042,10 @@ void polygon(char *p, int close){
         if(ny<xtot)error("Y Dimensions %", ny);
 		if(argc > 5 && *argv[6]){ //foreground colour specified
 			getargaddress(argv[6], &cptr, &cfptr, &nc);
-			if(nc == 1) for(i=0;i<n;i++)cc[i] = getColour(argv[6], 0);
-			else {
+			if(nc == 1) {                                           // (one for them all: worked out once)
+				c = getColour(argv[6], 0);
+				for(i=0;i<n;i++)cc[i] = c;
+			} else {
 				if(nc < n) error("Foreground colour Dimensions");
 				for(i=0;i<n;i++){
                 	if(CMM1){
@@ -4046,8 +4060,10 @@ void polygon(char *p, int close){
 		} else for(i=0;i<n;i++)cc[i] = gui_fcolour;
 		if(argc > 7){ //background colour specified
 			getargaddress(argv[8], &fptr, &ffptr, &nf);
-			if(nf == 1) for(i=0;i<n;i++) ff[i] = getColour(argv[8], 0);
-			else {
+			if(nf == 1) {
+				c = getColour(argv[8], 0);
+				for(i=0;i<n;i++) ff[i] = c;
+			} else {
 				if(nf < n) error("Background colour Dimensions");
 				for(i=0;i<n;i++){
                 	if(CMM1){

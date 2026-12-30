@@ -549,7 +549,7 @@ void MIPS16 ClearRuntime(void);
 void MIPS16 ClearRuntimeKeepGlobals(void);      // CHAIN: ClearRuntime but the globals
 void InitHeapKeepGlobals(void);
 void ClearGlobals(void);
-void SaveContext(void);                         // SAVE CONTEXT, LOAD CONTEXT (A:/.vars)
+int SaveContext(void);                          // SAVE CONTEXT, LOAD CONTEXT (A:/.vars)
 void RestoreContext(int keep);
 #ifdef PCSAMPLER
 void PcsStart(void);                            // the PC sampler of the "Sampler" build (PcSampler.c)
@@ -595,6 +595,16 @@ void InsertLastcmd(char *s);
 int MIPS16 TraceLines(char *target);
 void DefinedSubFun(int iscmd, char *cmd, int index, MMFLOAT *fa, long long int *i64, char **sa, int *t);
 int FindSubFun(char *p, int type);
+void EraseAllowed(void);                        // ERASE and REDIM: an error while a FUNCTION runs
+int VarInUse(int slot, int from);               // and this: a running SUB was given the global as an argument
+void VarLoopsEnd(int slot);                     // the FORs that count in the global are over
+int CallsFunction(char *p, int o);              // can the expression at p run a FUNCTION (o: E_END, or the operator before it)
+char *StringKept(char *s, char *p, int o);      // s, or a copy of it if so
+char *getstringkept(char **argv, int argc, int i);   // getstring(argv[i]), safe from FUNCTIONs in the arguments after it
+char *argstringkept(char *s, char **argv, int argc, int i);   // the same when argv[i] has been evaluated: its string is s
+void ClearGlobalsAllowed(void);                 // SAVE CONTEXT CLEAR: the same two errors
+void LiveFromHere(void);                        // the calls and locals there now are over (the prompt, MM.END)
+extern int LiveCalls, LiveLocals;
 int FindVarSlot(char *p);                           // the variable named at p: its slot, or -1
 void MIPS16 PrepareProgram(int);
 void MMPrintString(char* s);

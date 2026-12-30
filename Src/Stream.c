@@ -5594,8 +5594,8 @@ again:
                 if (q == cl)
                     break;
             }
-            if (i < 0)
-                goto fail; // "Cannot find a matching FOR": the fallback raises it
+            if (i < 0 || g_forstack[i].var == NULL)
+                goto fail; // "Cannot find a matching FOR", or its variable was erased: the fallback raises it
             nextstmt = nxend;
         nextloop:
             if (g_forstack[i].vartype & T_INT)
@@ -5621,7 +5621,11 @@ again:
                     q = g_forstack[i].nextptr + sizeof(CommandToken);
                     skipspace(q);
                     if (q == cl && g_forstack[i].level == g_LocalIndex)
+                    {
+                        if (g_forstack[i].var == NULL)
+                            goto fail;
                         goto nextloop; // (only this level's: see cmd_next)
+                    }
                 }
             }
             else
