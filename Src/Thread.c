@@ -95,6 +95,7 @@ struct s_thread {
     unsigned char prio;                                             // THREAD PRIORITY: the time slices in its turn (Turn)
     int pauseint, waitresume;                                       // PAUSE's and THREAD WAIT's state for an interrupt that
     long long pauseuntil, waitlimit;                                // cuts them short (PauseInterrupted, PauseUntil; WaitFor)
+    char *ifresume;                                                 // and the IF they were in (IfResume, Commands.c)
     int CurrentX, CurrentY, fcolour, bcolour, font, pixelmode;      // its print position, colours, font and PRINT @'s mode,
     int wpage, rpage;                                               // and the pages it writes and reads (ScreenSave)
     uint32_t wpageaddr, rpageaddr;
@@ -153,8 +154,9 @@ extern int PauseInterrupted;                                        // (MM_Misc.
 extern long long int PauseUntil;
 union cell;
 extern union cell *RBSplice;                                        // (Stream.c: a spliced command's values, on its thread's stack)
-static int WaitResume = 0;                                          // the running thread's wait was cut short by an interrupt,
-static long long WaitLimit;                                         // and goes on to this time when its statement runs again
+static int WaitResume = 0;                                          // the running thread's wait was cut short by an interrupt
+static long long WaitLimit;                                         // (what it waits for, + 1), and goes on to this time when
+                                                                    // its statement runs again (WaitAgain)
 
 /*******************************************************************************************
  the switch
@@ -256,7 +258,7 @@ static void ContextSave(struct s_thread *t) {
     t->DefinedSubFunMem = DefinedSubFunMem; t->DefinedSubFunLocalIndex = DefinedSubFunLocalIndex;
     t->splice = RBSplice;                                           // (a command that waits may be a spliced one: Stage 4)
     t->pauseint = PauseInterrupted; t->pauseuntil = PauseUntil;     // (an interrupt may cut any thread's wait short: 4b)
-    t->waitresume = WaitResume; t->waitlimit = WaitLimit;
+    t->waitresume = WaitResume; t->waitlimit = WaitLimit; t->ifresume = IfResume;
     t->FunReturnArrayCount = FunReturnArrayCount;
     t->NextData = NextData; t->NextDataLine = NextDataLine; t->restorepointer = restorepointer;
     t->SymTextLocals = SymTextLocals;
@@ -318,7 +320,7 @@ static void ContextLoad(struct s_thread *t) {
     DefinedSubFunMem = t->DefinedSubFunMem; DefinedSubFunLocalIndex = t->DefinedSubFunLocalIndex;
     RBSplice = t->splice;
     PauseInterrupted = t->pauseint; PauseUntil = t->pauseuntil;
-    WaitResume = t->waitresume; WaitLimit = t->waitlimit;
+    WaitResume = t->waitresume; WaitLimit = t->waitlimit; IfResume = t->ifresume;
     ScreenLoad(t);
     FunReturnArrayCount = t->FunReturnArrayCount;
     datastore = t->data; RestoreLimit = t->ndata;
@@ -599,16 +601,24 @@ void ThreadDoing(int d) {
     if(Cur != NULL) Cur->doing = d;
 }
 
+// THREAD LOCK or THREAD WAIT cut short by an interrupt goes on now: what it waits for (-1 if not), and its time is known,
+// so its arguments are not evaluated again (a FUNCTION in them was called once more for every interrupt), and WaitFor is
+// given SAMETIME. Asked once: the state is this statement's from here, and none is left for another if it ends in an error
+#define SAMETIME (-2)
+static int WaitAgain(void) {
+    int again;
+    if(InterruptReturn != NULL) return -1;
+    again = WaitResume - 1;
+    WaitResume = 0;
+    return again;
+}
+
 static int WaitFor(int kind, int arg, long long us, char *token) {
-    if(WaitOver(kind, arg)) {
-        if(InterruptReturn == NULL) WaitResume = 0;
-        return 1;
-    }
+    if(WaitOver(kind, arg)) return 1;
     if(InterruptReturn != NULL) error("Cannot wait in an interrupt routine");
     if(ExecDepth < ThreadHoldDepth) ThreadHoldDepth = INT_MAX;      // (a call that held has ended: as Held)
     if(HoldCount || ThreadHoldDepth != INT_MAX) error("Cannot wait while the threads are held");
-    if(!WaitResume) WaitLimit = us < 0 ? NOLIMIT : GetuSec() + us;
-    WaitResume = 0;
+    if(us != SAMETIME) WaitLimit = us < 0 ? NOLIMIT : GetuSec() + us;
     if(Cur != NULL) {                                               // (for the list after Ctrl-C, while this one runs)
         Cur->wkind = kind;
         Cur->warg = arg;
@@ -620,7 +630,7 @@ static int WaitFor(int kind, int arg, long long us, char *token) {
         CheckAbort();
         if(check_interrupt()) {
             InterruptReturn = token;                                // this statement again after the routine
-            WaitResume = 1;
+            WaitResume = arg + 1;
             ThreadDoing(0);
             return -1;
         }
@@ -703,7 +713,8 @@ void ThreadSleepDeaf(long long t) {
    each keep one state, so it belongs to one thread too (BLUETOOTH, cmd_bluetooth_threads). */
 int ThreadNetEnter(int k) {
     int me, r;
-    if(Cur == NULL) return 1;
+    WaitAgain();                                                    // (a wait here has no time limit, and k is known; taken
+    if(Cur == NULL) return 1;                                       // also if the last thread has ended since)
     me = Cur->id + 1;
     if(NetOwner[k] && NetOwner[k] != me) error("$ belongs to thread %", NetName[k], NetOwner[k] - 1);
     if(NetBusy[k] && NetBusy[k] != me) {
@@ -711,7 +722,7 @@ int ThreadNetEnter(int k) {
         r = WaitFor(W_NET, k, -1, CmdTokenPtr);
         if(r <= 0) return 0;                                        // (an interrupt first)
         if(NetOwner[k] && NetOwner[k] != me) error("$ belongs to thread %", NetName[k], NetOwner[k] - 1);
-    } else if(InterruptReturn == NULL) WaitResume = 0;
+    }
     if(me != 1 && NetOwner[k] == 0) NetOwner[k] = me;               // (the first thread other than the main program)
     NetBusy[k] = me;
     return 1;
@@ -1411,9 +1422,10 @@ void cmd_thread(void) {
     } else if((p = checkstring(cmdline, "LOCK")) != NULL) {
         getargs(&p, 3, ",");
         if(!(argc == 1 || argc == 3)) error("Syntax");
-        k = getint(argv[0], 1, MAXLOCKS);
+        int again = WaitAgain();
+        k = again < 0 ? getint(argv[0], 1, MAXLOCKS) : again;
         if(LockOwner[k] == me + 1) error("Lock % is already held by this thread", k);
-        switch(WaitFor(W_LOCK, k, TimeLimit(argc, argv), token)) {
+        switch(WaitFor(W_LOCK, k, again < 0 ? TimeLimit(argc, argv) : SAMETIME, token)) {
             case 1: LockOwner[k] = me + 1; break;                   // (no statement ends between the test and this)
             case 0: error("Lock % timed out", k);
         }
@@ -1438,8 +1450,10 @@ void cmd_thread(void) {
         }
         getargs(&p, 3, ",");
         if(!(argc == 1 || argc == 3)) error("Syntax");
-        k = (kind == W_FLAG) ? getint(argv[0], 0, 63) : getint(argv[0], 1, MAXTHREADS);
+        int again = WaitAgain();
+        k = again >= 0 ? again : (kind == W_FLAG) ? getint(argv[0], 0, 63) : getint(argv[0], 1, MAXTHREADS);
         if(kind == W_THREAD && k == me) error("A thread cannot wait for itself");
+        long long us = again < 0 ? TimeLimit(argc, argv) : SAMETIME;    // (before the hold is let go: it can call a FUNCTION)
         /* Inside THREAD HOLD the hold is let go while the thread waits, and taken again when the wait ends, as a
            condition variable's wait lets go of its mutex: the test that found the queue empty, the flag's clearing and
            the start of the wait are one step, and the statements after the wait run held again (a Back Shed user's
@@ -1453,7 +1467,7 @@ void cmd_thread(void) {
             HoldCount = 0;
             Resignal();                                             // (the other threads' interrupts held back)
         }
-        WaitFor(kind, k, TimeLimit(argc, argv), token);             // (at its time limit the program looks for itself)
+        WaitFor(kind, k, us, token);                                // (at its time limit the program looks for itself)
         if(held) {
             HoldCount = held;
             HoldBy = me;

@@ -1190,19 +1190,13 @@ void cmd_longString(void){
     tp = checkstring(cmdline, (char *)"COPY");
     if(tp){
        int64_t *dest=NULL, *src=NULL;
-        char *p=NULL;
-        char *q=NULL;
-        int i=0,j;
+        int j;
         getargs(&tp, 3, (char *)",");
         if(argc != 3)error("Argument count");
         j=parseintegerarray(argv[0],&dest,1,1,NULL,true, NULL)-1;   // element 0 holds the length (the PicoMite's d8fc39f)
-        q=(char *)&dest[1];
-        dest[0]=0;
         parseintegerarray(argv[2],&src,2,1,NULL,false, NULL);
-        p=(char *)&src[1];
-        if((j-i)*8 < src[0])error("Destination array too small");
-        i=src[0];
-        while(i--)*q++=*p++;
+        if(j*8 < src[0])error("Destination array too small");       // (the destination is as it was: it can be the source)
+        memmove(&dest[1],&src[1],src[0]);
         dest[0]=src[0];
         return;
     }
@@ -1242,11 +1236,12 @@ void cmd_longString(void){
                 parselongAES(p, 16, &keyx[0], &iv[0], &src, &dest);
                 qq=(char *)&src[1];
                 q=(char *)&dest[1];
-                dest[0]=src[0]+16;
-                memcpy(&q[16],qq,src[0]);
+                int64_t len=src[0];                                  // (src can be dest)
+                dest[0]=len+16;
+                memmove(&q[16],qq,len);
                 memcpy(q,iv,16);
                 AES_init_ctx_iv(&ctx, keyx, iv);
-                AES_CBC_encrypt_buffer(&ctx, (unsigned char *)&q[16], src[0]);
+                AES_CBC_encrypt_buffer(&ctx, (unsigned char *)&q[16], len);
                 return;
             } else if((p=checkstring(tp,"DECRYPT CBC"))){
                 uint8_t iv[16];
@@ -1255,7 +1250,7 @@ void cmd_longString(void){
                 qq=(char *)&src[1];
                 q=(char *)&dest[1];
                 memcpy(iv,qq,16); //restore the IV
-                memcpy(q,&qq[16],dest[0]);
+                memmove(q,&qq[16],dest[0]);
                 AES_init_ctx_iv(&ctx, keyx, iv);
                 AES_CBC_decrypt_buffer(&ctx, (unsigned char *)q, dest[0]);
                 return;
@@ -1291,11 +1286,12 @@ void cmd_longString(void){
                 parselongAES(p, 16, &keyx[0], &iv[0], &src, &dest);
                 qq=(char *)&src[1];
                 q=(char *)&dest[1];
-                dest[0]=src[0]+16;
-                memcpy(&q[16],qq,src[0]);
+                int64_t len=src[0];                                  // (src can be dest)
+                dest[0]=len+16;
+                memmove(&q[16],qq,len);
                 memcpy(q,iv,16);
                 AES_init_ctx_iv(&ctx, keyx, iv);
-                AES_CTR_xcrypt_buffer(&ctx, (unsigned char *)&q[16], src[0]);
+                AES_CTR_xcrypt_buffer(&ctx, (unsigned char *)&q[16], len);
                 return;
             } else if((p=checkstring(tp, "DECRYPT CTR"))){
                 uint8_t iv[16];
@@ -1304,7 +1300,7 @@ void cmd_longString(void){
                 qq=(char *)&src[1];
                 q=(char *)&dest[1];
                 memcpy(iv,qq,16); //restore the IV
-                memcpy(q,&qq[16],dest[0]);
+                memmove(q,&qq[16],dest[0]);
                 AES_init_ctx_iv(&ctx, keyx, iv);
                 AES_CTR_xcrypt_buffer(&ctx, (unsigned char *)q, dest[0]);
                 return;

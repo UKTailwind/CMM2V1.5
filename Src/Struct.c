@@ -1810,7 +1810,16 @@ void fun_struct(void)
 				size_var_float = size_var;
 		}
 
-		// Search the array starting from start_idx
+		// Search the array starting from start_idx.  A pattern and the text it is tried on are C strings, in one pair of
+		// blocks for the whole search (a pair for each element ran out of memory at the 890th)
+		char *text_cstr = NULL, *pattern_cstr = NULL;
+		if (use_regex)
+		{
+			text_cstr = GetTempMemory(STRINGSIZE);
+			pattern_cstr = GetTempMemory(STRINGSIZE);
+			memcpy(pattern_cstr, s + 1, *s);
+			pattern_cstr[(unsigned char)*s] = '\0';
+		}
 		targ = T_INT;
 		for (i = start_idx; i < num_elements; i++)
 		{
@@ -1859,16 +1868,9 @@ void fun_struct(void)
 				{
 					// Regex search mode
 					int match_length;
-					char *text_cstr = GetTempMemory(STRINGSIZE);
-					char *pattern_cstr = GetTempMemory(STRINGSIZE);
-
 					// Convert MMBasic string to C string
 					memcpy(text_cstr, val + 1, *val);
 					text_cstr[(unsigned char)*val] = '\0';
-
-					// Convert pattern (s is MMBasic string)
-					memcpy(pattern_cstr, s + 1, *s);
-					pattern_cstr[(unsigned char)*s] = '\0';
 
 					int tmp = OptionEscape;
 					OptionEscape = 0;

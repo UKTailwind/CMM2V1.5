@@ -110,6 +110,11 @@ struct s_dostack {
 #define DOFAST_OFF 2
 extern char *DoFindLoop(char *p, CommandToken dotoken, char *errmsg);
 extern char *ForFindNext(char *p, char *vname, int vlen, char *errmsg);  // FOR's NEXT (cmd_for and the compiler, Stream.c)
+extern void ForPush(void *var, int vartype, const char *forptr);    // FOR's stack, before its values and after them (cmd_for
+extern void ForSettle(void);                                            // and Stream.c)
+extern struct s_forstack *ForTop(void);                                 // the loop EXIT FOR and CONTINUE FOR are in
+extern char ForHalf[];                                                  // an entry whose values are not known: its forptr
+extern char *IfResume;                                                  // the IF whose THEN statement an interrupt cut short
 extern void StaticVarName(char *VarName, char *arg);                    // STATIC's hidden global's name (VarName: STRINGSIZE)
 extern void StaticLink(char *arg, int typeSave, int VIndexSave);        // and its local pointed at it
 extern char *IfFindToken(char *p, int tok);                             // THEN or ELSE outside quotes (cmd_if, Stream.c)

@@ -340,10 +340,10 @@ static void sqlput(void *st, int c, int t, char *v, int size) {
     }
 }
 
-// the row of st into the structure of TYPE sti at d, by the columns' names; members without a column cleared
-static void sqlrowstruct(void *st, char *d, int sti) {
-    sqlfield *f = (sqlfield *)GetTempMemory(SQL_FIELDS * sizeof(sqlfield));
-    int nf = sqlfields(sti, 0, "", f, 0), nc = CALL(int (*)(void *), sq->columns)(st), c, j;
+// the row of st into the structure of TYPE sti at d, by the columns' names; members without a column cleared. f is the
+// TYPE's nf members (sqlfields), made once for all the rows: a list for each ran out of memory before the 80th
+static void sqlrowstruct(void *st, char *d, int sti, sqlfield *f, int nf) {
+    int nc = CALL(int (*)(void *), sq->columns)(st), c, j;
     memset(d, 0, g_structtbl[sti]->total_size);
     for(c = 0; c < nc; c++) {
         const char *name = CALL(const char *(*)(void *, int), sq->column_name)(st, c);
@@ -575,15 +575,18 @@ void fun_sql(void) {
         int sti, count;
         char *d = sqlstruct(p, &sti, &count, NULL);
         if(d == NULL || count != 1) error("SQL(FETCH): a structure");
-        if((iret = sqlnext())) sqlrowstruct(sqlcur, d, sti);
+        sqlfield *f = (sqlfield *)GetTempMemory(SQL_FIELDS * sizeof(sqlfield));
+        int nf = sqlfields(sti, 0, "", f, 0);
+        if((iret = sqlnext())) sqlrowstruct(sqlcur, d, sti, f, nf);
     } else if((p = checkstring(ep, "SELECT"))) {
         getargs(&p, SQL_VALUES * 2 + 3, ",");
         if(argc < 3 || !(argc & 1)) error("Argument count");
         sqlneedopen();
         char *sql = sqltext(argv[0]), *v[SQL_VALUES], *a;
         const char *tail = NULL;
-        int i, n = argc / 2 - 1, rc, rows, cols = 1, sti, count, idx, t, size, nr = 0;
+        int i, n = argc / 2 - 1, rc, rows, cols = 1, sti, count, idx, t, size, nr = 0, nf = 0;
         void *st = NULL;
+        sqlfield *f = NULL;
         for(i = 0; i < n; i++) v[i] = argv[4 + 2 * i];
         sqlargs *x = sqlvalues(v, n);
         sqlneedopen();                                              // (a FUNCTION among the values can have closed it)
@@ -592,6 +595,8 @@ void fun_sql(void) {
             rows = count;
             t = T_STRUCT;
             size = g_structtbl[sti]->total_size;
+            f = (sqlfield *)GetTempMemory(SQL_FIELDS * sizeof(sqlfield));
+            nf = sqlfields(sti, 0, "", f, 0);
         } else {
             a = findvar(argv[2], V_FIND | V_NOFIND_ERR | V_EMPTY_OK);
             idx = VarIndex;
@@ -610,7 +615,7 @@ void fun_sql(void) {
         sqlbind(st, x);
         nc = CALL(int (*)(void *), sq->columns)(st);
         while(nr < rows && (rc = CALL(int (*)(void *), sq->step)(st)) == SQLMOD_ROW) {
-            if(t == T_STRUCT) sqlrowstruct(st, a + nr * size, sti);
+            if(t == T_STRUCT) sqlrowstruct(st, a + nr * size, sti, f, nf);
             else for(i = 0; i < cols && i < nc; i++)
                 sqlput(st, i, t, a + (nr + i * rows) * size, size - 1);   // (a(row, col): the first index fastest)
             nr++;
