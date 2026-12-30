@@ -13,6 +13,7 @@ The source of each program is named in the file make.py of its folder in the fir
 | Quake | GNU GPL version 2. The shareware game data is copyright id Software, under its own licence (SLICNSE.TXT): it is not free software and may not be sold |
 | ScummVM | GNU GPL version 2 or later, with parts under other licences as ScummVM's files say |
 | NES | frank-nes: GNU GPL version 3. QuickNES: GNU LGPL version 2.1 or later. Nova the Squirrel: code GNU GPL version 3 or later, graphics and levels Creative Commons BY-NC-SA 4.0. Thwaite: GNU GPL version 3 or later |
+| Game Boy | pico-gameboy, Peanut-GB and minigb_apu: MIT. No game and no boot ROM comes with it. Game Boy is a trademark of Nintendo, who have no part in this. Its licence is LICENSE.txt in Game_Boy_Emulator.zip |
 | ZX Spectrum | pico-spec: GNU GPL version 3. miniz and the WD1793 emulation in it: MIT. The ROMs are not under the GPL (see README.txt) |
 | ZX81 and ZX80 | picozx81, from sz81 and z81: GNU GPL version 2 or later. No ROM and no Sinclair software comes with it |
 | Amstrad CPC | frank-cpc: GNU GPL version 3, with Caprice32 and cpc4x under GNU GPL version 2 or later. The ROMs are not under the GPL (see README.txt) |
