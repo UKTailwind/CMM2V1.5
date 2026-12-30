@@ -6,7 +6,7 @@ The firmware has not changed. Both computers' programs are in **Game_Boy_Emulato
 
 ## What it runs on
 
-- **Colour Maximite 2:** firmware 8.00.00RC7 or later. It has been run on a Generation 2 and a Generation 3. It should start on a Generation 1, but nobody has tried it on one yet.
+- **Colour Maximite 2:** firmware 8.00.00RC7 or later. It has been run on a Generation 2 and a Generation 3, with test builds of the next version, RC8. It uses nothing that is not in RC7. It should start on a Generation 1, but nobody has tried it on one yet.
 - **PicoMite:** firmware 8.00.00RC9 or later, on a board with PSRAM and HDMI, set to OPTION RESOLUTION 640x480. The PicoComputer 3 is the only HDMI board tried.
 - **PicoCalc:** firmware 8.00.00RC9 or later, and a processor module with PSRAM. It uses the PicoCalc's own screen and keys.
 
