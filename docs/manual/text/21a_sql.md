@@ -136,6 +136,16 @@ SQL EXEC "UPDATE member SET born = :born WHERE id = :id", m
 - A statement given a structure among its values takes :name parameters from the members of that name.
 - A nested structure's members are columns named PARENT_CHILD, and an array member's elements columns NAME_0, NAME_1 and so on (NAME_1 first under OPTION BASE 1).
 
+## SQL at the Command Prompt
+
+The sql folder also has a loadable program, sql.app, which runs SQL statements on a database with no BASIC program to write, and shows each row as a line:
+
+```
+RUN "A:/sql/sql.app", A:/sql/computers.db "SELECT name, year FROM computer"
+```
+
+-h before the database's name lists the columns' names first, and @ with the name of a file, in place of the statement, runs the statements in that file. The Colour Maximite 2 App User Guide has a chapter about it.
+
 ## An Example
 
 The sql folder of the programs zip has a sample database, computers.db, with a table of home computers, and this program, computers.bas, which uses it. The table's columns have the names of the members of the type Computer, so each row goes straight into a structure.

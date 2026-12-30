@@ -1,6 +1,6 @@
 # Introduction
 
-Your Colour Maximite 2 can run much more than MMBasic. This guide covers the programs that come with the firmware: games, emulators, a C compiler, MicroPython, Forth, a terminal, a word processor, a spreadsheet, a web browser, an internet radio that also plays podcasts, a band that plays your songs, a voice that reads out what you type, printing on a network printer, curl for fetching from the internet, zip, unzip, gzip and tar for archives, neural networks that recognise digits drawn on the screen and what is in a photograph, and GitHub, to keep your programs on the internet. It tells you how to install each one, start it, use it and leave it.
+Your Colour Maximite 2 can run much more than MMBasic. This guide covers the programs that come with the firmware: games, emulators, a C compiler, MicroPython, Forth, a terminal, a word processor, a spreadsheet, a web browser, an internet radio that also plays podcasts, a band that plays your songs, a voice that reads out what you type, printing on a network printer, curl for fetching from the internet, zip, unzip, gzip and tar for archives, neural networks that recognise digits drawn on the screen and what is in a photograph, SQL databases, and GitHub, to keep your programs on the internet. It tells you how to install each one, start it, use it and leave it.
 
 You do not need to be a programmer to use any of them, apart from the C compiler, MicroPython and zeptoforth. If you want to write programs of this kind yourself, that is what the companion manual *Colour Maximite 2 Loadable Programs* is for.
 
@@ -46,6 +46,7 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | Text to speech | Says what you type, or a text file, in one of six voices, and gives PLAY TTS its voices | A:/tts |
 | Printing | Prints listings, text files and pictures on a network printer, and what a program writes to LPT1: | A:/printer |
 | TrueType fonts | The fonts, and the module that draws them, for the commands LOAD FONT, TEXT, FONT and PRINT. You can add fonts from your PC | A:/ttf |
+| SQL databases | The SQLite database engine, for the SQL command, and a program that runs SQL statements at the command prompt | A:/sql |
 | Neural networks | Recognises a digit you draw and what is in a photograph, and shows a network learning | A:/nn |
 | GitHub | Keeps a folder of the SD card in step with a repository on GitHub (the GIT command) | A:/git |
 
@@ -172,6 +173,7 @@ Programs differ in how you leave them, as an emulator has to pass most keys on t
 | TRS-80 | Ctrl+Alt+End, or F8, which asks first. Ctrl-C is a key of the TRS-80 |
 | CP/M | EXIT at its prompt, or F12 then Q. Ctrl-C is CP/M's |
 | 386 PC | Ctrl+Alt+End. See its chapter first, as this switches the PC off |
+| zeptoforth | bye at its prompt. Ctrl-C starts Forth again |
 | VT100 terminal | Shift-F12, then Quit. Ctrl-C goes to the computer at the other end |
 | WordGrinder | Ctrl+Q, which asks first if anything is not saved. Ctrl-C copies |
 | sc-im | :q and Enter, which refuses if the sheet is not saved (:q! leaves without saving). Ctrl-C does nothing |
@@ -180,6 +182,8 @@ Programs differ in how you leave them, as an emulator has to pass most keys on t
 | Web browser | Ctrl-C, or the button at the right of its bar |
 | Internet Radio | Q, or Ctrl-C |
 | The Maximite Orchestra | Its Quit button, which asks first if anything is not saved, or Ctrl-C, which does not |
+| Text to speech | Esc when nothing is being said, or /quit. Ctrl-C ends it at any time |
+| Printing, SQL databases (sql.app) | They end when they have finished. Ctrl-C stops them |
 | GitHub (GIT) | Each GIT command ends when it has finished. Ctrl-C stops one part way |
 
 When a program ends, MMBasic tidies up after it: its files are closed, its sound is stopped, its I/O pins are released, and the video mode, font, colours and palette are put back.

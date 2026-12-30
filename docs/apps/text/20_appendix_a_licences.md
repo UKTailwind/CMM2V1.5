@@ -38,6 +38,7 @@ The source of each program is named in the file make.py of its folder in the fir
 | Text to speech (tts) | PicoTTS and its voices: Apache License 2.0 (SVOX AG). tts.app and tts.mod: MIT |
 | Printing (printer) | printer.app: MIT. The DejaVu fonts: their own licence, free to use, copy and change (Bitstream Vera's). The Independent JPEG Group's libjpeg: its own licence. This software is based in part on the work of the Independent JPEG Group. libpng: the libpng licence. zlib: the zlib licence |
 | TrueType fonts (ttf) | FreeType: the FreeType licence. The DejaVu fonts: as above |
+| SQL databases (sql) | SQLite: public domain. Its settings, from usqlite: MIT. The rest of sql.mod and sql.app, and the sample database: MIT |
 | Neural networks (nn) | nn.mod: TinyMaix, Apache License 2.0, with the MMBasic licence for its own part. The example models: TinyMaix's, Apache License 2.0. The weights of nn_digits.bas: trained on the MNIST digits (Yann LeCun, Corinna Cortes and Christopher J.C. Burges), Creative Commons Attribution-Share Alike 3.0 |
 | sc-im | sc-im: BSD 4-Clause, which asks for the line "This product includes software developed by Andrés G. Martinelli". Its regular expressions, from newlib: BSD (Henry Spencer, the University of California and Andrey Chernov). PDCursesMod: public domain. The Spleen fonts: BSD 2-Clause |
 | GitHub (git) | git.mod: MIT. cacert.pem, from Mozilla's list: Mozilla Public License 2.0 |

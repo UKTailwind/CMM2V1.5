@@ -110,6 +110,14 @@ CLOSE #1
 
 The number can be a file's, a serial port's or LPT1:'s. LIST COMMANDS and LIST FUNCTIONS are then in four columns, whatever the video mode.
 
+#### HELP
+
+The help built into MMBasic is now made from the User Manual, so it has every command, function, option and read only variable, about 1,330 entries where there were 768. It was a list typed by hand, and many were never in it: CHAIN, LIBRARY, FLASH, RAM, TILEMAP, REDIM, TRIM$, BASE$, PLAY MIDI, and the CAN and GAMEPAD commands among them. ZMODEM could not be shown at all. For commands with a manual of their own (the GUI controls, DRAW3D, STEPPER, STRUCT and TILEMAP) it has the name, but not all of the parts.
+
+HELP is typed as before. In the editor, F11 on a name that is a function as well as a command, such as SQL, now shows both.
+
+Entries for things that the Colour Maximite 2 does not have, such as OPTION LCDPANEL, OPTION CONSOLE ECHO and TURTLE DRAW LINE, are gone from it. A help.txt of your own in A:/ is still used in its place.
+
 ### Faults put right
 
 - **The picture slipping sideways in large video modes** (Generation 2 and 3). While pages were being copied (PAGE COPY, or the copies that a loadable program makes), the display could get its pixels late, and each line was drawn further to the right than the one above it. It was worst at 1280x720 in 16-bit colour. The display's reads of the memory no longer wait behind the copy's. 8.00.00RC7 and earlier versions have the fault. A Generation 1 has it too, and is not changed: see Known problems.
@@ -251,6 +259,8 @@ The last corrections to go in were those for arguments worked out with a functio
 
 **LOAD CONTEXT in a loop** has a module of its own in the suite, `context`, which 8.00.00RC7's code fails.
 
+**HELP** was tried on a Generation 3: each of its 1,236 different names was looked up, and gave the entry that the manual has.
+
 **The editor:** 25 of the 26 scripts of `tests/editor` pass on a Generation 1, a Generation 2 and a Generation 3, worked from the serial console. The other needs a USB drive and was not run. A key sequence for each of the editor's faults above is among them.
 
 **printer.app** has printed on paper from a Colour Maximite 2 only on an Epson Stylus Photo PX720WD. People on the Back Shed forum have printed with it on an Epson ET-7700, an Epson XP-3100, an HP Color LaserJet Pro M252n (by AirPrint and by PCL), an HP ENVY 6400, a Canon PIXMA TS8351a and a Lexmark C431adw: as far as they have said, from a PicoMite, whose printer.app is made from the same source. On a Generation 1, 11 jobs for AirPrint, PCL, LPR and Epson printers were the same as those made on a PC, but for the time in their headings. The end of an AirPrint job was tried on the Generation 1 with a PC in the printer's place, which ended its answers in eight different ways: every job arrived whole.
@@ -302,8 +312,8 @@ As in 8.00.00RC7:
 
 ### The manuals
 
-- **The User Manual:** OPEN "LPT1:" in the command listing, with a new section, Printing, in the chapter Program and Data Storage, and #nbr for the listings and MEMORY. LOAD FONT, FONT, FONT CLOSE, TEXT and MM.INFO(TEXT WIDTH) and (TEXT FIT) for TrueType fonts, with a new section in the chapter Graphics Functions. LOAD CONTEXT in a loop. A WiFi network that is lost and joined again. The lists of the programs that come with the firmware (the Introduction, Loadable Programs and Appendix O) have the ZX81 and Game Boy emulators.
-- **The App User Guide:** four new chapters: The Game Boy Emulator, The Sinclair ZX81 and ZX80 Emulator, Printing, and TrueType Fonts, which says how to add fonts from your PC for your own use. Their licences are in Appendix A.
+- **The User Manual:** OPEN "LPT1:" in the command listing, with a new section, Printing, in the chapter Program and Data Storage, and #nbr for the listings and MEMORY. LOAD FONT, FONT, FONT CLOSE, TEXT and MM.INFO(TEXT WIDTH) and (TEXT FIT) for TrueType fonts, with a new section in the chapter Graphics Functions. LOAD CONTEXT in a loop. A WiFi network that is lost and joined again. The lists of the programs that come with the firmware (the Introduction, Loadable Programs and Appendix O) have the ZX81 and Game Boy emulators and sql.app, and the Introduction has PLAY TTS, OPEN "LPT1:", NN and GIT. BLIT RESIZE, BLUETOOTH TEST and LS, which were missing, are in the command listing.
+- **The App User Guide:** five new chapters: The Game Boy Emulator, The Sinclair ZX81 and ZX80 Emulator, Printing, TrueType Fonts, which says how to add fonts from your PC for your own use, and SQL Databases, with the program sql.app. Their licences are in Appendix A.
 - **printer.app** also has a guide of its own, printer_guide.md, in its folder in the programs zip.
 - **Colour Maximite 2 Loadable Programs and Colour Maximite 2 C Compiler:** the new version and the programs zip's new name only.
 - **The MMBasic Threads User Manual, the 386 PC Emulator guide, the Stepper reference and The Maximite Orchestra's manual** are unchanged.

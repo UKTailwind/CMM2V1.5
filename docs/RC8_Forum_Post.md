@@ -12,6 +12,7 @@ The eighth release candidate of version 8 of MMBasic for the Colour Maximite 2 i
 - **printer.app prints by itself too:** listings, text files, and JPG, PNG and BMP pictures, on A4 or US letter paper.
 - **TrueType fonts.** TEXT, FONT, PRINT and the GUI controls can write with the .ttf files that a PC uses, at any size from 6 to 250 pixels, with smooth edges. Four free fonts come with the programs zip, in its **ttf** folder, which goes on the card as A:/ttf. The App User Guide says how to add fonts from your PC for your own use.
 - **More listings can go to a file or the printer.** LIST VARIABLES, OPTIONS, PAGES, TYPE, COMMANDS, FUNCTIONS and COLLISIONS, and MEMORY, now take a file number, as LIST PINS #1 did already.
+- **HELP has every command.** It is now made from the User Manual. The old list was typed by hand, and lacked many, such as LIBRARY, FLASH, TILEMAP, CHAIN and TRIM$.
 - **The WiFi joins again by itself** when the network has been away, after a router restarts for example. Your program and its web server run on meanwhile. Before, a program could wait for the network for ever.
 - **A ZX81 and ZX80 emulator** is in the programs zip. It is Ian Jordan's picozx81, at the ZX81's full speed.
 - **The Game Boy and Game Boy Color emulator** that I posted by itself is now in the programs zip too. It is DnCraptor's pico-gameboy. Add your own games.
