@@ -25,7 +25,7 @@ Not tried here on any board: the USB keyboard, the PicoCalc's keys and a gamepad
 
 The first time it fetches picozx81 and applies `patches/`. In `out/` it leaves `zx81.app`, `config.ini` and three ROMs made from picozx81's source: `zx81.rom` (needed), `zx80.rom` (the ZX80) and `zx81x2.rom` (the Big Bang ROM, which runs BASIC faster). Put them in a folder of their own, such as `B:/zx81`, with programs there or in folders below it.
 
-The program is GPL-2.0 or later, as picozx81 is: its source goes with any copy given out. **The ROMs are another matter**: no clear permission to pass them on was found, so they are separate files and not in the program or in the test zip. In place of NAME.rom the program also takes picozx81's own source of it, NAMErom.h, saved from its site as it is (`zx81rom.h` or `zx81rom.h.txt`), so a user has one file to fetch and nothing to convert.
+The program is GPL-2.0 or later, as picozx81 is: its source goes with any copy given out. **The ROMs are another matter**: no clear permission to pass them on was found, so they are separate files and not in the program or in the test zip. In place of NAME.rom the program also takes picozx81's own source of it, NAMErom.h, saved from its site as it is (`zx81rom.h` or `zx81rom.h.txt`), so a user has one file to fetch and nothing to convert. `roms.bas`, in the root of the programs zips, fetches all three into the zx81 folder.
 
 `make_zip.py` packs both repositories' programs as `ZX81_Emulator_Test.zip`, in the PicoMite's folder, with `zip_readme.txt`, the licence and the source, and without a ROM.
 

@@ -4,13 +4,15 @@ This is pico-gameboy, DnCraptor's emulator of the Game Boy for the Raspberry Pi 
 
 It saves games as the cartridge's battery did, keeps the clock that some cartridges have, and has eight saved states a game, Game Genie codes and gamepads.
 
-It runs at the Game Boy's own speed, 59.7 pictures a second, and shows every one, on a Generation 2 and on a Generation 3, with more than half of the time to spare. It has not been run on a Generation 1 yet.
+It runs at the Game Boy's own speed, 59.7 pictures a second, and shows every one, on all three generations. A Generation 2 and a Generation 3 have more than half of their time to spare, and a Generation 1 has 43% or more.
 
 ## Installing It
 
 Firmware 8.00.00RC7, or later. It has not been tried with earlier firmware.
 
-It is in Game_Boy_Emulator.zip, on the Back Shed forum. Copy the gameboy folder from the CMM2 folder of that zip to the root of the SD card, so that the program is A:/gameboy/gameboy.app. The other one, in the PicoMite folder, is the PicoMite's, and the Colour Maximite 2 refuses it.
+Copy the gameboy folder of the programs zip to the root of the SD card, so that the program is A:/gameboy/gameboy.app. The PicoMite's copy has the same name, and the Colour Maximite 2 refuses it.
+
+The emulator was first posted on the Back Shed forum by itself, in Game_Boy_Emulator.zip. If you have that one, it is the same program.
 
 No game comes with it, and it needs no boot ROM. Copy your games to A:/gameboy: .gb, .gbc and .sgb files, or .zip files with one of those in each. Homebrew Hub, hh.gbdev.io, has hundreds of newer ones for both machines, free to download: a game's page has a Download ROM button.
 
@@ -123,6 +125,6 @@ A cartridge's clock goes on while the Colour Maximite 2 is off, by its own clock
 
 ## What Has Been Tried
 
-On a Generation 2 and a Generation 3, worked from the serial console: two Game Boy games and two Game Boy Color games, the menu, the colours, the sizes, saved games and saved states, with no gaps in the sound. Not yet tried here: a USB keyboard and a gamepad.
+On a Generation 1, a Generation 2 and a Generation 3, worked from the serial console: two Game Boy games and two Game Boy Color games, the menu, the colours (on the last two), the sizes, saved games and saved states, with no gaps in the sound. Not yet tried here: a USB keyboard and a gamepad.
 
 pico-gameboy's picture frames, its demo, its recording of a game and its palette editor are not in this version.

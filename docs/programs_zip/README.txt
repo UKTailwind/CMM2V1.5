@@ -15,6 +15,8 @@ Copy everything here to the root of the SD card, keeping the folders:
   A:/pc386/                   pc386, a 386 PC that runs DOS and Windows 3.1
   A:/cc/                      the C compiler, which compiles MMBasic programs too
   A:/nes/                     a NES emulator, with two free games
+  A:/gameboy/                 a Game Boy and Game Boy Color emulator: add your
+                              own games
   A:/heretic/                 Heretic, with its shareware episode
   A:/hexen/                   Hexen: Beyond Heretic: add your own hexen.wad, or
                               roms.bas fetches its demo's
@@ -31,8 +33,8 @@ Copy everything here to the root of the SD card, keeping the folders:
   A:/trs80/                   a TRS-80 Model I, III, 4 and 4P emulator: roms.bas
                               fetches its ROMs and system disks
   A:/bbc/                     a BBC Micro Model B and Master 128 emulator
-  A:/zx81/                    a Sinclair ZX81 and ZX80 emulator: add its ROM (see
-                              below)
+  A:/zx81/                    a Sinclair ZX81 and ZX80 emulator: roms.bas
+                              fetches its ROMs
   A:/ace/                     a Jupiter Ace emulator, the home computer that
                               runs Forth
   A:/dragon/                  a Dragon 32 and Dragon 64 emulator: roms.bas
@@ -100,13 +102,16 @@ tts needs 8.00.00RC7 or later for PLAY TTS.
 ttf needs 8.00.00RC8 or later.
 printer needs 8.00.00RC8 or later for OPEN "LPT1:".
 zx81 has been tried on 8.00.00RC7.
+gameboy needs 8.00.00RC7 or later.
 All the others run on 8.00.00RC5 and later. New since 8.00.00RC7's zip: printer,
-which prints on a network printer, ttf, the TrueType fonts, and zx81, a Sinclair
-ZX81 and ZX80 emulator. No other program has changed since that zip was last
-replaced, on 27 December 2026. If yours is older than that, atarist/atarist.app
-and quest/scummvm.app are new to you as well: the first left MMBasic's screen
-slow and corrupted when you went back to it with F12, and the second scrambled
-Full Throttle's pictures after a video.
+which prints on a network printer, ttf, the TrueType fonts, zx81, a Sinclair
+ZX81 and ZX80 emulator, and gameboy, a Game Boy and Game Boy Color emulator. If
+you have gameboy from Game_Boy_Emulator.zip, it is the same program. No other
+program has changed since that zip was last replaced, on 27 December 2026. If
+yours is older than that, atarist/atarist.app and quest/scummvm.app are new to
+you as well: the first left MMBasic's screen slow and corrupted when you went
+back to it with F12, and the second scrambled Full Throttle's pictures after a
+video.
 The WiFi, which curl, the browser, the radio, printer and git need, is the WiFi
 module or, from 8.00.00RC5, a USB Wi-Fi adapter on a board without the
 module (see the User Manual).
@@ -311,6 +316,36 @@ pad is usually a low speed device, and has to go straight into the Colour
 Maximite 2, not through a hub. If such a pad gives no response after a
 restart, unplug it and plug it in again. The welcome screen moves on by
 itself after 10 seconds, whether or not a button has worked.
+
+
+Game Boy and Game Boy Color (Generation 1, 2 and 3)
+---------------------------------------------------
+  CHDIR "A:/gameboy"
+  RUN "gameboy.app"
+
+pico-gameboy, DnCraptor's emulator, at the Game Boy's own speed and with its
+sound. No game comes with it, and it needs no boot ROM: copy your own to
+A:/gameboy, as .gb, .gbc or .sgb files, or .zip files with one of those in each.
+Homebrew Hub, hh.gbdev.io, has hundreds of newer ones, free to download. It
+lists them: choose one with the arrows and Enter.
+
+  Keyboard          Pad                 Game Boy
+  arrows or WASD    d-pad or stick      direction pad
+  Z or O            Circle, Triangle    A
+  X or P            Cross, Square       B
+  Enter             Start               START
+  Backspace         Select              SELECT
+
+  Esc, or Start + Select together: the menu, with the saved states, the colours,
+  the size of the picture, the volume and Game Genie codes
+  Tab, held: fast forward
+  F5: the size of the picture. F6: new random colours for a Game Boy game
+  F10: another game
+  F12, or Ctrl+Alt+End: back to MMBasic (Ctrl-C does not end it)
+
+A game is saved in a .sav file beside it, as its cartridge's battery kept it, two
+seconds after it last changed and when you leave it. So leave with F12 before you
+switch off. It runs at full speed on all three generations.
 
 
 Heretic (Generation 1 and 2)
@@ -1078,9 +1113,10 @@ colours, and LOAD and SAVE to the SD card. F5 shows the ZX81's keyboard, F2 list
 your programs (.p, .81 and .p81, or .o and .80 for a ZX80), and F8 and then Enter
 leaves.
 
-The ZX81's ROM is still copyright and is not here, and roms.bas does not fetch
-it. picozx81 has it in its source. Open this address on a PC and save the page in
-the zx81 folder as zx81rom.h (zx81rom.h.txt will do), at your own risk:
+The ZX81's ROM is still copyright and is not here. roms.bas fetches it, with the
+ZX80's and the Big Bang ROM, whose BASIC is faster. Or open this address on a PC
+and save the page in the zx81 folder as zx81rom.h (zx81rom.h.txt will do). Either
+way it is at your own risk:
 
   https://raw.githubusercontent.com/ikjordan/picozx81/main/src/zx81rom.h
 
@@ -1511,6 +1547,13 @@ printer.app       Copyright 2026 Peter Mather, the MIT licence. It has the DejaV
                   licence) and zlib 1.3.1 (licences/zlib-LICENSE.txt), and is
                   based in part on the work of the Independent JPEG Group. Its
                   source is apps/printer of the firmware's repository.
+gameboy.app       pico-gameboy by DnCraptor, from xrip's by Ilya Maslennikov, with
+                  Peanut-GB by Mahyar Koshkouei and minigb_apu by Alex Baines
+                  and Mahyar Koshkouei in it: MIT licence (gameboy/LICENSE.txt).
+                  Its source is github.com/DnCraptor/pico-gameboy at the commit
+                  named in apps/gameboy/make.py of the firmware's repository,
+                  with the files there. No game and no boot ROM comes with it.
+                  Game Boy is a trademark of Nintendo, who have no part in this.
 zx81.app          picozx81 by Ian Jordan, from sz81 and z81 by Ian Collier, Russell
                   Marks and others: GNU GPL version 2 or later
                   (licences/GPL-2.0.txt). Its source is

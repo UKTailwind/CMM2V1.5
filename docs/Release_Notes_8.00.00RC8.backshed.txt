@@ -1,5 +1,5 @@
 [CENTER][SIZE=5][COLOR=BLUE][B]Colour Maximite 2: MMBasic 8.00.00RC8 (release candidate) release notes[/B][/COLOR][/SIZE][/CENTER]
-[I]30 December 2026. DRAFT: 8.00.00RC8 is not released yet. The last tests on the Generation 2, and the ones on the Generation 1 with this firmware, are still to finish. Compared with 8.00.00RC7, the last version released, and its programs zip as last replaced on 27 December.[/I]
+[I]30 December 2026. DRAFT: 8.00.00RC8 is not released yet. Compared with 8.00.00RC7, the last version released, and its programs zip as last replaced on 27 December.[/I]
 
 This is the eighth release candidate of MMBasic 8.00 for the Colour Maximite 2. Please report problems on the Back Shed forum, or as an issue at https://github.com/UKTailwind/CMM2V1.5/issues.
 
@@ -12,7 +12,7 @@ The same firmware file runs on the Generation 1, the Generation 2 and the Genera
 • [B]TrueType fonts,[/B] the .ttf files that a PC uses, for TEXT, FONT, PRINT and the GUI controls: any size from 6 to 250 pixels, with smooth edges.
 • [B]LOAD CONTEXT and SAVE CONTEXT CLEAR work inside a loop.[/B] With 8.00.00RC7 they could end the loop early, or never.
 • [B]The picture no longer slips sideways[/B] in 1280x720 and other large video modes of a Generation 2 or 3 while pages are being copied.
-• [B]A ZX81 and ZX80 emulator[/B] in the programs zip.
+• [B]A ZX81 and ZX80 emulator, and a Game Boy and Game Boy Color emulator,[/B] in the programs zip.
 • [B]Right results when an argument is worked out with a function,[/B] joined strings or a FUNCTION of the program's own. FORMAT$, INSTR, EVAL, ON ERROR SKIP and many others could go wrong. More than 30 faults of this kind are corrected: see Faults put right.
 • [B]A WiFi network that is lost is joined again by itself.[/B]
 
@@ -109,6 +109,28 @@ The number can be a file's, a serial port's or LPT1:'s. LIST COMMANDS and LIST F
     ◦ [B]An array's index[/B] that asks for another array's size, a(BOUND(b())), and a structure's member with an index, s(0).v(i).
     ◦ [B]DIR$, POLYGON, PIXEL FILL, LOAD JPG, the I2C commands and the SQL commands[/B] with a FUNCTION in an argument that uses the same command itself. PIXEL FILL could restart the computer.
     ◦ [B]CONTROLLER ... OPEN[/B] with the name of an interrupt that is not in the program: PAUSE never ended after it. CONTROLLER MOUSE OPEN on the third I2C port could do the same.
+• [B]A FUNCTION in an argument was called more than once[/B] by some statements. It matters only if the FUNCTION does something each time it is called, such as counting or reading a serial port. Here NextOne() adds 1 to a counter and returns it:
+
+[CODE]READ a(NextOne())        ' filled a(2), and now fills a(1)[/CODE]
+
+  Earlier versions have the fault. These are corrected, and each argument is now worked out once:
+    ◦ [B]An array's element[/B] in READ, MID$(...) =, BYTE(...) =, and the graphics commands PIXEL, LINE, BOX, RBOX, CIRCLE, TRIANGLE and POLYGON; and as the one item of an I2C, SPI or ONEWIRE WRITE, the name for STAR and ASTRO, or the request of WEB TCP CLIENT STREAM.
+    ◦ [B]The sizes and the LENGTH[/B] in DIM, LOCAL and STATIC.
+    ◦ [B]The value[/B] of TIME$ =, MODE's colour depth, POLYGON's colours when it draws several, the pin of SETPIN pin, CIN, the second pin of BITSTREAM, and STEPPER GCODE's command.
+    ◦ [B]PAUSE and CPU SLEEP[/B] called it again after every interrupt that came during the pause.
+• [B]A string that a FUNCTION changes in the same statement[/B] gave its new text, where a number gives its old value. Here Change$() sets s$ to "new" and returns "-end":
+
+[CODE]s$ = "old"
+PRINT s$ + Change$()     ' printed new-end, and now prints old-end[/CODE]
+
+  Earlier versions have the fault. A string now keeps the text it had when the statement reached it: in joins, in comparisons such as s$ = Change$(), in INC s$, Change$(), in the ranges of CASE, and when a function such as LEFT$, RIGHT$, MID$, INSTR, LINSTR, FIELD$ or MATH(CRC16) has a FUNCTION in a later argument. A variable given to a SUB or FUNCTION without BYVAL is still the variable itself, so a change to it shows.
+• [B]READ of a text that is longer than its string[/B] wrote over what followed the string in memory before it gave the error. The next elements of an array were spoilt, and 70 characters read into a string of LENGTH 3 restarted the computer. It now gives "String too long" and changes nothing.
+• [B]READ with OPTION ESCAPE[/B] read [FONT=Courier]"\&41"[/FONT] as D, not A.
+• [B]ERASE or REDIM of the variable or the array that a running FOR counts in:[/B] NEXT went on counting in memory that had been given back. The loop now ends: its NEXT gives "Cannot find a matching FOR", and EXIT FOR leaves it as before.
+• [B]ARRAY SET and ARRAY ADD of an element of the array being written:[/B] ARRAY SET a$(1), a$() emptied the whole array, and ARRAY ADD a$(), a$(1), a$() added the changed text from element 2 on.
+• [B]SAVE CONTEXT CLEAR without an SD card[/B] deleted the variables though nothing had been saved. It needed OPTION FILE ERROR CONTINUE, and the USB drive C: as the current drive. They are now kept.
+• [B]MATH(CRC8, CRC12, CRC16 and CRC32) of an empty string[/B] gave "Not enough internal memory".
+• [B]MID$(s$, ...) = with a FUNCTION that makes s$ shorter[/B] wrote outside the string. It gives "Selection exceeds length of string".
 • [B]ON ERROR SKIP or ON ERROR IGNORE inside a FUNCTION.[/B] If the statement that called the FUNCTION then had an error itself, the computer restarted.
 • [B]POLYGON with a comma after its last argument[/B] drew nothing, and without its y coordinates it could draw a shape from whatever was in memory. That is an error now.
 • [B]One member of a structure, such as s(3).x, given to a SUB that takes an array[/B] was accepted, and the SUB could then write past it. It gives "Expected an array".
@@ -119,6 +141,8 @@ The number can be a file's, a serial port's or LPT1:'s. LIST COMMANDS and LIST F
 
 
 [SIZE=4][COLOR=BLUE][B]What behaves differently[/B][/COLOR][/SIZE]
+• [B]ERASE and REDIM are errors inside a FUNCTION,[/B] and in a SUB that a FUNCTION calls: "Invalid in a function". The statement that called the FUNCTION may still be using the array. With a(1) = Grow(), where Grow used REDIM on a(), the value went into memory that had been given back, and could spoil something else. In any other SUB they work as before, except on an array, or an element of one, that a SUB still running was given as an argument: "A is in use by a subroutine". An interrupt's SUB counts too: if it comes while a FUNCTION is running, its ERASE or REDIM is an error. If a FUNCTION of yours does this, move the ERASE or REDIM into a SUB and call that first. In an interrupt, set a flag and do it in the main program.
+• [B]SAVE CONTEXT CLEAR and LOAD CONTEXT follow the same rule,[/B] as they delete variables too: "Invalid in a function" in a FUNCTION, and in a SUB an error if they would delete a variable that a SUB still running was given as an argument. SAVE CONTEXT without CLEAR can be used anywhere.
 • [B]With OPTION COMPILE ON, an IF block whose ELSEIF calls a FUNCTION of the program[/B] is interpreted, not compiled, so that an error skipped inside that FUNCTION goes to the right place. One with only MMBasic's own functions in it is compiled as before.
 • [B]A web request that the program does not answer in time[/B] gives the warning "No response to request from connection no. n" and the connection is closed. It used to be an error, which ended the program.
 • [B]A WiFi network that is lost is joined again by itself.[/B] If the network of OPTION WIFI goes away for more than 10 seconds, as when a router restarts, the Colour Maximite 2 tries to join it again, at first every few seconds and then every 30, until it is back. The program and its web server run on. Before, it could stay without a network until WEB CONNECT or a restart.
@@ -144,7 +168,9 @@ CMM2_Programs_8.00.00RC8.zip is 8.00.00RC7's zip, as last replaced on 27 Decembe
 
 • [B]printer[/B] (new): printer.app 1.11, which prints text files, .BAS listings and pictures (JPG, PNG and BMP) on a printer on your network. It is what OPEN "LPT1:" uses. printer_guide.md in the folder is its manual.
 • [B]ttf[/B] (new): the TrueType fonts' module, four fonts and a demonstration. ttf_guide.md in the repository (apps/ttf) says more.
-• [B]zx81[/B] (new): the Sinclair ZX81 and ZX80 emulator picozx81. The ZX81's ROM is not in the zip, as it is still copyright: the App User Guide says where to find it.
+• [B]zx81[/B] (new): the Sinclair ZX81 and ZX80 emulator picozx81. Its ROMs are not in the zip, as they are still copyright: roms.bas fetches them.
+• [B]gameboy[/B] (new): the Game Boy and Game Boy Color emulator pico-gameboy. It needs no boot ROM, and no game comes with it. It is the same program as the one in Game_Boy_Emulator.zip on the Back Shed forum.
+• [B]roms.bas[/B] also fetches the ROMs of the ZX81 and the ZX80, and the "Big Bang" ROM, a ZX81 whose BASIC is faster.
 • [B]README.txt and GETTING_STARTED.txt[/B] for this version.
 
 8.00.00RC7's zip was replaced twice on 27 December. If yours is older than that, these are new to you as well:
@@ -169,21 +195,24 @@ It prints on A4 or US letter paper, and on both sides if the printer can turn th
 [SIZE=3][B]The ZX81 and ZX80[/B][/SIZE]
 It runs at the ZX81's own speed, with 1 to 48KB of memory, high resolution graphics, the ZonX and QuickSilva sound boards, Chroma's colours, LOAD and SAVE to the SD card, and snapshots. F5 shows the ZX81's keyboard, F2 lists your programs, and F8 and then Enter leaves. If you have tried a test version from the forum: since the first one, F2's list moves one file for each press of an arrow.
 
+[SIZE=3][B]The Game Boy[/B][/SIZE]
+It plays .gb, .gbc and .sgb files, or a .zip with one of them in it, at the Game Boy's own speed and with its sound. A Game Boy game can have the colours that a Game Boy Color gave it, or others. It has eight saved states for each game, fast forward and Game Genie codes, and keeps a cartridge's saved game in a .sav file. Copy your games to A:/gameboy, or try the free ones at https://hh.gbdev.io. Esc shows its menu, and F12 leaves.
+
 
 [SIZE=4][COLOR=BLUE][B]Tested[/B][/COLOR][/SIZE]
-The last corrections to go in were those for arguments worked out with a function (see Faults put right). The tests below that say "with this firmware" were run again after them on a Generation 2 and a Generation 3. On a Generation 1 they were run with the build before them.
+The last corrections to go in were those for arguments worked out with a function (see Faults put right). The tests below that say "with this firmware" were run again after them, on a Generation 1, a Generation 2 and a Generation 3.
 
-[B]The arguments' corrections[/B] were each run on a Generation 2 or a Generation 3, but for the I2C commands', which was only read. A FUNCTION can still call itself as many levels deep as before, and calls are as fast.
+[B]The arguments' corrections[/B] were each run on at least one of the three, but for three that were only read: an I2C command with a FUNCTION that uses I2C itself, STAR, which needs a GPS receiver, and SAVE CONTEXT CLEAR with no SD card. For arguments worked out more than once, about 290 forms of statements and functions were run on a Generation 1, a Generation 2 and a Generation 3 in 1,399 variations, with a FUNCTION that counts its calls in each argument in turn. None was called more than once. (140 of the variations were not valid statements, and gave an error with or without the FUNCTION.) For strings, 659 statements with a FUNCTION that changes a string they use were run on all three, and each gave the same as with a copy of that string. A FUNCTION can still call itself as many levels deep as before, and calls are as fast.
 
 [B]The USB Wi-Fi adapter's firmware 0.8[/B] was tried on a Generation 2 with a Pico W and with a Pico 2 W: answers of 6,000 to 40,000 bytes from a web server, to quick and slow clients, were all whole, and the server could be reached after each of 4 restarts that came straight after a page.
 
 [B]Joining a lost WiFi network again[/B] was tried with a home's WiFi switched off for some minutes, on a Generation 3 with its own module and on a Generation 2 with a Pico W as its USB Wi-Fi adapter. Both joined by themselves when it came back, with the same address and their web server's program still running. The way back after the network has refused a join was tried on the Generation 3, by putting its WiFi into that state.
 
-[B]The conformance suite[/B] (https://github.com/UKTailwind/mmbasic-conformance) has been run with this firmware on a Generation 1 (400MHz), a Generation 2 (480MHz) and a Generation 3 (480MHz), all with WiFi. On the Generation 1: 90 modules, 2,278 checks passed and none failed, 7 skipped. On the Generation 2 and on the Generation 3: 94 modules, 2,376 passed and none failed, 5 skipped. They have four modules more, args, drawargs, errfun and structarg, for the corrections above. The network's modules (GIT, TFTP and the WEB client among them) were included. Four of the skipped checks need wires that this bench does not have, one is the neural network module, whose pictures were not on the SD card, and the Generation 1's other two want blocks of 1MB and 2MB at once, for which there was no room with OPTION COMPILE ON. The suite has no test of OPEN "LPT1:", which was tried by itself, below.
+[B]The conformance suite[/B] (https://github.com/UKTailwind/mmbasic-conformance) has been run with this firmware on a Generation 1 (400MHz), a Generation 2 (480MHz) and a Generation 3 (480MHz), all with WiFi. The result was the same on each: 97 modules, 2,522 checks passed and none failed, 5 skipped. Seven of the modules are new, args, drawargs, errfun, heldstr, once, oncedraw and structarg, for the corrections above. The modules for the language and the hardware were run again with OPTION COMPILE ON, also with the same result on each: 50 modules, 1,339 passed and none failed, 4 skipped. The network's modules (GIT, TFTP and the WEB client among them) were included. Four of the skipped checks need wires that this bench does not have, and one is the neural network module, whose pictures were not on the SD card. The suite has no test of OPEN "LPT1:", which was tried by itself, below.
 
 [B]TFTP to a waiting prompt:[/B] 600 transfers in a row, files sent and fetched in turn, on a Generation 1, a Generation 2 and a Generation 3 with this firmware. Every one was right, and no memory was lost.
 
-[B]The SDRAM's timing[/B] was measured on a Generation 3 at 480MHz. There were no errors in 30 minutes at 1280x720, with 31GB copied meanwhile, nor in the same test on a Generation 2 with this firmware. On the Generation 3 the memory was right up to a clock of 132MHz and failed at 136MHz, just as with the slower timing. It is used at 120MHz. Another Generation 3 had a short test, 8MB filled, copied and compared for 50 seconds, without an error, besides the conformance suite.
+[B]The SDRAM's timing[/B] was measured on a Generation 3 at 480MHz. There were no errors in 30 minutes at 1280x720, with 31GB copied meanwhile, nor in the same test on a Generation 2 with an earlier build of this version. On the Generation 3 the memory was right up to a clock of 132MHz and failed at 136MHz, just as with the slower timing. It is used at 120MHz. Another Generation 3 had a short test, 8MB filled, copied and compared for 50 seconds, without an error, besides the conformance suite.
 
 [B]The slipping picture[/B] was measured on the same Generation 3 at 1280x720 in 16-bit colour with a PAGE COPY running. Before the change 266 of the 270 lines looked at were out of place, and after it none of 1,977. With the processor copying as well, none of 1,961 were. MODE 1,32, MODE 9,16 and MODE 16,8 were also steady.
 
@@ -197,7 +226,9 @@ The last corrections to go in were those for arguments worked out with a functio
 
 [B]printer.app[/B] has printed on paper from a Colour Maximite 2 only on an Epson Stylus Photo PX720WD. People on the Back Shed forum have printed with it on an Epson ET-7700, an Epson XP-3100, an HP Color LaserJet Pro M252n (by AirPrint and by PCL), an HP ENVY 6400, a Canon PIXMA TS8351a and a Lexmark C431adw: as far as they have said, from a PicoMite, whose printer.app is made from the same source. On a Generation 1, 11 jobs for AirPrint, PCL, LPR and Epson printers were the same as those made on a PC, but for the time in their headings. The end of an AirPrint job was tried on the Generation 1 with a PC in the printer's place, which ended its answers in eight different ways: every job arrived whole.
 
-[B]The ZX81[/B] was run on a Generation 3, worked from the serial console: BASIC, the menus, LOAD and SAVE, a snapshot, the ZX80, 1KB, 16KB and 48KB of memory, Chroma's colours and the ZonX's sound. It had about 75% of its time to spare. On a Generation 1 it ran a small BASIC program, loaded in several ways, and on a Generation 2 one typed in, both at full speed with 72% to spare.
+[B]The ZX81[/B] was run on a Generation 3, worked from the serial console: BASIC, the menus, LOAD and SAVE, a snapshot, the ZX80, 1KB, 16KB and 48KB of memory, Chroma's colours and the ZonX's sound. It had about 75% of its time to spare. On a Generation 1 it ran a small BASIC program, loaded in several ways, and on a Generation 2 one typed in, both at full speed with 70% or more to spare.
+
+[B]The Game Boy[/B] was run on a Generation 1, a Generation 2 and a Generation 3, worked from the serial console: two Game Boy games and two Game Boy Color games, the menu, the sizes, saved games and saved states. Each game ran at full speed, 59.7 pictures a second, with every one shown and no gaps in the sound by the program's own count. A Generation 1 had 43% or more of its time to spare, and the other two more than half.
 
 [B]The programs changed on 27 December:[/B] the Atari ST's correction was tried on a Generation 3. ScummVM's was tried on a PicoMite, whose ScummVM is the same, and not on a Colour Maximite 2.
 
@@ -211,10 +242,10 @@ New with this version:
 • [B]A progressive JPEG,[/B] as many pictures from the web are, has to be held whole, so a large one is refused with "there is not enough memory for it". Save it again as an ordinary JPEG.
 • [B]An Epson that prints both sides on separate sheets[/B] may need "-p escp2", which prints text only. The PX720WD does.
 • [B]The ZX81 emulator[/B] has had only a short trial on a Generation 1 and a Generation 2, and none with a USB keyboard or a gamepad on a Colour Maximite 2. A smooth scroll is slightly uneven, as the ZX81 makes 50 pictures a second and the display shows more.
+• [B]The Game Boy emulator[/B] has not been tried on a Colour Maximite 2 with a USB keyboard or a gamepad.
 
 As in 8.00.00RC7:
 
-• [B]Some statements call a FUNCTION in their arguments more than once:[/B] READ, DIM, STATIC, PIXEL and MID$(...) =, with the FUNCTION in an array's index; the colours of several polygons drawn at once; and TIME$ =. It matters only if the FUNCTION counts or reads something. In the same way a$ + f$() gives the new a$ if f$ changes it. Put the FUNCTION's result in a variable first. Earlier versions do the same.
 • [B]A Generation 3 that does not find the module on its board[/B] as it starts says "No module on this board: OPTION RADIO NONE" and saves that. If the module is there and only missed one start, OPTION RADIO WEB turns it on again, or OPTION WIFI with a network.
 • [B]PLAY TTS on a Generation 1 needs OPTION COMPILE OFF,[/B] which is the default. With it ON the compiler has 1MB of the memory, and PLAY TTS stops with "A:/tts/tts.mod needs 3072 KB of the heap". The SQL command's module does not fit beside it either way.
 • [B]The USB Wi-Fi adapter[/B] has been restarted by its own watchdog, but not pulled out and put back while in use. A static address (OPTION WIFI with an IP address) has not been tried with it, nor WEB TLS CA with a large bundle such as cacert.pem.
@@ -227,7 +258,7 @@ As in 8.00.00RC7:
 • [B]TFTP after a lost packet:[/B] if the last packet of a file read from the Colour Maximite 2 goes astray, the next transfer can be refused with "Only one connection at a time is supported" for up to a minute.
 • [B]TFTP with Bluetooth on[/B] is slow on a Generation 1 (about 10KB a second), as the two share the radio.
 • [B]The web browser is new.[/B] Some pages put parts over each other, and dashed and dotted borders are drawn in the wrong colour on three of their sides. Some of the picture tore while a page loaded with 8.00.00RC7. The change to the display may have helped with that, but it has not been looked at again.
-• [B]roms.bas and the Acorn Electron:[/B] the site its ROMs come from (elkulator.acornelectron.co.uk) did not answer on 26 December 2026. If roms.bas cannot fetch them, try again another day. roms.bas does not fetch the ZX81's ROM.
+• [B]roms.bas and the Acorn Electron:[/B] the site its ROMs come from (elkulator.acornelectron.co.uk) did not answer on 26 December 2026. If roms.bas cannot fetch them, try again another day.
 • [B]Hexen[/B] has been played only in its demo version.
 • [B]FRAMEBUFFER WARPH, WARPV, AFFINE and SPAN, MM.INFO(STACK FREE) and MM.INFO(THREAD FREE), and WEB SCAN in a compiled program[/B] do not work as in the interpreter (see 8.00.00RC2's notes).
 • [B]Connecting STM32CubeProgrammer to a running Generation 3 with the module on its board[/B] stops the module's bus; a connection made in the middle of a busy download can leave the network needing a restart.
@@ -242,12 +273,12 @@ As in 8.00.00RC7:
 
 
 [SIZE=4][COLOR=BLUE][B]The manuals[/B][/COLOR][/SIZE]
-• [B]The User Manual:[/B] OPEN "LPT1:" in the command listing, with a new section, Printing, in the chapter Program and Data Storage, and #nbr for the listings and MEMORY. LOAD FONT, FONT, FONT CLOSE, TEXT and MM.INFO(TEXT WIDTH) and (TEXT FIT) for TrueType fonts, with a new section in the chapter Graphics Functions. LOAD CONTEXT in a loop. A WiFi network that is lost and joined again. The lists of the programs that come with the firmware (the Introduction, Loadable Programs and Appendix O) have the ZX81 emulator.
-• [B]The App User Guide:[/B] three new chapters: The Sinclair ZX81 and ZX80 Emulator, Printing, and TrueType Fonts, which says how to add fonts from your PC for your own use. Their licences are in Appendix A.
+• [B]The User Manual:[/B] OPEN "LPT1:" in the command listing, with a new section, Printing, in the chapter Program and Data Storage, and #nbr for the listings and MEMORY. LOAD FONT, FONT, FONT CLOSE, TEXT and MM.INFO(TEXT WIDTH) and (TEXT FIT) for TrueType fonts, with a new section in the chapter Graphics Functions. LOAD CONTEXT in a loop. A WiFi network that is lost and joined again. The lists of the programs that come with the firmware (the Introduction, Loadable Programs and Appendix O) have the ZX81 and Game Boy emulators.
+• [B]The App User Guide:[/B] four new chapters: The Game Boy Emulator, The Sinclair ZX81 and ZX80 Emulator, Printing, and TrueType Fonts, which says how to add fonts from your PC for your own use. Their licences are in Appendix A.
 • [B]printer.app[/B] also has a guide of its own, printer_guide.md, in its folder in the programs zip.
 • [B]Colour Maximite 2 Loadable Programs and Colour Maximite 2 C Compiler:[/B] the new version and the programs zip's new name only.
 • [B]The MMBasic Threads User Manual, the 386 PC Emulator guide, the Stepper reference and The Maximite Orchestra's manual[/B] are unchanged.
 
 
 [SIZE=4][COLOR=BLUE][B]Licences[/B][/COLOR][/SIZE]
-The firmware's own licence (LICENSE) is unchanged, and no third-party component has been added to the firmware. In the programs zip, picozx81 is under the GNU GPL version 2 or later. printer.app uses the DejaVu fonts, libpng and zlib, each under its own free licence, and is based in part on the work of the Independent JPEG Group. ttf.mod uses FreeType, under the FreeType licence, and the ttf folder has four DejaVu fonts.
+The firmware's own licence (LICENSE) is unchanged, and no third-party component has been added to the firmware. In the programs zip, picozx81 is under the GNU GPL version 2 or later. pico-gameboy, with Peanut-GB and minigb_apu in it, is under the MIT licence. printer.app uses the DejaVu fonts, libpng and zlib, each under its own free licence, and is based in part on the work of the Independent JPEG Group. ttf.mod uses FreeType, under the FreeType licence, and the ttf folder has four DejaVu fonts.

@@ -32,7 +32,8 @@ That is all. Now start a program from its folder:
      CHDIR "A:/nes"
      RUN "nes.app"
 
-No WiFi? Leave out steps 4 and 5. Most of the programs need nothing more.
+No WiFi? Leave out steps 4 and 5. Most of the programs need nothing more. The
+Game Boy comes without games: copy yours to A:/gameboy.
 
 README.txt has a few lines on every program, and the App User Guide
 (Colour_Maximite_2_App_User_Guide.pdf, posted with the firmware) has a

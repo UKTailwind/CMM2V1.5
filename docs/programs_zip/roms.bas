@@ -7,7 +7,7 @@
 Option Explicit
 Option Default None
 
-Const SETS = 7
+Const SETS = 8
 Dim String root, home, tmp, cfg, k, title(SETS), note(SETS), lasturl
 Dim String kind, target, url, member
 Dim Integer cmm2, i, s, bytes, missing(SETS), here(SETS), bad, got
@@ -32,6 +32,8 @@ title(6) = "MSX"
 note(6) = "MSX and MSX2 BIOS, BASIC and disk ROMs (Microsoft, ASCII, Philips)"
 title(7) = "Atari 8-bit"
 note(7) = "Operating system and BASIC ROMs (Atari), used in place of Altirra's"
+title(8) = "Sinclair ZX81 and ZX80"
+note(8) = "ZX81 and ZX80 ROMs (Sinclair), and the Big Bang ROM's faster BASIC"
 
 Print
 Print "Files for the emulators"
@@ -122,6 +124,11 @@ End Sub
 Function There(f As String) As Integer
   There = 0
   If MM.Info(Exists File f) Then There = (MM.Info(FileSize f) > 0)
+  If There Or Right$(f, 5) <> "rom.h" Then Exit Function
+  ' The ZX81's emulator takes a ROM under two more names: zx81rom.h is also
+  ' zx81rom.h.txt, as some browsers save it, and zx81.rom, the plain ROM
+  There = MM.Info(Exists File f + ".txt")
+  If Not There Then There = MM.Info(Exists File Left$(f, Len(f) - 5) + ".rom")
 End Function
 
 ' How many of each set are to come. An emulator whose folder is not on the card
@@ -283,4 +290,7 @@ Data 6,"file","msx/disk.rom",16384,"","https://github.com/libretro/fmsx-libretro
 Data 7,"file","atari800/ATARIXL.ROM",16384,"","https://github.com/DnCraptor/atari800/raw/master/data/ATARIXL.ROM"
 Data 7,"file","atari800/ATARIOSB.ROM",10240,"","https://github.com/DnCraptor/atari800/raw/master/data/ATARIOSB.ROM"
 Data 7,"file","atari800/ATARIBAS.ROM",8192,"","https://github.com/DnCraptor/atari800/raw/master/data/ATARIBAS.ROM"
+Data 8,"file","zx81/zx81rom.h",50245,"","https://raw.githubusercontent.com/ikjordan/picozx81/acb143e1f29fda7d560b88571b4294d53bca72c5/src/zx81rom.h"
+Data 8,"file","zx81/zx80rom.h",25157,"","https://raw.githubusercontent.com/ikjordan/picozx81/acb143e1f29fda7d560b88571b4294d53bca72c5/src/zx80rom.h"
+Data 8,"file","zx81/zx81x2rom.h",50623,"","https://raw.githubusercontent.com/ikjordan/picozx81/acb143e1f29fda7d560b88571b4294d53bca72c5/src/zx81x2rom.h"
 Data 0,"","",0,"",""

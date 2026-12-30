@@ -15,7 +15,7 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | Quake | id Software's game, with its shareware episode | A:/quake |
 | ScummVM | Classic adventure games from LucasArts, Sierra and others | A:/quest |
 | NES | A Nintendo Entertainment System emulator, with two free games | A:/nes |
-| Game Boy | The Game Boy and Game Boy Color emulator pico-gameboy, with your own games. It is not in the programs zip: see its chapter | A:/gameboy |
+| Game Boy | The Game Boy and Game Boy Color emulator pico-gameboy, with your own games | A:/gameboy |
 | ZX Spectrum | A 48K and 128K Spectrum emulator | A:/spectrum |
 | ZX81 and ZX80 | The Sinclair ZX81 and ZX80 emulator picozx81, with your own ROM | A:/zx81 |
 | Amstrad CPC | A 464, 664 and 6128 emulator | A:/cpc |
@@ -49,7 +49,7 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | Neural networks | Recognises a digit you draw and what is in a photograph, and shows a network learning | A:/nn |
 | GitHub | Keeps a folder of the SD card in step with a repository on GitHub (the GIT command) | A:/git |
 
-All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga, the Atari ST and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3, text to speech on all three generations, and the Jupiter Ace, the Dragon, the MSX and the Electron on a Generation 1 and a Generation 3. The Acorn Atom has been run on a Generation 1 alone, and the ZX81 on a Generation 3 alone. The Game Boy has been run on a Generation 2 and a Generation 3, and needs firmware 8.00.00RC7 or later. The Maximite Orchestra has been run on a Generation 1 and a Generation 3. The Atari ST needs firmware 8.00.00b1 or later, and has been run on a Generation 3 alone. The neural networks run on every generation, and need firmware 8.00.00RC3 or later for the NN command. GitHub's GIT command needs the Wi-Fi and firmware 8.00.00RC4 or later, and runs on every generation. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
+All of them run on both the Generation 1 and the Generation 2, from the same files, except zeptoforth, which has a file for each, and Quake, the Amiga, the Atari ST and the web browser, which need a Generation 2. curl, the web browser and the internet radio need the Wi-Fi module: curl firmware 8.00.00b2 or later, the web browser and the internet radio 8.00.00b7 or later. The internet radio has been run on a Generation 2 and a Generation 3, text to speech on all three generations, and the Jupiter Ace, the Dragon, the MSX and the Electron on a Generation 1 and a Generation 3. The Acorn Atom has been run on a Generation 1 alone. The ZX81 has been run on all three, but only briefly on a Generation 1 and a Generation 2. The Game Boy has been run on all three, and needs firmware 8.00.00RC7 or later. The Maximite Orchestra has been run on a Generation 1 and a Generation 3. The Atari ST needs firmware 8.00.00b1 or later, and has been run on a Generation 3 alone. The neural networks run on every generation, and need firmware 8.00.00RC3 or later for the NN command. GitHub's GIT command needs the Wi-Fi and firmware 8.00.00RC4 or later, and runs on every generation. A Generation 3 runs them as a Generation 2 does, with the picture and the sound through HDMI.
 
 ## Installing the Programs
 
@@ -81,9 +81,10 @@ Some of the emulators need files that cannot come with them, as they are still c
 | TRS-80 | The Model I and Model III ROMs, and the LDOS and LS-DOS system disks, which may be copied freely |
 | Hexen | The game data of its demo, with four levels |
 | MSX | The BIOS and BASIC of an MSX and of an MSX2, and a disk ROM. The emulator then starts in MSX BASIC |
+| Sinclair ZX81 and ZX80 | The ROMs of the ZX81 and the ZX80, and the "Big Bang" ROM, a ZX81 whose BASIC is faster |
 | Atari 8-bit | Atari's own operating systems and BASIC, which the emulator uses in place of Altirra's |
 
-An emulator whose folder is not on the card is left out. It does not fetch the Amiga's Kickstart, which is still sold, or the Atari ST's TOS, which the ST can start without, or the ZX81's ROM, which is one small file: their chapters say where to get them.
+An emulator whose folder is not on the card is left out. It does not fetch the Amiga's Kickstart, which is still sold, or the Atari ST's TOS, which the ST can start without: their chapters say where to get them.
 
 ## Starting a Program
 

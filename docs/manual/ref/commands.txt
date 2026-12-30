@@ -389,7 +389,7 @@ See the chapter *Graphics Functions* for a definition of the colours and graphic
 
 === CLEAR
 --- keep
-Delete all variables and recover the memory used by them.  
+Delete all variables and recover the memory used by them.  It cannot be used inside a subroutine or function ("Invalid in a subroutine").  
 See ERASE for deleting specific array variables.
 
 === CLOSE [#]fnbr [,[#]fnbr] …
@@ -723,6 +723,8 @@ Marks the end of a user defined structure.  See the TYPE command..
 === ERASE variable [,variable]..
 --- keep
 Deletes global variables and frees up the memory allocated to them.  This will work with arrayed variables and normal (non array) variables.  Arrays can be specified using empty brackets (eg, `dat()`) or just by specifying the variable's name (eg, `dat`).
+ERASE is an error inside a function, and inside a subroutine that a function calls ("Invalid in a function"), because the statement that called the function may still be using the variable. An interrupt subroutine that runs while a function is running counts as called by it. In any other subroutine it can be used, except on a variable, or an element of an array, that a subroutine still running was given as an argument (for example, "DAT is in use by a subroutine").
+If a running FOR loop counts in the variable, the loop ends: its NEXT gives an error, and EXIT FOR leaves it as usual.
 Use CLEAR to delete all variables at the same time (including arrays).
 
 === ERROR [error_msg$]
@@ -1476,6 +1478,7 @@ All the usual types of the BMP format are supported including black and white an
 --- keep
 Restores the global variables that SAVE CONTEXT saved.  Those made since then are deleted.  The file is deleted too, unless KEEP is used, which allows a second LOAD CONTEXT.
 LOAD CONTEXT can be used inside a FOR or DO loop.  (In firmware 8.00.00RC7 and older version 8 firmware, a loop that it was in could go wrong.)  A file that version 8.00.00RC7 saved can be loaded, but not the other way round.
+LOAD CONTEXT is an error inside a function, and inside a subroutine that a function calls ("Invalid in a function"), because the statement that called the function may still be using a variable that it deletes.  It is also an error if it would delete a variable that a subroutine still running was given as an argument.
 See also SAVE CONTEXT
 
 === LOAD DATA fname$, address
@@ -2691,6 +2694,7 @@ See the chapter *Graphics Functions* for a definition of the colours and graphic
 --- keep
 This resizes the array(s) specified with the dimensions given. \nIf the optional sub-command PRESERVE is specified the existing data will be copied into the new array. \nThe new array can be bigger or smaller than the original. \nIn the case of string arrays, the original LENGTH specified is preserved.\nNote that for multi-dimensional arrays only the last dimension can be changed if PRESERVE is used.
 When using PRESERVE there must be enough memory available for both the original array and its changed version to exist simultaneously. The memory allocated to the original array is freed as the command exits.
+REDIM is an error inside a function, and inside a subroutine that a function calls ("Invalid in a function"), because the statement that called the function may still be using the variable. An interrupt subroutine that runs while a function is running counts as called by it. In any other subroutine it can be used, except on a variable, or an element of an array, that a subroutine still running was given as an argument (for example, "DAT is in use by a subroutine").
 
 === READ variable[, variable]..
 --- keep
@@ -2750,6 +2754,7 @@ A file whose name ends in .BC is a C program compiled by CC, and RUN runs it wit
 === SAVE CONTEXT [CLEAR]
 --- keep
 Saves the program's global variables (and constants), with their values and the arrays' dimensions, to the file A:/.vars on the SD card, from where LOAD CONTEXT restores them.  With CLEAR the global variables are then deleted.  Local variables are not saved, so the command should be used at the top level of the program, not in a subroutine or function.  A variable of a structure type refers to its type by its number, so LOAD CONTEXT needs the same TYPEs, defined in the same order.
+SAVE CONTEXT CLEAR is an error inside a function, and in a subroutine that was given a global variable as an argument (as LOAD CONTEXT is).  A running FOR loop whose counter is in an array or a structure ends.
 See also LOAD CONTEXT.
 
 =+= SAVE DATA file$, address, nbytes
@@ -3116,6 +3121,7 @@ See DIM for the full syntax.
 Defines a list of variable names which are local to the subroutine or function.   These variables will retain their value between calls to the subroutine or function (unlike variables created using the LOCAL command).   
 This command uses exactly the same syntax as DIM.  The only difference is that the length of the variable name created by STATIC and the length of the subroutine or function name added together cannot exceed 31 characters.
 Static variables can be initialised to a value.  This initialisation will take effect only on the first call to the subroutine (not on subsequent calls).  
+A static array keeps the size that it had on the first call.  If its size is an expression, a smaller result on a later call makes no difference and a larger one is an error ("Index out of bounds").
 
 === STEPPER
 --- keep

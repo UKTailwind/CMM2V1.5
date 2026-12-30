@@ -14,6 +14,7 @@ The eighth release candidate of version 8 of MMBasic for the Colour Maximite 2 i
 - **More listings can go to a file or the printer.** LIST VARIABLES, OPTIONS, PAGES, TYPE, COMMANDS, FUNCTIONS and COLLISIONS, and MEMORY, now take a file number, as LIST PINS #1 did already.
 - **The WiFi joins again by itself** when the network has been away, after a router restarts for example. Your program and its web server run on meanwhile. Before, a program could wait for the network for ever.
 - **A ZX81 and ZX80 emulator** is in the programs zip. It is Ian Jordan's picozx81, at the ZX81's full speed.
+- **The Game Boy and Game Boy Color emulator** that I posted by itself is now in the programs zip too. It is DnCraptor's pico-gameboy. Add your own games.
 
 This prints a reading and the state of the I/O pins:
 
@@ -32,6 +33,9 @@ CLOSE #1
 - **The editor drew the screen shifted sideways** after End on a long line and then some other keys, and a mouse click in Tera Term then put the cursor on the wrong character. Thank you to Frank N. Furter for reporting the first.
 - **Sending many files by TFTP** to a Colour Maximite 2 waiting at its prompt used up its internal memory: after about 250 files one failed with "Not enough internal memory". RC7 has the fault.
 - **Wrong results when an argument is worked out with a function, joined strings or a FUNCTION of your own.** FORMAT$(LEN(STR$(12345)),"%g") gave 12345, not 5. I had all of MMBasic searched for more of the same kind and more than 30 are corrected, in FORMAT$, BIN2STR$, DATETIME$, DAY$, JSON$, INSTR, ABS, EVAL, CALL( and others: the release notes list them. Earlier versions have them too.
+- **A FUNCTION in an argument was called twice** by READ, MID$(...) =, DIM, TIME$ =, PAUSE (when an interrupt came) and drawing commands such as BOX and PIXEL. With NextOne() adding 1 to a counter and returning it, READ a(NextOne()) filled a(2), and now fills a(1). Earlier versions have the fault.
+- **A string that a FUNCTION changes in the same statement** gave its new text. If s$ is "old", and Change$() sets s$ to "new" and returns "-end", then PRINT s$ + Change$() printed new-end. It now prints old-end, as it always has with numbers. Earlier versions have the fault.
+- **READ of a text too long for its string** wrote over whatever came after the string, and could restart the computer. It is now only an error.
 - **ON ERROR SKIP before a SUB call with an argument that fails** could make the SUB you were in return twice, and clear the program's variables.
 - **A web server program** no longer stops with "No response to request" when it is slow to answer: that is only a warning now. Large pages through the USB Wi-Fi adapter are no longer cut short.
 
@@ -64,11 +68,12 @@ It has printed so far on an Epson PX720WD, ET-7700 and XP-3100, an HP Color Lase
 - **Generation 2 owners, please read this one.** The main memory of a Generation 2 or 3 is now read with a faster timing. It is within what the memory chip is specified for, and ran for 30 minutes under load on a Generation 2 and on a Generation 3 without an error. That is still only a few boards. If yours restarts, stops, or shows wrong pixels where RC7 did not, please tell me, and go back to RC7.
 - **CLOSE of LPT1:** waits until the printer has everything, and stops any sound that is playing. If a program ends without CLOSE, nothing is printed.
 - **LPT1: takes only text.** To print the screen, save it with SAVE IMAGE and give the file to printer.app.
+- **ERASE and REDIM are now errors inside a FUNCTION,** because the statement that called it may still be using the array, and its value could go into memory that had been given back. They work in a SUB as before, except on an array that the SUB was given as an argument. An interrupt that comes while a FUNCTION is running counts as inside it. If a FUNCTION of yours uses them, move them into a SUB and call that first. SAVE CONTEXT CLEAR and LOAD CONTEXT follow the same rule.
 - **A Generation 1** can still show the slipping picture in its largest modes. The cure made copying much slower in one of them, so it is left as it was.
 
 ## The programs zip
 
-New: **printer**, **ttf** and **zx81**. The ZX81's ROM is still copyright and is not in the zip: the App User Guide says where to get it. RC7's zip was replaced twice on 27 December. If yours is older than that, **atarist** (the screen after you leave the Atari ST emulator) and **quest** (Full Throttle's pictures after a video) are corrected too. Nothing else has changed.
+New: **printer**, **ttf**, **zx81** and **gameboy**. If you already have gameboy from Game_Boy_Emulator.zip, it is the same program. The ZX81's ROMs are still copyright and are not in the zip, but **roms.bas** now fetches them. RC7's zip was replaced twice on 27 December. If yours is older than that, **atarist** (the screen after you leave the Atari ST emulator) and **quest** (Full Throttle's pictures after a video) are corrected too. Nothing else has changed.
 
 ## The USB Wi-Fi adapter: new firmware, 0.8
 
@@ -92,6 +97,6 @@ A file saved under RC7 loads into RC8 as it is, and the flash library comes back
 
 ## Tested
 
-The conformance suite passed on a Generation 1, a Generation 2 and a Generation 3, with more than 2,270 checks on each and no failures. (The Generation 1 had the build before the last corrections.) Printing from BASIC, the TrueType fonts and the editor's corrections were tried on all three as well. The cure for the slipping picture was measured on a Generation 3. The ZX81 has been run on a Generation 3 and, briefly, on the other two, so I would like to hear how it does on yours, and with a USB keyboard or a gamepad.
+The conformance suite passed on a Generation 1, a Generation 2 and a Generation 3, with no failures: 2,522 checks passed on each. Printing from BASIC, the TrueType fonts and the editor's corrections were tried on all three as well. The cure for the slipping picture was measured on a Generation 3. The ZX81 has been run on a Generation 3 and, briefly, on the other two. The Game Boy ran at full speed on all three. Both were worked from the serial console, so I would like to hear how they do with a USB keyboard or a gamepad.
 
 The full release notes are in the next post and on GitHub, with how each change was tested and the known problems. Please report problems here, or as an issue at https://github.com/UKTailwind/CMM2V1.5/issues.
