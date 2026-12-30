@@ -160,6 +160,15 @@ static err_t tcp_server_sent7(void *arg, struct tcp_pcb *tpcb, u16_t len)
 {
         return tcp_server_sent(arg, tpcb, len, 7);
 }
+/* The program is sending an answer, so a request on another connection is waiting for it, not left without an answer:
+   its time (ProcessWeb's check, WiFi.c) starts again. The connection sent on has its sender's own limit. */
+static void requests_wait(TCP_SERVER_T *state)
+{
+        uint64_t now = time_us_64();
+        for (int i = 0; i < MaxPcb; i++)
+                if (state->buffer_recv[i] && pcb_live(state->client_pcb[i]))
+                        state->pcbopentime[i] = now;
+}
 err_t tcp_server_send_data(void *arg, struct tcp_pcb *tpcb, int pcb)
 {
         TCP_SERVER_T *state = (TCP_SERVER_T *)arg;
@@ -169,32 +178,42 @@ err_t tcp_server_send_data(void *arg, struct tcp_pcb *tpcb, int pcb)
         // this method is callback from lwIP, so cyw43_arch_lwip_begin is not required, however you
         // can use this method to cause an assertion in debug mode, if this method is called when
         // cyw43_arch_lwip_begin IS needed
-        int t;
         err_t err;
         if (!pcb_live(tpcb)) // the connection has gone (closed, reset or timed out)
                 return ERR_OK;
-        uint64_t timestart = time_us_64() + 5000000;
-        while ((t = tcp_sndqueuelen(tpcb)) > 6 && time_us_64() < timestart)
+        /* Wait for room, 5 s at the most. tcp_write refuses with ERR_MEM what it has no room for now: over a USB Wi-Fi
+           adapter (USBWiFi_cmm2.c) the send buffer is full at 11,680 bytes, with tcp_sndqueuelen always 0. The
+           acknowledgements make room, so it is tried again: the connection was closed instead, and a large WEB TCP SEND
+           or WEB TRANSMIT PAGE was cut short. Inside lwIP's callback (WebInCallback) a refusal is final: a poll there
+           would run lwIP again inside itself. */
+        const int telnet = pcb == state->telnet_pcb_no;
+        uint64_t limit = time_us_64() + 5000000;
+        for (;;)
         {
-                // DEBUG_printf("Send queue %u\r\n", t);
-                if (startupcomplete)
-                        cyw43_arch_poll();
+                int full = tcp_sndqueuelen(tpcb) > 6;
+                // telnet's buffer is refilled at once, so lwIP gets a copy; the other senders keep theirs until sent
+                err = full ? ERR_MEM : tcp_write(tpcb, state->buffer_sent[pcb], state->to_send[pcb], telnet ? TCP_WRITE_FLAG_COPY : 0);
+                if (err != ERR_MEM || (WebInCallback && !full) || time_us_64() > limit)
+                        break;
+                if (telnet || WebInCallback)
+                {
+                        if (startupcomplete)
+                                cyw43_arch_poll();
+                }
+                else
+                { // a command's: Ctrl-C and the rest go on, as in checksent
+                        requests_wait(state);
+                        CheckAbort();
+                }
                 if (state->client_pcb[pcb] != tpcb) // reset or aborted while we waited: tpcb is freed
                         return ERR_OK;
         }
         state->pcbopentime[pcb] = time_us_64();
-        if (time_us_64() < timestart)
-        {
-                // telnet's buffer is refilled at once, so lwIP gets a copy; the other senders keep theirs until sent
-                err = tcp_write(tpcb, state->buffer_sent[pcb], state->to_send[pcb], pcb == state->telnet_pcb_no ? TCP_WRITE_FLAG_COPY : 0);
-                /* Send it now. tcp_write() only queues: with nothing coming in on the connection the data waited
-                   for lwIP's 500 ms timer, half a second for each chunk of a large WEB TRANSMIT FILE. (Telnet's is
-                   sent by its own flush.) */
-                if (err == ERR_OK && pcb != state->telnet_pcb_no)
-                        tcp_output(tpcb);
-        }
-        else
-                err = 1;
+        /* Send it now. tcp_write() only queues: with nothing coming in on the connection the data waited
+           for lwIP's 500 ms timer, half a second for each chunk of a large WEB TRANSMIT FILE. (Telnet's is
+           sent by its own flush.) */
+        if (err == ERR_OK && !telnet)
+                tcp_output(tpcb);
         if (err != ERR_OK)
         {
                 return tcp_server_close(state, pcb); // ERR_ABRT if it had to abort the pcb
@@ -374,6 +393,14 @@ static err_t tcp_server_accept(void *arg, struct tcp_pcb *client_pcb, err_t err)
                 }
         }
         if (pcb == MaxPcb)
+        { // none free: the one given up longest ago (ProcessWeb, WiFi.c), kept only so that a late answer finds nobody
+                for (int i = 0; i < MaxPcb; i++)
+                        if (state->client_pcb[i] == PCB_TIMED_OUT && (pcb == MaxPcb || state->pcbopentime[i] < state->pcbopentime[pcb]))
+                                pcb = i;
+                if (pcb != MaxPcb)
+                        state->client_pcb[pcb] = client_pcb;
+        }
+        if (pcb == MaxPcb)
         {
                 /* Table full. The warning used to be issued from an extra loop
                    iteration that then went on to index client_pcb[MaxPcb] - one past
@@ -546,6 +573,7 @@ static int tcp_server_stream(TCP_SERVER_T *state, int pcb, const void *data, int
                 }
                 else if (time_us_64() > limit)
                         return 1;
+                requests_wait(state);
                 CheckAbort(); // (the network's poll: acknowledgements make room)
         }
         tcp_output(tpcb);
@@ -565,6 +593,7 @@ int checksent(void *arg, int fn, int pcb)
         int last = state->sent_len[pcb];
         uint64_t limit = time_us_64() + 5000000;
 
+        requests_wait(state);
         while (state->sent_len[pcb] != state->total_sent[pcb] && pcb_live(state->client_pcb[pcb]))
         { // (stops if the connection goes: nothing more will be acknowledged)
                 if (state->sent_len[pcb] != last)
@@ -580,6 +609,7 @@ int checksent(void *arg, int fn, int pcb)
                         MMPrintString("Warning: LWIP send data timeout\r\n");
                         return 1;
                 }
+                requests_wait(state);
                 CheckAbort();
         }
         return 0;
@@ -731,6 +761,7 @@ void cmd_transmit(unsigned char *cmd)
                 else
                 {
                         state->to_send[pcb] = state->total_sent[pcb] = strlen(httpheadersfail);
+                        state->sent_len[pcb] = 0; // (what the connection's last answer left: checksent waited 5 s)
                         state->buffer_sent[pcb] = (unsigned char *)httpheadersfail;
                         tcp_server_send_data(state, state->client_pcb[pcb], pcb);
                         checksent(state, 0, pcb);

@@ -299,11 +299,11 @@ void i2cSend(char *p) {
 	if(!(I2C1_enabled || nun1 || classic1 || mouse1))error("I2C not open");
 	addr = getinteger(argv[0]);
 	options = getint(argv[2],0,3);                                  // (as the PicoMite's: bit 1 is taken, not used)
-	I2C_Status = 0;
-	if(options & 0x01) I2C_Status = I2C_Status_BusHold;
-	I2C_Addr = addr;
 	sendlen = getint(argv[4], 1, 256);
 	GetCommsTxData(argv, argc, 6, sendlen, buf);                    // a list, a whole array or a string (MMBasic.c)
+	I2C_Status = 0;                                                 // (after the data: a FUNCTION in it can use the bus)
+	if(options & 0x01) I2C_Status = I2C_Status_BusHold;
+	I2C_Addr = addr;
 	for(i = 0; i < sendlen; i++) I2C_Send_Buffer[i] = buf[i];
 	I2C_Sendlen = sendlen;
 	I2C_Rcvlen = 0;
@@ -320,11 +320,11 @@ void i2c2Send(char *p) {
 	if(!(I2C2_enabled || nun2 || classic2 || mouse2))error("I2C not open");
 	addr = getinteger(argv[0]);
 	options = getint(argv[2],0,3);                                  // (as the PicoMite's: bit 1 is taken, not used)
-	I2C2_Status = 0;
-	if(options & 0x01) I2C2_Status = I2C_Status_BusHold;
-	I2C2_Addr = addr;
 	sendlen = getint(argv[4], 1, 256);
 	GetCommsTxData(argv, argc, 6, sendlen, buf);                    // a list, a whole array or a string (MMBasic.c)
+	I2C2_Status = 0;                                                 // (after the data: a FUNCTION in it can use the bus)
+	if(options & 0x01) I2C2_Status = I2C_Status_BusHold;
+	I2C2_Addr = addr;
 	for(i = 0; i < sendlen; i++) I2C_Send_Buffer[i] = buf[i];
 	I2C2_Sendlen = sendlen;
 	I2C2_Rcvlen = 0;
@@ -341,11 +341,11 @@ void i2c3Send(char *p) {
 	if(!(I2C3_enabled || nun3 || classic3 || mouse3))error("I2C not open");
 	addr = getinteger(argv[0]);
 	options = getint(argv[2],0,3);                                  // (as the PicoMite's: bit 1 is taken, not used)
-	I2C3_Status = 0;
-	if(options & 0x01) I2C3_Status = I2C_Status_BusHold;
-	I2C3_Addr = addr;
 	sendlen = getint(argv[4], 1, 256);
 	GetCommsTxData(argv, argc, 6, sendlen, buf);                    // a list, a whole array or a string (MMBasic.c)
+	I2C3_Status = 0;                                                 // (after the data: a FUNCTION in it can use the bus)
+	if(options & 0x01) I2C3_Status = I2C_Status_BusHold;
+	I2C3_Addr = addr;
 	for(i = 0; i < sendlen; i++) I2C_Send_Buffer[i] = buf[i];
 	I2C3_Sendlen = sendlen;
 	I2C3_Rcvlen = 0;
@@ -404,12 +404,12 @@ void i2cReceive(char *p) {
 	if(!(I2C1_enabled || nun1 || classic1 || mouse1))error("I2C not open");
 	addr = getinteger(argv[0]);
 	options = getint(argv[2],0,1);
-	I2C_Status = 0;
-	if(options & 0x01) I2C_Status = I2C_Status_BusHold;
-	I2C_Addr = addr;
 	rcvlen = getinteger(argv[4]);
 	if(rcvlen < 1) error("Number out of bounds");
 	GetCommsRxDest(argv, argc, 6, rcvlen, &dest);                   // a list, a whole array or a string (MMBasic.c)
+	I2C_Status = 0;
+	if(options & 0x01) I2C_Status = I2C_Status_BusHold;
+	I2C_Addr = addr;
 	raw = GetTempMemory(rcvlen);
 	buf = GetTempMemory(rcvlen * sizeof(unsigned int));
 	I2C_Rcvlen = rcvlen;
@@ -430,12 +430,12 @@ void i2c2Receive(char *p) {
 	if(!(I2C2_enabled || nun2 || classic2 || mouse2))error("I2C not open");
 	addr = getinteger(argv[0]);
 	options = getint(argv[2],0,1);
-	I2C2_Status = 0;
-	if(options & 0x01) I2C2_Status = I2C_Status_BusHold;
-	I2C2_Addr = addr;
 	rcvlen = getinteger(argv[4]);
 	if(rcvlen < 1) error("Number out of bounds");
 	GetCommsRxDest(argv, argc, 6, rcvlen, &dest);                   // a list, a whole array or a string (MMBasic.c)
+	I2C2_Status = 0;
+	if(options & 0x01) I2C2_Status = I2C_Status_BusHold;
+	I2C2_Addr = addr;
 	raw = GetTempMemory(rcvlen);
 	buf = GetTempMemory(rcvlen * sizeof(unsigned int));
 	I2C2_Rcvlen = rcvlen;
@@ -456,12 +456,12 @@ void i2c3Receive(char *p) {
 	if(!(I2C3_enabled || nun3 || classic3 || mouse3))error("I2C not open");
 	addr = getinteger(argv[0]);
 	options = getint(argv[2],0,1);
-	I2C3_Status = 0;
-	if(options & 0x01) I2C3_Status = I2C_Status_BusHold;
-	I2C3_Addr = addr;
 	rcvlen = getinteger(argv[4]);
 	if(rcvlen < 1) error("Number out of bounds");
 	GetCommsRxDest(argv, argc, 6, rcvlen, &dest);                   // a list, a whole array or a string (MMBasic.c)
+	I2C3_Status = 0;
+	if(options & 0x01) I2C3_Status = I2C_Status_BusHold;
+	I2C3_Addr = addr;
 	raw = GetTempMemory(rcvlen);
 	buf = GetTempMemory(rcvlen * sizeof(unsigned int));
 	I2C3_Rcvlen = rcvlen;

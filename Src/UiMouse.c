@@ -24,13 +24,17 @@ static int UiTry(void (*fn)(char *), char *arg)
     jmp_buf save;
     int skip = OptionErrorSkip, errno_was = MMerrno, line_was = MMerrline, ok = 1;
     char msg[STRINGSIZE];
+    extern uint32_t DefinedSubFunMem;
+    uint32_t call = DefinedSubFunMem;                   // (a SUB call whose arguments are being read goes on)
     strcpy(msg, MMErrMsg);
     memcpy(save, ErrNext, sizeof(jmp_buf));
     OptionErrorSkip = 1;
+    DefinedSubFunMem = 0;
     if (setjmp(ErrNext) == 0)
         fn(arg);
     else
         ok = 0;
+    DefinedSubFunMem = call;
     memcpy(ErrNext, save, sizeof(jmp_buf));
     OptionErrorSkip = skip;
     if (!ok) {

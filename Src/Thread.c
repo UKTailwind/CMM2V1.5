@@ -99,6 +99,7 @@ struct s_thread {
     int wpage, rpage;                                               // and the pages it writes and reads (ScreenSave)
     uint32_t wpageaddr, rpageaddr;
     jmp_buf ErrNext;
+    int ErrLevels;
     char errmsg[STRINGSIZE];                                        // MM.ERRMSG$
     char *call;                                                     // the statement that calls its SUB: the name, its
                                                                     // arguments, then zeros (after the record: CallText)
@@ -251,7 +252,7 @@ static void ContextSave(struct s_thread *t) {
         strncpy(t->errmsg, MMErrMsg, STRINGSIZE - 1);
         t->errmsg[STRINGSIZE - 1] = 0;
     }
-    memcpy(t->ErrNext, ErrNext, sizeof(jmp_buf));
+    memcpy(t->ErrNext, ErrNext, sizeof(jmp_buf)); t->ErrLevels = ErrLevels;
     t->DefinedSubFunMem = DefinedSubFunMem; t->DefinedSubFunLocalIndex = DefinedSubFunLocalIndex;
     t->splice = RBSplice;                                           // (a command that waits may be a spliced one: Stage 4)
     t->pauseint = PauseInterrupted; t->pauseuntil = PauseUntil;     // (an interrupt may cut any thread's wait short: 4b)
@@ -313,7 +314,7 @@ static void ContextLoad(struct s_thread *t) {
     OptionErrorSkip = t->OptionErrorSkip; ErrorSkipDepth = t->ErrorSkipDepth;
     MMerrno = t->MMerrno; MMerrline = t->MMerrline;
     MMErrMsg = t->errmsg;
-    memcpy(ErrNext, t->ErrNext, sizeof(jmp_buf));
+    memcpy(ErrNext, t->ErrNext, sizeof(jmp_buf)); ErrLevels = t->ErrLevels;
     DefinedSubFunMem = t->DefinedSubFunMem; DefinedSubFunLocalIndex = t->DefinedSubFunLocalIndex;
     RBSplice = t->splice;
     PauseInterrupted = t->pauseint; PauseUntil = t->pauseuntil;

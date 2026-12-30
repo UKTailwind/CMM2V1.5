@@ -125,6 +125,8 @@ char *subfun[MAXSUBFUN];                                            // table use
 jmp_buf run;                                                       // longjump to recover from an error and abort
 jmp_buf mark;                                                       // longjump to recover from an error and abort
 jmp_buf ErrNext;                                                    // longjump to recover from an error and continue
+int ErrLevels = -1;                                                 // and what it puts back: LocalIndex | gosubindex << 16 of the
+                                                                    // statement that runs (-1: they are as error() left them, and right)
 char __attribute__ ((aligned (8))) inpbuf[STRINGSIZE];                                            // used to store user keystrokes until we have a line
 char __attribute__ ((aligned (8))) tknbuf[TKNBUFSIZE];                                          // used to store the tokenised representation of the users input line
 int hashlistpointer=0;
@@ -195,6 +197,13 @@ int ContinueLocalIndex;                                             // the Local
 
 uint32_t DefinedSubFunMem;         // Records memory allocated to DefinedSubFun incase of an error
 int DefinedSubFunLocalIndex;       // Records LocalIndex at start of DefinedSubFun incase of an error
+// A call whose arguments are being read can be an argument itself, a(f(1), g(2)): its block keeps the two values above
+// of the call it is in, which are put back when its own arguments are done, and error() undoes each call of the chain
+// (it undid the innermost only, and none after an argument's FUNCTION had been called: under ON ERROR SKIP the SUB
+// returned twice, and its second END SUB cleared the program's variables; 30 Dec 2026). A FUNCTION's body starts with
+// none, as its own ON ERROR SKIP catches its errors: DefinedSubFun, and ExecuteApart for what C runs.
+#define CALLBLOCK MAX_ARG_COUNT*(sizeof(union u_argval)+ 2*sizeof(int)+3*sizeof(char *)) + 2*STRINGSIZE   // to argbyref[]
+#define OUTERCALL(block) ((uint32_t *)((char *)(block) + CALLBLOCK))
 
 const char namestart[256]={
 		0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, //0
@@ -428,15 +437,29 @@ struct s_profent *ProfileEntry(char *p) {
 
 int ExecDepth = 0;                                                  // how deep ExecuteProgram is (a FUNCTION's body runs one deeper)
 void ITCM_CODE ExecuteProgram(char *p) {
-    int i, SaveLocalIndex = 0;
+    int i;                                                          // (every byte here is one a level of FUNCTION recursion)
+    int SaveErrLevels = ErrLevels;                                  // (the statement's that this one was called from)
     int MyDepth = ++ExecDepth;                                      // (an error skipped to this loop comes back to it)
     jmp_buf SaveErrNext;
     memcpy(SaveErrNext, ErrNext, sizeof(jmp_buf));                  // we call ExecuteProgram() recursively so we need to store/restore old jump buffer between calls
     ShortScroll=0;
     skipspace(p);
     // just in case, skip any white space
+    // An error under ON ERROR SKIP or IGNORE comes back here from any statement of this loop, compiled or not. It is set
+    // once, for as long as this loop lives, and not by each statement: ON ERROR can be given by a FUNCTION in a statement
+    // which began without it, and an error can come after a statement, from the checks below
+    if(setjmp(ErrNext) != 0) {
+        if(ErrLevels != -1) {
+            LocalIndex = ErrLevels & 0xFFFF;                        // restore so that we can clean up any memory leaks
+            gosubindex = ErrLevels >> 16;                           // (a call the statement had begun is over)
+        }
+        ExecDepth = MyDepth;                                        // (from deeper, a FUNCTION's body)
+        ClearTempMemory();
+        goto tail;                                                  // the statement counts as run
+    }
     while(1) {
         if(RBLive && RBInImage(p)) {                                // OPTION COMPILE: on in the compiled stream, back here where it
+            ErrLevels = -1;
             p = RunStream(p);                                       // cannot (Stream.c)
             if((p[0] == 0 && p[1] == 0) || (p[0] == 0xff && p[1] == 0xff)) break;
         }
@@ -487,52 +510,33 @@ void ITCM_CODE ExecuteProgram(char *p) {
             skipspace(cmdline);
             skipelement(nextstmt);
             if(*p && *p != '\'') {                                  // ignore a comment line
-				SaveLocalIndex = LocalIndex;                    // save this if we need to cleanup after an error
-            	if(OptionErrorSkip == 0){
-					if(tkn != CMD_NOTOKEN && tkn < CommandTableSize - 1 && (commandtbl[tkn].type & T_CMD)) {
-						cmdtoken = tkn;
-						CmdTokenPtr = p;
-						targ = T_CMD;
-						if(!SymAwareCommand(tkn)) cmdline = SymExpandStatement(cmdline);   // its arguments as text (Symbols.c)
-						commandtbl[tkn].fptr();                     // execute the command
-					} else {
-						if(!isnamestartsym(*p)) error("Invalid character: @", (int)(*p));
-						i = FindSubFun(p, false);                   // it could be a defined command
-						if(i >= 0) {                                // >= 0 means it is a user defined command
-							DefinedSubFun(false, p, i, NULL, NULL, NULL, NULL);
-						}
-						else
-							error("Unknown command");
+				ErrLevels = LocalIndex | (gosubindex << 16);    // save these if we need to cleanup after an error
+				if(tkn != CMD_NOTOKEN && tkn < CommandTableSize - 1 && (commandtbl[tkn].type & T_CMD)) {
+					cmdtoken = tkn;
+					CmdTokenPtr = p;
+					targ = T_CMD;
+					if(!SymAwareCommand(tkn)) cmdline = SymExpandStatement(cmdline);   // its arguments as text (Symbols.c)
+					commandtbl[tkn].fptr();                         // execute the command
+				} else {
+					if(!isnamestartsym(*p)) error("Invalid character: @", (int)(*p));
+					i = FindSubFun(p, false);                       // it could be a defined command
+					if(i >= 0) {                                    // >= 0 means it is a user defined command
+						DefinedSubFun(false, p, i, NULL, NULL, NULL, NULL);
 					}
-            	} else {
-					if(setjmp(ErrNext) == 0) {                          // return to the else leg of this if error and OPTION ERROR SKIP/IGNORE is in effect
-						if(tkn != CMD_NOTOKEN && tkn < CommandTableSize - 1 && (commandtbl[tkn].type & T_CMD)) {
-							cmdtoken = tkn;
-							CmdTokenPtr = p;
-							targ = T_CMD;
-							if(!SymAwareCommand(tkn)) cmdline = SymExpandStatement(cmdline);   // its arguments as text (Symbols.c)
-							commandtbl[tkn].fptr();                     // execute the command
-						} else {
-							if(!isnamestartsym(*p)) error("Invalid character: @", (int)(*p));
-							i = FindSubFun(p, false);                   // it could be a defined command
-							if(i >= 0) {                                // >= 0 means it is a user defined command
-								DefinedSubFun(false, p, i, NULL, NULL, NULL, NULL);
-							}
-							else
-								error("Unknown command");
-						}
-					} else {
-						LocalIndex = SaveLocalIndex;                    // restore so that we can clean up any memory leaks
-						ExecDepth = MyDepth;                            // (from deeper, a FUNCTION's body)
-						ClearTempMemory();
-					}
-            	}
+					else
+						error("Unknown command");
+				}
+tail:
 				// ON ERROR SKIP counts the statements this loop runs, a SUB's body included (it runs here, as on the
 				// PicoMite), but not those of a FUNCTION the protected statement calls: its body runs in an
 				// ExecuteProgram of its own, deeper (PicoMite issue 34)
-				if(OptionErrorSkip > 0 && OptionErrorSkip < 100000 && ExecDepth <= ErrorSkipDepth) {
-					OptionErrorSkip--;
-					ErrorSkipDepth = ExecDepth;                     // (a count left when its FUNCTION returns goes on in the caller)
+				if(OptionErrorSkip) {
+					ErrLevels = LocalIndex | (gosubindex << 16);    // the statement is over: an error in the checks below (a web
+					                                                // request not answered) must not undo its call or its return
+					if(OptionErrorSkip > 0 && OptionErrorSkip < 100000 && ExecDepth <= ErrorSkipDepth) {
+						OptionErrorSkip--;
+						ErrorSkipDepth = ExecDepth;                 // (a count left when its FUNCTION returns goes on in the caller)
+					}
 				}
                 if(TempMemoryIsChanged) ClearTempMemory();          // at the end of each command we need to clear any temporary string vars
                 if(USBtime | deferredcopy | MMAbort) CheckAbort();      // (it does nothing unless one is set: the 1 ms tick sets USBtime)
@@ -547,7 +551,18 @@ void ITCM_CODE ExecuteProgram(char *p) {
          }
     }
     memcpy(ErrNext, SaveErrNext, sizeof(jmp_buf));                  // restore old jump buffer
+    ErrLevels = SaveErrLevels;
     ExecDepth = MyDepth - 1;
+}
+
+// BASIC run from C (a GUI callback, a CSUB) while a call's arguments may be being read: its errors do not undo that call
+void ExecuteApart(char *p) {
+    uint32_t outer = DefinedSubFunMem;
+    int level = DefinedSubFunLocalIndex;
+    DefinedSubFunMem = 0;
+    ExecuteProgram(p);
+    DefinedSubFunMem = outer;
+    DefinedSubFunLocalIndex = level;
 }
 
 
@@ -985,6 +1000,31 @@ static struct s_sublayout *SubLayoutBuild(int index, char *p, char *argbuf2, cha
     return L;
 }
 
+// a call's arguments are done: its block goes, and an error is again the business of the call it is an argument of
+static void CallArgsDone(void *argval) {
+    uint32_t outer = OUTERCALL(argval)[0], level = OUTERCALL(argval)[1];
+    FreeMemory(argval);
+    DefinedSubFunMem = outer;
+    DefinedSubFunLocalIndex = level;
+}
+
+// the value of the variable at av->s, of *type, in its place: for a BYVAL parameter. It was evaluated for this, which
+// worked out an element's index a second time: s a(n()). A structure is left to evaluate() (*type 0).
+static __attribute__((noinline)) void ArgValue(union u_argval *av, int *type) {
+    char *p = av->s;
+    int t = TypeMask(*type);
+    *type = 0;                                                      // (error() frees av->s of a T_STR argument)
+    if(t & T_STR) {
+        char *s = GetMemory(STRINGSIZE);
+        Mstrcpy(s, p);
+        av->s = s;
+    } else if(t & (T_INT | T_NBR))
+        av->i = *(long long int *)p;                                // (or the float: the same eight bytes)
+    else
+        return;
+    *type = t;
+}
+
 // This function is responsible for executing a defined subroutine or function.
 // As these two are similar they are processed in the one lump of code.
 //
@@ -1075,8 +1115,6 @@ void DefinedSubFun(int isfun, char *cmd, int index, MMFLOAT *fa, long long int *
     // Any variables created if LocalIndex was incremented also need to be cleared
     // Memory allocated to *argval needs to be recovered.
     // This allows unit tests to recover cleanly from skipped errors.i.e. ON ERROR SKIP
-    DefinedSubFunLocalIndex=LocalIndex;  //save the LocalIndex
-
     CallersLinePtr = CurrentLinePtr;
     SubLinePtr = subfun[index];                                     // used for error reporting
     p =  SubLinePtr + sizeof(CommandToken);                         // point to the sub or function definition
@@ -1193,12 +1231,15 @@ void DefinedSubFun(int isfun, char *cmd, int index, MMFLOAT *fa, long long int *
     substack[gosubindex] = SubLinePtr;                              // for STATIC: the variables belong to this SUB/FUNCTION
 	gosubstack[gosubindex++] = isfun ? NULL : nextstmt;             // NULL signifies that this is returned to by ending ExecuteProgram()
 
-	#define buffneeded MAX_ARG_COUNT*(sizeof(union u_argval)+ 2*sizeof(int)+3*sizeof(char *)+sizeof(char))+ 2*STRINGSIZE
+	#define buffneeded CALLBLOCK + 2*sizeof(uint32_t) + MAX_ARG_COUNT*sizeof(char)
     // allocate memory for processing the arguments
     //argval=GetMemory(buffneeded);
     //argval=GetSystemMemory(buffneeded);
     argval=GetInternalMemoryNull(buffneeded);                       // on-chip while there is room (2.8 KB a call, MAX_ARG_COUNT
     if(argval == NULL) argval=GetMemory(buffneeded);                // 75: about 80 deep), then SDRAM up to MAXGOSUB
+    OUTERCALL(argval)[0] = DefinedSubFunMem;                        // the call this one is an argument of, if it is (error())
+    OUTERCALL(argval)[1] = DefinedSubFunLocalIndex;
+    DefinedSubFunLocalIndex=LocalIndex;  //save the LocalIndex
     DefinedSubFunMem=(uint32_t)argval;      //save pointer to memory for cleanup on error
     argtype=(void *)argval+MAX_ARG_COUNT * sizeof(union u_argval);
     argVarIndex = (void *)argtype+MAX_ARG_COUNT * sizeof(int);
@@ -1207,7 +1248,7 @@ void DefinedSubFun(int isfun, char *cmd, int index, MMFLOAT *fa, long long int *
     argbuf2 = (void *)argv1+MAX_ARG_COUNT * sizeof(char *);
     argv2 = (void *)argbuf2+STRINGSIZE;
     argsize = (void *)argv2+MAX_ARG_COUNT * sizeof(char *);        // (in buffneeded's third char * slot)
-    argbyref=(void *)argsize+MAX_ARG_COUNT * sizeof(int);
+    argbyref=(void *)OUTERCALL(argval)+2 * sizeof(uint32_t);
 
     // now split up the arguments in the caller
     CurrentLinePtr = CallersLinePtr;                                // report errors at the caller
@@ -1267,7 +1308,7 @@ void DefinedSubFun(int isfun, char *cmd, int index, MMFLOAT *fa, long long int *
                   	    skipspace(tp);
                   	    if(*tp == ')') error("Array as BYVAL not allowed $",argv1[i]);
                  	}
-              	    argtype[i] = 0;                                     // (and the caller's pointer flag removed)
+              	    if(argtype[i] & T_PTR) ArgValue(&argval[i], &argtype[i]); // (and the caller's pointer flag removed)
              } else if(L->p[i >> 1].by == SL_BYREF) {               // if BYREF
                 	  if((argtype[i] & T_PTR) == 0)error("Variable required for BYREF $", argv1[i]);
             	      argbyref[i]=1;
@@ -1321,6 +1362,9 @@ void DefinedSubFun(int isfun, char *cmd, int index, MMFLOAT *fa, long long int *
                                                                     // (an expression is not one: argVarIndex is set for a variable
                                                                     // only, so variable 0's dimensions were read for it, and with an
                                                                     // array there its value was taken as the data's address: #28)
+            if(((VREC(argVarIndex[i])->type ^ argtype[i]) & T_STRUCT) || ((argtype[i] & T_STRUCT) && argsize[i] != VREC(argVarIndex[i])->size))
+                error("Expected an array");                         // (a structure's member: the array is the structures', and
+                                                                    // writing to the parameter's elements ran past its end)
 
             if(TypeMask(VREC(VarIndex)->type) != TypeMask(argtype[i])){error("Incompatible type: $", argv1[i]);}
             if((VREC(VarIndex)->type & T_STRUCT) && VREC(VarIndex)->size != argsize[i]) error("Structure type mismatch: $", argv1[i]);
@@ -1376,12 +1420,10 @@ void DefinedSubFun(int isfun, char *cmd, int index, MMFLOAT *fa, long long int *
     }
 
 
-    // temp memory used in setting up the arguments can be deleted now
-    FreeMemory((void*)argval);
-    DefinedSubFunMem=0;                                             //we got here so we wont need to cleanup any memory
     // if it is a defined command we simply point to the first statement in our command and allow ExecuteProgram() to carry on as before
     // exit from the sub is via cmd_return which will decrement LocalIndex
     if(!isfun) {
+        CallArgsDone(argval);                                       // temp memory used in setting up the arguments can be deleted now
         nextstmt = L->body;                                         // point to the body of the subroutine
         return;
     }
@@ -1417,12 +1459,18 @@ void DefinedSubFun(int isfun, char *cmd, int index, MMFLOAT *fa, long long int *
         LocalIndex++;
     }
     p = L->body;                                                    // point to the body of the function
-
+    CallArgsDone(argval);                                           // (only here: an error above, as in the array's size,
+                                                                    // must undo the call)
+    uint32_t outer = DefinedSubFunMem;                              // the call this one is an argument of: an error skipped
+    int outerlevel = DefinedSubFunLocalIndex;                       // in the body must not undo it
+    DefinedSubFunMem = 0;
     ttp = nextstmt;                                                 // save the globals used by commands
     tcmdtoken = cmdtoken;
     s = cmdline;
 
     ExecuteProgram(p);                                              // execute the function's code
+    DefinedSubFunMem = outer;
+    DefinedSubFunLocalIndex = outerlevel;
     CurrentLinePtr = CallersLinePtr;                                // report errors at the caller
 
     cmdline = s;                                                    // restore the globals
@@ -3763,9 +3811,11 @@ void ITCM_CODE *findvar(char *p, int action) {
     if(!(*q == ' ' || *q == '.' || *q == '(')) e = q;               // where it ends, as findvar_body says it
     FindvarEnd = e;                                                 // (after the indices: their own findvar set it too)
     VarIndex = i;
+    emptyarray = 0;                                                 // (likewise: a(BOUND(b())); 1 below for this array's own ())
     g_StructMemberType = g_StructMemberOffset = g_StructMemberSize = 0;    // (likewise: an index may be a member, a(p.x))
     for(n = 0; n < MAXDIM && !DimIsEnd(vr->dimtbl[n]); n++);        // the dimensions must match
     if(dnbr == -1) {
+        emptyarray = 1;
         if(n == 0) error("Array dimensions");
     } else if(n != dnbr) {
         if(action & V_QUIET) return NULL;                           // (DATETIME$(UTC): an array is not the bare name's)
@@ -3890,6 +3940,7 @@ static void __attribute__((noinline)) *findvar_body(char *p, int action, char **
             path[j] = 0;
             mptr = ResolveStructMember(VREC(vindex)->val.s, struct_idx, path, &p, &member_type);
             VarIndex = vindex;
+            emptyarray = 0;                                         // (its index may have set it)
             g_StructMemberType = member_type;
             return mptr;
         }                                                           // (else not a structure: a name with a dot)
@@ -3937,6 +3988,7 @@ static void __attribute__((noinline)) *findvar_body(char *p, int action, char **
     // the reference ends here unless skipvar would go on (a space before a bracket, a member, an empty array's ())
     if(!(*p == ' ' || *p == '.' || *p == '(')) *endp = p;
     g_StructMemberType = 0;                                         // (an index may have been a structure's member: a(p.x))
+    emptyarray = (dnbr == -1);                                      // (or have looked up a whole array: a(BOUND(b())))
 
     // a bound symbol: its local at this level, or its global (unless locals made from text could hide it in a SUB)
     if(symk >= 0 && !(action & (V_LOCAL | V_DIM_VAR | V_FUNCT))) {
@@ -4559,8 +4611,10 @@ void error(char *msg, ...) {
     }
     // Clean up after and error in DefindedSubFun, or in a call the compiler made (DefinedSubFunMem 2: no argument
     // block, Stream.c)
-    if(DefinedSubFunMem){
-       	if(LocalIndex != DefinedSubFunLocalIndex) ClearVars(LocalIndex);
+    int level = LocalIndex, calls = DefinedSubFunMem != 0;
+    while(DefinedSubFunMem) {                                       // and each call that one was an argument of
+       	if(level != DefinedSubFunLocalIndex) ClearVars(level);
+       	level = DefinedSubFunLocalIndex;
     	gosubindex--;
     	if(DefinedSubFunMem != 2) {   // free the string arguments copied so far (GetMemory(STRINGSIZE) each), or every error skipped
     		// by ON ERROR SKIP/IGNORE leaks them.  argtype[] follows argval[] in the block, as in DefinedSubFun().
@@ -4568,9 +4622,9 @@ void error(char *msg, ...) {
     		int *at = (int *)((char *)av + MAX_ARG_COUNT * sizeof(union u_argval));
     		for(int i = 0; i < MAX_ARG_COUNT; i++)
     			if((at[i] & T_STR) && !(at[i] & T_PTR)) FreeMemorySafe((void *)&av[i].s);
-    		FreeMemory((void*)DefinedSubFunMem);
-    	}
-    	DefinedSubFunMem=0;
+    		CallArgsDone(av);
+    	} else
+    		DefinedSubFunMem=0;
     }
     if(OptionErrorSkip > 100000) {                                  // ON ERROR RESTART: what was printed goes out first
         uint32_t t = HAL_GetTick();
@@ -4578,6 +4632,7 @@ void error(char *msg, ...) {
         SoftReset();
     }
     if(OptionErrorSkip) {
+    	if(calls) LocalIndex = level;                               // the level of the statement that made them
     	SCB_CleanInvalidateDCache();
     	errpos=0;
         LoaderError(ErrNext);                                       // (from inside a loadable program: it is ended first)

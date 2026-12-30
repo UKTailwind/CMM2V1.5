@@ -1172,17 +1172,17 @@ void fun_dir(void) {
     static char pp[FF_MAX_LFN];
     static char drive = 'A';                                        // the drive listed: the SD card's state is A:'s only
     char q[FF_MAX_LFN]={0};
+    int flag = -1;
     getargs(&ep, 3, ",");
-    if(argc != 0) dirflags = -1;
     if(!(argc <= 3)) error("Syntax");
 
     if(argc == 3) {
         if(checkstring(argv[2], "DIR"))
-            dirflags = AM_DIR;
+            flag = AM_DIR;
         else if(checkstring(argv[2], "FILE"))
-            dirflags = -1;
+            flag = -1;
         else if(checkstring(argv[2], "ALL"))
-            dirflags = 0;
+            flag = 0;
         else
             error("Invalid flag specification");
     }
@@ -1191,6 +1191,7 @@ void fun_dir(void) {
     if(argc != 0) {
         // this must be the first call eg:  DIR$("*.*", FILE)
         p = getFstring(argv[0]);
+        dirflags = flag;                                            // (after it: a FUNCTION in it can use DIR$ too)
         SplitPath(p, q, pp);                                        // (checked: copied unchecked before, #22)
 		if(pp[0]==0)strcpy(pp,"*");
 		if(!InitSDCard()) error((char *)FErrorMsg[20]);					// setup the SD card
@@ -2221,17 +2222,6 @@ void cmd_LoadJPGImage(char *p)
     uint8_t status;
     int dither_mode = -1;
 
-    gCoeffBuf = (int16_t *)GetTempMemory(8 * 8 * sizeof(int16_t));
-    gMCUBufR = (uint8_t *)GetTempMemory(256);
-    gMCUBufG = (uint8_t *)GetTempMemory(256);
-    gMCUBufB = (uint8_t *)GetTempMemory(256);
-    gQuant0 = (int16_t *)GetTempMemory(8 * 8 * sizeof(int16_t));
-    gQuant1 = (int16_t *)GetTempMemory(8 * 8 * sizeof(int16_t));
-    gHuffVal2 = (uint8_t *)GetTempMemory(256);
-    gHuffVal3 = (uint8_t *)GetTempMemory(256);
-    gInBuf = (uint8_t *)GetTempMemory(PJPG_MAX_IN_BUF_SIZE);
-    g_nInFileSize = g_nInFileOfs = 0;
-
     int xOrigin, yOrigin;
     int xOffset, yOffset;
     int scale = 1; // pixel-binning factor: 1=full, 2=50%, 4=25%, 8=12.5%
@@ -2267,6 +2257,18 @@ void cmd_LoadJPGImage(char *p)
         if (scale != 1 && scale != 2 && scale != 4 && scale != 8)
             error("Scale must be 1, 2, 4 or 8");
     }
+
+    // the decoder's buffers, after the arguments: a FUNCTION in them can show a JPG too
+    gCoeffBuf = (int16_t *)GetTempMemory(8 * 8 * sizeof(int16_t));
+    gMCUBufR = (uint8_t *)GetTempMemory(256);
+    gMCUBufG = (uint8_t *)GetTempMemory(256);
+    gMCUBufB = (uint8_t *)GetTempMemory(256);
+    gQuant0 = (int16_t *)GetTempMemory(8 * 8 * sizeof(int16_t));
+    gQuant1 = (int16_t *)GetTempMemory(8 * 8 * sizeof(int16_t));
+    gHuffVal2 = (uint8_t *)GetTempMemory(256);
+    gHuffVal3 = (uint8_t *)GetTempMemory(256);
+    gInBuf = (uint8_t *)GetTempMemory(PJPG_MAX_IN_BUF_SIZE);
+    g_nInFileSize = g_nInFileOfs = 0;
 
     if (strchr((char *)p, '.') == NULL)
         strcat((char *)p, ".jpg");
@@ -2662,6 +2664,8 @@ int FileTry(int (*fn)(void *), void *arg) {
     int wasopen[MAXOPENFILES + 1];
     int skip = OptionErrorSkip, abort = OptionFileErrorAbort;
     char *savecmdline = cmdline;
+    extern uint32_t DefinedSubFunMem;
+    uint32_t call = DefinedSubFunMem;                               // (a SUB call whose arguments are being read goes on)
     volatile int ok = 0;
     for(int i = 1; i <= MAXOPENFILES; i++) wasopen[i] = FileTable[i].com != 0;
     memcpy(errnext, ErrNext, sizeof(jmp_buf));
@@ -2669,7 +2673,9 @@ int FileTry(int (*fn)(void *), void *arg) {
     MMErrMsg = "";
     OptionFileErrorAbort = 0;
     OptionErrorSkip = 1;
+    DefinedSubFunMem = 0;
     if(setjmp(ErrNext) == 0) ok = fn(arg) && MMerrno == 0;
+    DefinedSubFunMem = call;
     for(int i = 1; i <= MAXOPENFILES; i++)
         if(!wasopen[i] && FileTable[i].com != 0) ForceFileClose(i);
     memcpy(ErrNext, errnext, sizeof(jmp_buf));

@@ -178,11 +178,11 @@ void fun_inputstr(void) {
 	int i, nbr, fnbr;
 	getargs(&ep, 3, ",");
 	if(argc != 3) error("Syntax");
-	sret = GetTempStrMemory();                                      // this will last for the life of the command
 	nbr = getint(argv[0], 1, MAXSTRLEN);
 	if(*argv[2] == '#') argv[2]++;
 	fnbr = getinteger(argv[2]);
-    targ = T_STR;                                                   // (after the arguments: a function in them, LEN in INPUT$(2 - LEN(a$), #0), sets its own type)
+	sret = GetTempStrMemory();                                      // this will last for the life of the command
+    targ = T_STR;                                                   // (both after the arguments: a function in them, LEN in INPUT$(2 - LEN(a$), #0), sets its own type, and a string one sret)
     if(fnbr == 0) {                                                 // accessing the console
         for(i = 1; i <= nbr && kbhitConsole(); i++)
             sret[i] = getConsole();                                 // get the char from the console input buffer and save in our returned string

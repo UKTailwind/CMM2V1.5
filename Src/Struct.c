@@ -521,11 +521,13 @@ void *ResolveStructMember(char *struct_ptr, int struct_idx, char *member_path, c
 // findvar: the member that *pp ('.' and the path) names in the structure of type struct_idx at struct_ptr
 void *StructMemberAt(char *struct_ptr, int struct_idx, char **pp) {
     char name[MAXVARLEN + 1], *p = *pp + 1;
-    int n = 0, type;
+    int n = 0, type, var = VarIndex, whole = emptyarray;
     void *r;
     p = CopyName(p, name, &n);                                      // (a symbol or text)
     if(*p == '$' || *p == '%' || *p == '!') p++;
     r = ResolveStructMember(struct_ptr, struct_idx, name, &p, &type);
+    VarIndex = var;                                                 // (the member's index, s(0).v(i), was looked up since:
+    emptyarray = whole;                                             // the caller took i's type for the member's)
     g_StructMemberType = type;
     *pp = p;
     return r;

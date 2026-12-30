@@ -1951,6 +1951,7 @@ void fun_distance(void) {
         echo = trig;                                                // they are the same if it is a 3-pin device
     if(IsInvalidPin(trig) || IsInvalidPin(echo)) error("Invalid pin");
     if(ExtCurrentConfig[trig] >= EXT_COM_RESERVED || ExtCurrentConfig[echo] >= EXT_COM_RESERVED)  error("Pin is in use");
+    targ = T_NBR;                                                   // (here, as the time-outs below return a number too)
     ExtCfg(echo, EXT_DIG_IN, CNPUSET);                              // setup the echo input
     PinSetBit(trig, LATCLR);                                        // trigger output must start low
     ExtCfg(trig, EXT_DIG_OUT, 0);                                   // setup the trigger output

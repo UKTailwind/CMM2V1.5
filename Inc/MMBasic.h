@@ -366,6 +366,7 @@ extern jmp_buf mark;                            // longjump to recover from an e
 extern char BreakKey;                           // console break key (defaults to CTRL-C)
 extern jmp_buf run;                            // longjump to recover from an error
 extern jmp_buf ErrNext;                        // and ON ERROR SKIP's landing (FileTry: FileIO.c)
+extern int ErrLevels;                          // and the levels it puts back (ExecuteProgram)
 
 extern int ProgMemSize;
 
@@ -566,6 +567,7 @@ long long int getint(char *p, long long int min, long long int max);
 char *getstring(char *p);
 int MIPS16 tokenise(int console);                // 0, or 1 when a program line is too long (console: an error)
 void ExecuteProgram(char *);
+void ExecuteApart(char *p);                                          // the same from C, inside a statement (MMBasic.c)
 //void AddProgramLine(int append);
 char *findline(int, int);
 char *findlabel(char *labelptr);

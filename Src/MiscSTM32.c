@@ -516,6 +516,9 @@ void cmd_nunchuck(char *cmd){
 	if(tp) {
 		getargs(&tp,5,",");
 		if(argc>=1 && *argv[0])nchan=getint(argv[0],1,3);
+		char *isrz = NULL, *isrc = NULL;                            // read before the millisecond tick is stopped: a name that is
+		if(argc>=3 && *argv[2]) isrz = GetIntAddress(argv[2]);      // not there left it stopped, and PAUSE then never ended
+		if(argc==5) isrc = GetIntAddress(argv[4]);
 		if(nchan==1){
 			if(nun1 || classic1) error("I2C already OPEN");
 			mymemset((void *)&nunstruct[nchan],0,sizeof(struct s_nunstruct));
@@ -568,11 +571,11 @@ void cmd_nunchuck(char *cmd){
 				mT4IntEnable(1); error("Nunchuk not responding");
 			}
 			if(argc>=3 && *argv[2]){
-				nun1Interruptz = GetIntAddress(argv[2]);					// get the interrupt location
+				nun1Interruptz = isrz;
 	            IntSignal();
 			}
 			if(argc==5){
-				nun1Interruptc = GetIntAddress(argv[4]);					// get the interrupt location
+				nun1Interruptc = isrc;
 	            IntSignal();
 			}
 			HAL_NVIC_SetPriority(I2C1_EV_IRQn, IRQ_PRI(0),0);
@@ -630,11 +633,11 @@ void cmd_nunchuck(char *cmd){
 				mT4IntEnable(1);error("Nunchuk not responding");
 			}
 			if(argc>=3 && *argv[2]){
-				nun2Interruptz = GetIntAddress(argv[2]);					// get the interrupt location
+				nun2Interruptz = isrz;
 	            IntSignal();
 			}
 			if(argc==5){
-				nun2Interruptc = GetIntAddress(argv[4]);					// get the interrupt location
+				nun2Interruptc = isrc;
 	            IntSignal();
 			}
 			HAL_NVIC_SetPriority(I2C4_EV_IRQn, IRQ_PRI(0),0);
@@ -692,11 +695,11 @@ void cmd_nunchuck(char *cmd){
 				mT4IntEnable(1);error("Nunchuk not responding");
 			}
 			if(argc>=3 && *argv[2]){
-				nun3Interruptz = GetIntAddress(argv[2]);					// get the interrupt location
+				nun3Interruptz = isrz;
 	            IntSignal();
 			}
 			if(argc==5){
-				nun3Interruptc = GetIntAddress(argv[4]);					// get the interrupt location
+				nun3Interruptc = isrc;
 	            IntSignal();
 			}
 			HAL_NVIC_SetPriority(I2C2_EV_IRQn, IRQ_PRI(0),0);
@@ -751,6 +754,12 @@ void cmd_classic(char *cmd){
 	if(tp) {
 		getargs(&tp,5,",");
 		if(argc>=1 && *argv[0])nchan=getint(argv[0],1,3);
+		char *isrz = NULL;                                          // read before the millisecond tick is stopped (cmd_nunchuck)
+		int mask = 0b111111111111111;
+		if(argc>=3 && *argv[2]) {
+			isrz = GetIntAddress(argv[2]);
+			if(argc==5) mask = getint(argv[4],0,0b111111111111111);
+		}
 		if(nchan==1){
 			if(nun1 || classic1 ) error("I2C already OPEN");
 			mymemset((void *)&nunstruct[nchan],0,sizeof(struct s_nunstruct));
@@ -791,10 +800,9 @@ void cmd_classic(char *cmd){
 				mT4IntEnable(1);error("Classic not responding");
 			}
 			if(argc>=3 && *argv[2]){
-				nun1Interruptz = GetIntAddress(argv[2]);					// get the interrupt location
+				nun1Interruptz = isrz;
 	            IntSignal();
-	            nunstruct[nchan].x1=0b111111111111111;
-	            if(argc==5)nunstruct[nchan].x1=getint(argv[4],0,0b111111111111111);
+	            nunstruct[nchan].x1=mask;
 			}
 			HAL_NVIC_SetPriority(I2C1_EV_IRQn, IRQ_PRI(0),0);
 			HAL_NVIC_EnableIRQ(I2C1_EV_IRQn);
@@ -839,10 +847,9 @@ void cmd_classic(char *cmd){
 				mT4IntEnable(1);error("Classic not responding");
 			}
 			if(argc>=3 && *argv[2]){
-				nun2Interruptz = GetIntAddress(argv[2]);					// get the interrupt location
+				nun2Interruptz = isrz;
 	            IntSignal();
-	            nunstruct[nchan].x1=0b111111111111111;
-	            if(argc==5)nunstruct[nchan].x1=getint(argv[4],0,0b111111111111111);
+	            nunstruct[nchan].x1=mask;
 			}
 			HAL_NVIC_SetPriority(I2C4_EV_IRQn, IRQ_PRI(0),0);
 			HAL_NVIC_EnableIRQ(I2C4_EV_IRQn);
@@ -887,10 +894,9 @@ void cmd_classic(char *cmd){
 				mT4IntEnable(1);error("Classic not responding");
 			}
 			if(argc>=3 && *argv[2]){
-				nun3Interruptz = GetIntAddress(argv[2]);					// get the interrupt location
+				nun3Interruptz = isrz;
 	            IntSignal();
-	            nunstruct[nchan].x1=0b111111111111111;
-	            if(argc==5)nunstruct[nchan].x1=getint(argv[4],0,0b111111111111111);
+	            nunstruct[nchan].x1=mask;
 			}
 			HAL_NVIC_SetPriority(I2C2_EV_IRQn, IRQ_PRI(0),0);
 			HAL_NVIC_EnableIRQ(I2C2_EV_IRQn);
@@ -986,6 +992,12 @@ void cmd_mouse(char *cmd){
 			int open = MouseOpenChannel();                           // one mouse at a time (Peter, 17 Oct)
 			if(open >= 0 && open != nchan) error("The mouse on channel % is open", open);
 		}
+		char *isrz = NULL, *isrc = NULL, *isru = NULL;              // read before the millisecond tick is stopped (cmd_nunchuck)
+		if(nchan) {
+			if(argc>=3 && *argv[2]) isrz = GetIntAddress(argv[2]);
+			if(argc>=5 && *argv[4]) isrc = GetIntAddress(argv[4]);
+			if(argc>=9 && *argv[8]) isru = GetIntAddress(argv[8]);
+		}
 		if(nchan==0){
 			if(argc>=3 && *argv[2]){
 				mouse0Interruptz = GetIntAddress(argv[2]);					// get the interrupt location
@@ -1049,11 +1061,11 @@ void cmd_mouse(char *cmd){
 			retry=5;
 			while((abs(((nunbuff[0]<<8) | nunbuff[1]) - (maxW>>1)) > 50) && retry--){
 				mmI2Cvalue=HAL_I2C_Master_Transmit(&hi2c1, (uint16_t)mouseaddr,  (uint8_t *)readcontroller, 1, 1000);
-				if(mmI2Cvalue){ i2c_disable(); error("Mouse not connected"); }
+				if(mmI2Cvalue){ mT4IntEnable(1); i2c_disable(); error("Mouse not connected"); }
 				MM_Delay(16);
 				mymemset(nunbuff,0,7);
 				mmI2Cvalue=HAL_I2C_Master_Receive(&hi2c1, mouseaddr, mousebuff, 10, 1000);
-				if(mmI2Cvalue){ i2c_disable(); error("Mouse not connected"); }
+				if(mmI2Cvalue){ mT4IntEnable(1); i2c_disable(); error("Mouse not connected"); }
 				MM_Delay(16);
 			}
 			if(abs(((mousebuff[0]<<8) | mousebuff[1]) - (maxW>>1)) > 50){
@@ -1062,15 +1074,15 @@ void cmd_mouse(char *cmd){
 				mT4IntEnable(1);error("Mouse not responding");
 			}
 			if(argc>=3 && *argv[2]){
-				mouse1Interruptz = GetIntAddress(argv[2]);					// get the interrupt location
+				mouse1Interruptz = isrz;
 	            IntSignal();
 			}
 			if(argc>=5 && *argv[4]){
-				mouse1Interruptc = GetIntAddress(argv[4]);					// get the interrupt location
+				mouse1Interruptc = isrc;
 	            IntSignal();
 			}
 			if(argc>=9 && *argv[8]){
-				mouse1Interruptu = GetIntAddress(argv[8]);					// get the interrupt location
+				mouse1Interruptu = isru;
 	            IntSignal();
 			}
 			HAL_NVIC_SetPriority(I2C1_EV_IRQn, IRQ_PRI(0),0);
@@ -1138,15 +1150,15 @@ void cmd_mouse(char *cmd){
 				error("Mouse not responding");
 			}
 			if(argc>=3 && *argv[2]){
-				mouse2Interruptz = GetIntAddress(argv[2]);					// get the interrupt location
+				mouse2Interruptz = isrz;
 	            IntSignal();
 			}
 			if(argc>=5 && *argv[4]){
-				mouse2Interruptc = GetIntAddress(argv[4]);					// get the interrupt location
+				mouse2Interruptc = isrc;
 	            IntSignal();
 			}
 			if(argc>=9 && *argv[8]){
-				mouse2Interruptu = GetIntAddress(argv[8]);					// get the interrupt location
+				mouse2Interruptu = isru;
 	            IntSignal();
 			}
 			HAL_NVIC_SetPriority(I2C4_EV_IRQn, IRQ_PRI(0),0);
@@ -1190,7 +1202,7 @@ void cmd_mouse(char *cmd){
 			while((mmI2Cvalue=HAL_I2C_Master_Transmit(&hi2c2, (uint16_t)mouseaddr, (uint8_t *)mouseinit, 3, 1000))  && retry--){
 				MM_Delay(5);
 			}
-			if(mmI2Cvalue){ i2c3_disable(); error("Mouse not connected"); }
+			if(mmI2Cvalue){ mT4IntEnable(1); i2c3_disable(); error("Mouse not connected"); }
 			mouseinit[0]=28;
 			if(sensitivity)mouseinit[1]=sensitivity;
 			else mouseinit[1]=(maxW>>7); //scale speed to video resolution
@@ -1215,15 +1227,15 @@ void cmd_mouse(char *cmd){
 				error("Mouse not responding");
 			}
 			if(argc>=3 && *argv[2]){
-				mouse3Interruptz = GetIntAddress(argv[2]);					// get the interrupt location
+				mouse3Interruptz = isrz;
 	            IntSignal();
 			}
 			if(argc>=5 && *argv[4]){
-				mouse3Interruptc = GetIntAddress(argv[4]);					// get the interrupt location
+				mouse3Interruptc = isrc;
 	            IntSignal();
 			}
 			if(argc>=9 && *argv[8]){
-				mouse3Interruptu = GetIntAddress(argv[8]);					// get the interrupt location
+				mouse3Interruptu = isru;
 	            IntSignal();
 			}
 			HAL_NVIC_SetPriority(I2C2_EV_IRQn, IRQ_PRI(0),0);

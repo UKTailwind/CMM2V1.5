@@ -359,7 +359,6 @@ int cursorcolour32=0xFFFEFEFE;
 int cursorcolour16=0xFFFF;
 int cursorcolour8=0xFF;
 s_camera camera[MAXCAM+1];
-char *nostackp;
 uint32_t *newstack;
 int filloldcolour, ConvertedColour, fillmaxH, fillmaxW;
 int HRes,VRes;
@@ -3566,22 +3565,33 @@ void cmd_fill(void) {
 	}
 }
 
+// the fill, with the stack in the free part of the heap (it calls itself for each line). On its own, with nothing but
+// the fill done there: the arguments were read there as well, and a FUNCTION in them could take the same memory, or
+// fill too, with its stack in the same place
+static void __attribute__((noinline)) FloodFillHeapStack(int x, int y) {
+	uint32_t oldstack = __get_MSP(), heapstack = MinHeap();
+	if(ThreadNumber()) stackwarn = 0;                               // (a thread's stack is in the heap, above this one: the
+	                                                                // stack check, which would take it for an overflow, is off
+	                                                                // until the fill is done: Thread.c)
+	__set_MSP(heapstack);
+	floodFillScanline(x, y);
+	__set_MSP(oldstack);
+	ThreadStackLimits();
+}
+
 void cmd_pixel(void) {
-	if((nostackp=checkstring(cmdline, "FILL"))){
-		fillmaxH=PageTable[WritePage].ymax;
-	    fillmaxW=PageTable[WritePage].xmax;
- 		uint32_t oldstack = __get_MSP();
-		if(ThreadNumber()) stackwarn = 0;                           // (a thread's stack is in the heap, above this one: the
-		                                                            // stack check, which would take it for an overflow, is off
-		                                                            // until the fill is done: Thread.c)
-		__set_MSP((uint32_t)MinHeap());
+	char *fillp;
+	if((fillp=checkstring(cmdline, "FILL"))){
 		{
 			int x1, y1, f, red, blue, green, trans;
-			getargs(&nostackp,5,",");
+			getargs(&fillp,5,",");
 			if(argc!=5)error("Argument count");
-			x1 = getint(argv[0],0,fillmaxW-1);
-			y1 = getint(argv[2],0,fillmaxH-1);
+			x1 = getint(argv[0],0,PageTable[WritePage].xmax-1);
+			y1 = getint(argv[2],0,PageTable[WritePage].ymax-1);
 			f = getColour(argv[4], 0);
+			fillmaxH=PageTable[WritePage].ymax;                     // (after the arguments: a FUNCTION can change the page)
+			fillmaxW=PageTable[WritePage].xmax;
+			if(x1 >= fillmaxW || y1 >= fillmaxH) error("Number out of bounds");
 			if(VideoColour==32){
 				ConvertedColour=f;                                  // (it was left as the previous fill's: Gerry's b14)
 			} else if(VideoColour<=8){
@@ -3601,10 +3611,8 @@ void cmd_pixel(void) {
 				}
 			}
 			filloldcolour=ReadPixelFast(x1, y1);
-			floodFillScanline(x1, y1);
+			FloodFillHeapStack(x1, y1);
 		}
-	__set_MSP(oldstack);
-	ThreadStackLimits();
 	return;
 	}
 	if(CMM1){
@@ -3926,6 +3934,9 @@ void polygon(char *p, int close){
 	int i, f=0, c, xtot=0, ymax=0, ymin=1000000;
     volatile int n=0, nx=0, ny=0, nc=0, nf=0;
     getargs(&p, 9,",");
+    if(!(argc & 1)) argc--;                                         // a comma with nothing after it: as without it (with no fill
+    if(argc < 5) error("Argument count");                           // colour the points went through a pointer to no memory, and
+                                                                    // with no colour or no y() an argument never set was read)
 //	int maxH=PageTable[WritePage].ymax;
 //    int maxW=PageTable[WritePage].xmax;
     getargaddress(argv[0], &polycount, &polycountf, &n);
@@ -3946,9 +3957,9 @@ void polygon(char *p, int close){
         c = gui_fcolour;                                    // setup the defaults
         if(argc > 5 && *argv[6]) c = getColour(argv[6], 0);
         if(argc > 7 && *argv[8]){
-        	main_fill_polyX=(TFLOAT  *)GetTempMemory(xtot * sizeof(TFLOAT));
-        	main_fill_polyY=(TFLOAT  *)GetTempMemory(xtot * sizeof(TFLOAT));
-        	f = getColour(argv[8], 0);
+        	f = getColour(argv[8], 0);                               // (first: a FUNCTION in it can draw a POLYGON too)
+        	main_fill_polyX=(TFLOAT  *)GetTempMemory((xtot + 1) * sizeof(TFLOAT));   // (+1: the first point again, to close it)
+        	main_fill_polyY=(TFLOAT  *)GetTempMemory((xtot + 1) * sizeof(TFLOAT));
     		fill_set_fill_color((f>>16) & 0xFF, (f>>8) & 0xFF , f & 0xFF, (f>>24)&0xF);
         	fill_set_pen_color((c>>16) & 0xFF, (c>>8) & 0xFF , c & 0xFF, (c>>24)&0xF);
     //	    main_field_width = maxW;
@@ -4017,8 +4028,6 @@ void polygon(char *p, int close){
         if(nx<xtot)error("X Dimensions %", nx);
         getargaddress(argv[4], &yptr, &yfptr, &ny);
         if(ny<xtot)error("Y Dimensions %", ny);
-    	main_fill_polyX=(TFLOAT  *)GetTempMemory(xmax * sizeof(TFLOAT));
-    	main_fill_polyY=(TFLOAT  *)GetTempMemory(xmax * sizeof(TFLOAT));
 		if(argc > 5 && *argv[6]){ //foreground colour specified
 			getargaddress(argv[6], &cptr, &cfptr, &nc);
 			if(nc == 1) for(i=0;i<n;i++)cc[i] = getColour(argv[6], 0);
@@ -4051,6 +4060,8 @@ void polygon(char *p, int close){
 				}
 			}
 		}
+    	main_fill_polyX=(TFLOAT  *)GetTempMemory((xmax + 1) * sizeof(TFLOAT));   // (after the colours: a FUNCTION in them can draw
+    	main_fill_polyY=(TFLOAT  *)GetTempMemory((xmax + 1) * sizeof(TFLOAT));   // a POLYGON too; +1: to close it)
     	xstart=0;
     	for(i=0;i<n;i++){
             if(xptr)xptr2=*xptr;
@@ -5142,6 +5153,10 @@ void fun_rgb(void) {
         if(VideoColour!=32)iret &= 0xFFFFFFF;
     } else if(argc == 3) {
     	if(VideoColour<=8 || VideoColour==16)error("Transparency not valid for this mode");
+    	int trans = VideoColour==12 ? getint(argv[2], 0, 15) : getint(argv[2], 0, 255)>>4;   // before the colour goes into iret,
+    	                                                            // which 10 + 5 changes. (32-bit: a colour holds 4 bits
+    	                                                            // of it, as RGB(r, g, b, t) keeps them: 255 is 15; the 8
+    	                                                            // bits made a colour no command took)
         if(checkstring(argv[0], "WHITE"))        iret = WHITE;
         else if(checkstring(argv[0], "BLACK"))   iret = BLACK;
         else if(checkstring(argv[0], "NOTBLACK"))   iret = NOTBLACK;
@@ -5170,9 +5185,7 @@ void fun_rgb(void) {
         else if(checkstring(argv[0], "BEIGE"))    iret = BEIGE;
         else error("Invalid colour: $", argv[0]);
         iret &= 0xFFFFFF;
-        if(VideoColour==12)iret |= (getint(argv[2], 0, 15)<<24);
-        if(VideoColour==32)iret |= ((getint(argv[2], 0, 255)>>4)<<24);   // (a colour holds 4 bits of it, as RGB(r, g, b, t) keeps
-                                                                    // them: 255 is 15; the 8 bits made a colour no command took)
+        iret |= trans<<24;
     } else if(argc == 7) {
     	if(VideoColour<=8 || VideoColour==16)error("Transparency not valid for this mode");
         iret = rgb(getint(argv[0], 0, 255), getint(argv[2], 0, 255), getint(argv[4], 0, 255), (VideoColour==12 ? getint(argv[6], 0, 15) : getint(argv[6], 0, 255)>>4));   // (32-bit: its top 4 bits; RGB() kept the bottom 4, so 128 was 0)

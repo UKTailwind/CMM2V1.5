@@ -347,18 +347,14 @@ void fun_call(void){
     long long int i64 = 0;
     char *s = NULL;
     MMFLOAT f;
-	char *q;
+	char *q, *args=ep;                          // (getCstring() changes ep)
 	char *p=getCstring(ep); //get the command we want to call
 	q=p;
 	while(*q){ //convert to upper case for the match
 		*q=toupper(*q);
 		q++;
 	}
-	q=ep;
-	while(*q){
-		if(*q==',' || *q=='\'')break;
-		q++;
-	}
+	q=skipexpression(args);                     // (over brackets and quotes: CALL(MID$(n$,2), x) was split inside MID$)
 	if(*q==',')q++;
 	i = FindSubFun(p, true);                    // CALL() runs a FUNCTION
 	if(strlen(p) + 1 + strlen(q) >= STRINGSIZE) error("Line is too long");   // p is a STRINGSIZE temporary
@@ -512,7 +508,6 @@ void fun_bin2str(void){
 	getargs(&ep, 5,",");
 	if(!(argc==3 || argc==5))error("Syntax");
     if(argc==5 && !(checkstring(argv[4],"BIG")))error("Syntax");
-	sret = GetTempStrMemory();									// this will last for the life of the command
     if(checkstring(argv[0],"DOUBLE")){
 		len=8;
 		map.d=(double)getnumber(argv[2]);
@@ -554,7 +549,7 @@ void fun_bin2str(void){
     	} else error("Syntax");
     }
 
-
+	sret = GetTempStrMemory();									// after the argument, which changes sret
 	for(j=0;j<len;j++)sret[j]=map.c[j];
 
     if(argc==5){ // big endian so swap byte order
@@ -583,14 +578,15 @@ void fun_abs(void) {
     char *s;
     MMFLOAT f;
     long long int i64;
+    int t = T_NOTYPE;                                           // not T_INT: that converts a float, "Number too large" from 2^63
 
-    targ = T_NOTYPE;                                            // not T_INT: that converts a float, "Number too large" from 2^63
-    evaluate(ep, &f, &i64, &s, &targ, false);                   // get the value and type of the argument
-    if(targ & T_STR) error("Expected a number");
-    if(targ & T_NBR)
+    evaluate(ep, &f, &i64, &s, &t, false);                      // get the value and type of the argument (not into targ: the
+    if(t & T_STR) error("Expected a number");                   // argument changes it, and evaluate() reads the type again)
+    if(t & T_NBR)
         fret = fabs(f);
     else
         iret = FnAbsI(i64);
+    targ = t;
 }
 
 long long int FnAbsI(long long int i64) {
@@ -836,17 +832,16 @@ void fun_instr(void) {
 	if(!(argc==3 || argc==5 || argc==7))error("Syntax");
     t = T_NOTYPE;
     evaluate(argv[0], &f, &i64, &ss, &t, false);                   // get the value and type of the argument
-    if(t & T_NBR){
-        n=2;
-		start=getint(argv[0],0,255)-1;
-    } else if(t & T_INT){
-		n=2;
-		start=getint(argv[0],0,255)-1;
+    if(t & (T_NBR | T_INT)){                                        // the value itself is used: evaluated again, INKEY$ or
+        n=2;                                                        // INPUT$(10, #1) there read twice
+        if(t & T_NBR) i64 = FloatToInt64(f);
+        if(i64 < 0 || i64 > 255) error("~ is invalid (valid is ~ to ~)", i64, 0LL, 255LL);
+		start=i64-1;
     } else if(t & T_STR){
 		n=0;
 	} else error("Syntax");
 	if(argc < (n==2 ? 7 : 5)){
-		s1 = getstring(argv[0+n]);
+		s1 = n ? getstring(argv[2]) : ss;
 		s2 = getstring(argv[2+n]);
 		targ = T_INT;
 		iret = StrInstr(s1, s2, start);                             // find s2 in s1 using MMBasic strings
@@ -860,7 +855,11 @@ void fun_instr(void) {
 		int64_t *tempi = NULL;                                      // the match's length goes to an integer or a float variable
 		MMFLOAT *tempf = NULL;
 		char *s=GetTempMemory(STRINGSIZE), *p=GetTempMemory(STRINGSIZE);
-		strcpy(s,getCstring(argv[0+n]));
+		if(n) strcpy(s,getCstring(argv[2]));
+		else {
+			Mstrcpy(s,ss);
+			MtoC(s);
+		}
 		{
 			int tmp = OptionEscape;                                 // the pattern's \ sequences are the regex's, not OPTION ESCAPE's
 			OptionEscape = 0;
@@ -1346,12 +1345,13 @@ void fun_eval(void) {
     memcpy(tknbuf, temp_tknbuf, TKNBUFSIZE);                        // and the token buffer given back before the expression
                                                                     // runs: a FUNCTION in it can let another thread run,
                                                                     // and the main program's EXECUTE line is there
-    targ = T_NOTYPE;
-    evaluate(st, &fret, &iret, &s, &targ, false);                   // get the value and type of the argument
-    if(targ & T_STR) {
+    int t = T_NOTYPE;                                               // (not targ, which the expression changes: evaluate()
+    evaluate(st, &fret, &iret, &s, &t, false);                      // reads the type again)
+    if(t & T_STR) {
         Mstrcpy(st, s);                                             // if it is a string then save it
         sret = st;
     }
+    targ = t;
 }
 
 

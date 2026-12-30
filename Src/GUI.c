@@ -3185,7 +3185,7 @@ void ServiceInterrupts(void) {
 
     memset(p, 0, sizeof(p));
     commandtbl_put(p, cmdENDIF);                                    // setup a short program that does nothing
-    ExecuteProgram(p);                                              // execute the program's code
+    ExecuteApart(p);                                                // execute the program's code
 
     cmdline = s;                                                    // restore the globals
     cmdtoken = tcmdtoken;
@@ -3397,11 +3397,13 @@ void cmd_ctrlval(void) {
                             break;
 
         case CTRL_FRAME:
-        case CTRL_CAPTION:
+        case CTRL_CAPTION: {
+                            char *text = getCstring(cmdline);           // (first: CTRLVAL(#1) + "!" is of the old text)
                             for(char *p = Ctrl[r].s; *p; p++) if(*p != '~') *p = ' ';   // set the caption to spaces, but not its
                                                                         // line splits: every line is erased (#32)
                             UpdateControl(r);                           // erase the existing text
-                            // fall through
+                            strcpy(Ctrl[r].s, text);
+                            break; }
 
         case CTRL_DISPLAYBOX:
         case CTRL_TEXTBOX:

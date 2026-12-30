@@ -365,7 +365,7 @@ void CallCFuncmSec(void){
 void CallExecuteProgram(char *p) {
     char *nextstmtSaved = nextstmt;
     LocalIndex++;
-    ExecuteProgram(p);
+    ExecuteApart(p);
     nextstmt = nextstmtSaved;
     LocalIndex--;
     TempMemoryIsChanged = true;                                     // signal that temporary memory should be checked

@@ -569,8 +569,8 @@ void cmd_sort(void){
 }
 */
 void fun_datetime(void){
-    sret = GetTempStrMemory();                                    // this will last for the life of the command
 	if(checkstring(ep, "NOW")){
+	    sret = GetTempStrMemory();                                  // (after the argument below, which changes sret)
 	    RtcGetTime();									// disable the timer interrupt to prevent any conflicts while updating
 	    IntToStrPad(sret, day, '0', 2, 10);
 	    sret[2] = '-'; IntToStrPad(sret + 3, month, '0', 2, 10);
@@ -596,6 +596,7 @@ void fun_datetime(void){
 	    if(word && findvar(ep, V_NOFIND_NULL | V_QUIET) != NULL && !(VREC(VarIndex)->type & T_STR)) word = 0;
 	    time_t timestamp = word ? (time_t)ClockUTC() : getint(ep, -2147483648LL, 2147483647LL);    // (0x80000000 was +2147483648: every number was refused) /* See README.md if your system lacks timegm(). */
 	    tm=gmtime(&timestamp);
+	    sret = GetTempStrMemory();
 	    IntToStrPad(sret, tm->tm_mday, '0', 2, 10);
 	    sret[2] = '-'; IntToStrPad(sret + 3, tm->tm_mon+1, '0', 2, 10);
 	    sret[5] = '-'; IntToStr(sret + 6, tm->tm_year+1900, 10);
@@ -680,8 +681,9 @@ void fun_format(void) {
 			error("Illegal character in format specification");
 	}
 	if(inspec != 2) error("Format specification not found");
+	MMFLOAT v = getnumber(argv[0]);								// (before sret is set: a string function in the number, FORMAT$(LEN(STR$(x))), sets sret too)
 	sret = GetTempStrMemory();									// this will last for the life of the command
-	if(snprintf(sret, STRINGSIZE, fmt, getnumber(argv[0])) > MAXSTRLEN) error("String too long");   // (a width of 300 overran sret)
+	if(snprintf(sret, STRINGSIZE, fmt, v) > MAXSTRLEN) error("String too long");   // (a width of 300 overran sret)
 	CtoM(sret);
 	targ=T_STR;
 }
@@ -920,6 +922,11 @@ void cmd_pause(void) {
     PauseFor(getnumber(cmdline), pausetoken);
 }
 
+// a position v in a long string of max characters. Checked last: a FUNCTION in an argument can change the array's length
+static void LongCheck(long long int v, long long int max) {
+    if(v < 1 || v > max) error("~ is invalid (valid is ~ to ~)", v, 1LL, max);
+}
+
 void cmd_longString(void){
     char *tp;
     tp = checkstring(cmdline, (char *)"SETBYTE");
@@ -946,10 +953,10 @@ void cmd_longString(void){
         int i,j,nbr;
         getargs(&tp, 3, (char *)",");
         if(argc != 3)error("Argument count");
+        p=(char *)getstring(argv[2]);                               // (first: a FUNCTION in it can add to the same array)
         j=parseintegerarray(argv[0],&dest,1,1,NULL,true, NULL)-1;
         q=(char *)&dest[1];
         q+=dest[0];
-        p=(char *)getstring(argv[2]);
         nbr = i = *p++;
         if(j*8 < dest[0]+i)error("Integer array too small");
         while(i--)*q++=*p++;
@@ -959,14 +966,15 @@ void cmd_longString(void){
     tp = checkstring(cmdline, (char *)"TRIM");
     if(tp){
         int64_t *dest=NULL;
-        uint32_t trim;
+        long long int trim;
         char *p, *q=NULL;
         int i;
         getargs(&tp, 3, (char *)",");
         if(argc != 3)error("Argument count");
+        trim=getinteger(argv[2]);                                   // (first: a FUNCTION in it can shorten the array)
         parseintegerarray(argv[0],&dest,1,1,NULL,true, NULL);
+        LongCheck(trim, dest[0]);
         q=(char *)&dest[1];
-        trim=getint(argv[2],1,dest[0]);
         i = dest[0]-trim;
         p=q+trim;
         while(i--)*q++=*p++;
@@ -978,13 +986,15 @@ void cmd_longString(void){
         int64_t *dest=NULL;
         char *p=NULL;
         char *q=NULL;
-        int i,nbr;
+        int i;
+        long long int nbr;
         getargs(&tp, 5, (char *)",");
         if(argc != 5)error("Argument count");
-        parseintegerarray(argv[0],&dest,1,1,NULL,true, NULL);
+        nbr=getinteger(argv[4]);                                    // (first: a FUNCTION in it can change the text's variable, which
+        p=(char *)getstring(argv[2]);                               // getstring() does not copy, and one in either can change the
+        parseintegerarray(argv[0],&dest,1,1,NULL,true, NULL);       // array: so the position is checked last)
+        LongCheck(nbr, dest[0]-*p+1);
         q=(char *)&dest[1];
-        p=(char *)getstring(argv[2]);
-        nbr=getint(argv[4],1,dest[0]-*p+1);
         q+=nbr-1;
         i = *p++;
         while(i--)*q++=*p++;
@@ -999,10 +1009,10 @@ void cmd_longString(void){
         getargs(&tp, 5, ( char *)",");
         if(argc != 5)error("Argument count");
         int64_t nbr=getint(argv[2], 0, 0x7FFFFFFF);
+        p=(char *)getstring(argv[4]);                               // (before the array is emptied: the text can be made from it)
         j=parseintegerarray(argv[0],&dest,1,1,NULL,true, NULL)-1;
         q=(char *)&dest[1];
         dest[0]=0;
-        p=(char *)getstring(argv[4]);
         if(nbr> *p)nbr=*p;
         i=nbr;                                                      // (the count as cut to the string: nbr was copied)
         p++;
@@ -1056,16 +1066,17 @@ void cmd_longString(void){
        int64_t *dest=NULL, *src=NULL;
         char *p=NULL;
         char *q=NULL;
-        int i,j,nbr,start;
+        int i,j,nbr=0x7FFFFFFF;
+        long long int start;
         getargs(&tp, 7,(char *)",");
         if(argc < 5)error("Argument count");
+        start=getinteger(argv[4]);                                  // (the numbers first: a FUNCTION in one can change the arrays)
+        if(argc==7)nbr=getint(argv[6], 0, 0x7FFFFFFF);
         j=parseintegerarray(argv[0],&dest,1,1,NULL,true, NULL)-1;
         q=(char *)&dest[1];
         parseintegerarray(argv[2],&src,2,1,NULL,false, NULL);
+        LongCheck(start, src[0]);
         p=(char *)&src[1];
-        start=getint(argv[4],1,src[0]);
-        if(argc==7)nbr=getint(argv[6], 0, 0x7FFFFFFF);
-        else nbr=src[0];
         p+=start-1;
         if(nbr > src[0] - start + 1){                               // (nbr+start could overflow: the PicoMite's #72)
             nbr=src[0]-start+1;
@@ -2241,7 +2252,6 @@ void fun_day(void) {
     tm=&tma;
     time_t time_of_day;
     int i;
-    sret = GetTempStrMemory();                                    // this will last for the life of the command
     int d, m, y;
     if(!checkstring(ep, "NOW"))
     {
@@ -2268,9 +2278,11 @@ void fun_day(void) {
         tm=gmtime(&time_of_day);
         i=tm->tm_wday;
         if(i==0)i=7;
+        sret = GetTempStrMemory();                                  // (after the argument, which changes sret)
     	strcpy(sret,daystrings[i]);
     } else {
         RtcGetTime();									// disable the timer interrupt to prevent any conflicts while updating
+        sret = GetTempStrMemory();
     	strcpy(sret,daystrings[day_of_week]);
     }
     CtoM(sret);
@@ -2889,6 +2901,7 @@ void OPTSIZE fun_info(void){
 	if(tp){
 		int pin;
 		if(PinArgGP(tp, &pin) < 0 && (pin < 1 || pin > NBRPINS)) error("% is invalid (valid is % to %)", pin, 1, NBRPINS);
+		sret = GetTempStrMemory();                                  // (the argument has changed it)
 		if(IsInvalidPin(pin))strcpy(sret,"Invalid");                // (and a GP name with no pin here)
 		else if(ExtCurrentConfig[pin] >= EXT_COM_RESERVED)strcpy(sret,"Reserved");   // (100 up: a bit test took a period,
 		                                                            // counting or interrupt input for one)
@@ -3026,10 +3039,10 @@ void OPTSIZE fun_info(void){
 	if(tp){
 		int i;
 	    char *p;
-		targ=T_INT;
 	    DIR dir;
 	    char rp[STRINGSIZE],oldfilepath[STRINGSIZE];
 	    p = strupr(getFstring(tp));  // get the directory name and convert to a standard C string
+		targ=T_INT;                                                 // (after the name: a string function or a join in it sets targ, and the returns below kept that)
 	    for(i=0;i<strlen(p);i++)if(p[i]=='\\')p[i]='/';  //allow backslash for the DOS oldies
 	    if(strcmp(p,".")==0){iret=1;return;} //nothing to do
 	    if(strlen(p)==0){iret=1;return;};//nothing to do
@@ -3049,6 +3062,7 @@ void OPTSIZE fun_info(void){
 	    if(!InitSDCard()) { //If no disk restore the old path and return
 	    	strcpy(filepath,oldfilepath);
 	    	DriveCurrent();
+	    	iret = 0;                                               // (whatever was in it before: a function in the name sets it)
 	    	return;
 	    }
 		FSerror = f_opendir(&dir, &filepath[2]); //finally change directory always using an absolute pathname
@@ -3101,6 +3115,7 @@ void OPTSIZE fun_info(void){
 		mymemset(&djd,0,sizeof(DIR));
 		mymemset(&fnod,0,sizeof(FILINFO));
 		char *p = getFstring(tp);
+		sret = GetTempStrMemory();                                  // (after the name, which sets sret if it is a function or a join: a missing file gave the name back, not "")
 		if(p[strlen(p)-1]=='\\' || p[strlen(p)-1]=='/')p[strlen(p)-1]=0;
 		SplitPath(p, q, pp);                                        // (checked: copied unchecked before, #22)
 		if(pp[0]==0)strcpy(pp,"*");
@@ -4574,8 +4589,7 @@ void fun_json(void){
     char field[64], num[8];
     getargs(&ep, 3, ",");
     if(argc != 3) error("Argument count");
-    sret = GetTempStrMemory();
-    a = GetTempStrMemory();
+    a = GetTempStrMemory();                                         // the result (sret, set at the end, as the arguments change it)
     ptr1 = findvar(argv[0], V_FIND | V_EMPTY_OK);
     CHECK_STRUCT_MEMBER_ARRAY();
     if(VREC(VarIndex)->type & T_INT) {
@@ -4649,8 +4663,8 @@ void fun_json(void){
     if(cJSON_IsBool(root)) {
         int64_t tempint = root->valueint;
         json_arena_reset();
-        strcpy(sret, tempint ? "true" : "false");
-        sret = CtoM(sret);
+        strcpy(a, tempint ? "true" : "false");
+        sret = CtoM(a);
         targ = T_STR;
         return;
     }

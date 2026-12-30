@@ -3010,8 +3010,9 @@ void fun_math(void)
 			}
 			else if ((tp = checkstring(&ep[2], "MOD")))
 			{
-				MMFLOAT a = (MMFLOAT)crealf(getComplex(tp));
-				MMFLOAT b = (MMFLOAT)cimagf(getComplex(tp));
+				fcplx z = getComplex(tp);							// (once: a FUNCTION there can give another each time)
+				MMFLOAT a = (MMFLOAT)crealf(z);
+				MMFLOAT b = (MMFLOAT)cimagf(z);
 				a *= a;
 				b *= b;
 				b += a;
@@ -3020,8 +3021,9 @@ void fun_math(void)
 			}
 			else if ((tp = checkstring(&ep[2], "PHASE")))
 			{
-				MMFLOAT a = (MMFLOAT)crealf(getComplex(tp));
-				MMFLOAT b = (MMFLOAT)cimagf(getComplex(tp));
+				fcplx z = getComplex(tp);							// (once: a FUNCTION there can give another each time)
+				MMFLOAT a = (MMFLOAT)crealf(z);
+				MMFLOAT b = (MMFLOAT)cimagf(z);
 				fret = atan2(b, a);
 				if (useoptionangle)
 					fret *= optionangle;
