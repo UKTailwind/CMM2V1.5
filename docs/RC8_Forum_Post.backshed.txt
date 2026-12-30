@@ -1,0 +1,84 @@
+[CENTER][SIZE=5][COLOR=BLUE][B]Colour Maximite 2: MMBasic 8.00.00RC8, the eighth release candidate of version 8[/B][/COLOR][/SIZE][/CENTER]
+[I]DRAFT: not released yet, not to be posted.[/I]
+
+[B]https://github.com/UKTailwind/CMM2V1.5/releases/tag/v8.00.00RC8[/B]
+
+The eighth release candidate of version 8 of MMBasic for the Colour Maximite 2 is on GitHub. It is the latest release, and takes over from 8.00.00RC7. One firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
+
+
+[SIZE=4][COLOR=BLUE][B]What is new since 8.00.00RC7[/B][/COLOR][/SIZE]
+• [B]Your programs can print.[/B] Open "LPT1:" as you would a file, and what you write to it comes out of a printer on your network when you close it.
+• [B]printer.app prints by itself too:[/B] listings, text files, and JPG, PNG and BMP pictures, on A4 or US letter paper.
+• [B]TrueType fonts.[/B] TEXT, FONT, PRINT and the GUI controls can write with the .ttf files that a PC uses, at any size from 6 to 250 pixels, with smooth edges. Four free fonts come with the programs zip, in its [B]ttf[/B] folder, which goes on the card as A:/ttf. The App User Guide says how to add fonts from your PC for your own use.
+• [B]More listings can go to a file or the printer.[/B] LIST VARIABLES, OPTIONS, PAGES, TYPE, COMMANDS, FUNCTIONS and COLLISIONS, and MEMORY, now take a file number, as LIST PINS #1 did already.
+• [B]The WiFi joins again by itself[/B] when the network has been away, after a router restarts for example. Your program and its web server run on meanwhile. Before, a program could wait for the network for ever.
+• [B]A ZX81 and ZX80 emulator[/B] is in the programs zip. It is Ian Jordan's picozx81, at the ZX81's full speed.
+
+This prints a reading and the state of the I/O pins:
+
+[CODE]OPEN "LPT1:" FOR OUTPUT AS #1
+PRINT #1, "Temperature: "; t
+LIST PINS #1
+CLOSE #1[/CODE]
+
+
+[SIZE=4][COLOR=BLUE][B]Fixed[/B][/COLOR][/SIZE]
+• [B]The picture slipping sideways in the large video modes,[/B] 1280x720 above all, while a program copied pages on a Generation 2 or 3. Each line was drawn a little further to the right than the one above it. Earlier versions have the fault as well.
+• [B]LOAD CONTEXT and SAVE CONTEXT CLEAR inside a loop[/B] could end the loop early or never, or spoil another variable. RC7 and all the earlier version 8 releases have the fault.
+• [B]LOAD FONT with a .FNT file[/B] had four faults. The main one: a font loaded at the prompt was lost at the next line typed.
+• [B]The editor drew the screen shifted sideways[/B] after End on a long line and then some other keys, and a mouse click in Tera Term then put the cursor on the wrong character. Thank you to Frank N. Furter for reporting the first.
+• [B]Sending many files by TFTP[/B] to a Colour Maximite 2 waiting at its prompt used up its internal memory: after about 250 files one failed with "Not enough internal memory". RC7 has the fault.
+• [B]Wrong results when an argument is worked out with a function, joined strings or a FUNCTION of your own.[/B] FORMAT$(LEN(STR$(12345)),"%g") gave 12345, not 5. I had all of MMBasic searched for more of the same kind and more than 30 are corrected, in FORMAT$, BIN2STR$, DATETIME$, DAY$, JSON$, INSTR, ABS, EVAL, CALL( and others: the release notes list them. Earlier versions have them too.
+• [B]ON ERROR SKIP before a SUB call with an argument that fails[/B] could make the SUB you were in return twice, and clear the program's variables.
+• [B]A web server program[/B] no longer stops with "No response to request" when it is slow to answer: that is only a warning now. Large pages through the USB Wi-Fi adapter are no longer cut short.
+
+
+[SIZE=4][COLOR=BLUE][B]Setting up a printer[/B][/COLOR][/SIZE]
+Copy the [B]printer[/B] folder of the new programs zip to the root of the SD card. Then tell the program once what your printer is, with your printer's own address in place of the one here. Use one of these three lines.
+
+An Epson inkjet that takes ESC/P-R:
+
+[CODE]RUN "A:/printer/printer.app", "-a 192.168.1.20"[/CODE]
+
+Any make that has AirPrint or IPP Everywhere, as most sold since about 2012 have:
+
+[CODE]RUN "A:/printer/printer.app", "-a ipp:192.168.1.20"[/CODE]
+
+A laser printer that takes PCL:
+
+[CODE]RUN "A:/printer/printer.app", "-p pcl -a 192.168.1.20"[/CODE]
+
+It has printed so far on an Epson PX720WD, ET-7700 and XP-3100, an HP Color LaserJet Pro M252n and ENVY 6400, a Canon TS8351a and a Lexmark C431adw. Thank you to Gerald, Romeo, Jim, Joachim and Tom for trying it on theirs. If yours is not one of these, please tell me how it goes. The App User Guide has a chapter on it, Printing, with the rest.
+
+
+[SIZE=4][COLOR=BLUE][B]What to watch for[/B][/COLOR][/SIZE]
+• [B]Generation 2 owners, please read this one.[/B] The main memory of a Generation 2 or 3 is now read with a faster timing. It is within what the memory chip is specified for, and ran for 30 minutes under load on a Generation 2 and on a Generation 3 without an error. That is still only a few boards. If yours restarts, stops, or shows wrong pixels where RC7 did not, please tell me, and go back to RC7.
+• [B]CLOSE of LPT1:[/B] waits until the printer has everything, and stops any sound that is playing. If a program ends without CLOSE, nothing is printed.
+• [B]LPT1: takes only text.[/B] To print the screen, save it with SAVE IMAGE and give the file to printer.app.
+• [B]A Generation 1[/B] can still show the slipping picture in its largest modes. The cure made copying much slower in one of them, so it is left as it was.
+
+
+[SIZE=4][COLOR=BLUE][B]The programs zip[/B][/COLOR][/SIZE]
+New: [B]printer[/B], [B]ttf[/B] and [B]zx81[/B]. The ZX81's ROM is still copyright and is not in the zip: the App User Guide says where to get it. RC7's zip was replaced twice on 27 December. If yours is older than that, [B]atarist[/B] (the screen after you leave the Atari ST emulator) and [B]quest[/B] (Full Throttle's pictures after a video) are corrected too. Nothing else has changed.
+
+
+[SIZE=4][COLOR=BLUE][B]The USB Wi-Fi adapter: new firmware, 0.8[/B][/COLOR][/SIZE]
+If you use a Pico W or a Pico 2 W as the USB Wi-Fi adapter, please load version 0.8 on it. With the older ones a web server on the Colour Maximite 2 could be out of reach for up to two minutes after a restart. Hold down the adapter's BOOTSEL button while you plug it into a PC, and copy [B]usbwifi_adapter_picow_v0.8.uf2[/B] or [B]usbwifi_adapter_pico2w_v0.8.uf2[/B] to the drive that appears.
+
+
+[SIZE=4][COLOR=BLUE][B]Before you update[/B][/COLOR][/SIZE]
+Save the options first, and the program in memory to the SD card:
+
+[CODE]OPTION DISK SAVE "A:/myoptions"[/CODE]
+
+Write the firmware, then:
+
+[CODE]OPTION DISK LOAD "A:/myoptions"[/CODE]
+
+A file saved under RC7 loads into RC8 as it is, and the flash library comes back with it. The console runs at 115200 baud until the options are loaded. Coming from version 7, read "Before you update" in 8.00.00b1's notes (in Release_Notes_8.00.00RC8_full.md) first.
+
+
+[SIZE=4][COLOR=BLUE][B]Tested[/B][/COLOR][/SIZE]
+The conformance suite passed on a Generation 1, a Generation 2 and a Generation 3, with more than 2,270 checks on each and no failures. (The Generation 1 had the build before the last corrections.) Printing from BASIC, the TrueType fonts and the editor's corrections were tried on all three as well. The cure for the slipping picture was measured on a Generation 3. The ZX81 has been run on a Generation 3 and, briefly, on the other two, so I would like to hear how it does on yours, and with a USB keyboard or a gamepad.
+
+The full release notes are in the next post and on GitHub, with how each change was tested and the known problems. Please report problems here, or as an issue at https://github.com/UKTailwind/CMM2V1.5/issues.

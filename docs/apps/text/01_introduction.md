@@ -44,7 +44,7 @@ You do not need to be a programmer to use any of them, apart from the C compiler
 | The Maximite Orchestra | Plays your songs with a band: you touch the chords and choose a style | A:/orchestra |
 | Text to speech | Says what you type, or a text file, in one of six voices, and gives PLAY TTS its voices | A:/tts |
 | Printing | Prints listings, text files and pictures on a network printer, and what a program writes to LPT1: | A:/printer |
-| TrueType fonts | The fonts, and the module that draws them, for the commands LOAD FONT, TEXT, FONT and PRINT. See TrueType Fonts in the User Manual's chapter Graphics Functions | A:/ttf |
+| TrueType fonts | The fonts, and the module that draws them, for the commands LOAD FONT, TEXT, FONT and PRINT. You can add fonts from your PC | A:/ttf |
 | Neural networks | Recognises a digit you draw and what is in a photograph, and shows a network learning | A:/nn |
 | GitHub | Keeps a folder of the SD card in step with a repository on GitHub (the GIT command) | A:/git |
 

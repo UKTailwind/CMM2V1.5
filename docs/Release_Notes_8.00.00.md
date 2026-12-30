@@ -2,6 +2,280 @@
 
 *The notes of every 8.00 beta and release candidate, newest first. 8.00.00b1's are compared with 7.00.00RC6, the last release of version 7; each later one's with the one released before it. Made by tools/v8notes.py from docs/Release_Notes_8.00.00*.md.*
 
+## 8.00.00RC8 (30 December 2026)
+
+*30 December 2026. DRAFT: 8.00.00RC8 is not released yet. The last tests on the Generation 2, and the ones on the Generation 1 with this firmware, are still to finish. Compared with 8.00.00RC7, the last version released, and its programs zip as last replaced on 27 December.*
+
+This is the eighth release candidate of MMBasic 8.00 for the Colour Maximite 2. Please report problems on the Back Shed forum, or as an issue at https://github.com/UKTailwind/CMM2V1.5/issues.
+
+The same firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
+
+8.00.00RC8 brings:
+
+- **Printing on a network printer.** A BASIC program opens "LPT1:" as it opens a file, and what it writes there is printed when it closes it. The new printer.app in the programs zip does the printing, and also prints listings, text files and pictures by itself.
+- **Eight more listings can be sent to a file or the printer** with #n: LIST OPTIONS, VARIABLES, COLLISIONS, PAGES, TYPE, COMMANDS and FUNCTIONS, and MEMORY, beside those that could be already.
+- **TrueType fonts,** the .ttf files that a PC uses, for TEXT, FONT, PRINT and the GUI controls: any size from 6 to 250 pixels, with smooth edges.
+- **LOAD CONTEXT and SAVE CONTEXT CLEAR work inside a loop.** With 8.00.00RC7 they could end the loop early, or never.
+- **The picture no longer slips sideways** in 1280x720 and other large video modes of a Generation 2 or 3 while pages are being copied.
+- **A ZX81 and ZX80 emulator** in the programs zip.
+- **Right results when an argument is worked out with a function,** joined strings or a FUNCTION of the program's own. FORMAT$, INSTR, EVAL, ON ERROR SKIP and many others could go wrong. More than 30 faults of this kind are corrected: see Faults put right.
+- **A WiFi network that is lost is joined again by itself.**
+
+**On a Generation 2 or 3 the main memory is now read with a faster timing.** It is within what the memory chip is specified for and has been tested at length on a Generation 2 and a Generation 3, but on few boards: see Known problems.
+
+### Before you update
+
+**From 8.00.00RC7:** save the options first and load them again afterwards, as with every update. Writing the firmware erases them:
+
+```
+OPTION DISK SAVE "A:/myoptions"
+```
+
+Then write the firmware, and:
+
+```
+OPTION DISK LOAD "A:/myoptions"
+```
+
+The options are of the same form as 8.00.00RC7's, so the file loads as it is, and goes back to 8.00.00RC7 as it is. The console runs at 115200 baud until the options are loaded. Save the program in memory to the SD card first: version 8 does not keep it over a reset.
+
+The flash library is kept, and comes back with the options. .lib files and flash slots saved by 8.00.00RC7 load: no command has been added, so no token has moved. The loadable programs' services are still version 27: the programs of 8.00.00RC7's zip run as they are.
+
+**To print,** copy the printer folder of the new programs zip to the card as A:/printer. OPEN "LPT1:" needs it.
+
+**To use TrueType fonts,** copy the ttf folder of the new programs zip to the card as A:/ttf.
+
+**The USB Wi-Fi adapter's firmware is version 0.8.** With the earlier ones a web server on the Colour Maximite 2 could be out of reach for up to two minutes after a restart, and a network that vanishes was not always reported, so that it is joined again. 0.8 also ends one connection, and not the whole adapter, when it runs out of memory, and gives up a closed connection whose data nobody takes after 30 seconds: these two have not been made to happen in a test. An adapter with an earlier version goes on working. Load 0.8 on an adapter that you have already: hold down its BOOTSEL button while plugging it into a PC, and copy usbwifi_adapter_picow_v0.8.uf2 (a Pico W) or usbwifi_adapter_pico2w_v0.8.uf2 (a Pico 2 W) to the drive that appears.
+
+**From 7.00:** read "Before you update" in 8.00.00b1's notes first (they are in Release_Notes_8.00.00.md, the notes of every 8.00 version): the program held in the flash is lost, and the library and flash slots must be saved again. Everything there applies to 8.00.00RC8 too.
+
+**Going back to 8.00.00RC7:** write it as you wrote this one, and OPTION DISK LOAD the options file. A context that 8.00.00RC8 saved with SAVE CONTEXT cannot be loaded by 8.00.00RC7 ("Invalid context file"). 8.00.00RC8 is made to load the ones that 8.00.00RC7 saved.
+
+### What is new
+
+#### OPEN "LPT1:": printing from a BASIC program
+
+```
+OPEN "LPT1:" FOR OUTPUT AS #1
+PRINT #1, "Temperature: "; t
+LIST PINS #1
+CLOSE #1
+```
+
+- **The printer** must be on your network, and the Colour Maximite 2 needs WiFi with its network set by OPTION WIFI. Which printers can be used is under printer.app, below.
+- **Set the printer's address once,** with printer.app:
+
+```
+RUN "A:/printer/printer.app", "-a 192.168.1.20"
+```
+
+- **CLOSE prints it.** The program waits until the printer has everything, and then goes on. CLOSE stops any sound that is playing.
+- **If it cannot be printed** the reason is shown and CLOSE gives an error. The text stays in A:/printer/printout.txt.
+- **Nothing is printed without CLOSE,** if the program ends or stops with an error for example.
+- **Options** go after the colon: OPEN "LPT1:-d" FOR OUTPUT AS #1 prints on both sides of the paper, if the printer can.
+- **The page** has 62 lines of 80 characters on A4 paper, or 58 on US letter, in black. Its heading has the program's name, the date and time, and the page number. CHR$(12) starts a new page.
+- **Only text** can be written to LPT1:. For a picture, or the screen, save it with SAVE IMAGE and give its name to printer.app.
+- **One LPT1:** can be open at a time, and it cannot be used in a thread.
+
+HELP OPEN shows the new form.
+
+#### TrueType fonts
+
+```
+LOAD FONT "DejaVuSans", 10, 24
+TEXT 400, 100, "Hello", "CM", 10
+TEXT 400, 200, "Hello", "CM", 10, 60, RGB(yellow), -1
+```
+
+- **LOAD FONT file$ [, [#]font [, pixels [, smooth]]]** loads a .ttf file as font 2 to 5 or 8 to 16. A .FNT file loads into font 8 as before.
+- **TEXT and FONT** take the font's number, or its name in quotes. The size is 6 to 250 pixels, or 1 to 5 times the size it was loaded with. A background of -1 draws only the letters, with their edges mixed into the picture.
+- **PRINT and the GUI controls** write with it after FONT. PRINT's commas still line up in columns.
+- **FONT CLOSE** gives a font's memory back.
+- **MM.INFO(TEXT WIDTH text$, font, size)** is how wide a text is, and **MM.INFO(TEXT FIT text$, pixels, font, size)** how many of its characters go into a width. Both work with the built-in fonts too.
+- **Four free fonts** are in the zip's ttf folder: DejaVu Sans, Sans Bold, Serif and Sans Mono. You can add your own .ttf files. OpenType fonts in .otf files cannot be used.
+- **The command prompt and the editor** stay in the built-in fonts, and so does what is typed to INPUT.
+
+It works in every colour depth, and more colours give smoother edges. The User Manual has a section on it, TrueType Fonts, in the chapter Graphics Functions. RUN "A:/ttf/ttfdemo.bas" shows what it can do.
+
+#### Listings to a file or the printer
+
+LIST OPTIONS, LIST VARIABLES, LIST COLLISIONS, LIST PAGES, LIST TYPE, LIST COMMANDS, LIST FUNCTIONS and MEMORY take a file number, as LIST PINS #n and OPTION LIST #n did already:
+
+```
+OPEN "A:/vars.txt" FOR OUTPUT AS #1
+LIST VARIABLES #1
+MEMORY #1
+CLOSE #1
+```
+
+The number can be a file's, a serial port's or LPT1:'s. LIST COMMANDS and LIST FUNCTIONS are then in four columns, whatever the video mode.
+
+### Faults put right
+
+- **The picture slipping sideways in large video modes** (Generation 2 and 3). While pages were being copied (PAGE COPY, or the copies that a loadable program makes), the display could get its pixels late, and each line was drawn further to the right than the one above it. It was worst at 1280x720 in 16-bit colour. The display's reads of the memory no longer wait behind the copy's. 8.00.00RC7 and earlier versions have the fault. A Generation 1 has it too, and is not changed: see Known problems.
+- **Many files sent by TFTP to a Colour Maximite 2 waiting at its prompt** used up its internal memory. Each file sent or fetched kept 768 bytes until the next command was typed, and after about 250 of them one failed with "Not enough internal memory". The memory is now given back at once. 8.00.00RC7 has the fault.
+- **LOAD CONTEXT and SAVE CONTEXT CLEAR inside a FOR or DO loop.** The loop could end early or never, or another variable or an array could be spoilt. 8.00.00RC7 and every version 8 before it have the fault. Variables that are there as they were saved now stay where they are in memory. If a running FOR's counter is in an array or a structure, SAVE CONTEXT CLEAR ends that loop.
+- **LOAD FONT with a .FNT file:** a font loaded at the prompt was lost at the next line typed, the memory of the font before it was not given back, an error in the file left the file open and the old font gone, and font 8 loaded while it was in use kept the old font's size for new lines.
+- **The editor drew the screen shifted sideways** after End on a line wider than the screen, followed by some other keys (End again, F9, Page Up and Page Down from the edge of the screen). Reported by Frank N. Furter.
+- **A mouse click in a terminal** (Tera Term's, for example) after End on such a line put the editor's cursor on the wrong character. The Colour Maximite 2's own mouse did not have the fault.
+- **ON ERROR SKIP and a SUB or FUNCTION called with an argument that fails.** If another of its arguments had called a FUNCTION first, the SUB that the program was in returned twice. That cleared the program's variables, or stopped it with "Nothing to return to".
+- **Wrong results when an argument is worked out with a function, with joined strings or with a FUNCTION of the program's own.** FORMAT$(LEN(STR$(12345)),"%g") gave 12345, not 5. 8.00.00RC7 and earlier versions have these faults. All of MMBasic was searched for more of the kind, and these are corrected:
+  - **An empty or wrong string** from FORMAT$, BIN2STR$, DATETIME$, DAY$, JSON$, MM.INFO(PIN ...), MM.INFO(MODIFIED ...) and INPUT$ at the end of a file.
+  - **A wrong number, or an error that was not one,** from ABS, EVAL, DISTANCE, RGB with a transparency, MM.INFO(EXISTS DIR ...), CALL( with its name made by a function, and ON n GOSUB with a LOCAL variable in a line number.
+  - **An argument worked out twice** by INSTR, MATH(C_MOD ...) and MATH(C_PHASE ...): INSTR(INPUT$(10,#1),"x") read 20 characters. A FUNCTION in the index of a BYVAL argument ran twice too, so MySub a(Next()) got the wrong element.
+  - **Text lost** when LONGSTRING LOAD's text came from the same array, when a FUNCTION in LONGSTRING APPEND's text appended to the same array, or a GUI caption's new text from its old: CTRLVAL(#1) = CTRLVAL(#1) + "!".
+  - **LONGSTRING REPLACE, TRIM and MID** with a FUNCTION for a number that shortens the long string: memory past its end was moved or written.
+  - **An array's element as an SQL value,** such as v(Next()): the FUNCTION ran twice and another element was stored.
+  - **An array's index** that asks for another array's size, a(BOUND(b())), and a structure's member with an index, s(0).v(i).
+  - **DIR$, POLYGON, PIXEL FILL, LOAD JPG, the I2C commands and the SQL commands** with a FUNCTION in an argument that uses the same command itself. PIXEL FILL could restart the computer.
+  - **CONTROLLER ... OPEN** with the name of an interrupt that is not in the program: PAUSE never ended after it. CONTROLLER MOUSE OPEN on the third I2C port could do the same.
+- **ON ERROR SKIP or ON ERROR IGNORE inside a FUNCTION.** If the statement that called the FUNCTION then had an error itself, the computer restarted.
+- **POLYGON with a comma after its last argument** drew nothing, and without its y coordinates it could draw a shape from whatever was in memory. That is an error now.
+- **One member of a structure, such as s(3).x, given to a SUB that takes an array** was accepted, and the SUB could then write past it. It gives "Expected an array".
+- **A web server's program stopped with "No response to request from connection no. n"** when it did not answer a request in time. See What behaves differently.
+- **WEB TRANSMIT FILE of a file that is not there** kept the client waiting for 5 seconds before its 404.
+- **Large answers through the USB Wi-Fi adapter were cut short** after about 3KB to 4KB.
+- **After a restart, a web server through the USB Wi-Fi adapter could not be reached** for up to two minutes if it had served a page just before. This is mended in the adapter's own firmware, 0.8: see Before you update.
+
+### What behaves differently
+
+- **With OPTION COMPILE ON, an IF block whose ELSEIF calls a FUNCTION of the program** is interpreted, not compiled, so that an error skipped inside that FUNCTION goes to the right place. One with only MMBasic's own functions in it is compiled as before.
+- **A web request that the program does not answer in time** gives the warning "No response to request from connection no. n" and the connection is closed. It used to be an error, which ended the program.
+- **A WiFi network that is lost is joined again by itself.** If the network of OPTION WIFI goes away for more than 10 seconds, as when a router restarts, the Colour Maximite 2 tries to join it again, at first every few seconds and then every 30, until it is back. The program and its web server run on. Before, it could stay without a network until WEB CONNECT or a restart.
+- **PAGE COPY at 1280x720** in 16-bit colour takes about 7% longer on a Generation 2 or 3, as the display now comes first.
+- **The main memory of a Generation 2 or 3** is read with one clock less of delay (a CAS latency of 2, where it was 3). By itself this took Quake from 56.5 to 58.0 frames a second. Giving the display its priority costs Quake about 1%, so expect little difference in speed overall.
+
+### Structural changes
+
+For those who build the firmware or study its source:
+
+- **docs/Evaluator_Globals_Faults.md** describes the kind of fault behind the wrong results above, how to write a command or function without it, and what is still to be corrected.
+- **OPEN "LPT1:"** is Src/Lpt.c. It writes a file, and CLOSE runs A:/printer/printer.app on it with LoaderApp() (Src/Loader.c), which runs a loadable program for a command and gives its exit code.
+- **TrueType fonts** are Src/TTF.c and a module, A:/ttf/ttf.mod, made from apps/ttf with FreeType 2.15.0. The first LOAD FONT of a .ttf file loads the module, so a program that does not use such a font loses no memory. Inc/ttfmod.h is the table between the two.
+- **The keyboard tables** are in smaller types, which gives 3.6KB of bank 1 back.
+- **The SDRAM** (RAMSETUP in Src/main.c): the CAS latency is 2 on a Generation 2 and 3, and the refresh counter is worked out for the clock in use, less the 20 clocks that the reference manual asks for: 917 at 120MHz and 761 at 100MHz. A Generation 1 keeps a latency of 3 and its own counter.
+- **The FMC's bank 1,** which nothing uses, is turned off on every generation. It is on after a reset, and the processor may read ahead into it and hold up the SDRAM. The line that was meant to turn it off wrote the bank's timing register in place of its control register.
+- **The FMC's port of the AXI interconnect** passes on one read at a time (0x51006008 = 1) on a Generation 2 and 3. The display's higher priority has no effect on reads that are already queued at the FMC.
+- **Unchanged:** the tokens (image format 7), the options (layout 9) and the loadable programs' services (version 27).
+
+### The programs
+
+CMM2_Programs_8.00.00RC8.zip is 8.00.00RC7's zip, as last replaced on 27 December, with:
+
+- **printer** (new): printer.app 1.11, which prints text files, .BAS listings and pictures (JPG, PNG and BMP) on a printer on your network. It is what OPEN "LPT1:" uses. printer_guide.md in the folder is its manual.
+- **ttf** (new): the TrueType fonts' module, four fonts and a demonstration. ttf_guide.md in the repository (apps/ttf) says more.
+- **zx81** (new): the Sinclair ZX81 and ZX80 emulator picozx81. The ZX81's ROM is not in the zip, as it is still copyright: the App User Guide says where to find it.
+- **README.txt and GETTING_STARTED.txt** for this version.
+
+8.00.00RC7's zip was replaced twice on 27 December. If yours is older than that, these are new to you as well:
+
+- **atarist:** MMBasic's screen is no longer slow and corrupted after you leave the Atari ST emulator with F12.
+- **quest:** ScummVM no longer scrambles Full Throttle's pictures after a video, and the riders in its motorcycle fights can be steered.
+
+The other programs have not changed.
+
+#### printer.app
+
+```
+RUN "A:/printer/printer.app", "listing.bas"
+RUN "A:/printer/printer.app", "photo.jpg"
+```
+
+Tell it once what your printer is, and it is kept:
+
+- **An Epson inkjet that takes ESC/P-R:** "-a 192.168.1.20"
+- **Any make with AirPrint or IPP Everywhere,** as most sold since about 2012 have: "-a ipp:192.168.1.20"
+- **A laser printer that takes PCL 5e,** as most that say PCL 6 do: "-p pcl -a 192.168.1.20". It prints in black only.
+
+It prints on A4 or US letter paper, and on both sides if the printer can turn the paper over. LPR, and older LaserJets, are in the guide. A printer that is connected only by USB, that takes only encrypted connections, or that works only with its maker's own Windows driver cannot be used.
+
+#### The ZX81 and ZX80
+
+It runs at the ZX81's own speed, with 1 to 48KB of memory, high resolution graphics, the ZonX and QuickSilva sound boards, Chroma's colours, LOAD and SAVE to the SD card, and snapshots. F5 shows the ZX81's keyboard, F2 lists your programs, and F8 and then Enter leaves. If you have tried a test version from the forum: since the first one, F2's list moves one file for each press of an arrow.
+
+### Tested
+
+The last corrections to go in were those for arguments worked out with a function (see Faults put right). The tests below that say "with this firmware" were run again after them on a Generation 2 and a Generation 3. On a Generation 1 they were run with the build before them.
+
+**The arguments' corrections** were each run on a Generation 2 or a Generation 3, but for the I2C commands', which was only read. A FUNCTION can still call itself as many levels deep as before, and calls are as fast.
+
+**The USB Wi-Fi adapter's firmware 0.8** was tried on a Generation 2 with a Pico W and with a Pico 2 W: answers of 6,000 to 40,000 bytes from a web server, to quick and slow clients, were all whole, and the server could be reached after each of 4 restarts that came straight after a page.
+
+**Joining a lost WiFi network again** was tried with a home's WiFi switched off for some minutes, on a Generation 3 with its own module and on a Generation 2 with a Pico W as its USB Wi-Fi adapter. Both joined by themselves when it came back, with the same address and their web server's program still running. The way back after the network has refused a join was tried on the Generation 3, by putting its WiFi into that state.
+
+**The conformance suite** (https://github.com/UKTailwind/mmbasic-conformance) has been run with this firmware on a Generation 1 (400MHz), a Generation 2 (480MHz) and a Generation 3 (480MHz), all with WiFi. On the Generation 1: 90 modules, 2,278 checks passed and none failed, 7 skipped. On the Generation 2 and on the Generation 3: 94 modules, 2,376 passed and none failed, 5 skipped. They have four modules more, args, drawargs, errfun and structarg, for the corrections above. The network's modules (GIT, TFTP and the WEB client among them) were included. Four of the skipped checks need wires that this bench does not have, one is the neural network module, whose pictures were not on the SD card, and the Generation 1's other two want blocks of 1MB and 2MB at once, for which there was no room with OPTION COMPILE ON. The suite has no test of OPEN "LPT1:", which was tried by itself, below.
+
+**TFTP to a waiting prompt:** 600 transfers in a row, files sent and fetched in turn, on a Generation 1, a Generation 2 and a Generation 3 with this firmware. Every one was right, and no memory was lost.
+
+**The SDRAM's timing** was measured on a Generation 3 at 480MHz. There were no errors in 30 minutes at 1280x720, with 31GB copied meanwhile, nor in the same test on a Generation 2 with this firmware. On the Generation 3 the memory was right up to a clock of 132MHz and failed at 136MHz, just as with the slower timing. It is used at 120MHz. Another Generation 3 had a short test, 8MB filled, copied and compared for 50 seconds, without an error, besides the conformance suite.
+
+**The slipping picture** was measured on the same Generation 3 at 1280x720 in 16-bit colour with a PAGE COPY running. Before the change 266 of the 270 lines looked at were out of place, and after it none of 1,977. With the processor copying as well, none of 1,961 were. MODE 1,32, MODE 9,16 and MODE 16,8 were also steady.
+
+**OPEN "LPT1:"** passed the 18 checks of `apps/printer/test/lpt_test.bas` on a Generation 1, a Generation 2 and a Generation 3 with this firmware. They cover the listings, the options, the errors and a missing printer.app. On the Generation 3 an earlier build, which kept the text in a file of another name, was also tried at the prompt, with Ctrl-C, with an error while it was open, and with a printer that refused, broke off or was not there. On the Generation 1, CLOSE was also tried with a printer that broke the connection at the start and at the end of a job (a PC in the printer's place): it gives an error, and the text is kept.
+
+**TrueType fonts** passed their own tests (`apps/ttf/test`) on a Generation 1 and a Generation 3, in every colour depth that each has, before the last changes were added. With this firmware the two main ones were run in 8-bit colour on those two and on a Generation 2, all 85 checks right on each. Four DejaVu fonts come with them. 12 of Windows' own fonts were also drawn on a PC by the same FreeType, at sizes 6 to 64, to look for errors in memory: there were none.
+
+**LOAD CONTEXT in a loop** has a module of its own in the suite, `context`, which 8.00.00RC7's code fails.
+
+**The editor:** 25 of the 26 scripts of `tests/editor` pass on a Generation 1, a Generation 2 and a Generation 3, worked from the serial console. The other needs a USB drive and was not run. A key sequence for each of the editor's faults above is among them.
+
+**printer.app** has printed on paper from a Colour Maximite 2 only on an Epson Stylus Photo PX720WD. People on the Back Shed forum have printed with it on an Epson ET-7700, an Epson XP-3100, an HP Color LaserJet Pro M252n (by AirPrint and by PCL), an HP ENVY 6400, a Canon PIXMA TS8351a and a Lexmark C431adw: as far as they have said, from a PicoMite, whose printer.app is made from the same source. On a Generation 1, 11 jobs for AirPrint, PCL, LPR and Epson printers were the same as those made on a PC, but for the time in their headings. The end of an AirPrint job was tried on the Generation 1 with a PC in the printer's place, which ended its answers in eight different ways: every job arrived whole.
+
+**The ZX81** was run on a Generation 3, worked from the serial console: BASIC, the menus, LOAD and SAVE, a snapshot, the ZX80, 1KB, 16KB and 48KB of memory, Chroma's colours and the ZonX's sound. It had about 75% of its time to spare. On a Generation 1 it ran a small BASIC program, loaded in several ways, and on a Generation 2 one typed in, both at full speed with 72% to spare.
+
+**The programs changed on 27 December:** the Atari ST's correction was tried on a Generation 3. ScummVM's was tried on a PicoMite, whose ScummVM is the same, and not on a Colour Maximite 2.
+
+### Known problems
+
+New with this version:
+
+- **The new memory timing and the display's priority have been run on few boards,** and not on a Generation 3 whose processor runs at 400MHz. If yours restarts, stops, or shows wrong pixels where 8.00.00RC7 did not, please report it, with the start-up message, and go back to 8.00.00RC7.
+- **The picture can still slip on a Generation 1** while pages are copied, in 1280x720 and 1024x768 in 16-bit colour and in 800x600 in 12-bit colour. The same cure was tried there. It works in the first two, but in the third copies fall to about a third of their speed and a line still slips now and then, so a Generation 1 is left as it was.
+- **A printer that is switched off, or loses its network, at the very end of a job** on port 9100 (-a with a plain address) is not noticed: CLOSE and printer.app say nothing is wrong, though the last part, or the whole of a very short PCL job, may not have been printed. AirPrint and LPR jobs are answered by the printer.
+- **A progressive JPEG,** as many pictures from the web are, has to be held whole, so a large one is refused with "there is not enough memory for it". Save it again as an ordinary JPEG.
+- **An Epson that prints both sides on separate sheets** may need "-p escp2", which prints text only. The PX720WD does.
+- **The ZX81 emulator** has had only a short trial on a Generation 1 and a Generation 2, and none with a USB keyboard or a gamepad on a Colour Maximite 2. A smooth scroll is slightly uneven, as the ZX81 makes 50 pictures a second and the display shows more.
+
+As in 8.00.00RC7:
+
+- **Some statements call a FUNCTION in their arguments more than once:** READ, DIM, STATIC, PIXEL and MID$(...) =, with the FUNCTION in an array's index; the colours of several polygons drawn at once; and TIME$ =. It matters only if the FUNCTION counts or reads something. In the same way a$ + f$() gives the new a$ if f$ changes it. Put the FUNCTION's result in a variable first. Earlier versions do the same.
+- **A Generation 3 that does not find the module on its board** as it starts says "No module on this board: OPTION RADIO NONE" and saves that. If the module is there and only missed one start, OPTION RADIO WEB turns it on again, or OPTION WIFI with a network.
+- **PLAY TTS on a Generation 1 needs OPTION COMPILE OFF,** which is the default. With it ON the compiler has 1MB of the memory, and PLAY TTS stops with "A:/tts/tts.mod needs 3072 KB of the heap". The SQL command's module does not fit beside it either way.
+- **The USB Wi-Fi adapter** has been restarted by its own watchdog, but not pulled out and put back while in use. A static address (OPTION WIFI with an IP address) has not been tried with it, nor WEB TLS CA with a large bundle such as cacert.pem.
+- **WEB TCP CLIENT STREAM** overwrites the oldest data that the program has not read when its buffer is full, and the network does not wait for the program. With the module of a Generation 3 at full speed, a 64KB buffer lost data on downloads of 2MB, and a 512KB buffer did not. This is as it has always been, and as on the PicoMite.
+- **The USB Bluetooth dongle** has been tried only on a Generation 2 and a Generation 3, and only with the TP-Link UB500: not with a Classic keyboard, a mouse, a game controller or a serial device.
+- **The Jupiter Ace, Dragon, MSX and Acorn Electron emulators** have been worked mostly from the serial console: a USB keyboard, gamepads and commercial games have had little or no trial, and they have not been run on a Generation 2. The MSX has not been run with an MSX's own BIOS, so its BASIC and most disks are untried.
+- **The SD card on SDIO** has run only on a hand-wired test rig: the Generation 3 board it is for is not made yet.
+- **After OPTION DISK LOAD's restart the WiFi sometimes did not join** with 8.00.00RC5. Since 8.00.00RC6 a join that fails is tried again by itself, but the cause was not found.
+- **The WiFi can stop until a restart** (seen with earlier versions; whether joining again by itself, new in this one, cures it is not known). The network goes dead, though MM.INFO(IP ADDRESS) still gives the address, and a restart (CPU RESTART) brings it back. It happened twice with the plug-in module of one Generation 2 on 11 December, each time after the test bench's USB power had been tripped, and once on 26 December with a Generation 3 V1.2's own module, during the conformance suite. The cause was not found.
+- **TFTP after a lost packet:** if the last packet of a file read from the Colour Maximite 2 goes astray, the next transfer can be refused with "Only one connection at a time is supported" for up to a minute.
+- **TFTP with Bluetooth on** is slow on a Generation 1 (about 10KB a second), as the two share the radio.
+- **The web browser is new.** Some pages put parts over each other, and dashed and dotted borders are drawn in the wrong colour on three of their sides. Some of the picture tore while a page loaded with 8.00.00RC7. The change to the display may have helped with that, but it has not been looked at again.
+- **roms.bas and the Acorn Electron:** the site its ROMs come from (elkulator.acornelectron.co.uk) did not answer on 26 December 2026. If roms.bas cannot fetch them, try again another day. roms.bas does not fetch the ZX81's ROM.
+- **Hexen** has been played only in its demo version.
+- **FRAMEBUFFER WARPH, WARPV, AFFINE and SPAN, MM.INFO(STACK FREE) and MM.INFO(THREAD FREE), and WEB SCAN in a compiled program** do not work as in the interpreter (see 8.00.00RC2's notes).
+- **Connecting STM32CubeProgrammer to a running Generation 3 with the module on its board** stops the module's bus; a connection made in the middle of a busy download can leave the network needing a restart.
+- **Threads are new,** and do not reach loadable programs, the C compiler's programs or MicroPython. A statement that takes a long time holds every thread until it ends.
+- **A large loadable program on a Generation 1 after many BASIC programs** can stop with "Needs n KB, n KB free in one block"; it starts at once after a restart.
+- **A MOD file's music can repeat a short piece** during a single statement that runs for longer than 12 ms. Loading and saving pictures and copying files do not do this since 8.00.00RC7. SPRITE LOADBMP did a little with 8.00.00RC6, and has not been timed again.
+- **Bluetooth game controllers** have not been tried with a real controller yet.
+- **MicroPython on a Generation 1** has about 1.6MB for Python.
+- **The WebMite's own example programs** have not all been tried yet.
+- **An I2C or Bluetooth mouse** has been checked only by reading the code.
+- The known problems of 7.00.00RC6 remain, apart from the three SQL faults fixed in 8.00.00b1.
+
+### The manuals
+
+- **The User Manual:** OPEN "LPT1:" in the command listing, with a new section, Printing, in the chapter Program and Data Storage, and #nbr for the listings and MEMORY. LOAD FONT, FONT, FONT CLOSE, TEXT and MM.INFO(TEXT WIDTH) and (TEXT FIT) for TrueType fonts, with a new section in the chapter Graphics Functions. LOAD CONTEXT in a loop. The lists of the programs that come with the firmware (the Introduction, Loadable Programs and Appendix O) have the ZX81 emulator.
+- **The App User Guide:** three new chapters: The Sinclair ZX81 and ZX80 Emulator, Printing, and TrueType Fonts, which says how to add fonts from your PC for your own use. Their licences are in Appendix A.
+- **printer.app** also has a guide of its own, printer_guide.md, in its folder in the programs zip.
+- **Colour Maximite 2 Loadable Programs and Colour Maximite 2 C Compiler:** the new version and the programs zip's new name only.
+- **The MMBasic Threads User Manual, the 386 PC Emulator guide, the Stepper reference and The Maximite Orchestra's manual** are unchanged.
+
+### Licences
+
+The firmware's own licence (LICENSE) is unchanged, and no third-party component has been added to the firmware. In the programs zip, picozx81 is under the GNU GPL version 2 or later. printer.app uses the DejaVu fonts, libpng and zlib, each under its own free licence, and is based in part on the work of the Independent JPEG Group. ttf.mod uses FreeType, under the FreeType licence, and the ttf folder has four DejaVu fonts.
+
 ## 8.00.00RC7 (26 December 2026)
 
 *26 December 2026. Compared with 8.00.00RC6, the last version released: its firmware as replaced on 24 December at 17:00 (UK time), and its programs zip as replaced on 26 December.*

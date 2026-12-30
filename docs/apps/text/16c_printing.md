@@ -4,7 +4,7 @@ printer.app prints text files, .BAS listings and pictures (JPG, PNG and BMP) on 
 
 It prints on plain paper, A4 or US letter. Text is printed in black, with 80 columns and 62 lines on an A4 page or 58 on a letter one. Pictures are printed in colour, except on a laser printer that takes PCL.
 
-It has been run on a Generation 1 and a Generation 3, and not yet on a Generation 2.
+It has been run on a Generation 1, a Generation 2 and a Generation 3.
 
 ## What You Need
 
@@ -27,7 +27,8 @@ These have printed with it so far, some of them from a PicoMite, whose copy is m
 | Epson Stylus Photo PX720WD | Text and pictures, by LPR too. Text on both sides with -p escp2 |
 | Epson ET-7700 | Text and pictures, by LPR and AirPrint too. Both sides |
 | Epson Expression Home XP-3100 | Text and pictures |
-| HP Color LaserJet Pro M252n | The test prints |
+| HP Color LaserJet Pro M252n | Text and pictures: in colour by AirPrint, in black by PCL |
+| HP ENVY 6400 series | Text and pictures, by AirPrint |
 | Canon PIXMA TS8351a | Text and pictures, by AirPrint. Both sides |
 | Lexmark C431adw | Text and pictures in colour. Both sides |
 
@@ -90,7 +91,7 @@ What a file holds decides how it is printed, not its name. Several files can be 
 | -l | Turns pictures a quarter, so that a wide one fills the page |
 | -b | Prints pictures in black ink only |
 | -o FILE | Writes the job to FILE and prints nothing |
-| -t TITLE | Prints the files as text, whatever is in them, with TITLE in the heading instead of the file's name |
+| -t TITLE | Prints the files as text, whatever is in them, with TITLE in the heading instead of the file's name. TITLE is one word here, but can have spaces with LPT1: (below) |
 | -q | Shows a message only if something is wrong |
 | -h | Lists the options |
 
@@ -108,7 +109,7 @@ CLOSE #1
 ```
 
 - Options go after the colon: OPEN "LPT1:-d" FOR OUTPUT AS #1 prints on both sides of the paper.
-- The heading of each page has the program's name, or MMBasic if this is done at the prompt. CHR$(12) starts a new page.
+- The heading of each page has the program's name, or MMBasic if this is done at the prompt. For another heading give it after -t: OPEN "LPT1:-t My results" FOR OUTPUT AS #1. All the words up to the next option are the title, and its first 38 characters are printed. CHR$(12) starts a new page.
 - CLOSE waits until the printer has everything, and stops any sound that is playing. The program then goes on.
 - If it cannot be printed the reason is shown, CLOSE gives an error, and the text stays in A:/printer/printout.txt.
 - Nothing is printed if the program ends without CLOSE.
@@ -150,7 +151,7 @@ Some Epsons turn the paper over only for ESC/P2, the language that Epson's own W
 {widths: 22,30}
 | Message | What to do |
 | No Wi-Fi network is joined | Set the network with OPTION WIFI |
-| No answer, or nothing there | The printer is off, asleep, or has another address: use -a again |
+| No answer, or nothing there | The printer is off, asleep, or has another address. Try once more, then switch the printer off and on: some lose the Wi-Fi in their sleep. If its address has changed, use -a again |
 | It is this computer's own address | Give the printer's address, not the one that the computer says is its own when it joins the Wi-Fi |
 | Refused | That address is not a printer that takes jobs that way, or it is busy. Try ipp: or lpr: before the address |
 | It takes only encrypted connections | See A printer that has AirPrint, above |

@@ -1064,8 +1064,8 @@ listing such as LIST PINS #1. CLOSE #1 prints it.
 
 It cannot use a printer that is connected only by USB, that takes only encrypted
 connections, or that works only with its maker's own Windows driver.
-printer_guide.md in the folder says more. It has been run on a Generation 1 and a
-Generation 3, not on a Generation 2 yet.
+printer_guide.md in the folder says more. It has been run on all three
+generations.
 
 
 Sinclair ZX81 and ZX80 (Generation 1, 2 and 3)
@@ -1085,7 +1085,7 @@ the zx81 folder as zx81rom.h (zx81rom.h.txt will do), at your own risk:
   https://raw.githubusercontent.com/ikjordan/picozx81/main/src/zx81rom.h
 
 There is nothing to convert. A zx81.rom of 8192 bytes works as well. It has been
-run on a Generation 1 and a Generation 3, not on a Generation 2 yet.
+run on all three generations, but only briefly on a Generation 1 and 2.
 
 
 zip, unzip, gzip and tar (Generation 1 and 2)
