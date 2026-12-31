@@ -46,6 +46,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "MMBasic_Includes.h"
 
 #include "Hardware_Includes.h"
+#include "Lpt.h"
 #include "TTF.h"
 #include "help.h"
 #include "turtle.h"
@@ -1481,8 +1482,9 @@ void MIPS16 ListProgramFlash(char *p, int all) {
 
 // LIST ALL #n: the file as it is, its tabs and blank lines included and unwrapped, each line ended CR LF, for a printer
 // or a copy in another file (MMgetline makes spaces of tabs, for the screen). The PicoMite's ListFile. Closes the file
-static void __attribute__((section(".bank2"), noinline)) ListRaw(int fnbr) {
+static void __attribute__((section(".bank2"), noinline)) ListRaw(int fnbr, char *path) {
     int c, midline = 0;
+    LptListed(ConsoleRedirect, path);                         // (its name heads the pages of LPT1:)
     while(!FileEOF(fnbr)) {
         c = MMfgetc(fnbr);
         if(c == '\r' || c < 0) continue;
@@ -1510,7 +1512,7 @@ void MIPS16 ListProgram(char *pp, int all) {
     if(fr == FR_OK  && !(fno.fattrib & AM_DIR)){
     	fnbr = FindFreeFileNbr();
     	if(!BasicFileOpen(pp, fnbr, FA_READ)) return;
-        if(ConsoleRedirect) { ListRaw(fnbr); return; }             // (LIST ALL #n)
+        if(ConsoleRedirect) { ListRaw(fnbr, pp); return; }         // (LIST ALL #n)
     	while(!FileEOF(fnbr)) {                                     // while waiting for the end of file
         	routinechecks(1);
     		mymemset(buff,0,256);
@@ -1534,7 +1536,7 @@ void MIPS16 ListFile(char *pp, int all) {
     if(fr == FR_OK  && !(fno.fattrib & AM_DIR)){
     	fnbr = FindFreeFileNbr();
     	if(!BasicFileOpen(pp, fnbr, FA_READ)) return;
-        if(ConsoleRedirect) { ListRaw(fnbr); return; }             // (LIST ALL #n)
+        if(ConsoleRedirect) { ListRaw(fnbr, pp); return; }         // (LIST ALL #n)
     	while(!FileEOF(fnbr)) {                                     // while waiting for the end of file
     		mymemset(buff,0,256);
     		MMgetline(fnbr, (char *)buff);									    // get the input line

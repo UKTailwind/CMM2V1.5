@@ -32,6 +32,7 @@ extern int ExistsFile(char *p);                                     // (Src/net/
 
 int LptFnbr;                                                        // LPT1:'s file number, or 0: ForceFileClose clears it
 static char lptoptions[128];                                        // OPEN's words for printer.app
+static char __attribute__((section(".d2bss"))) lptlisted[61];       // the name of what LIST ALL listed on it first, or ""
 
 // OPEN "LPT1:..." FOR OUTPUT AS #n: name the string, ffnbr the last argument
 void LptOpen(char *name, char *mode, char *ffnbr) {
@@ -47,20 +48,32 @@ void LptOpen(char *name, char *mode, char *ffnbr) {
     fnbr = getint(ffnbr, 1, MAXOPENFILES);
     if(!BasicFileOpen(LPT_SPOOL, fnbr, FA_WRITE | FA_CREATE_ALWAYS)) return;
     strcpy(lptoptions, name);
+    lptlisted[0] = 0;
     LptFnbr = fnbr;
 }
 
-// CLOSE of LPT1:'s file number. Its pages are headed with the program's name
+// the name in a path
+static char *lptbase(char *path) {
+    for(char *p = path; *p; p++) if(*p == '/' || *p == ':') path = p + 1;
+    return path;
+}
+
+// LIST ALL #fnbr lists this file, or the program in memory from its file: on LPT1: the first one heads the pages (a user's
+// report, 31 Dec 2026: they had the running program's name, or MMBasic at the prompt. The PicoMite's 91f6068)
+void LptListed(int fnbr, char *path) {
+    if(fnbr && fnbr == LptFnbr && !lptlisted[0]) snprintf(lptlisted, sizeof(lptlisted), "%s", lptbase(path));
+}
+
+// CLOSE of LPT1:'s file number. Its pages are headed with the name of what LIST ALL listed, or else the running program's
 void LptClose(void) {
     int fnbr = LptFnbr;
-    char args[STRINGSIZE + sizeof(lptoptions)], *title = NULL, *p;
+    char args[STRINGSIZE + sizeof(lptoptions)], *title = lptlisted, *p;
     ThreadMainOnly();
     int empty = f_size(FileTable[fnbr].fptr) == 0;
     FileClose(fnbr);                                                // (LptFnbr is 0 now, an error or not)
     if(empty) return;
-    if(CurrentLinePtr && (p = ProgName()) != NULL)
-        for(title = p; *p; p++) if(*p == '/' || *p == ':') title = p + 1;
-    snprintf(args, sizeof(args), "-q -t \"%.60s\" %s \"" LPT_SPOOL "\"", title && *title ? title : "MMBasic", lptoptions);
+    if(!*title && CurrentLinePtr && (p = ProgName()) != NULL) title = lptbase(p);
+    snprintf(args, sizeof(args), "-q -t \"%.60s\" %s \"" LPT_SPOOL "\"", *title ? title : "MMBasic", lptoptions);
     ScrewUpTimer = 0;                                               // (EXECUTE's second is not for this)
     if(LoaderApp(LPT_APP, args) && !MMAbort) error("Not printed. The text is in $", LPT_SPOOL);
 }
