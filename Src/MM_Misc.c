@@ -78,7 +78,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 extern const unsigned char  Misc_12x20_LE[2854];
 extern const unsigned char  Hom_16x24_LE[4564];
 extern const unsigned char font1[];
-extern int colourmap[8];
+extern int colourmap[16];
 extern modcontext mcontext;
 extern volatile uint64_t FastTimer;
 extern int resolve_path(char *path,char *result,char *pos);
@@ -2641,6 +2641,18 @@ void OPTSIZE cmd_option(void) {
 
     tp = checkstring(cmdline, "LEGACY");
 	if(tp) {
+	   	if(PicoFlavour() != PICO_NONE) {                             // the PicoMite's: in any mode, and at the prompt; the
+	   		if(checkstring(tp, "ON")) {                              // colours 0 to 15; the fonts stay
+	   			memcpy(colourmap, PicoCMM1, sizeof(colourmap));
+	   			CMM1 = true;
+	   			return;
+	   		}
+	   		if(checkstring(tp, "OFF")) {
+	   			CMM1 = false;
+	   			return;
+	   		}
+	   		error("Syntax");
+	   	}
 	   	if(CurrentLinePtr==NULL) error("Only valid in a program");
 	   	if(VideoColour!=8)error("Display must be in 8-bit mode for legacy use");
 		if(checkstring(tp, "ON"))		{
@@ -3289,10 +3301,10 @@ void OPTSIZE fun_info(void){
 	    iret = mmI2Cvalue;
 		rettype='I';
 	} else if(checkstring(ep, "FCOLOUR") || checkstring(ep, "FCOLOR") ){
-		iret=gui_fcolour;
+		iret=PicoColour(gui_fcolour);
 		rettype='I';
 	} else if(checkstring(ep, "BCOLOUR") || checkstring(ep, "BCOLOR")){
-		iret=gui_bcolour;
+		iret=PicoColour(gui_bcolour);
 		rettype='I';
 	} else if((tp = checkstring(ep, "FONT"))){
 		checkend(tp);                                               // (not FONT ADRESS 1, which gave the font's number)

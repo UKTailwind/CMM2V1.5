@@ -926,16 +926,28 @@ static void fill_fast_fill(int count, int ystart, int yend)
 	}
 }
 
-int colourmap[8];
+int colourmap[16];                                                  // (8 to 15: OPTION PICOMITE's only)
 
 int getColour(char *c, int minus){
 	int colour;
-	if(CMM1){
+	if(CMM1 && PicoFlavour() != PICO_NONE){                         // the PicoMite's OPTION LEGACY: 0 to 15 in COLOUR, PIXEL,
+		colour=getint(c,(minus ? -1: 0),0xFFFFFFF);                 // LINE and CIRCLE; its other commands take a colour as it is
+		if(colour>=0 && colour<=15)colour=colourmap[colour];
+	} else if(CMM1){
 		colour = getint(c,(minus ? -1: 0),7);
 		if(colour>=0)colour=colourmap[colour];
 	} else colour=getint(c,(minus ? -1: 0),0xFFFFFFF);
 	return colour;
 
+}
+
+// a colour array's element under OPTION LEGACY, as getColour takes a colour: checked, and the colour it is
+static void LegacyCheck(int c) {
+	int m = PicoFlavour() != PICO_NONE ? 0xFFFFFFF : 7;
+	if(c < 0 || c > m) error("% is invalid (valid is % to %)", c, 0, m);
+}
+static int LegacyColour(int c) {
+	return PicoFlavour() != PICO_NONE && c > 15 ? c : colourmap[c];
 }
 
 void PageCopy(uint32_t fadd, uint32_t tadd, int transparent){
@@ -1485,7 +1497,8 @@ void cmd_3D(void){
 		TFLOAT tmp;
 		long long int *faces, *facecount, *facecountindex, *colours, *linecolour=NULL, *fillcolour=NULL;
 		getcsvaluesbut(&p, 19, ARG_LEAVE(4) | ARG_LEAVE(5) | ARG_LEAVE(6) | ARG_LEAVE(7) | ARG_LEAVE(8) | ARG_LEAVE(9));
-		if(argc<17)error("Argument count");
+		if(argc<(PicoFlavour() != PICO_NONE ? 15 : 17))error("Argument count");   // (the PicoMite's: neither the line nor the
+		                                                            // fill colours need be given)
 		int c, colourcount=0, vp, v, f, fc=0, n=getint(argv[0],1,MAX3D);
 		if(struct3d[n]!=NULL)error("Object already exists");
 		int nv=getinteger(argv[2]);
@@ -2710,6 +2723,17 @@ void cmd_clut(void){
     	ThreadFrameWait();                                         // (the other threads run meanwhile)
     	HAL_LTDC_ConfigCLUT(&hltdc, CLUT, 256, 0);
     } else if((p=checkstring(cmdline, "MAXIMITE"))){
+    	if(PicoFlavour() != PICO_NONE && (VideoColour == 4 || VideoColour == 8)) {   // the PicoMite's: its 16 colours, MODES
+    		for(int i = 0; i < 16; i++) {                           // 2, 3 and 5
+    			CLUT[i] = VideoColour == 4 ? VgaLevel(PicoCMM1[i]) : (uint32_t)PicoCMM1[i];
+    			if(VideoColour == 4) SetMapRGB(i, PicoCMM1[i]);
+    		}
+    		if(VideoColour == 4) CommitMapRGB();
+    		ThreadFrameWait();                                     // (the other threads run meanwhile)
+    		HAL_LTDC_ConfigCLUT(&hltdc, CLUT, 256, 0);
+    		return;
+    	}
+    	if(PicoActive) error("Invalid for this screen mode");       // (MODE 4)
     	if(VideoColour!=8)error("Set 8-bit mode to use compatibility");
     	CLUT[48]=0;
     	CLUT[49]=0xFF;
@@ -3635,8 +3659,11 @@ void cmd_pixel(void) {
 	        c = gui_fcolour;                                    // setup the defaults
 	        x1 = getinteger(argv[0]);
 	        y1 = getinteger(argv[2]);
-	        if(argc == 5) c = getColour(argv[4], 0);
-	        DrawPixel(x1, y1, c);
+	        if(argc == 5) c = getColour(argv[4], PicoFlavour() != PICO_NONE);
+	        if(c == -1) {                                       // the PicoMite's PIXEL x, y, -1: the print position
+	        	CurrentX = x1;
+	        	CurrentY = y1;
+	        } else DrawPixel(x1, y1, c);
 	    } else {
 	        c = gui_fcolour;                                        // setup the defaults
 	        if(argc == 5){
@@ -3647,7 +3674,7 @@ void cmd_pixel(void) {
 	                for(i=0;i<nc;i++){
 	                	if(CMM1){
 	                		c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
-	                		if(c < 0 || c > 7) error("% is invalid (valid is % to %)", (int)c, 0, 7);
+	                		LegacyCheck(c);
 	                	} else {
 	                		c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
 	                		if(c < 0 || c > 0xFFFFFFF) error("% is invalid (valid is % to %)", (int)c, 0, 0xFFFFFFF);
@@ -3660,7 +3687,7 @@ void cmd_pixel(void) {
 	            y1 = (y1fptr == NULL ? y1ptr[i] : (int)y1fptr[i]);
 	            if(nc > 1) {
 	            	if(CMM1){
-	            		c = (cfptr == NULL ? colourmap[cptr[i]] : colourmap[(int)cfptr[i]]);
+	            		c = (cfptr == NULL ? LegacyColour(cptr[i]) : LegacyColour((int)cfptr[i]));
 	            	} else {
 	            		c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
 	            	}
@@ -4035,7 +4062,7 @@ void polygon(char *p, int close){
 				for(i=0;i<n;i++){
                 	if(CMM1){
                 		cc[i] = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
-                		if(cc[i] < 0 || cc[i] > 7) error("% is invalid (valid is % to %)", (int)cc[i], 0, 7);
+                		LegacyCheck(cc[i]);
                 	} else {
                 		cc[i] = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
                 		if(cc[i] < 0 || cc[i] > 0xFFFFFFF) error("% is invalid (valid is % to %)", (int)cc[i], 0, 0xFFFFFFF);
@@ -4053,7 +4080,7 @@ void polygon(char *p, int close){
 				for(i=0;i<n;i++){
                 	if(CMM1){
                 		ff[i] = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
-                		if(ff[i] < 0 || ff[i] > 7) error("% is invalid (valid is % to %)", (int)ff[i], 0, 7);
+                		LegacyCheck(ff[i]);
                 	} else {
                 		ff[i] = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
                 		if(ff[i] < 0 || ff[i] > 0xFFFFFFF) error("% is invalid (valid is % to %)", (int)ff[i], 0, 0xFFFFFFF);
@@ -4213,7 +4240,7 @@ void cmd_circle(void) {
 					for(i=0;i<nc;i++){
 	                	if(CMM1){
 	                		c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
-	                		if(c < 0 || c > 7) error("% is invalid (valid is % to %)", (int)c, 0, 7);
+	                		LegacyCheck(c);
 	                	} else {
 	                		c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
 	                		if(c < 0 || c > 0xFFFFFFF) error("% is invalid (valid is % to %)", (int)c, 0, 0xFFFFFFF);
@@ -4229,7 +4256,7 @@ void cmd_circle(void) {
 					for(i=0;i<nf;i++){
 	                	if(CMM1){
 	                		f = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
-	                		if(f < 0 || f > 7) error("% is invalid (valid is % to %)", (int)f, 0, 7);
+	                		LegacyCheck(f);
 	                	} else {
 	                		f = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
 	                		if(f < -1 || f > 0xFFFFFFF) error("% is invalid (valid is % to %)", (int)f, -1, 0xFFFFFFF);   // (-1: no fill, as the PicoMite)
@@ -4479,9 +4506,11 @@ void cmd_line(void) {
 			long long int *x1ptr, *y1ptr, *x2ptr, *y2ptr, *wptr, *cptr;
 			MMFLOAT *x1fptr, *y1fptr, *x2fptr, *y2fptr, *wfptr, *cfptr;
 			getargs(&cmdline, 11,",");
-			if(!(argc & 1) || argc < 7) error("Argument count");
+			int pico = PicoFlavour() != PICO_NONE;                      // (the PicoMite's: x2 and y2 can be left out)
+			if(!(argc & 1) || argc < (pico ? 3 : 7)) error("Argument count");
 			getargaddress(argv[0], &x1ptr, &x1fptr, &n);
 			if(n != 1) {
+				if(argc < 7) error("Argument count");
 				getargaddress(argv[2], &y1ptr, &y1fptr, &n);
 				getargaddress(argv[4], &x2ptr, &x2fptr, &n);
 				getargaddress(argv[6], &y2ptr, &y2fptr, &n);
@@ -4490,8 +4519,16 @@ void cmd_line(void) {
 				c = gui_fcolour;  w = 1;                                        // setup the defaults
 				x1 = getinteger(argv[0]);
 				y1 = getinteger(argv[2]);
-				x2 = getinteger(argv[4]);
-				y2 = getinteger(argv[6]);
+				if(pico) {                                              // the PicoMite's LINE x1, y1 [, x2] [, y2] ...: what is
+					if(argc >= 5 && *argv[4]) x2 = getinteger(argv[4]);  // left out is the print position, which goes to x1, y1,
+					else { x2 = CurrentX; CurrentX = x1; }              // and to the line's end when it starts there
+					if(argc >= 7 && *argv[6]) y2 = getinteger(argv[6]);
+					else { y2 = CurrentY; CurrentY = y1; }
+					if(x1 == CurrentX && y1 == CurrentY) { CurrentX = x2; CurrentY = y2; }
+				} else {
+					x2 = getinteger(argv[4]);
+					y2 = getinteger(argv[6]);
+				}
 				if(argc > 7 && *argv[8]){
 					w = getint(argv[8], -100, 100);
 					if(w==0)return;
@@ -4519,7 +4556,7 @@ void cmd_line(void) {
 						for(i=0;i<nc;i++){
 							if(CMM1){
 								c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
-								if(c < 0 || c > 7) error("% is invalid (valid is % to %)", (int)c, 0, 7);
+								LegacyCheck(c);
 							} else {
 								c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
 								if(c < 0 || c > 0xFFFFFFF) error("% is invalid (valid is % to %)", (int)c, 0, 0xFFFFFFF);
@@ -4831,7 +4868,7 @@ void cmd_box(void) {
                 for(i=0;i<nc;i++){
                 	if(CMM1){
                 		c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
-                		if(c < 0 || c > 7) error("% is invalid (valid is % to %)", (int)c, 0, 7);
+                		LegacyCheck(c);
                 	} else {
                 		c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
                 		if(c < 0 || c > 0xFFFFFFF) error("% is invalid (valid is % to %)", (int)c, 0, 0xFFFFFFF);
@@ -4847,7 +4884,7 @@ void cmd_box(void) {
                 for(i=0;i<nf;i++){
                 	if(CMM1){
                 		f = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
-                		if(f < 0 || f > 7) error("% is invalid (valid is % to %)", (int)f, 0, 7);
+                		LegacyCheck(f);
                 	} else {
                 		f = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
                 		if(f < -1 || f > 0xFFFFFFF) error("% is invalid (valid is % to %)", (int)f, -1, 0xFFFFFFF);   // (-1: no fill, as the PicoMite)
@@ -4865,14 +4902,14 @@ void cmd_box(void) {
             if(nw > 1) w = (wfptr==NULL ? wptr[i] : (int)wfptr[i]);
             if(nc > 1) {
             	if(CMM1){
-            		c = (cfptr == NULL ? colourmap[cptr[i]] : colourmap[(int)cfptr[i]]);
+            		c = (cfptr == NULL ? LegacyColour(cptr[i]) : LegacyColour((int)cfptr[i]));
             	} else {
             		c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
             	}
             }
             if(nf > 1) {
             	if(CMM1){
-            		f = (ffptr == NULL ? colourmap[fptr[i]] : colourmap[(int)ffptr[i]]);
+            		f = (ffptr == NULL ? LegacyColour(fptr[i]) : LegacyColour((int)ffptr[i]));
             	} else {
             		f = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
             	}
@@ -4929,7 +4966,7 @@ void cmd_rbox(void) {
                 for(i=0;i<nc;i++){
                 	if(CMM1){
                 		c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
-                		if(c < 0 || c > 7) error("% is invalid (valid is % to %)", (int)c, 0, 7);
+                		LegacyCheck(c);
                 	} else {
                 		c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
                 		if(c < 0 || c > 0xFFFFFFF) error("% is invalid (valid is % to %)", (int)c, 0, 0xFFFFFFF);
@@ -4945,7 +4982,7 @@ void cmd_rbox(void) {
                 for(i=0;i<nf;i++){
                 	if(CMM1){
                 		f = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
-                		if(f < 0 || f > 7) error("% is invalid (valid is % to %)", (int)f, 0, 7);
+                		LegacyCheck(f);
                 	} else {
                 		f = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
                 		if(f < -1 || f > 0xFFFFFFF) error("% is invalid (valid is % to %)", (int)f, -1, 0xFFFFFFF);   // (-1: no fill, as the PicoMite)
@@ -4963,14 +5000,14 @@ void cmd_rbox(void) {
             if(nw > 1) w = (wfptr==NULL ? wptr[i] : (int)wfptr[i]);
             if(nc > 1) {
             	if(CMM1){
-            		c = (cfptr == NULL ? colourmap[cptr[i]] : colourmap[(int)cfptr[i]]);
+            		c = (cfptr == NULL ? LegacyColour(cptr[i]) : LegacyColour((int)cfptr[i]));
             	} else {
             		c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
             	}
             }
             if(nf > 1) {
             	if(CMM1){
-            		f = (ffptr == NULL ? colourmap[fptr[i]] : colourmap[(int)ffptr[i]]);
+            		f = (ffptr == NULL ? LegacyColour(fptr[i]) : LegacyColour((int)ffptr[i]));
             	} else {
             		f = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
             	}
@@ -5006,7 +5043,7 @@ void fun_pixel(void) {
     ReadBuffer(x,y,x,y,(char *)&c.rgb);
     ReadPage=WritePage;
     if(VideoColour==12) iret = c.rgb & 0xFFFFFFF;                 // (32-bit modes returned a stale value: Gerry's b14)
-    else iret = c.rgb & 0xFFFFFF;
+    else iret = PicoShown(c.rgb & 0xFFFFFF);                      // (the PicoMite's MODES 4 and 5: PicoMode.c)
     targ = T_INT;
 }
 
@@ -5052,7 +5089,7 @@ void cmd_triangle(void) {                                           // thanks to
                 for(i=0;i<nc;i++){
                 	if(CMM1){
                 		c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
-                		if(c < 0 || c > 7) error("% is invalid (valid is % to %)", (int)c, 0, 7);
+                		LegacyCheck(c);
                 	} else {
                 		c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
                 		if(c < 0 || c > 0xFFFFFFF) error("% is invalid (valid is % to %)", (int)c, 0, 0xFFFFFFF);
@@ -5068,7 +5105,7 @@ void cmd_triangle(void) {                                           // thanks to
                 for(i=0;i<nf;i++){
                 	if(CMM1){
                 		f = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
-                		if(f < 0 || f > 7) error("% is invalid (valid is % to %)", (int)f, 0, 7);
+                		LegacyCheck(f);
                 	} else {
                 		f = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
                 		if(f < -1 || f > 0xFFFFFFF) error("% is invalid (valid is % to %)", (int)f, -1,0xFFFFFFF);
@@ -5086,14 +5123,14 @@ void cmd_triangle(void) {                                           // thanks to
             if(x1==x2 && x1==x3 && y1==y2 && y1==y3 && x1==-1 && y1==-1)return;
             if(nc > 1) {
             	if(CMM1){
-            		c = (cfptr == NULL ? colourmap[cptr[i]] : colourmap[(int)cfptr[i]]);
+            		c = (cfptr == NULL ? LegacyColour(cptr[i]) : LegacyColour((int)cfptr[i]));
             	} else {
             		c = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
             	}
             }
             if(nf > 1) {
             	if(CMM1){
-            		f = (ffptr == NULL ? colourmap[fptr[i]] : colourmap[(int)ffptr[i]]);
+            		f = (ffptr == NULL ? LegacyColour(fptr[i]) : LegacyColour((int)ffptr[i]));
             	} else {
             		f = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
             	}
@@ -5120,10 +5157,22 @@ void cmd_cls(void) {
 
 
 
+// the names whose colours are not the CMM2's on a PicoMite: its colour, or -1
+static int PicoNamed(char *p) {
+    if(PicoFlavour() == PICO_NONE) return -1;
+    if(checkstring(p, "BROWN")) return 0xFF8000;
+    if(checkstring(p, "GRAY") || checkstring(p, "GREY")) return 0x808080;
+    if(checkstring(p, "LIGHTGRAY") || checkstring(p, "LIGHTGREY")) return 0xD2D2D2;
+    return -1;
+}
+
 void fun_rgb(void) {
+    int c;
     getargs(&ep, 7, ",");
     if(argc == 5){
-        iret = rgb(getint(argv[0], 0, 255), getint(argv[2], 0, 255), getint(argv[4], 0, 255), 15);
+        iret = PicoColour(rgb(getint(argv[0], 0, 255), getint(argv[2], 0, 255), getint(argv[4], 0, 255), 15));
+    } else if(argc == 1 && (c = PicoNamed(argv[0])) >= 0) {
+        iret = PicoColour(c | 0xF000000);
     } else if(argc == 1) {
         if(checkstring(argv[0], "WHITE"))        iret = WHITE;
         else if(checkstring(argv[0], "BLACK"))   iret = BLACK;
@@ -5152,7 +5201,7 @@ void fun_rgb(void) {
         else if(checkstring(argv[0], "MYRTLE"))    iret = MYRTLE;
         else if(checkstring(argv[0], "BEIGE"))    iret = BEIGE;
         else error("Invalid colour: $", argv[0]);
-        if(VideoColour!=32)iret &= 0xFFFFFFF;
+        if(VideoColour!=32)iret = PicoColour(iret & 0xFFFFFFF);
     } else if(argc == 3) {
     	if(VideoColour<=8 || VideoColour==16)error("Transparency not valid for this mode");
     	int trans = VideoColour==12 ? getint(argv[2], 0, 15) : getint(argv[2], 0, 255)>>4;   // before the colour goes into iret,

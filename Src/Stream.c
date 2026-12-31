@@ -105,7 +105,7 @@ uint32_t lfs_crc(uint32_t crc, const void *buffer, size_t size)
    reads as stale.
    --------------------------------------------------------------------------- */
 #define RB_MAGIC 0x31304252 // "RB01"
-#define RB_VERSION 38       // the stream format
+#define RB_VERSION 39       // the stream format
 #define RB_PAGE 256
 
 typedef struct
@@ -150,7 +150,8 @@ static uint32_t RBBuildId(void)
     while (*s)
         h = (h ^ (unsigned char)*s++) * 16777619u;
     return ((uint32_t)RB_VERSION << 24) ^ ((uint32_t)CommandTableSize << 12) ^ (uint32_t)TokenTableSize ^
-           (uint32_t)MAX_PROG_SIZE ^ (RBMode == RB_SHADOW ? 0x80000000u : 0) ^ h ^ (uint32_t)&_etext;
+           (uint32_t)MAX_PROG_SIZE ^ (RBMode == RB_SHADOW ? 0x80000000u : 0) ^
+           (PicoFlavour() != PICO_NONE ? 0x40000000u : 0) ^ h ^ (uint32_t)&_etext;
 }
 
 static uint8_t *RBSlotBase(void)
@@ -278,6 +279,7 @@ static struct rbcomp
     } dotab[RB_MAXDO];
     int unit;    // the walk is inside a SUB or FUNCTION, whose locals are ulocal[]
     int nulocal; // how many; RB_MAXULOCAL + 1: the unit could not be listed
+    int pico;    // OPTION PICOMITE is in force, or the program gives it: RGB() is not the CMM2's constant
     struct
     {
         uint16_t k;   // canonical entry
@@ -1093,6 +1095,8 @@ static int __attribute__((section(".extra"), noinline)) RBRgbConst(rbcx_t *x, un
     } k;
     unsigned char *q = p;
     int v[3], n, j, sl;
+    if (C.pico)
+        return 0; // (24 bits, and BROWN, GRAY and LIGHTGRAY the PicoMite's: fun_rgb)
     skipspace(q);
     if (issymbol(*q))
     { // a name alone
@@ -3889,6 +3893,8 @@ static void RBSurveyImage(unsigned char *p)
                 }
                 else if (ct == RBTokEndSub || ct == RBTokEndFun)
                     inunit = 0;
+                else if (ct == RBTokOption && checkstring(cmdl, (unsigned char *)"PICOMITE"))
+                    C.pico = 1; // (RBRgbConst)
             }
             skipelement(p);
         }
@@ -3907,6 +3913,7 @@ static void RBSurvey(void)
 {
     C.ntypes = SymCanonOf ? SymCanonCount : 0;
     C.types = C.ntypes ? GetTempMemory(C.ntypes) : NULL; // zeroed: no type known
+    C.pico = PicoFlavour() != PICO_NONE || !C.types; // (or an OPTION PICOMITE in the program: RBSurveyImage)
     if (!C.types)
     {
         C.ntypes = 0;

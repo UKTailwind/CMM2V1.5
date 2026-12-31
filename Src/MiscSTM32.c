@@ -1466,7 +1466,7 @@ void cmd_mode(void){
 	if((colour==12 || colour==32) && mode==11)error("12 and 32-bit colour not available for mode 11");
 	if((colour==12 || colour==32) && mode==12)error("12 and 32-bit colour not available for mode 12");
 	if((colour!=8 && colour!=1) && (mode==15 || mode==16))error("Mode % has 8 and 1-bit colour only", mode);
-   	if(colour!=8 && CMM1)error("Display must be in 8-bit mode for legacy use");
+   	if(colour!=8 && CMM1 && PicoFlavour() == PICO_NONE)error("Display must be in 8-bit mode for legacy use");
 	if(colour==4 && !Rgb121ModeFits(mode))error("4-bit colour not available for mode %", mode);
 
 	if(argc > 3 && *argv[4]){
