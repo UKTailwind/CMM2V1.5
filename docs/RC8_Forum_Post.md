@@ -28,32 +28,35 @@ CLOSE #1
 
 ## Fixed
 
-- **The picture slipping sideways in the large video modes,** 1280x720 above all, while a program copied pages on a Generation 2 or 3. Each line was drawn a little further to the right than the one above it. Earlier versions have the fault as well.
-- **LOAD CONTEXT and SAVE CONTEXT CLEAR inside a loop** could end the loop early or never, or spoil another variable. RC7 and all the earlier version 8 releases have the fault.
+Nearly all of these faults are in earlier versions too.
+
+- **The picture slipping sideways in the large video modes,** 1280x720 above all, while a program copied pages on a Generation 2 or 3. Each line was drawn a little further to the right than the one above it.
+- **An array with the same name as a command.** If your program has an array called cc%(), the line cc%(1) = 5 was taken as the CC command and gave "Syntax". So a program that used to run could stop when a later version added a command. An array now works whatever commands there are, as long as you use it with its type letter: %, ! or $. A few names, such as TIMER and DATA, stay reserved. Without the letter, cc(1) = 5 is still the CC command: add the letter, or write LET cc(1) = 5.
+- **LOAD CONTEXT and SAVE CONTEXT CLEAR inside a loop** could end the loop early or never, or spoil another variable.
 - **LOAD FONT with a .FNT file** had four faults. The main one: a font loaded at the prompt was lost at the next line typed.
 - **The editor drew the screen shifted sideways** after End on a long line and then some other keys, and a mouse click in Tera Term then put the cursor on the wrong character. Thank you to Frank N. Furter for reporting the first.
-- **Sending many files by TFTP** to a Colour Maximite 2 waiting at its prompt used up its internal memory: after about 250 files one failed with "Not enough internal memory". RC7 has the fault.
-- **Wrong results when an argument is worked out with a function, joined strings or a FUNCTION of your own.** FORMAT$(LEN(STR$(12345)),"%g") gave 12345, not 5. I had all of MMBasic searched for more of the same kind and more than 30 are corrected, in FORMAT$, BIN2STR$, DATETIME$, DAY$, JSON$, INSTR, ABS, EVAL, CALL( and others: the release notes list them. Earlier versions have them too.
-- **A FUNCTION in an argument was called twice** by READ, MID$(...) =, DIM, TIME$ =, PAUSE (when an interrupt came) and drawing commands such as BOX and PIXEL. With NextOne() adding 1 to a counter and returning it, READ a(NextOne()) filled a(2), and now fills a(1). Earlier versions have the fault.
-- **A string that a FUNCTION changes in the same statement** gave its new text. If s$ is "old", and Change$() sets s$ to "new" and returns "-end", then PRINT s$ + Change$() printed new-end. It now prints old-end, as it always has with numbers. Earlier versions have the fault.
+- **Sending many files by TFTP** to a Colour Maximite 2 waiting at its prompt used up its internal memory: after about 250 files one failed with "Not enough internal memory".
+- **Wrong results when an argument is worked out with a function, joined strings or a FUNCTION of your own.** FORMAT$(LEN(STR$(12345)),"%g") gave 12345, not 5. I had all of MMBasic searched for more of the same kind and more than 30 are corrected, in FORMAT$, BIN2STR$, DATETIME$, DAY$, JSON$, INSTR, ABS, EVAL, CALL( and others: the release notes list them.
+- **A FUNCTION in an argument was called twice** by READ, MID$(...) =, DIM, TIME$ =, PAUSE (when an interrupt came) and drawing commands such as BOX and PIXEL. With NextOne() adding 1 to a counter and returning it, READ a(NextOne()) filled a(2), and now fills a(1).
+- **A string that a FUNCTION changes in the same statement** gave its new text. If s$ is "old", and Change$() sets s$ to "new" and returns "-end", then PRINT s$ + Change$() printed new-end. It now prints old-end, as it always has with numbers.
 - **READ of a text too long for its string** wrote over whatever came after the string, and could restart the computer. ARRAY SET did the same with a text too long for the array. Both are now only errors.
-- **CIRCLE with a tiny radius, a thick line and no fill** could restart the computer: CIRCLE 300, 200, 1, 100 did, and so could a circle that grows from a radius of 0 with a thick line. Earlier versions have the fault.
-- **Text printed just before CHAIN or RUN** was partly lost on a serial console. Earlier versions have the fault.
-- **PAUSE between THEN and ELSE on one line,** as in IF a = 1 THEN PAUSE 300 ELSE PRINT "no", stopped the program with "Invalid character" if an interrupt such as SETTICK's came during the pause. Earlier versions have the fault.
+- **CIRCLE with a tiny radius, a thick line and no fill** could restart the computer: CIRCLE 300, 200, 1, 100 did, and so could a circle that grows from a radius of 0 with a thick line.
+- **Text printed just before CHAIN or RUN** was partly lost on a serial console.
+- **PAUSE between THEN and ELSE on one line,** as in IF a = 1 THEN PAUSE 300 ELSE PRINT "no", stopped the program with "Invalid character" if an interrupt such as SETTICK's came during the pause.
 - **SQL(SELECT ...) into an array of structures** ran out of memory before the 80th row.
 - **ON ERROR SKIP before a SUB call with an argument that fails** could make the SUB you were in return twice, and clear the program's variables.
-- **More than 80 smaller faults,** a list of all that I knew of and had not corrected yet. What is left is under Known problems in the release notes. Among the 80:
-  - An array with the name of a command, such as cc%(1) = 5, gave an error.
+- **A web server program** no longer stops with "No response to request" when it is slow to answer: that is only a warning now. Large pages through the USB Wi-Fi adapter are no longer cut short.
+- **More than 80 smaller faults,** a list I had kept of all those known and not yet corrected. Among them:
   - DIM s AS STRING LENGTH 10 ignored the LENGTH.
   - CONTINUE did nothing after LIST or FILES.
   - A SUB given an element of an array could write past the array's end.
   - PLAY TTS with an interrupt could wait for ever.
+  - WS2812 with one LED, GAMEPAD COLOUR and COLOUR MAP refused RGB(red).
   - BOX one pixel wide or high drew nothing.
   - TFTP refused new transfers for a time after a lost packet.
   - A second telnet client could leave you with no console.
 
-  The release notes have the rest.
-- **A web server program** no longer stops with "No response to request" when it is slow to answer: that is only a warning now. Large pages through the USB Wi-Fi adapter are no longer cut short.
+  The release notes have the rest, and the problems that are still there.
 
 ## Setting up a printer
 
