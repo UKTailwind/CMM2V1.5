@@ -45,7 +45,7 @@ The following options can be added to the end of 'comspec$':
 - 'DEP' will enable RS485 mode with a positive output on the COM1-DE pin.
 - 'DEN' will enable RS485 mode with a negative output on the COM1-DE pin.
 
-On COM4: to COM7: (USB serial devices) the baud rate, 7BIT, ODD, EVEN and S2 are passed to the device; INV, OC, DEP and DEN do not apply.
+On COM4: to COM7: (USB serial devices; COM3: to COM6: with OPTION PICOMITE) the baud rate, 7BIT, ODD, EVEN and S2 are passed to the device; INV, OC, DEP and DEN do not apply.
 
 ## Input/Output Pin Allocation
 

@@ -247,7 +247,15 @@ char *SaveTopRow = NULL;
 // also followed by an f_sync while anything played, 40 ms: a screen took 30 s, and a MOD played at a quarter of its speed)
 static void SaveImageRow(int x, int i, int w, char *buf) {
     ReadBuffer(x, i, x + w - 1, i, buf);
+    Rgb121SaveLayer(buf, x, i, w);                                 // (OPTION PICOMITE's modes: the layer over N)
     if(VideoColour == 4) Rgb121Shown(buf, w);                      // (MODE n,4: after MAP)
+    if(PicoActive && PicoModeNow >= 4)                             // (as its PIXEL() gives them: PicoMode.c)
+        for(unsigned char *q = (unsigned char *)buf, *e = q + w * 3; q < e; q += 3) {
+            uint32_t c = PicoShown(q[2] << 16 | q[1] << 8 | q[0]);
+            q[0] = c;
+            q[1] = c >> 8;
+            q[2] = c >> 16;
+        }
     if(VideoColour == 12) {                                         // (four bytes a pixel in 12-bit colour: three kept)
         char *pp = buf;
         if(SaveTopLayer >= 0 && SaveTopRow) {                       // a capture: as the LTDC blends them, the page over the
@@ -462,15 +470,20 @@ void OPTSIZE cmd_save(void) {
     } else if((p = checkstring(cmdline, "DATA")) !=NULL){
 		getargs(&p,5,",");
 		if(argc!=5)error("Syntax");
+		int pico = PicoFlavour() != PICO_NONE;                      // (the PicoMite's: the name and the address as given)
+		uint32_t address = pico ? GetPeekAddr(argv[2]) : (GetPeekAddr(argv[2]) & 0b11111111111111111111111111111100);
 		pp = getFstring(argv[0]);
-		if(strchr(pp, '.') == NULL) strcat(pp, ".DAT");
-		uint32_t address=(GetPeekAddr(argv[2]) & 0b11111111111111111111111111111100);
+		if(!pico && strchr(pp, '.') == NULL) strcat(pp, ".DAT");
 		uint32_t size=getint(argv[4],1,0x7FFFFFFF);
 		for(uint32_t i=address;i<address+size;i++)if(!PEEKRANGE(i)) error("Address");
 		fnbr = FindFreeFileNbr();
 		if(!BasicFileOpen(pp, fnbr, FA_WRITE | FA_CREATE_ALWAYS)) return;
-		f_write(FileTable[fnbr].fptr,  (char *)address, size, &nbr);
+		if(address & 3) nbr = FileDataOdd(fnbr, (char *)address, size, 1);
+		else f_write(FileTable[fnbr].fptr,  (char *)address, size, &nbr);
 		if(nbr!=size){ ForceFileClose(fnbr); error("File write error"); }
+    } else if(PicoFlavour() != PICO_NONE) {
+    	PicoSave();
+    	return;
     } else {
     	error("Syntax");
     }
@@ -1145,9 +1158,10 @@ void cmd_load(void) {
 		getargs(&p,3,",");
 		if(argc!=3)error("Syntax");
 		if(!InitSDCard()) error((char *)FErrorMsg[20]);					// setup the SD card
+		int pico = PicoFlavour() != PICO_NONE;                      // (the PicoMite's: the name and the address as given)
+		uint32_t address = pico ? GetPokeAddr(argv[2]) : (GetPokeAddr(argv[2]) & 0b11111111111111111111111111111100);
 		pp = getFstring(argv[0]);
-		if(strchr(pp, '.') == NULL) strcat(pp, ".DAT");
-		uint32_t address=(GetPokeAddr(argv[2]) & 0b11111111111111111111111111111100);
+		if(!pico && strchr(pp, '.') == NULL) strcat(pp, ".DAT");
 		FSerror = f_stat(pp, &fnod);
 		if(FSerror != FR_OK)error((char *)FErrorMsg[4]);
 		if((fnod.fattrib & AM_DIR))error((char *)FErrorMsg[4]);
@@ -1155,10 +1169,15 @@ void cmd_load(void) {
 		for(uint32_t i=address;i<address+size;i++)if(!POKERANGE(i)) error("Address");
 	    fnbr = FindFreeFileNbr();
 		if(!BasicFileOpen(pp, fnbr, FA_READ)) return;
-		f_read(FileTable[fnbr].fptr,  (char *)address, size, &nbr);
+		if(address & 3) nbr = FileDataOdd(fnbr, (char *)address, size, 0);
+		else f_read(FileTable[fnbr].fptr,  (char *)address, size, &nbr);
 		if(nbr!=size){ ForceFileClose(fnbr); error("File read error"); }
 	    FileClose(fnbr);
 	    return;
+	}
+	if(PicoFlavour() != PICO_NONE) {
+		PicoLoad();
+		return;
 	}
 	error("Syntax");
 }
@@ -1501,9 +1520,15 @@ const char *DriveDir(char d) {
     return (d == filepath[0]) ? filepath : DrivePaths[d == 'C'];
 }
 
+/* The current drive's letter for MM.INFO(DRIVE), CWD$ and FILES' first line: with OPTION PICOMITE the one that DRIVE or
+   CHDIR was given, as B: (a PicoMite's SD card) and A: (its flash) are one card here. */
+static char DriveB;
+char DriveShown(void) { return filepath[0] == 'A' && DriveB && PicoFlavour() != PICO_NONE ? 'B' : filepath[0]; }
+
 // the current drive made d (A or C), with the directory it had (the PicoMite's DRIVE)
 void SetDrive(char d) {
     char old[FF_MAX_LFN];
+    if(d == 'A' || d == 'B') DriveB = d == 'B';
     if(d == 'B') d = 'A';                                           // (the PicoMite's name for the SD card)
     if(d != 'A' && d != 'C') error("Invalid drive");
     if(d == filepath[0]) return;
@@ -1672,6 +1697,7 @@ void cmd_chdir(void){
     char drv = PathDrive(p);                                        // (A: or C:)
     if(drv == 'C' && !usb_msc_is_mounted()) error((char *)FErrorMsg[21]);   // (before the path changes)
     if(p[1]==':'){ //modify the requested path so that if the disk is specified the pathname is absolute and starts with /
+    	if(drv == 'A') DriveB = p[0] == 'B';                        // (DriveShown)
     	if(p[2]=='/')p+=2;
     	else {
     		p[1]='/';
@@ -1706,6 +1732,7 @@ void fun_cwd(void) {
         if(f_getcwd(b, sizeof(b)) == FR_OK && toupper(b[0]) == toupper(filepath[0]) && b[1] == ':' && strlen(b) <= MAXSTRLEN)
             strcpy(sret, b);
     }
+    sret[0] = DriveShown();
     sret = CtoM(sret);
     targ = T_STR;
 }

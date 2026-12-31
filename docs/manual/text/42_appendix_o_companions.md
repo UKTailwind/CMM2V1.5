@@ -18,5 +18,5 @@ Some features are large enough to have a manual of their own rather than an entr
 | FM_User_Manual.pdf | The two panel file manager opened with the FM command. | The PicoMite's. The chapter File Manager says what differs here (the drives, and no mouse yet). |
 | TILEMAP_User_Manual.pdf | Building scrolling backgrounds with the TILEMAP command and function. | The PicoMite's; the same on the Colour Maximite 2. |
 | PLAY_SAMPLE_User_Manual.pdf | Playing sampled sound effects with PLAY SAMPLE. | The PicoMite's; the same on the Colour Maximite 2. |
-| USB_CDC_Host_User_Manual.pdf | Using USB serial devices. | The PicoMite's: its COM3 to COM6 are COM4 to COM7 here. |
+| USB_CDC_Host_User_Manual.pdf | Using USB serial devices. | The PicoMite's: its COM3 to COM6 are COM4 to COM7 here, unless OPTION PICOMITE is set. |
 | mmb2csub.pdf | The mmb2csub tool, which turns a BASIC SUB or FUNCTION into a CSUB without writing any C, so that the busiest routines of a program run as machine code. | Use --target cmm2 to build CSUBs for the Colour Maximite 2. |

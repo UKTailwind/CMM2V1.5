@@ -229,6 +229,14 @@ int ThreadPageInUse(int page) {
     return 0;
 }
 
+int ThreadPageWriter(int page) {
+    int i;
+    if(Cur == NULL) return -1;
+    for(i = 0; i <= MAXTHREADS; i++)
+        if(Thr[i] != NULL && Thr[i] != Cur && ALIVE(Thr[i]) && Thr[i]->wpage == page) return i;
+    return -1;
+}
+
 // a 4-bit mode's framebuffer has closed (Rgb121.c): a thread that wrote to it or read from it goes back to N, as
 // the running thread does there
 void ThreadPageClosed(int page) {
@@ -1398,6 +1406,10 @@ static int OptionValue(char **pp, int lo, int hi) {
     return (int)i;
 }
 
+// a stack's size in KB, 12 at the least; the PicoMite's least is 6, so with OPTION PICOMITE 6 to 11 are taken as 12
+#define SIZE_LEAST (PicoFlavour() != PICO_NONE ? 6 : 12)
+static int ThreadSize(int k) { return (k < 12 ? 12 : k) * 1024; }
+
 static char *StartOptions(char *p, int *n, int *size, int *slots, int *nest, int *prio) {
     char *q;
     int gotsize = 0, gotslots = 0, gotnest = 0, gotprio = 0;
@@ -1407,7 +1419,7 @@ static char *StartOptions(char *p, int *n, int *size, int *slots, int *nest, int
         if(*p == 0) return p;
         if(!gotsize && (q = checkstring(p, "SIZE")) != NULL) {
             p = q;
-            *size = OptionValue(&p, 12, 512) * 1024;                  // (12: the 4.5 KB guard and 7.5 KB to run in)
+            *size = ThreadSize(OptionValue(&p, SIZE_LEAST, 512));     // (12: the 4.5 KB guard and 7.5 KB to run in)
             gotsize = 1;
         } else if(!gotslots && (q = checkstring(p, "LOCALS")) != NULL) {
             p = q;
@@ -1551,7 +1563,7 @@ void cmd_thread(void) {
         getargs(&p, 5, ",");
         LeadingEmpty(argv, &argc, 5);
         if(!(argc == 1 || argc == 3 || argc == 5)) error("Syntax");
-        if(*argv[0]) StackSize = getint(argv[0], 12, 512) * 1024;   // (12: the 4.5 KB guard and 7.5 KB to run in)
+        if(*argv[0]) StackSize = ThreadSize(getint(argv[0], SIZE_LEAST, 512));   // (12: the 4.5 KB guard and 7.5 KB to run in)
         if(argc >= 3 && *argv[2]) LocalSlots = getint(argv[2], 8, MAXLOCALVARS / 2) + 1;   // (as THREAD START's LOCALS: m locals)
         if(argc == 5) NestDepth = getint(argv[4], 4, MAXGOSUB);     // (as its NEST)
     } else

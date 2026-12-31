@@ -478,6 +478,7 @@ int WebOption(char *cmdline) {
             SoftReset();
             return 1;
         }
+        if(PicoFlavour() != PICO_NONE) return 1;                    // (OPTION AUDIO I2S, DISABLE and pins: a PicoMite's wiring)
         error("Syntax: OPTION AUDIO BLUETOOTH [idle] @ DAC", '|');
     }
     tp = checkstring(cmdline, "WIFI");

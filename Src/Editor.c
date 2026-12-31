@@ -107,6 +107,7 @@ int edx, edy;                 // column and row at the top left hand corner of t
 int curx, cury;               // column and row of the current cursor (in characters) relative to the top left hand corner of the editing screen
 char *txtp;          // position of the current cursor in the text being edited
 int drawstatusline;           // true if the status line needs to be redrawn on the next keystroke
+static int EditFileOnly;      // OPTION PICOMITE's EDIT FILE: the program in memory stays as it is
 static bool edit_is_bas;      // true when editing a .bas file or in-memory program (enforces 255-char line limit)
 int insert;                   // true if the editor is in insert text mode
 int tempx;                    // used to track the prefered x position when up/down arrowing
@@ -1066,7 +1067,15 @@ static void edit(char *cmdline)
 // EDIT [file$] (the CMM2's name for it: kilo's command was cmd_newedit)
 void cmd_newedit(void)
 {
-    edit(cmdline);
+    char *p = cmdline, *q;
+    EditFileOnly = 0;                                   // (an error in the last one)
+    if (PicoFlavour() != PICO_NONE && (q = checkstring(p, "FILE")))
+    {                                                   // the PicoMite's EDIT FILE file$: any file, and the program in
+        p = q;                                          // memory is not touched
+        EditFileOnly = 1;
+    }
+    edit(p);
+    EditFileOnly = 0;
 }
 
 
@@ -1703,6 +1712,7 @@ static char editor_io_filename[STRINGSIZE + 8];
 void FullScreenEditor(int xx, int yy, char *fname, int edit_buff_size)
 {
     edit_is_bas = (fname == NULL || fstrstr(fname, ".bas") != NULL);
+    int loads = edit_is_bas && !EditFileOnly;           // F1 and F2 load the program (not OPTION PICOMITE's EDIT FILE)
     EdFileName = fname;
     int c = -1, i;
     // CMM2: the type-ahead buffer from the heap (1 KB the stack, with the heap in 18 KB of DTCM, cannot spare:
@@ -2356,9 +2366,9 @@ void FullScreenEditor(int xx, int yy, char *fname, int edit_buff_size)
                 ClearTempMemory();                      // (the edit buffer, the clipboard)
                 if (c == ESC)
                     return;
-                if (edit_is_bas)                        // F1 and F2 load the program (kilo's editorSave)
+                if (loads)                              // F1 and F2 load the program (kilo's editorSave)
                     FileLoadProgram(fname, 0);
-                if (c == CTRLKEY('Q') || c == F1 || !edit_is_bas)
+                if (c == CTRLKEY('Q') || c == F1 || !loads)
                     return;
                 if (fm_editing)
                 {                                       // FM's EDIT: FM runs the file and comes back to FM after it

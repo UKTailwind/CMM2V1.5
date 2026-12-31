@@ -72,9 +72,12 @@ int ModeXres(int mode) { return ModeW ? ModeW : xres[mode]; }
 int ModeYres(int mode) { return ModeH ? ModeH : yres[mode]; }
 /* OPTION PICOMITE's smaller modes, made from the base mode's timing as mode 7 is made from mode 8 (PicoMode.c): the pixel
    clock divided by ModeHs (each pixel ModeHs wide), each row shown ModeVs times (2: the pages store it twice, as the
-   doubled modes' do; in a 4 or 1-bit mode the merge writes it so; 8-bit rows four times: Merge8, Rgb121.c). 0: the
-   mode's own. DisplayMerged: the LTDC shows the merge's display (Rgb121Display), not page 0. */
-int ModeReqHs, ModeReqVs, ModeHs, ModeVs, DisplayMerged;
+   doubled modes' do; in a 4 or 1-bit mode, and in the PicoMite's MODES 4 and 5, the merge writes it so: Rgb121.c). 0: the
+   mode's own. ModeReqMerge: the pages of an 8 or 16-bit mode as the PicoMite's (its MODES 4 and 5: PicoMode.c), each
+   row once, shown by the merge. DisplayMerged: the LTDC shows the merge's display (Rgb121Display), not page 0, and
+   pages 0 to 4 are the PicoMite's framebuffers. */
+int ModeReqHs, ModeReqVs, ModeReqMerge, ModeHs, ModeVs, DisplayMerged;
+static int ModeMerge;
 int ModeRowScale(int mode) {
   if(ModeVs) return ModeVs;
   return (mode==3 || mode==5 || mode==6 || mode==7 || mode==12 || mode==13 || mode==17) ? 2 : 1;
@@ -85,7 +88,7 @@ int ModeRowScale(int mode) {
 //
 int scalesize(int vmode,int vcol, int pageno){
  int retscale=1;
-  if(ModeRowScale(vmode)==2){
+  if(ModeRowScale(vmode)==2 && !DisplayMerged){
     if(pageno==0 || pageno==1) retscale=2;
     if(pageno==2 && vcol==12)retscale=2;
   }
@@ -100,9 +103,9 @@ int pagegen(int Vmode, int Vcol){
   Rgb121Active=0;                                                   // (the merge stops while the pages are laid out: setmode restarts it)
   memset(&PageTable,0,sizeof(struct s_pagetable)*64);
   ShareNeeded=0;
-  DisplayMerged=(Vcol<8 || (Vcol==8 && ModeVs==4));
-  if(Vcol==4 || (Vcol==8 && ModeVs==4))startadd=Rgb121Layout(Vmode, startadd);   // a 4-bit mode (or 8-bit rows four times):
-                                                                    // the display the merge writes, then the pages (Rgb121.c)
+  DisplayMerged=(Vcol<8 || ModeMerge);
+  if(DisplayMerged && Vcol!=1)startadd=Rgb121Layout(Vmode, startadd, Vcol==16 ? 2 : 1);   // a 4-bit mode, or the PicoMite's MODE 4
+                                                                    // or 5: the display the merge writes, then the pages (Rgb121.c)
   if(Vcol==1){                                                      // a 1-bit mode: the tiles' colours and the display, then the
 	  startadd=MonoLayout(Vmode, startadd, &sdram);                 // pages (Mono.c); the display in SDRAM is shown, as a page 0 there is
 	  if(sdram>(uint32_t)0xD0000000)ShareNeeded=RoundUptoPage512(sdram);
@@ -115,7 +118,7 @@ int pagegen(int Vmode, int Vcol){
     PageTable[pageno].nbytes=(Vcol>8)+1;                            // (4 and 1-bit: 1, so sizes made from it are enough)
     if(Vcol==32)PageTable[pageno].nbytes*=2;
     PageTable[pageno].expand=0;
-    if(Vcol>=8 && ModeRowScale(Vmode)==2){
+    if(Vcol>=8 && ModeRowScale(Vmode)==2 && !DisplayMerged){
     	if(pageno==0 || pageno==1) PageTable[pageno].expand=1;
     	if(pageno==2 && Vcol==12)PageTable[pageno].expand=1;
     }
@@ -150,7 +153,7 @@ void __attribute__ ((optimize("-O2"))) HAL_LTDC_LineEventCallback(LTDC_HandleTyp
 			Framecomplete=1;                                        // before it called it at once, not at a frame's start)
 			IntSignal();
 		}
-		if(Rgb121Active) NVIC_SetPendingIRQ(CEC_IRQn);                // a 4 or 1-bit mode: the merge, at a low priority (Rgb121.c)
+		if(Rgb121Active) NVIC_SetPendingIRQ(CEC_IRQn);                // a mode with a merge: at a low priority (Rgb121.c)
 		if(LoaderFrameFn) {                                         // a loadable program's frame hook, in PendSV (Loader.c;
 			LoaderFramePend=1;                                      // its code is in bank 2, not to be fetched here)
 			SCB->ICSR = SCB_ICSR_PENDSVSET_Msk;
@@ -322,9 +325,10 @@ void OPTSIZE setmode(int mode, int colour, int bc, int force){
    // turtle_init_not_done=1;
 	if(VideoColour!=colour && PageTable[WPN].address!=NULL)error("Colour mismatch with framebuffer ");
 	{                                                                // the display's size asked for (OPTION PICOMITE), or the
-		int w = ModeReqW, h = ModeReqH, hs = ModeReqHs, vs = ModeReqVs;   // mode's: a new one is not the same mode
-		ModeReqW = ModeReqH = ModeReqHs = ModeReqVs = 0;
-		if((w != ModeW || h != ModeH || hs != ModeHs || vs != ModeVs) && force <= 0) force = 1;
+		int w = ModeReqW, h = ModeReqH, hs = ModeReqHs, vs = ModeReqVs, m = ModeReqMerge;   // mode's: a new one is not
+		ModeReqW = ModeReqH = ModeReqHs = ModeReqVs = ModeReqMerge = 0;                      // the same mode
+		if((w != ModeW || h != ModeH || hs != ModeHs || vs != ModeVs || m != ModeMerge) && force <= 0) force = 1;
+		ModeMerge = m;
 		ModeW = w;
 		ModeH = h;
 		ModeHs = hs;
@@ -341,7 +345,7 @@ void OPTSIZE setmode(int mode, int colour, int bc, int force){
 			  MX_LTDC_Init(DisplayH, DisplayV, (DisplayMerged ? Rgb121DisplayScale : (PageTable[0].expand ? 2 : 1)), VideoColour, VideoBackground);
 		  }
 		  LastPage=pagegen(VideoMode, VideoColour);
-		  if(VideoColour<8){                                            // (the PicoMite's framebuffers closed, as its MODE does)
+		  if(DisplayMerged){                                            // (the PicoMite's framebuffers closed, as its MODE does)
 			  WritePage=ReadPage=0;
 			  if(VideoColour==1)MonoStart();                            // (and its MODE 1 cleared, the tiles reset: Mono.c)
 		  }
@@ -588,7 +592,7 @@ void OPTSIZE setmode(int mode, int colour, int bc, int force){
 	}
 	MS7210_Pll(&pll, VideoMode);                                      // a G3's halved modes: P at twice R, its HDMI chip's clock
 	WritePage=0; ReadPage=0;
-	if(DisplayMerged)mymemset(Rgb121Display,0,DisplayH*DisplayV*Rgb121DisplayScale);
+	if(DisplayMerged)mymemset(Rgb121Display,0,DisplayH*DisplayV*Rgb121DisplayScale*(VideoColour==16 ? 2 : 1));
 	if(oldmode!=VideoMode || force)PLL3_Config(&pll,DIVIDER_P_UPDATE|DIVIDER_Q_UPDATE|DIVIDER_R_UPDATE);
 	MX_LTDC_Init(DisplayH, DisplayV, (DisplayMerged ? Rgb121DisplayScale : (PageTable[0].expand ? 2 : 1)), VideoColour, VideoBackground);
 	if( VideoColour==16 || VideoColour==12){
@@ -619,10 +623,6 @@ void OPTSIZE setmode(int mode, int colour, int bc, int force){
 		ReadBufferFast = ReadBufferFast8;
 		BlitShowBuffer=BlitShowBuff;
 		DrawPixel=DrawPixel8;
-		if(DisplayMerged){                                          // (8-bit rows four times: the merge, Rgb121.c)
-			HAL_NVIC_SetPriority(CEC_IRQn, IRQ_PRI(6), 0);
-			HAL_NVIC_EnableIRQ(CEC_IRQn);
-		}
 	} else {
 		DrawRectangle = DrawRectangle32;
 		DrawBitmap = DrawBitmap32;
@@ -636,6 +636,10 @@ void OPTSIZE setmode(int mode, int colour, int bc, int force){
 		BlitShowBuffer=BlitShowBuff;
 		DrawPixel=DrawPixel32;
 	}
+	if(DisplayMerged && VideoColour>=8){                              // (the PicoMite's MODES 4 and 5: the merge, Rgb121.c)
+		HAL_NVIC_SetPriority(CEC_IRQn, IRQ_PRI(6), 0);
+		HAL_NVIC_EnableIRQ(CEC_IRQn);
+	}
 	SCB_CleanInvalidateDCache();
 	MM_Delay(100);
 	ClearScreen(gui_bcolour);
@@ -644,7 +648,7 @@ void OPTSIZE setmode(int mode, int colour, int bc, int force){
 	Option.DefaultFont = gui_font;
 	clearrepeat();
 	if(VideoColour==1)MonoStart();                                   // the tiles the font's height (Mono.c)
-	Rgb121Active=DisplayMerged;                                       // a 4 or 1-bit mode: the merge at each frame (Rgb121.c)
+	Rgb121Active=DisplayMerged;                                       // a mode with a merge: at each frame (Rgb121.c)
 	if(VideoColour==1)OSK_DropState();                               // the on-screen keyboard: none in MODE n,1 (Peter, 27 Oct)
 	else OSK_Invalidate();                                           // (redrawn at the prompt: OSK.c)
 	ThreadsScreenReset();                                            // every thread: the mode's screen state (Thread.c)

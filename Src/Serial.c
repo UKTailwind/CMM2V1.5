@@ -142,6 +142,9 @@ extern uint8_t RxBuffer, TxBuffer;
 // interrupt masking.  A device unplugged while its port is open leaves the port open; plugged back in, it is set up
 // again as OPEN set it up (CdcService).  As on the PicoMite, where they are COM3-COM6.
 struct s_cdccom CdcCom[CDC_PORTS];
+
+int ComReal(int n) { return n >= CDC_FIRST_COM - 1 && CDC_FIRST_COM > 1 && PicoFlavour() != PICO_NONE ? n + 1 : n; }   // (Serial.h)
+int ComShown(int com) { return com >= CDC_FIRST_COM && CDC_FIRST_COM > 1 && PicoFlavour() != PICO_NONE ? com - 1 : com; }
 void USBMessage(const char *m);                                     // printed once tuh_task() has returned (USBKeyboard.c)
 
 // A port opened AS GPS: its bytes go from the ring buffer to the NMEA line assembler, as the UART interrupts put them
@@ -224,7 +227,7 @@ void tuh_cdc_mount_cb(uint8_t idx) {
 	strcpy(m, "USB serial device (");
 	strcat(m, CdcBridge(vid));
 	strcat(m, ") Connected as COM");
-	IntToStr(m + strlen(m), idx + CDC_FIRST_COM, 10);
+	IntToStr(m + strlen(m), ComShown(idx + CDC_FIRST_COM), 10);
 	strcat(m, "\r\n> ");
 	USBMessage(m);
 	if(CdcCom[idx].open) CdcCom[idx].setup = true;                  // plugged back in while open
@@ -234,7 +237,7 @@ void tuh_cdc_umount_cb(uint8_t idx) {
 	if(idx >= CDC_PORTS) return;
 	char m[48];
 	strcpy(m, "USB serial device Disconnected from COM");
-	IntToStr(m + strlen(m), idx + CDC_FIRST_COM, 10);
+	IntToStr(m + strlen(m), ComShown(idx + CDC_FIRST_COM), 10);
 	strcat(m, "\r\n> ");
 	USBMessage(m);
 }
@@ -744,8 +747,8 @@ void OPTSIZE SerialOpen(char *spec) {
 		struct s_cdccom *p = &CdcCom[idx];
 		char m[64];
 		if(p->open) error("Already open");
-		if(oc || de || inv) error("Not available on COM%", comnbr);
-		if(!tuh_cdc_mounted(idx)) error("No USB serial device for COM%", comnbr);
+		if(oc || de || inv) error("Not available on COM%", ComShown(comnbr));
+		if(!tuh_cdc_mounted(idx)) error("No USB serial device for COM%", ComShown(comnbr));
 		p->buf_size = bufsize;
 		p->interrupt = interrupt;
 		p->ilevel = ilevel;
@@ -771,7 +774,7 @@ void OPTSIZE SerialOpen(char *spec) {
 			p->interrupt = p->TX_interrupt = NULL;
 			FreeMemorySafe((void *)&p->Rx_buf);
 			strcpy(m, "COM");
-			IntToStr(m + strlen(m), comnbr, 10);
+			IntToStr(m + strlen(m), ComShown(comnbr), 10);
 			strcat(m, ": the USB device did not accept ");
 			strcat(m, refused);
 			strcat(m, res == XFER_RESULT_STALLED ? " (it stalled)" : res == XFER_RESULT_TIMEOUT ? " (no answer)" : " (it failed)");
@@ -782,10 +785,10 @@ void OPTSIZE SerialOpen(char *spec) {
 		// The baud rate is taken and ignored. A remembered device that is not connected is connected again while the
 		// port is open (the PicoMite's COM7: BTSerial.c).
 		if(BtCom.open) error("Already open");
-		if(oc || de || inv || TXinterrupt != NULL) error("Not available on COM%", BT_COM);
+		if(oc || de || inv || TXinterrupt != NULL) error("Not available on COM%", ComShown(BT_COM));
 		if(!BtStarted) error(RadioBtOn() ? "Bluetooth not available" : "Bluetooth is off (OPTION RADIO)");   // (on, but no module; off,
 		                                                                                                    // and no USB dongle)
-		if(!bt_serial_known()) error("No Bluetooth serial device for COM8 - use BLUETOOTH CONNECT");
+		if(!bt_serial_known()) error("No Bluetooth serial device for COM% - use BLUETOOTH CONNECT", ComShown(BT_COM));
 		BtCom.buf_size = bufsize;
 		BtCom.interrupt = interrupt;
 		BtCom.ilevel = ilevel;

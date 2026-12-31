@@ -24,7 +24,7 @@ The core is the PicoMite's, checked there against a pixel model, with what the C
   columns (WARPV) or rows (WARPH without rows%()) used must all be in the source;
 - routinechecks between rows, as the page copies call it (a 32-bit 800x600 page is 1.9 MB).
 
-The buffers: in the 4-bit modes the PicoMite's letters N, L, F, 2 and T (pages 0 to 4, Rgb121.h), one not created
+The buffers: in the 4-bit modes and the PicoMite's MODES 4 and 5 (DisplayMerged) the PicoMite's letters N, L, F, 2 and T (pages 0 to 4, Rgb121.h), one not created
 refused with FRAMEBUFFER WRITE's message; in the 8, 12, 16 and 32-bit modes N is page 0 and F the world framebuffer
 (WPN), as FRAMEBUFFER WRITE takes them there (Peter: not Rgb121Letter, which maps F to page 2 for TILEMAP and the image
 slots). The PAGE form takes page numbers in every mode. The 1-bit modes are refused, as BLIT FRAMEBUFFER is.
@@ -720,7 +720,7 @@ static void WARP_CODE affine_run(const affine_t *a)
 // a FRAMEBUFFER letter as its page, refused if it was not created (FRAMEBUFFER WRITE's messages)
 static int WARP_CODE warp_letter(char *p)
 {
-    if (VideoColour == 4)
+    if (DisplayMerged)
     {
         int page = RGB121_N;
         const char *msg = "";
@@ -792,7 +792,7 @@ typedef struct
 static void WARP_CODE warp_pair(warp_pair_t *g, char *f, char *t, int pages, int same)
 {
     if (VideoColour == 1)
-        error("Invalid for this screen mode"); // (the PicoMite's MODE 1: "Not available in mode 1")
+        error("Invalid for this screen mode"); // (the PicoMite's MODE 1: "Not available in mode 1"; the CMM2's words by Peter's choice)
     if (pages)
     {
         g->from = getint(f, 0, LastPage);
@@ -847,12 +847,12 @@ static int WARP_CODE warp_trans(char *p, int tmask)
 }
 
 /* the GUI cursor off the pages before a command writes (show 0: returns 1 if it was taken off) and back after (show 1),
-   in the modes that draw it into them (PAGE COPY's rule); the 4 and 1-bit modes draw it over the merge's display,
+   in the modes that draw it into them (PAGE COPY's rule); the modes with a merge draw it over the merge's display,
    which the pages never hold */
 static int WARP_CODE warp_cursor(const warp_pair_t *g, int show)
 {
     int cursorpage = VideoColour == 12 ? 1 : 0;
-    if (!show && !(cursoron && VideoColour >= 8 && (g->from == cursorpage || g->to == cursorpage)))
+    if (!show && !(cursoron && !DisplayMerged && (g->from == cursorpage || g->to == cursorpage)))
         return 0;
     uint8_t readsave = ReadPage, writesave = WritePage;
     ReadPage = WritePage = cursorpage;

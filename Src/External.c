@@ -553,6 +553,14 @@ uint32_t PinAnalogRaw(int pin) {
 
 // this is invoked as a function (ie, x = pin(3) )
 void fun_pin(void) {
+    if(PicoFlavour() != PICO_NONE) {                                // the PicoMite's PIN(TEMP), without quotes, and PIN(BOOTSEL),
+        if(checkstring(ep, "TEMP")) ep = "\"TEMP\"";                // a button that is not here
+        else if(checkstring(ep, "BOOTSEL")) {
+            iret = 0;
+            targ = T_INT;
+            return;
+        }
+    }
     MMFLOAT f;
     long long int i64;
     char *ss;

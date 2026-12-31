@@ -23,6 +23,10 @@ RGB121 value, so the 8-bit sprite code serves a 4-bit page as it is, colour 0 (b
 
 The 1-bit depth (MODE n,1, the PicoMite's MODE 1: Mono.c) shares the display, the software interrupt and the
 FRAMEBUFFER code here. Its merge (MonoMergeRun) is N ORed with L, each pixel its tile's colour, and its MERGE is F OR 2.
+
+So do OPTION PICOMITE's MODES 4 and 5 (16 and 8 bits, 31 Dec 2026): DisplayMerged with VideoColour 16 or 8. Their pages hold
+each row once, as the PicoMite's framebuffers do, for a program's PEEKs and POKEs, and the merge (PicoMergeRun) writes the
+doubled rows. A layer's transparent colour is a pixel's value (0 to 255) in MODE 5 and a colour in MODE 4.
 ***********************************************************************************************************************/
 #include "MMBasic_Includes.h"
 #include "Hardware_Includes.h"
@@ -39,9 +43,13 @@ int Rgb121Buffers;
 int Rgb121Transparent, Rgb121TransparentTop;
 
 #define RGB121MAXW 1024                                             // the widest mode the merge's row buffers take
+#define MERGEROW 192                                                // their words: 1024 pixels of 4 bits, or MODE 4's 360 of 16
 #define RoundUp8K(a) (((a) + 8 * 1024 - 1) & ~(8 * 1024 - 1))
 
-static inline int Stride(int page) { return VideoColour == 1 ? PageTable[page].xmax >> 3 : (PageTable[page].xmax + 1) >> 1; }
+static inline int Stride(int page) {
+    int w = PageTable[page].xmax;
+    return VideoColour == 4 ? (w + 1) >> 1 : VideoColour == 1 ? w >> 3 : VideoColour == 8 ? w : w * 2;
+}
 static inline uint8_t *Row(int page, int y) { return PageTable[page].address + y * Stride(page); }
 static inline void Put4(uint8_t *row, int x, int c) {
     uint8_t *p = row + (x >> 1);
@@ -99,14 +107,14 @@ int Rgb121ModeFits(int mode) {
     return Rgb121SizeFits(ModeXres(mode), ModeYres(mode), ModeRowScale(mode));
 }
 
-// pagegen's start for a 4-bit mode (or 8-bit rows shown four times): the display at 'start' (AXI SRAM), the
-// framebuffers none; the pages follow it
-uint32_t Rgb121Layout(int mode, uint32_t start) {
+// pagegen's start for a 4-bit mode, or the PicoMite's MODE 4 or 5: the display at 'start' (AXI SRAM), 'bytes' a pixel,
+// the framebuffers none; the pages follow it
+uint32_t Rgb121Layout(int mode, uint32_t start, int bytes) {
     Rgb121Display = (uint8_t *)start;
     Rgb121DisplayScale = ModeRowScale(mode);
     Rgb121Buffers = 0;
     Rgb121Transparent = Rgb121TransparentTop = 0;
-    return start + RoundUp8K(ModeXres(mode) * ModeYres(mode) * Rgb121DisplayScale);
+    return start + RoundUp8K(ModeXres(mode) * ModeYres(mode) * Rgb121DisplayScale * bytes);
 }
 
 // the PicoMite's 16 colours for the mode being set (setmode), which COLOUR MAP, PIXEL( and the 4-bit CLUT use: its VGA
@@ -125,6 +133,23 @@ void SetMapRGB(int slot, uint32_t colour) {                         // MAP n = c
 }
 void CommitMapRGB(void) {                                           // MAP SET
     for(int i = 0; i < 16; i++) MapRGB[i] = RemapRGB[i];
+}
+/* SAVE IMAGE and SAVE PNG in a PicoMite mode save the screen as it is shown: with the layer L over N, as the PicoMite's
+   do in MODES 2, 3 and 5 while N is the page written to (its mergedread; MODE 1's layer and the top one are not in its
+   file). p is row y of N from x, w colours from ReadBuffer (blue, green, red): where L's pixel is not its transparent
+   colour, that instead, before MAP in the 4-bit modes. */
+void Rgb121SaveLayer(char *p, int x, int y, int w) {
+    if(!PicoActive || !DisplayMerged || ReadPage != RGB121_N || WritePage != RGB121_N || !(Rgb121Buffers & (1 << RGB121_L))) return;
+    if(VideoColour != 4 && VideoColour != 8) return;
+    const uint8_t *l = Row(RGB121_L, y);
+    for(int k = 0; k < w; k++, x++, p += 3) {
+        int c = VideoColour == 8 ? l[x] : Get4(l, x);
+        if(c == Rgb121Transparent) continue;
+        uint32_t v = VideoColour == 8 ? CLUT[c] : (uint32_t)Rgb121Colours[c];
+        p[0] = v;
+        p[1] = v >> 8;
+        p[2] = v >> 16;
+    }
 }
 // a row of n colours from ReadBuffer4 (blue, green, red) in the colours the screen shows them
 void Rgb121Shown(char *p, int n) {
@@ -147,7 +172,7 @@ void Rgb121Clut(void) {
 
 // a program's end with a PicoMite mode showing (PicoMode.c): its framebuffers closed, as the PicoMite's do_end does
 void Rgb121CloseAll(void) {
-    if(VideoColour >= 8) return;
+    if(!DisplayMerged) return;
     Rgb121Buffers = 0;
     Rgb121Transparent = Rgb121TransparentTop = 0;
     HRes = PageTable[RGB121_N].xmax;
@@ -156,28 +181,30 @@ void Rgb121CloseAll(void) {
 }
 
 /***********************************************************************************************************************
-GUI CURSOR in a 4 or 1-bit mode: drawn over the merge's display, at xcursor, ycursor (Draw.c), so the program's pages
+GUI CURSOR in a mode with a merge: drawn over the merge's display, at xcursor, ycursor (Draw.c), so the program's pages
 are not touched: the PicoMite's programs copy F to N under it (MMbg). Each of its rows goes in as the merge writes that
 row, which is before the LTDC shows it: drawn after the whole merge it came too late for the top of the screen, which the
 LTDC had shown by then (Peter: above about line 200 it disappeared). The shapes are the 8-bit depth's (a byte a pixel,
-not 0 in the cursor), in the colour's CLUT entry. The 4-bit merge runs every frame; the 1-bit one is asked for
-(MonoDirty) when the cursor moves.
+not 0 in the cursor), in the colour's CLUT entry, or its 16-bit pixel in MODE 4; a loaded cursor (8 and 16 bits only) has
+pixels of its own. The 4, 8 and 16-bit merges run every frame; the 1-bit one is asked for (MonoDirty) when the cursor
+moves.
 ***********************************************************************************************************************/
 static volatile int OverlayOn, OverlayEntry;
 void CursorOverlaySet(int on) {
     OverlayOn = on;
     MonoDirty = 1;
 }
-void CursorOverlayColour(int c) {
-    OverlayEntry = VideoColour == 1 ? MonoColourEntry(c) : RGB121(c);   // (4-bit: entries 0-15 are the 16 colours)
+void CursorOverlayColour(int c) {                                   // (4-bit: entries 0-15 are the 16 colours)
+    OverlayEntry = VideoColour == 1 ? MonoColourEntry(c) : VideoColour == 4 ? RGB121(c) : (int)SpriteNative(c);
 }
-static struct { int x, y, w, h; const uint8_t *s; uint8_t e; } Ov;   // the cursor for this merge (OvStart): h 0 none
+static struct { int x, y, w, h; const uint8_t *s; uint16_t e; } Ov;  // the cursor for this merge (OvStart): h 0 none
 static void OvStart(void) {
     Ov.h = 0;
     if(!OverlayOn || !cursorenable) return;
     Ov.x = xcursor; Ov.y = ycursor; Ov.w = wcursor; Ov.h = hcursor;
-    Ov.s = cursor == 1 ? cross8 : cursor8;
+    Ov.s = cursor == 2 ? loadcursordata : cursor == 1 ? cross8 : cursor8;
     Ov.e = OverlayEntry;
+    if(Ov.s == NULL) Ov.h = 0;
 }
 // the cursor's part of page row y, on its display rows (from the merge's loop, once it has written them)
 static inline void OvRow(int y, int w, int scale) {
@@ -205,8 +232,18 @@ static inline __attribute__((always_inline)) uint32_t Over(uint32_t f, uint32_t 
     uint32_t mask = (((((z & 0x77777777u) + 0x77777777u) | z) & 0x88888888u) >> 3) * 0xFu;
     return (v & mask) | (f & ~mask);
 }
+static inline __attribute__((always_inline)) uint32_t Over8(uint32_t f, uint32_t v, uint32_t t) {    // four pixels of 8 bits
+    uint32_t z = v ^ t;
+    uint32_t mask = (((((z & 0x7F7F7F7Fu) + 0x7F7F7F7Fu) | z) & 0x80808080u) >> 7) * 0xFFu;
+    return (v & mask) | (f & ~mask);
+}
+static inline __attribute__((always_inline)) uint32_t Over16(uint32_t f, uint32_t v, uint32_t t) {   // two of 16
+    uint32_t z = v ^ t;
+    uint32_t mask = (((((z & 0x7FFF7FFFu) + 0x7FFF7FFFu) | z) & 0x80008000u) >> 15) * 0xFFFFu;
+    return (v & mask) | (f & ~mask);
+}
 
-static uint32_t MergeN[RGB121MAXW / 8], MergeL[RGB121MAXW / 8];
+static uint32_t MergeN[MERGEROW], MergeL[MERGEROW];
 static void __attribute__((noinline)) ITCM_CODE Rgb121Merge(void) {   // (not inlined: in ITCM)
     int w = PageTable[RGB121_N].xmax, h = PageTable[RGB121_N].ymax, scale = Rgb121DisplayScale;
     int bytes = (w + 1) >> 1, words = (bytes + 3) >> 2, dwords = w >> 2, i;
@@ -306,21 +343,49 @@ static void __attribute__((noinline)) ITCM_CODE MonoMergeRun(void) {
     }
 }
 
-/* The 8-bit merge: OPTION PICOMITE's MODE 5 at 1024x600, 1280x720 and 1024x768 shows each row four times, which an
-   8-bit page cannot hold (it stores a row twice at most), so page 0's rows are copied to the display that many times */
-static void __attribute__((noinline)) ITCM_CODE Merge8Run(void) {
-    int w = PageTable[0].xmax, h = PageTable[0].ymax, scale = Rgb121DisplayScale, dwords = w >> 2;
-    const uint8_t *n = PageTable[0].address;
-    uint32_t *d = (uint32_t *)Rgb121Display;
-    if(n == NULL || d == NULL || w > (int)sizeof(MergeN)) return;
+/* The merge of OPTION PICOMITE's MODES 5 and 4 (8 and 16 bits): each row of N, with L and T over it where they are created,
+   to the display as many times as the mode shows it (2 or 4). In MODE 4 the top layer is not shown, as on a PicoMite. In
+   bank 1's flash, unlike the other two: the ITCM below the loadable programs' is full, and its loops are short, so they
+   run from the cache. */
+static void __attribute__((section(".extra"), noinline)) PicoMergeRun(void) {
+    int wide = VideoColour == 16, w = PageTable[RGB121_N].xmax, h = PageTable[RGB121_N].ymax, scale = Rgb121DisplayScale;
+    int bytes = w << wide, words = (bytes + 3) >> 2, i;
+    int layer = (Rgb121Buffers >> RGB121_L) & 1, top = wide ? 0 : (Rgb121Buffers >> RGB121_T) & 1;
+    uint32_t tl = (uint32_t)Rgb121Transparent * (wide ? 0x00010001u : 0x01010101u), tt = (uint32_t)Rgb121TransparentTop * 0x01010101u;
+    const uint8_t *n = PageTable[RGB121_N].address, *l = PageTable[RGB121_L].address, *t = PageTable[RGB121_T].address;
+    uint8_t *d = Rgb121Display;
+    if(n == NULL || d == NULL || bytes > (int)sizeof(MergeN)) return;
+    if(l == NULL) layer = 0;
+    if(t == NULL) top = 0;
+    OvStart();
     for(int y = 0; y < h; y++) {
-        mycpy(MergeN, n, w);
-        n += w;
-        for(int k = 0; k < scale; k++, d += dwords) mycpy(d, MergeN, w);
+        mycpy(MergeN, n, bytes);
+        n += bytes;
+        if(layer) {
+            mycpy(MergeL, l, bytes);
+            l += bytes;
+            if(wide) for(i = 0; i < words; i++) MergeN[i] = Over16(MergeN[i], MergeL[i], tl);
+            else for(i = 0; i < words; i++) MergeN[i] = Over8(MergeN[i], MergeL[i], tl);
+        }
+        if(top) {
+            mycpy(MergeL, t, bytes);
+            t += bytes;
+            for(i = 0; i < words; i++) MergeN[i] = Over8(MergeN[i], MergeL[i], tt);
+        }
+        if(y >= Ov.y && y < Ov.y + Ov.h) {                          // the GUI cursor's part of the row
+            for(i = 0; i < Ov.w; i++) {
+                int x = Ov.x + i, k = (y - Ov.y) * Ov.w + i;
+                int c = cursor != 2 ? (Ov.s[k] ? Ov.e : 0) : wide ? ((const uint16_t *)Ov.s)[k] : Ov.s[k];
+                if(!c || x < 0 || x >= w) continue;
+                if(wide) ((uint16_t *)MergeN)[x] = c;
+                else ((uint8_t *)MergeN)[x] = c;
+            }
+        }
+        for(i = 0; i < scale; i++, d += bytes) mycpy(d, MergeN, bytes);
     }
 }
 
-/* MAP SET in a mode with a merge (4 bits, or 8-bit rows shown four times): the CLUT is loaded here, by the merge's
+/* MAP SET in a mode with a merge (4 bits, or the PicoMite's MODE 5): the CLUT is loaded here, by the merge's
    interrupt as the frame ends and before it merges, so while the LTDC is not reading it (the vertical blanking: 1.4 ms
    at 640x480). MAP SET used to load it itself after its wait for the frame's end, which is after the merge too (2.3 ms
    at 320x240 with both layers): lines 25 to 29 of the next frame were being drawn while the 256 entries were written,
@@ -339,8 +404,8 @@ void CEC_IRQHandler(void) {
     if(!Rgb121Active) return;
     if(Rgb121ClutPending) Rgb121ClutLoad();                         // MAP SET's colours, while the frame is blanked
     if(VideoColour == 1) MonoMergeRun();
-    else if(VideoColour == 8) Merge8Run();
-    else Rgb121Merge();
+    else if(VideoColour == 4) Rgb121Merge();
+    else PicoMergeRun();
     NVIC_ClearPendingIRQ(CEC_IRQn);
 }
 void Rgb121MergeRequest(void) {
@@ -572,7 +637,7 @@ void Rgb121Blit(int x1, int y1, int x2, int y2, int w, int h, int flip) {
 /***********************************************************************************************************************
 The PicoMite's framebuffers
 ***********************************************************************************************************************/
-// a framebuffer letter (N, L, F, 2, T) as its page, -1 if it is not one; in a 4 or 1-bit mode a buffer not created is
+// a framebuffer letter (N, L, F, 2, T) as its page, -1 if it is not one; in a mode with a merge a buffer not created is
 // N, as the PicoMite's pointer to it is DisplayBuf (the other modes: the pages the game ports put them on,
 // Game_Porting_Log.md)
 int Rgb121Letter(char *p) {
@@ -583,18 +648,19 @@ int Rgb121Letter(char *p) {
     else if(checkword(p, "2")) page = RGB121_2;
     else if(checkword(p, "T")) page = RGB121_T;
     else return -1;
-    if(VideoColour < 8 && !(Rgb121Buffers & (1 << page))) page = RGB121_N;
+    if(DisplayMerged && !(Rgb121Buffers & (1 << page))) page = RGB121_N;
     return page;
 }
 
 // CLS without a colour on a layer clears it to its transparent colour, as the PicoMite's; 1 if it did
+static void FbFill(int page, int colour);
 int Rgb121Cls(void) {
     int t;
-    if(VideoColour != 4) return 0;
+    if(!DisplayMerged || VideoColour == 1) return 0;
     if(WritePage == RGB121_L && (Rgb121Buffers & (1 << RGB121_L))) t = Rgb121Transparent;
     else if(WritePage == RGB121_T && (Rgb121Buffers & (1 << RGB121_T))) t = Rgb121TransparentTop;
     else return 0;
-    memset(PageTable[WritePage].address, t | (t << 4), Stride(WritePage) * PageTable[WritePage].ymax);
+    FbFill(WritePage, t);
     return 1;
 }
 
@@ -605,11 +671,32 @@ static void WaitFrame(void) {
     ThreadFrameWait();                                              // (the other threads run meanwhile: Thread.c)
 }
 
+// a page all one colour, a pixel's value
+static void FbFill(int page, int colour) {
+    int n = Stride(page) * PageTable[page].ymax;
+    if(VideoColour == 16) for(n >>= 1; n-- > 0; ) ((uint16_t *)PageTable[page].address)[n] = colour;
+    else memset(PageTable[page].address, VideoColour == 8 ? colour : colour | (colour << 4), n);
+}
+
+// a layer's transparent colour, and FRAMEBUFFER MERGE's: a pixel's value in the 4 and 8-bit modes, a colour in MODE 4, not
+// read in a 1-bit mode
+static int FbColour(char *p) {
+    if(VideoColour == 4) return getint(p, 0, 15);
+    if(VideoColour == 8) return getint(p, 0, 255);
+    return VideoColour == 1 ? 0 : (int)SpriteNative(getColour(p, 0));
+}
+
 static void FbCreate(int page, int colour, char *exists) {
     if(FbCreated(page)) error(exists);
     if(page > LastPage || PageTable[page].address == NULL) error("Not enough memory for the framebuffer");
-    memset(PageTable[page].address, colour | (colour << 4), Stride(page) * PageTable[page].ymax);
+    FbFill(page, colour);
     Rgb121Buffers |= 1 << page;                                     // (cleared first: the merge never shows it otherwise)
+}
+
+// the PicoMite's modes: FRAMEBUFFER CLOSE refuses one that another thread writes to (its CloseInUse)
+static void FbInUse(int page) {
+    int n;
+    if(PicoActive && FbCreated(page) && (n = ThreadPageWriter(page)) >= 0) error("Framebuffer in use by thread %", n);
 }
 
 static void FbClose(int page) {
@@ -628,8 +715,9 @@ static void FbWrite(int page) {
     VRes = PageTable[page].ymax;
 }
 
-/* FRAMEBUFFER in a 4 or 1-bit mode: the PicoMite's (FrameBuffer.c, its VGA and HDMI versions), its messages. In a
-   1-bit mode a layer has no transparent colour (L is ORed into N: its argument is not read), and MERGE is N = F OR 2. */
+/* FRAMEBUFFER in a mode with a merge: the PicoMite's (FrameBuffer.c, its VGA and HDMI versions), its messages. In a
+   1-bit mode a layer has no transparent colour (L is ORed into N: its argument is not read), and MERGE is N = F OR 2.
+   MODES 3 and 4 have the layers too, for which most PicoMites have no memory. */
 void Rgb121Framebuffer(void) {
     char *p;
     MonoDirty = 1;                                                  // (a 1-bit mode's merge: N or L may change)
@@ -641,14 +729,14 @@ void Rgb121Framebuffer(void) {
     } else if((p = checkstring(cmdline, "LAYER TOP"))) {
         int t = 0;
         getargs(&p, 1, ",");
-        if(argc == 1 && VideoColour == 4) t = getint(argv[0], 0, 15);
+        if(argc == 1) t = FbColour(argv[0]);
         if(FbCreated(RGB121_T)) error("Framebuffer already exists");
         Rgb121TransparentTop = t;
         FbCreate(RGB121_T, t, "Framebuffer already exists");
     } else if((p = checkstring(cmdline, "LAYER"))) {
         int t = 0;
         getargs(&p, 1, ",");
-        if(argc == 1 && VideoColour == 4) t = getint(argv[0], 0, 15);
+        if(argc == 1) t = FbColour(argv[0]);
         if(FbCreated(RGB121_L)) error("Framebuffer already exists");
         Rgb121Transparent = t;
         FbCreate(RGB121_L, t, "Framebuffer already exists");
@@ -658,6 +746,7 @@ void Rgb121Framebuffer(void) {
         else if(checkstring(p, "L")) page = RGB121_L;
         else if(checkstring(p, "T")) page = RGB121_T;
         else if(checkstring(p, "2")) page = RGB121_2;
+        for(int i = page > 0 ? page : RGB121_L; i <= (page > 0 ? page : RGB121_T); i++) FbInUse(i);   // (all first)
         if(page > 0) FbClose(page);
         else { FbClose(RGB121_L); FbClose(RGB121_F); FbClose(RGB121_2); FbClose(RGB121_T); FbWrite(RGB121_N); }
     } else if((p = checkstring(cmdline, "WRITE"))) {
@@ -693,16 +782,19 @@ void Rgb121Framebuffer(void) {
         if(!FbCreated(RGB121_F)) error("Frame buffer not created");
         if(!FbCreated(RGB121_2)) error("Frame buffer 2 not created");
         getargs(&p, 3, ",");
-        if(argc >= 1 && *argv[0] && VideoColour == 4) colour = getint(argv[0], 0, 15);
+        if(argc >= 1 && *argv[0]) colour = FbColour(argv[0]);
         if(argc == 3) {
             if(!checkstring(argv[2], "B")) error("Syntax");
             WaitFrame();
         }
         uint32_t *d = (uint32_t *)PageTable[RGB121_N].address, *f = (uint32_t *)PageTable[RGB121_F].address;
-        uint32_t *s = (uint32_t *)PageTable[RGB121_2].address, t = (uint32_t)colour * 0x11111111u;
+        uint32_t *s = (uint32_t *)PageTable[RGB121_2].address;
+        uint32_t t = (uint32_t)colour * (VideoColour == 4 ? 0x11111111u : VideoColour == 8 ? 0x01010101u : 0x00010001u);
         words = (Stride(RGB121_N) * PageTable[RGB121_N].ymax + 3) >> 2;
         if(VideoColour == 1) for(int i = 0; i < words; i++) d[i] = f[i] | s[i];
-        else for(int i = 0; i < words; i++) d[i] = Over(f[i], s[i], t);
+        else if(VideoColour == 4) for(int i = 0; i < words; i++) d[i] = Over(f[i], s[i], t);
+        else if(VideoColour == 8) for(int i = 0; i < words; i++) d[i] = Over8(f[i], s[i], t);
+        else for(int i = 0; i < words; i++) d[i] = Over16(f[i], s[i], t);
     } else if((p = checkstring(cmdline, "WAIT"))) {
         WaitFrame();
     } else if((p = checkstring(cmdline, "COPY"))) {
@@ -720,10 +812,11 @@ void Rgb121Framebuffer(void) {
 }
 
 /* BLIT FRAMEBUFFER from, to, x1, y1, x2, y2, w, h [, colour]: a rectangle of one framebuffer into another, a pixel of
-   'colour' (0-15) left alone (the PicoMite's, its blit121) */
+   'colour' left alone: 0-15 (the PicoMite's, its blit121), 0-255 in MODE 5, and in MODE 4 the PicoMite's own pixel, 15 bits
+   of red, green and blue. In those two the rectangle may be partly outside the framebuffer it comes from. */
 void Rgb121BlitFramebuffer(char *p) {
     int s, d = RGB121_N, x1, y1, x2, y2, w, h, blank = -1;
-    if(VideoColour != 4) error("Invalid for this screen mode");     // (the PicoMite's MODE 1: "Not available in mode 1")
+    if(!DisplayMerged || VideoColour == 1) error("Invalid for this screen mode");   // (the PicoMite's MODE 1: "Not available in mode 1")
     getargs(&p, 17, ",");
     if(argc < 15) error("Syntax");
     if((s = Rgb121Letter(argv[0])) < 0 || (d = Rgb121Letter(argv[2])) < 0) error("Syntax");
@@ -734,13 +827,38 @@ void Rgb121BlitFramebuffer(char *p) {
     y2 = getinteger(argv[10]);
     w = getinteger(argv[12]);
     h = getinteger(argv[14]);
-    if(argc == 17) blank = getint(argv[16], -1, 15);
-    if(x1 < 0 || y1 < 0 || x1 + w > PageTable[s].xmax || y1 + h > PageTable[s].ymax) error("Number out of bounds");
+    if(argc == 17) blank = getint(argv[16], -1, VideoColour == 4 ? 15 : VideoColour == 8 ? 255 : 0x7FFF);
+    if(VideoColour >= 8) {
+        if(x1 < 0) { x2 -= x1; w += x1; x1 = 0; }
+        if(y1 < 0) { y2 -= y1; h += y1; y1 = 0; }
+        if(x1 + w > PageTable[s].xmax) w = PageTable[s].xmax - x1;
+        if(y1 + h > PageTable[s].ymax) h = PageTable[s].ymax - y1;
+    } else if(x1 < 0 || y1 < 0 || x1 + w > PageTable[s].xmax || y1 + h > PageTable[s].ymax) error("Number out of bounds");
     if(x2 < 0) { x1 -= x2; w += x2; x2 = 0; }                       // (clipped to the destination, as blit121)
     if(y2 < 0) { y1 -= y2; h += y2; y2 = 0; }
     if(x2 + w > PageTable[d].xmax) w = PageTable[d].xmax - x2;
     if(y2 + h > PageTable[d].ymax) h = PageTable[d].ymax - y2;
-    for(int y = 0; y < h; y++) Rgb121Row(Row(d, y2 + y), x2, Row(s, y1 + y), x1, w, blank);
+    if(VideoColour == 4) {
+        for(int y = 0; y < h; y++) Rgb121Row(Row(d, y2 + y), x2, Row(s, y1 + y), x1, w, blank);
+        return;
+    }
+    if(w <= 0) return;
+    int t[2] = {blank, blank};
+    if(VideoColour == 16 && blank >= 0)                             // (16 bits have six of green: the two that are its five)
+        for(int i = 0; i < 2; i++) {
+            uint32_t r = blank >> 10, g = (blank >> 5) & 31, b = blank & 31;
+            t[i] = SpriteNative(r << 19 | g << 11 | i << 10 | b << 3);
+        }
+    for(int y = 0; y < h; y++) {
+        const uint8_t *q = Row(s, y1 + y);
+        uint8_t *o = Row(d, y2 + y);
+        if(blank < 0) memcpy(o + x2 * (VideoColour / 8), q + x1 * (VideoColour / 8), w * (VideoColour / 8));
+        else if(VideoColour == 8) { for(int x = 0; x < w; x++) if(q[x1 + x] != blank) o[x2 + x] = q[x1 + x]; }
+        else for(int x = 0; x < w; x++) {
+            int v = ((const uint16_t *)q)[x1 + x];
+            if(v != t[0] && v != t[1]) ((uint16_t *)o)[x2 + x] = v;
+        }
+    }
 }
 
 /* BLIT RESIZE src, dst, sx, sy, sw, sh, dx, dy, dw, dh [, transparent]: the source rectangle scaled into the

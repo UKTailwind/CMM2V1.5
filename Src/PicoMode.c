@@ -176,6 +176,7 @@ void PicoModeSet(int n) {
     ModeReqW = w;                                                   // the display the PicoMite's size, its pixels 'scale'
     ModeReqH = h;                                                   // square: setmode takes these
     ModeReqHs = ModeReqVs = scale;
+    ModeReqMerge = depth >= 8;                                      // (MODES 4 and 5: the PicoMite's framebuffers, Rgb121.c)
     ModeReqFont = font;
     setmode(mode, depth, 0, 1);                                     // (forced: the PicoMite's MODE always clears)
     PicoModeNow = n;
@@ -288,6 +289,26 @@ void PicoCurrentList(void) {
         PO2Str("PICOMITE MODE", b, 3);
     }
 }
+
+/* The PicoMite's colours are 24-bit numbers: RGB(RED) is &HFF0000, and PIXEL(x, y) = RGB(RED) is true where red was
+   drawn. The CMM2's have a transparency in the four bits above, which only its 12 and 32-bit depths use, so with the
+   option RGB(), MM.INFO(FCOLOUR) and MM.INFO(BCOLOUR) leave them out at every other depth. */
+int PicoColour(int c) {
+    return (PicoFlavour() != PICO_NONE && VideoColour != 12 && VideoColour != 32) ? c & 0xFFFFFF : c;
+}
+
+/* A pixel's colour in MODES 4 and 5 as the PicoMite's PIXEL(), SAVE IMAGE and SAVE PNG give it. Its HDMI resolutions
+   of 640x480 and 720x400 are RGB555, five bits of each colour at the top of its byte (red F80000, white F8F8F8); at the
+   others MODE 5's byte is RGB332 and is given as that (white E0E0C0). MODES 1 to 3 give the full colour. */
+uint32_t PicoShown(uint32_t c) {
+    if(!PicoActive || PicoModeNow < 4) return c;
+    int res = PicoResolution();
+    return c & (res <= 1 || res == PICORES_75 ? 0xF8F8F8 : 0xE0E0C0);
+}
+
+// the PicoMite's CMM1map: MAP MAXIMITE's 16 colours, and what OPTION LEGACY ON makes of the colours 0 to 15
+const int PicoCMM1[16] = {0x000000, 0x0000FF, 0x00FF00, 0x00FFFF, 0xFF0000, 0xFF00FF, 0xFFFF00, 0xFFFFFF,
+                          0x004000, 0x0040FF, 0x008000, 0x0080FF, 0xFF4000, 0xFF40FF, 0xFF8000, 0xFF80FF};
 
 /* RESOLUTION res [, speed]: the PicoMite HDMI's (graphics/Draw.c, cmd_resolution), here the resolution OPTION PICOMITE's
    modes map from until the next restart; then MODE 1. Its VGA builds have none. The speed (640x480's 252000, 315000 or

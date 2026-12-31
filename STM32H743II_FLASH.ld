@@ -205,6 +205,20 @@ SECTIONS
     KEEP(*(.xip))
   } >FLASHOPT
 
+  /* .xip2: after it, what OPTION PICOMITE's statements do (Src/PicoExtra.c: bank 1, .bank2 and .net were full). As mmbrun,
+     it is kept in RAM while SaveOptions erases the sector, so nothing an interrupt, routinechecks() or the start-up runs
+     may be here, nor what writes the flash */
+  .xip2 :
+  {
+    . = ALIGN(4);
+    *Src/PicoExtra.o(.text .text* .rodata .rodata*)
+    *Src/PicoExtra.c.obj(.text .text* .rodata .rodata*)
+    *Src/ZModem.o(.text .text* .rodata .rodata*)         /* ZMODEM: statements, and their room is wanted in bank 1 */
+    *Src/ZModem.c.obj(.text .text* .rodata .rodata*)
+    *(.xip2 .xip2.*)                                     /* anything marked __attribute__((section(".xip2"))) */
+    . = ALIGN(4);
+  } >FLASHOPT
+
 
   /* The program code and other data goes into FLASH */
   .text :

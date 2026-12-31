@@ -78,7 +78,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 extern const unsigned char  Misc_12x20_LE[2854];
 extern const unsigned char  Hom_16x24_LE[4564];
 extern const unsigned char font1[];
-extern int colourmap[8];
+extern int colourmap[16];
 extern modcontext mcontext;
 extern volatile uint64_t FastTimer;
 extern int resolve_path(char *path,char *result,char *pos);
@@ -2201,6 +2201,11 @@ void cmd_date(void) {
 		dd = atoi(argv[0]);
 		mm = atoi(argv[2]);
 		yy = atoi(argv[4]);
+		if(dd > 1000 && PicoFlavour() != PICO_NONE) {               // the PicoMite's: the year may be first
+			int t = dd;
+			dd = yy;
+			yy = t;
+		}
 		if(yy >= 0 && yy < 100) yy += 2000;
 	    //check year
 	    if(yy>=2000 && yy<=2099)                                       // (the RTC and the DS3231 hold 2000 to 2099)
@@ -2641,6 +2646,18 @@ void OPTSIZE cmd_option(void) {
 
     tp = checkstring(cmdline, "LEGACY");
 	if(tp) {
+	   	if(PicoFlavour() != PICO_NONE) {                             // the PicoMite's: in any mode, and at the prompt; the
+	   		if(checkstring(tp, "ON")) {                              // colours 0 to 15; the fonts stay
+	   			memcpy(colourmap, PicoCMM1, sizeof(colourmap));
+	   			CMM1 = true;
+	   			return;
+	   		}
+	   		if(checkstring(tp, "OFF")) {
+	   			CMM1 = false;
+	   			return;
+	   		}
+	   		error("Syntax");
+	   	}
 	   	if(CurrentLinePtr==NULL) error("Only valid in a program");
 	   	if(VideoColour!=8)error("Display must be in 8-bit mode for legacy use");
 		if(checkstring(tp, "ON"))		{
@@ -3036,8 +3053,9 @@ void OPTSIZE fun_info(void){
 		ErrorCheck(0);
 //		if(strcmp(q,"/*")==0 || strcmp(q,"/A:")==0 || strcmp(q,"/a:")==0){ iret=-2; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
 		FSerror = f_stat(q, &fnod);
-		if(FSerror != FR_OK){ iret=-1; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
-		if((fnod.fattrib & AM_DIR)){ iret=-2; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
+		int pico = PicoFlavour() != PICO_NONE;                      // (the PicoMite's: 0 for no file, and for a folder)
+		if(FSerror != FR_OK){ iret=pico ? 0 : -1; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
+		if((fnod.fattrib & AM_DIR)){ iret=pico ? 0 : -2; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
 		iret=fnod.fsize;
 		targ=T_INT;
 		return;
@@ -3099,7 +3117,7 @@ void OPTSIZE fun_info(void){
 //		if(strcmp(q,"/*")==0 || strcmp(q,"/A:")==0 || strcmp(q,"/a:")==0){ iret=-2; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
 		FSerror = f_stat(q, &fnod);
 		if(FSerror != FR_OK){ iret=0; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
-		if((fnod.fattrib & AM_DIR)){ iret=0; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
+		if((fnod.fattrib & AM_DIR)){ iret=PicoFlavour() != PICO_NONE ? -1 : 0; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}   // (-1: the PicoMite's)
 		iret=1;
 		targ=T_INT;
 		return;
@@ -3181,7 +3199,7 @@ void OPTSIZE fun_info(void){
 			strcpy(sret, (char *)KBrdList[(int)Option.USBKeyboard]);   // for our DE)
 			if(strcmp(sret, "DE") == 0) strcpy(sret, "GR");
 		} else if(checkstring(tp, "AUDIO")){                       // the PicoMite's: how its audio is wired.  Here the DAC, which
-			strcpy(sret, Option.audio_bluetooth ? "BLUETOOTH" : PicoFlavour() != PICO_NONE ? "PWM" : "DAC");   // does what the
+			strcpy(sret, Option.audio_bluetooth ? "BLUETOOTH" : PicoIsPC3() ? "I2S" : PicoFlavour() != PICO_NONE ? "PWM" : "DAC");   // does what the
 			                                                        // PicoMite's PWM audio does; or OPTION AUDIO BLUETOOTH's
 		} else if(checkstring(tp, "WIDTH")){                       // the PicoMite's: the console's columns and rows
 			iret=Option.Width;
@@ -3207,6 +3225,12 @@ void OPTSIZE fun_info(void){
 			return;
 		} else if(checkstring(tp, "BREAK")){
 			iret=BreakKey;
+			targ=T_INT;
+			return;
+		} else if(PicoFlavour() != PICO_NONE && checkstring(tp, "AUTOREFRESH")) {
+			strcpy(sret, "OFF");
+		} else if(PicoFlavour() != PICO_NONE && checkstring(tp, "FLASH SIZE")) {
+			iret=16 * 1024 * 1024;                                  // (a PC3's)
 			targ=T_INT;
 			return;
 		} else error("Syntax");
@@ -3238,7 +3262,7 @@ void OPTSIZE fun_info(void){
 	} else if(checkstring(ep, "PLATFORM")){                        // the PicoMite's OPTION PLATFORM name: "CMM2" here (Peter, 26
 	    strcpy(sret, "CMM2");                                       // Oct)
 	} else if(checkstring(ep, "SYSTEM I2C")){                      // the PicoMite's: what a PicoMite with no OPTION SYSTEM I2C says
-	    sret[0] = 0;                                                // (18 Oct: Picofrog)
+	    strcpy(sret, PicoIsPC3() ? "I2C" : "");                     // (18 Oct: Picofrog); a PC3 has one, on the first I2C
 	} else if(checkstring(ep, "VERSION")){
 		//char *p;
 	    //fret = (MMFLOAT)strtol(VERSION, &p, 10);
@@ -3289,10 +3313,10 @@ void OPTSIZE fun_info(void){
 	    iret = mmI2Cvalue;
 		rettype='I';
 	} else if(checkstring(ep, "FCOLOUR") || checkstring(ep, "FCOLOR") ){
-		iret=gui_fcolour;
+		iret=PicoColour(gui_fcolour);
 		rettype='I';
 	} else if(checkstring(ep, "BCOLOUR") || checkstring(ep, "BCOLOR")){
-		iret=gui_bcolour;
+		iret=PicoColour(gui_bcolour);
 		rettype='I';
 	} else if((tp = checkstring(ep, "FONT"))){
 		checkend(tp);                                               // (not FONT ADRESS 1, which gave the font's number)
@@ -3373,7 +3397,7 @@ void OPTSIZE fun_info(void){
 		iret= LastPage;
 		rettype='I';
 	} else if(checkstring(ep, "DRIVE")){
-		sret[0] = filepath[0]; sret[1] = ':'; sret[2] = 0;          // A: or C:
+		sret[0] = DriveShown(); sret[1] = ':'; sret[2] = 0;         // A: or C: (or B:, OPTION PICOMITE's)
 	} else if(checkstring(ep, "COMPILE")){                          // what OPTION COMPILE did at the last RUN (Stream.c)
 		RBStatus(sret);
 	} else if(checkstring(ep, "CURRENT")){
@@ -3409,7 +3433,9 @@ void OPTSIZE fun_info(void){
 		iret=(int64_t)((uint32_t)minMMheap);
 		rettype='I';
 	} else if(checkstring(ep, "PSRAM SIZE")){                      // the PicoMite's PSRAM, in bytes: here the SDRAM, 8 MB on a G1
-		iret = G1Hardware ? 8 * 1024 * 1024 : 32 * 1024 * 1024;    // and 32 MB on a G2 (Peter, 17 Oct)
+		iret = G1Hardware ? 8 * 1024 * 1024 : 32 * 1024 * 1024;    // and 32 MB on a G2 (Peter, 17 Oct); with OPTION PICOMITE
+		if(PicoFlavour() != PICO_NONE) iret = SDRAMEXEC - SDRAMBASE;   // the heap's part of it, as MM.INFO(HEAP) less this is
+		                                                            // the fast memory that is left
 		rettype='I';
 	} else if(checkstring(ep, "HEAPEND")){                          // the stack's floor (the PicoMite's heapend: MMBasic.c)
 		iret=(int64_t)StackFloor;
@@ -3521,7 +3547,8 @@ void OPTSIZE fun_info(void){
 		else strcpy(sret,"Unused");
 	} else if(checkstring(ep, "USBDRIVE")){                         // the C: drive, a USB flash drive, as SDCARD the SD card
 		strcpy(sret, USBDriveReady() ? "Ready" : "Not present");   // (mounted now if it is there: FileIO.c)
-	} else error("Syntax");
+	} else if(PicoInfo(ep)) return;                                 // (OPTION PICOMITE: the items only a PicoMite has)
+	else error("Syntax");
 
     targ=T_INT;
 	if(rettype=='S'){
@@ -3909,8 +3936,9 @@ void MIPS16 cmd_autosave(void) {
     sendCRLF=3;
     int changemode=VideoMode;
     int changefont=gui_font;
-    if(CurrentLinePtr) error("Invalid in a program");
-    if((*cmdline == 0 || *cmdline == '\'')) {
+    int pico = PicoFlavour() != PICO_NONE;                          // the PicoMite's: no file name is needed, and C (leave the
+    if(CurrentLinePtr) error("Invalid in a program");              // comments out) is taken and changes nothing
+    if((*cmdline == 0 || *cmdline == '\'') && !pico) {
     	error("Syntax");
     } else {
       	if(!InitSDCard()) return;
@@ -3919,9 +3947,12 @@ void MIPS16 cmd_autosave(void) {
     	if((r = checkstring(p, "N"))) {  //G.A.
     	  noecho=true;
     	  p = r;
-       	}
+       	} else if(pico && (r = checkstring(p, "C"))) p = r;
     	skipspace(p);
-    	r = getFstring(p);
+    	if(pico && (*p == 0 || *p == '\'')) {                       // no name: A:/untitled.bas, and with APPEND the program's
+    		r = GetTempStrMemory();                                 // own file
+    		strcpy(r, append && ProgName() != NULL ? ProgName() : PICO_UNTITLED);
+    	} else r = getFstring(p);
     	// open the file
 
     	if(strchr(r, '.') == NULL) strcat(r, ".BAS");

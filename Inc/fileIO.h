@@ -95,6 +95,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     extern int FileErrorNo(int fr);                       // FErrorMsg's number for a FatFs result (FileIO.c)
     extern void CheckSDCard(void);
     extern int FileLoadProgram(char *fname,int mode);
+#define PICO_UNTITLED "A:/untitled.bas"         // OPTION PICOMITE: AUTOSAVE's and XMODEM RECEIVE's file when none is given
+    extern char DriveShown(void);               // the current drive's letter as DRIVE was given it (FileIO.c)
     extern void ProgramLineUpper(char *s, int len, int data);   // a line in capitals but its strings, DATA and RUN's text
     extern int FindFreeFileNbr(void);
 
