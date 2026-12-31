@@ -792,7 +792,7 @@ typedef struct
 static void WARP_CODE warp_pair(warp_pair_t *g, char *f, char *t, int pages, int same)
 {
     if (VideoColour == 1)
-        error("Invalid for this screen mode"); // (the PicoMite's MODE 1: "Not available in mode 1")
+        error(PicoActive ? "Not available in mode 1" : "Invalid for this screen mode");   // (the PicoMite's MODE 1)
     if (pages)
     {
         g->from = getint(f, 0, LastPage);

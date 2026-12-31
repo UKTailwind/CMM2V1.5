@@ -816,7 +816,7 @@ void Rgb121Framebuffer(void) {
    of red, green and blue. In those two the rectangle may be partly outside the framebuffer it comes from. */
 void Rgb121BlitFramebuffer(char *p) {
     int s, d = RGB121_N, x1, y1, x2, y2, w, h, blank = -1;
-    if(!DisplayMerged || VideoColour == 1) error("Invalid for this screen mode");   // (the PicoMite's MODE 1: "Not available in mode 1")
+    if(!DisplayMerged || VideoColour == 1) error(PicoActive ? "Not available in mode 1" : "Invalid for this screen mode");
     getargs(&p, 17, ",");
     if(argc < 15) error("Syntax");
     if((s = Rgb121Letter(argv[0])) < 0 || (d = Rgb121Letter(argv[2])) < 0) error("Syntax");

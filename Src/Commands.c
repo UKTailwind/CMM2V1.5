@@ -1657,8 +1657,20 @@ static int RunNameExpr(char *p, char *name) {
 	return *name != 0;
 }
 
+// whether the text at p can be a string expression: a string, a name with $, a function's call, or a string variable
+static int RunTextIsExpr(char *p) {
+	char *s;
+	skipspace(p);
+	if(*p == '"' || *p == '(') return true;
+	if(!isnamestart(*p)) return false;
+	for(s = p; isnamechar(*s); s++) ;
+	if(*s == '$' || *s == '(') return true;
+	return findvar(p, V_NOFIND_NULL) != NULL && (vartbl[VarIndex].type & T_STR);
+}
+
 /* RUN [file$] [, cmdline$] with OPTION PICOMITE: both are string expressions, as the PicoMite's, so MM.CMDLINE$ is
-   cmdline$'s value and not its text (RUN "prog", "alpha 42" gives alpha 42). 0: no name, the program in memory. */
+   cmdline$'s value and not its text (RUN "prog", "alpha 42" gives alpha 42). Words that can't be one, which a PicoMite
+   refuses, are the text as they stand, as the CMM2's are: RUN "zip.app", -r a.zip b. 0: no name, the program in memory. */
 static int RunPico(char *name) {
 	char all[STRINGSIZE], text[STRINGSIZE], *p = all, *e;
 	strcpy(all, runcmd);                                            // (the statement's text to a comment)
@@ -1666,7 +1678,12 @@ static int RunPico(char *name) {
 	e = RunExprEnd(p);
 	*name = *text = 0;
 	if(e > p) RunExpr(p, e - p, name);
-	if(*e == ',') RunExpr(e + 1, strlen(e + 1), text);
+	if(*e == ',' && RunTextIsExpr(e + 1)) RunExpr(e + 1, strlen(e + 1), text);
+	else if(*e == ',') {
+		e++;
+		skipspace(e);
+		strcpy(text, e);
+	}
 	RunCmdSet(name, text);
 	return *name != 0;
 }
