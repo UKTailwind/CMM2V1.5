@@ -2201,6 +2201,11 @@ void cmd_date(void) {
 		dd = atoi(argv[0]);
 		mm = atoi(argv[2]);
 		yy = atoi(argv[4]);
+		if(dd > 1000 && PicoFlavour() != PICO_NONE) {               // the PicoMite's: the year may be first
+			int t = dd;
+			dd = yy;
+			yy = t;
+		}
 		if(yy >= 0 && yy < 100) yy += 2000;
 	    //check year
 	    if(yy>=2000 && yy<=2099)                                       // (the RTC and the DS3231 hold 2000 to 2099)
@@ -3194,7 +3199,7 @@ void OPTSIZE fun_info(void){
 			strcpy(sret, (char *)KBrdList[(int)Option.USBKeyboard]);   // for our DE)
 			if(strcmp(sret, "DE") == 0) strcpy(sret, "GR");
 		} else if(checkstring(tp, "AUDIO")){                       // the PicoMite's: how its audio is wired.  Here the DAC, which
-			strcpy(sret, Option.audio_bluetooth ? "BLUETOOTH" : PicoFlavour() != PICO_NONE ? "PWM" : "DAC");   // does what the
+			strcpy(sret, Option.audio_bluetooth ? "BLUETOOTH" : PicoIsPC3() ? "I2S" : PicoFlavour() != PICO_NONE ? "PWM" : "DAC");   // does what the
 			                                                        // PicoMite's PWM audio does; or OPTION AUDIO BLUETOOTH's
 		} else if(checkstring(tp, "WIDTH")){                       // the PicoMite's: the console's columns and rows
 			iret=Option.Width;
@@ -3220,6 +3225,12 @@ void OPTSIZE fun_info(void){
 			return;
 		} else if(checkstring(tp, "BREAK")){
 			iret=BreakKey;
+			targ=T_INT;
+			return;
+		} else if(PicoFlavour() != PICO_NONE && checkstring(tp, "AUTOREFRESH")) {
+			strcpy(sret, "OFF");
+		} else if(PicoFlavour() != PICO_NONE && checkstring(tp, "FLASH SIZE")) {
+			iret=16 * 1024 * 1024;                                  // (a PC3's)
 			targ=T_INT;
 			return;
 		} else error("Syntax");
@@ -3251,7 +3262,7 @@ void OPTSIZE fun_info(void){
 	} else if(checkstring(ep, "PLATFORM")){                        // the PicoMite's OPTION PLATFORM name: "CMM2" here (Peter, 26
 	    strcpy(sret, "CMM2");                                       // Oct)
 	} else if(checkstring(ep, "SYSTEM I2C")){                      // the PicoMite's: what a PicoMite with no OPTION SYSTEM I2C says
-	    sret[0] = 0;                                                // (18 Oct: Picofrog)
+	    strcpy(sret, PicoIsPC3() ? "I2C" : "");                     // (18 Oct: Picofrog); a PC3 has one, on the first I2C
 	} else if(checkstring(ep, "VERSION")){
 		//char *p;
 	    //fret = (MMFLOAT)strtol(VERSION, &p, 10);
@@ -3422,7 +3433,9 @@ void OPTSIZE fun_info(void){
 		iret=(int64_t)((uint32_t)minMMheap);
 		rettype='I';
 	} else if(checkstring(ep, "PSRAM SIZE")){                      // the PicoMite's PSRAM, in bytes: here the SDRAM, 8 MB on a G1
-		iret = G1Hardware ? 8 * 1024 * 1024 : 32 * 1024 * 1024;    // and 32 MB on a G2 (Peter, 17 Oct)
+		iret = G1Hardware ? 8 * 1024 * 1024 : 32 * 1024 * 1024;    // and 32 MB on a G2 (Peter, 17 Oct); with OPTION PICOMITE
+		if(PicoFlavour() != PICO_NONE) iret = SDRAMEXEC - SDRAMBASE;   // the heap's part of it, as MM.INFO(HEAP) less this is
+		                                                            // the fast memory that is left
 		rettype='I';
 	} else if(checkstring(ep, "HEAPEND")){                          // the stack's floor (the PicoMite's heapend: MMBasic.c)
 		iret=(int64_t)StackFloor;
@@ -3534,7 +3547,8 @@ void OPTSIZE fun_info(void){
 		else strcpy(sret,"Unused");
 	} else if(checkstring(ep, "USBDRIVE")){                         // the C: drive, a USB flash drive, as SDCARD the SD card
 		strcpy(sret, USBDriveReady() ? "Ready" : "Not present");   // (mounted now if it is there: FileIO.c)
-	} else error("Syntax");
+	} else if(PicoInfo(ep)) return;                                 // (OPTION PICOMITE: the items only a PicoMite has)
+	else error("Syntax");
 
     targ=T_INT;
 	if(rettype=='S'){

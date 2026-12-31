@@ -22,6 +22,10 @@ const char *PicoDeviceName(void);               // and the PicoMite's MM.DEVICE$
 int PicoColour(int c);                          // a colour's number as a PicoMite has it: 24 bits (RGB(), MM.INFO)
 uint32_t PicoShown(uint32_t c);                 // and as its PIXEL() gives a pixel's in MODES 4 and 5
 extern const int PicoCMM1[16];                  // its 16 colours for MAP MAXIMITE and OPTION LEGACY
+int PicoIsPC3(void);                            // the name is a PicoMitePC3
+int PicoOptionTaken(char *p);                   // OPTION names of its hardware, which do nothing here
+int PicoInfo(char *p);                          // its other MM.INFO items: 1 if p is one (iret, sret and targ set)
+int PicoCommand(char *p);                       // its commands that are none here (RTC): 1 if p is one, and done
 int PicoMaxGP(void);                            // and its MM.INFO(MAX GP)
 void PicoModeSet(int mode);
 void PicoModeEnd(void);

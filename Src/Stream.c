@@ -1068,7 +1068,7 @@ static int RBInfoType(unsigned char *txt)
 {
     for (unsigned k = 0; k < sizeof(RBInfoKw) / sizeof(RBInfoKw[0]); k++)
         if (checkstring(txt, (unsigned char *)RBInfoKw[k].kw))
-            return RBInfoKw[k].t;
+            return C.pico && strcmp(RBInfoKw[k].kw, "CPUSPEED") == 0 ? 0 : RBInfoKw[k].t; // (a string with OPTION PICOMITE)
     return 0;
 }
 
@@ -4196,7 +4196,7 @@ static __attribute__((noinline)) unsigned char *RBExecSub(const uint16_t *r, uns
     i = FindSubFun(p, false);
     if (i >= 0)
         DefinedSubFun(false, p, i, NULL, NULL, NULL, NULL);
-    else
+    else if (!PicoCommand((char *)p)) // (OPTION PICOMITE: RTC)
         error("Unknown command"); // (the CMM2's text loop's words)
     return end;
 }

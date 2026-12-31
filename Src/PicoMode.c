@@ -81,6 +81,125 @@ const char *PicoDeviceName(void) {
     return PicoFlavour() == PICO_NONE ? NULL : PicoNames[PicoDev()];
 }
 
+int PicoIsPC3(void) {
+    const char *n = PicoDeviceName();
+    return n != NULL && strstr(n, "PC3") != NULL;
+}
+
+/* The OPTIONs of a PicoMite's own hardware, its pins, power, drives' and panels' wiring: a program or a user may give
+   them, and there is nothing here for them to set, so they are taken and do nothing. (Called last: OPTION's own come
+   first, as does all of OPTION AUDIO BLUETOOTH.) */
+int PicoOptionTaken(char *p) {
+    static const char *const names[] = {"AUTOREFRESH", "BACKLIGHT", "CPUSPEED", "CYW43 PINS",
+        "FAST AUDIO", "GPS", "HDMI PINS", "HEARTBEAT", "LCD SPI", "LCD320", "LCDPANEL", "LOCAL KEYBOARD", "MODBUFF",
+        "PLATFORM", "POWER", "PS2 PINS", "PSRAM PIN", "RTC AUTO", "SDCARD", "SERIAL CONSOLE", "SYSTEM I2C", "SYSTEM SPI",
+        "TOUCH", "VGA PINS"};
+    if(PicoFlavour() == PICO_NONE) return 0;
+    for(int i = 0; i < (int)(sizeof(names) / sizeof(names[0])); i++) if(checkstring(p, (char *)names[i])) return 1;
+    return 0;
+}
+
+// the PicoMite's OPTION CPUSPEED can be khz: its PLL's VCO, a whole number of 12 MHz, divided by 1 to 7 twice
+static int PicoCpuSpeed(int khz) {
+    for(int n = 320; n >= 16; n--) {
+        int vco = n * 12000;
+        if(vco < 750000 || vco > 1600000) continue;
+        for(int a = 7; a >= 1; a--) for(int b = a; b >= 1; b--) if(vco % (a * b) == 0 && vco / (a * b) == khz) return 1;
+    }
+    return 0;
+}
+
+/* MM.INFO's items that only a PicoMite has, about its own chip and firmware (MM.INFO calls it for a name it does not
+   know, sret a temporary string): those with a sensible answer here give it, the others 0. */
+int PicoInfo(char *p) {
+    extern char _estack[];
+    static const char *const zero[] = {"CHEAPMAX", "CHEAPTOTAL", "DEBUG", "FLASHTOP", "MODBUFF ADDRESS", "PWM COUNT", "PWM DUTY",
+        "PWM SLICE", "TLSHEAP", "ADC"};
+    char *q;
+    if(PicoFlavour() == PICO_NONE) return 0;
+    targ = T_INT;
+    iret = 0;
+    if(checkstring(p, "AUTORUN")) {
+        strcpy(sret, Option.Autorun ? "On" : "Off");
+        CtoM(sret);
+        targ = T_STR;
+    } else if(checkstring(p, "STACKPEAK")) iret = (int64_t)((uint32_t)_estack - StackLowest());
+    else if(checkstring(p, "SYSTICK")) iret = SysTick->VAL;
+    else if(checkstring(p, "SPI SPEED")) StandardError(45);         // (a PC3's: it has no system SPI)
+    else if((q = checkstring(p, "VALID CPUSPEED"))) {
+        int khz = getint(q, 252000, 496000);
+        iret = PicoCpuSpeed(khz);
+        targ = T_INT;
+    } else {
+        for(int i = 0; i < (int)(sizeof(zero) / sizeof(zero[0])); i++) if(checkstring(p, (char *)zero[i])) return 1;
+        return 0;
+    }
+    return 1;
+}
+
+/* RTC, the PicoMite's command for a clock chip, which a PC3 has on its board. Here TIME$ and DATE$ are the clock (Clock.c
+   keeps the DS3231 with them), so GETTIME has nothing to do and SETTIME sets them; the registers are the DS3231's. RTC is
+   no command of ours: a statement that starts with a name that is none comes here before "Unknown command". */
+int PicoCommand(char *p) {
+    extern uint8_t DS3231_WR_Reg(uint16_t reg, uint8_t *buf, uint8_t len);
+    extern uint8_t DS3231_RD_Reg(uint16_t reg, uint8_t *buf, uint8_t len);
+    static const uint8_t days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    char *q;
+    uint8_t v = 0;
+    if(PicoFlavour() == PICO_NONE || (p = checkstring(p, "RTC")) == NULL) return 0;
+    if(checkstring(p, "GETTIME")) return 1;
+    if((q = checkstring(p, "SETTIME"))) {
+        int y, mo, d, h, mi, s = 0;
+        getcsvalues(&q, 11);
+        if(argc == 1) {                                             // "DD/MM/YY HH:MM[:SS]" or "DD/MM/YYYY HH:MM[:SS]"
+            char *t = getCstring(argv[0]);
+            char c1, c2;
+            if(sscanf(t, "%d%c%d%c%d %d:%d:%d", &d, &c1, &mo, &c2, &y, &h, &mi, &s) < 7 || (c1 != '/' && c1 != '-') || c2 != c1)
+                error("Date/time format");
+        } else {
+            if(argc != 11) StandardError(2);
+            y = getint(argv[0], 0, 2099);
+            mo = getint(argv[2], 1, 12);
+            d = getint(argv[4], 1, 31);
+            h = getint(argv[6], 0, 23);
+            mi = getint(argv[8], 0, 59);
+            s = getint(argv[10], 0, 59);
+        }
+        y = y % 100 + 2000;
+        if(mo < 1 || mo > 12) error("Month is not valid");
+        if(d < 1 || d > days[mo - 1] + (mo == 2 && y % 4 == 0)) error("Day is invalid");
+        if(h < 0 || h > 23 || mi < 0 || mi > 59 || s < 0 || s > 59) error("Invalid time");
+        ClockSetLocal(y, mo, d, h, mi, s, 0);
+        return 1;
+    }
+    if((q = checkstring(p, "GETREG"))) {
+        void *ptr;
+        int reg, type;
+        getcsvaluesbut(&q, 3, ARG_LEAVE(1));                        // (the variable is not worked out)
+        if(argc != 3) StandardError(2);
+        reg = getint(argv[0], 0, 255);
+        ptr = findvar(argv[2], V_FIND);
+        if(VREC(VarIndex)->type & T_CONST) StandardError(22);
+        type = FoundType();
+        if(type & T_STR) StandardError(6);
+        if(Option.RTCinstalled == 0 || DS3231_RD_Reg(reg, &v, 1)) StandardError(30);
+        if(type & T_NBR) *(MMFLOAT *)ptr = v;
+        else *(long long int *)ptr = v;
+        return 1;
+    }
+    if((q = checkstring(p, "SETREG"))) {
+        int reg;
+        getcsvalues(&q, 3);
+        if(argc != 3) StandardError(2);
+        reg = getint(argv[0], 0, 255);
+        v = getint(argv[2], 0, 255);
+        if(Option.RTCinstalled == 0 || DS3231_WR_Reg(reg, &v, 1)) StandardError(30);
+        return 1;
+    }
+    error("Unknown command");
+    return 1;
+}
+
 // MM.INFO(MAX GP): under OPTION PICOMITE the PicoMite's highest GP, 47 on an RP2350B and 29 on the others; without it
 // the highest GP with a pin here, 46 (GP40-46, the RP2350B's analogue inputs, are second names since 8.00.00b2: it
 // was 37, Peter 18 Nov 2026)

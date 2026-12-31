@@ -532,6 +532,7 @@ void ITCM_CODE ExecuteProgram(char *p) {
 					if(i >= 0) {                                    // >= 0 means it is a user defined command
 						DefinedSubFun(false, p, i, NULL, NULL, NULL, NULL);
 					}
+					else if(PicoCommand(p)) {}                      // (OPTION PICOMITE: RTC)
 					else
 						error("Unknown command");
 				}
@@ -4747,6 +4748,7 @@ void error(char *msg, ...) {
         if(ConsoleRedirect && !(OptionErrorSkip && OptionErrorSkip <= 100000 && ExecDepth > ConsoleRedirectDepth))
             ConsoleRedirect = 0;
     }
+    if(strcmp(msg, "Syntax") == 0 && PicoFlavour() != PICO_NONE) msg = "Invalid syntax";   // the PicoMite's words for it
     if(MMerrno == 0) MMerrno = 16;                                  // indicate an error
     MMerrline = 0;                                                  // (the line, below, if the error is in one)
     mymemset(errstring,0,sizeof(errstring));

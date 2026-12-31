@@ -104,10 +104,19 @@ void cmd_pwm(void) {
             if(argc >= 9 && *argv[8]) centre = getint(argv[8], 0, 1);  // phase
             if(argc == 11 && *argv[10] && getint(argv[10], 0, 1)) error("Deferred start is not available");
         } else if(argc==11)centre=getint(argv[10],0,1);
-        f = getint(argv[2], 1, 20000000)*(centre+1);
+        float fb;
+        double fq;                                                  // (the PicoMite's can have a fraction: PWM 1, 0.5, 50)
+        if(pico) {
+            fq = getnumber(argv[2]);
+            if(!(fq >= 0.1 && fq <= 20000000)) error("Invalid frequency");
+            fq *= centre + 1;
+            fb = fq;                                                // (compared below: a whole number, or the bits of a
+            if(fq == (int)fq) f = (int)fq;                          // float, which are above any of those)
+            else memcpy(&f, &fb, 4);
+        } else fq = f = getint(argv[2], 1, 20000000)*(centre+1);
         do {
         	prescale++;
-        	counts=round((double)SystemCoreClock /(double)2.0/(double)prescale/(double)f);
+        	counts=round((double)SystemCoreClock /(double)2.0/(double)prescale/fq);
         } while(counts>65535);
         counts--;
         prescale--;

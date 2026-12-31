@@ -1611,6 +1611,7 @@ void MIPS16 __attribute__((section(".bank2"))) OtherOptions(void) {
 	// locks' state when a keyboard is connected, left out Caps Lock off and Num Lock on as there; the repeat in ms, left
 	// out kept. (After KEYBOARD REPEAT.)
 	tp = checkstring(cmdline, "KEYBOARD");
+	if(tp && PicoFlavour() != PICO_NONE && checkstring(tp, "PINS")) return;   // (OPTION KEYBOARD PINS: a PicoMite's wiring)
 	if(tp) {
 		int locks;
 	    if(CurrentLinePtr) error("Invalid in a program");
@@ -1622,6 +1623,8 @@ void MIPS16 __attribute__((section(".bank2"))) OtherOptions(void) {
 		else if(checkstring(argv[0], "FR")) Option.USBKeyboard = CONFIG_FR;
 		else if(checkstring(argv[0], "ES")) Option.USBKeyboard = CONFIG_ES;
 		else if(checkstring(argv[0], "BE")) Option.USBKeyboard = CONFIG_BE;
+		else if(PicoFlavour() != PICO_NONE && checkstring(argv[0], "IT")) Option.USBKeyboard = CONFIG_IT;   // (taken as its USB
+		                                                                // versions take it: the keys are the UK's)
 		else error("Layout not supported");
 		locks = 2;
 		if(argc >= 3 && *argv[2]) locks = (locks & ~1) | getint(argv[2], 0, 1);
@@ -1951,6 +1954,7 @@ void MIPS16 __attribute__((section(".bank2"))) OtherOptions(void) {
     }
 
 
+	if(PicoOptionTaken(cmdline)) return;                            // (a PicoMite's hardware's, with OPTION PICOMITE)
 	error("Unrecognised option");
 
 saveandreset:
