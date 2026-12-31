@@ -312,7 +312,7 @@ void ADCclose(void){
 // the arrays that the ADC's timer fills, or the DAC's reads, after the command has returned (Kept, MMBasic.c)
 const char *AdcKeeps(void) {
 	if(NVIC_GetEnableIRQ(TIM7_IRQn) && (Kept(a1float) || Kept(a2float) || Kept(a3float))) return "ADC";
-	if(CurrentlyPlaying == P_DAC && (Kept(d1point) || (d2max && Kept(d2point)))) return "DAC";
+	if(d1max && (Kept(d1point) || (d2max && Kept(d2point)))) return "DAC";      // (PLAY STOP and END leave its timer on)
 	return NULL;
 }
 void cmd_ADC(void){
@@ -552,14 +552,16 @@ void cmd_ADC(void){
 }
 //#endif
 
-void dacclose(void){
-	CurrentlyPlaying=P_NOTHING;
+void dacclose(void){                                               // (a sound that plays goes on: it was cut off, and not closed)
+	if(CurrentlyPlaying == P_DAC) CurrentlyPlaying = P_NOTHING;
 	if(d1max){
 		HAL_TIM_Base_Stop(&htim6);
 		HAL_TIM_Base_DeInit(&htim6);
 	}
-    HAL_DAC_SetValue(&hdac1,DAC_LEFT, DAC_ALIGN_12B_R, 2000);
-    HAL_DAC_SetValue(&hdac1,DAC_RIGHT, DAC_ALIGN_12B_R, 2000);
+	if(CurrentlyPlaying == P_NOTHING){
+		HAL_DAC_SetValue(&hdac1,DAC_LEFT, DAC_ALIGN_12B_R, 2000);
+		HAL_DAC_SetValue(&hdac1,DAC_RIGHT, DAC_ALIGN_12B_R, 2000);
+	}
 	d1max=0;
 	d2max=0;
 }
@@ -593,7 +595,7 @@ void cmd_DAC(void){
         }
         char *interrupt = argc == 7 ? GetIntAddress(argv[6]) : NULL;    // get the interrupt location
         if(!(CurrentlyPlaying == P_NOTHING || CurrentlyPlaying == P_DAC )) error("DAC in use");
-        if(CurrentlyPlaying == P_DAC)dacclose();
+        if(CurrentlyPlaying == P_DAC || d1max)dacclose();
         d1point=a1;
         if(a2) d2point=a2;
         d1pos=0;

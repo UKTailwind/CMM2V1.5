@@ -5443,6 +5443,7 @@ void MIPS16 ClearStack(void) {
     TempMemoryIsChanged = true;                                     // signal that temporary memory should be checked
     InterruptReturn = NULL;
     IfResume = NULL;
+    EscapeOff = ExplicitOff = 0;                                    // (an argument that ended in an error or a Ctrl-C)
     PauseInterrupted = false;                                       // and no PAUSE an interrupt cut short is carried on: the
                                                                     // interrupt may have ended in an error (GUI CLICK's phase:
                                                                     // ResetGUI)

@@ -526,7 +526,8 @@ void cmd_debug(void){
 void cmd_print(void) {
 	command_print(cmdline);
 }
-extern int PrintAtSet, PrintPixelMode;                              // (Draw.c)
+extern int PrintPixelMode;                                          // (Draw.c)
+extern struct s_printat PrintAt;
 void PrintAtCursor(void);
 int FileCharPos[MAXOPENFILES + 1];                                  // PRINT's column in each file's or COM port's line, 1 at OPEN
 void command_print(char *cmd) {
@@ -586,7 +587,8 @@ void command_print(char *cmd) {
 	// A file or COM port has its own column (FileCharPos), so neither it nor the console moves the other's
 	char *outbuf = GetTempMemory(STRINGSIZE);
 	int filecol = (fnbr >= 1 && fnbr <= MAXOPENFILES);
-	int at = false, atx = 0, aty = 0, atmode = 0;                   // an @()'s place and mode
+	struct s_printat at = {0}, outer = PrintAt;                     // an @()'s place and mode; and a PRINT's that this one is
+	PrintAt.set = false;                                            // in an argument of (or an error's leftover)
 	int bufsize = STRINGSIZE, used = 0, charpos = filecol ? FileCharPos[fnbr] : MMCharPos, conpos = MMCharPos, len = 0;
 	if(charpos < 1) charpos = 1;
 	char *add = NULL;
@@ -621,9 +623,9 @@ void command_print(char *cmd) {
 				t = T_NOTYPE;
 				MMCharPos = charpos;                                // (TAB() sees the column the line has reached)
 				p = evaluate(p, &f, &i64, &s, &t, true);			// get the value and type of the argument
-				if(PrintAtSet) {
-					PrintAtSet = false;
-					at = true; atx = CurrentX; aty = CurrentY; atmode = PrintPixelMode;
+				if(PrintAt.set) {
+					at = PrintAt;
+					PrintAt.set = false;
 				}
                 if(t & T_NBR) {
                     *inpbuf = ' ';                                  // preload a space
@@ -642,11 +644,12 @@ void command_print(char *cmd) {
 		}
 	}
 	if(docrlf && AutoLineWrap) PRINT_ADD("\r\n", 2);				// the terminating cr/lf unless it has been suppressed
-	if(at && (CurrentX != atx || CurrentY != aty || PrintPixelMode != atmode)) {
-		CurrentX = atx; CurrentY = aty;                             // (a FUNCTION after the @() has printed)
-		PrintPixelMode = atmode;
+	if(at.set && (CurrentX != at.x || CurrentY != at.y || PrintPixelMode != at.mode)) {
+		CurrentX = at.x; CurrentY = at.y;                           // (a FUNCTION after the @() has printed)
+		PrintPixelMode = at.mode;
 		PrintAtCursor();
 	}
+	PrintAt = outer;
 	if(!(fnbr == 0 && TTFONT(gui_font >> 4) && TTFPrint(outbuf, used))) {   // out in pieces of up to 255 characters
 		char *mm = GetTempStrMemory();
 		for(int off = 0; off < used; ) {
@@ -2517,15 +2520,25 @@ void cmd_trace(void) {
 // with its index too, spelled out: FOR a(0) ... FOR a(1) ... NEXT a(1) ... NEXT a(0) (the PicoMite's NextNamesVar)
 static int NextNamesVar(char *x, char *vname) {
     char v[STRINGSIZE], s[STRINGSIZE], *p;
+    const char *a, *b;
     int l;
     if(strchr(vname, '(') == NULL) return SymFindName(x, vname);
     if((l = SymExpand(v, vname, strlen(vname), STRINGSIZE - 1)) < 0) return 0;
     v[l] = 0;
     if((l = SymExpand(s, x, strlen(x), STRINGSIZE - 1)) < 0) return 0;
     s[l] = 0;
-    l = strlen(v);
-    for(p = s; *p; p++)
-        if(strncasecmp(p, v, l) == 0 && (p == s || !isnamechar(p[-1])) && !isnamechar(p[l])) return 1;
+    for(p = s; *p; p++) {
+        if(p != s && isnamechar(p[-1])) continue;
+        for(a = p, b = v; ; a++, b++) {                             // (spaces do not count: a( 0 ) is a(0))
+            while(*a == ' ') a++;
+            while(*b == ' ') b++;
+            if(*b == 0) {
+                if(isnamechar(*a)) break;
+                return 1;
+            }
+            if(toupper(*a) != toupper(*b)) break;
+        }
+    }
     return 0;
 }
 
@@ -4330,6 +4343,9 @@ void cmd_clear(void) {
 		IrClose();
 		{ extern void ADCclose(void), dacclose(void); ADCclose(); dacclose(); }
 		memset(PIDchannels, 0, sizeof(s_PIDchan) * (MAXPID + 1));
+		{ extern unsigned short *usertable; if(CurrentlyPlaying == P_NOTHING) usertable = NULL; }   // (PLAY LOAD SOUND's)
+		if(GuiKeeps()) ResetGUI();                                  // (a LISTBOX's items: its controls are of no more use)
+		if(TCPClientKeeps()) { extern void close_tcpclient(void); close_tcpclient(); }   // (WEB TCP CLIENT STREAM's)
 	}
 	NoneKept();                                                     // (nor what PLAY, PID, ADC... go on with)
 	ClearVars(0);

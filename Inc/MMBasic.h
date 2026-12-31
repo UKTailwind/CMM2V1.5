@@ -272,6 +272,7 @@ extern int LocalBase, LocalLimit;               // the local slots the running c
 
 extern int OptionBase;                          // value of OPTION BASE
 extern char OptionExplicit,OptionEscape ;       // true if OPTION EXPLICIT has been used
+struct s_printat { int set, x, y, mode; };                                  // PRINT's @() (Draw.c, Commands.c)
 extern uint64_t EscapeOff, ExplicitOff;         // off for the argument being worked out at a level, whatever they are (MMBasic.c)
 #define LEVELBIT (1ull << (LocalIndex & 63))
 extern char DefaultType;                        // the default type if a variable is not specifically typed

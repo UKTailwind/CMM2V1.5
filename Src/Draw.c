@@ -1141,7 +1141,7 @@ void cmd_framebuffer(void){
 }
 
 // this function positions the cursor within a PRINT command
-int PrintAtSet;                                                     // an @() has just been worked out: for PRINT, which clears it
+struct s_printat PrintAt;                                           // the @() that has just been worked out: for PRINT, which clears it
 // the serial console's cursor to where @() put the screen's
 void PrintAtCursor(void) {
     char buf[27];
@@ -1170,7 +1170,7 @@ void fun_at(void) {
 	if(mode < 0 || mode > 7) error("Number out of bounds");
 	PrintPixelMode = mode;
 	PrintAtCursor();
-	PrintAtSet = true;
+	PrintAt = (struct s_printat){true, CurrentX, CurrentY, mode};
     targ=T_STR;
     sret = "\0";                                                    // normally pointing sret to a string in flash is illegal
 }
@@ -5525,8 +5525,8 @@ void DrawBox(int x1, int y1, int x2, int y2, int w, int c, int fill) {
     // make sure the coordinates are in the right sequence
     if(x2 <= x1) { t = x1; x1 = x2; x2 = t; }
     if(y2 <= y1) { t = y1; y1 = y2; y2 = t; }
-    if(w > x2 - x1) w = x2 - x1;
-    if(w > y2 - y1) w = y2 - y1;
+    if(w > x2 - x1 + 1) w = x2 - x1 + 1;                            // (one more than the difference: a box one pixel wide or
+    if(w > y2 - y1 + 1) w = y2 - y1 + 1;                            // high had no sides at all)
 
     if(w > 0 && fill!=c) {
         w--;
@@ -5537,7 +5537,8 @@ void DrawBox(int x1, int y1, int x2, int y2, int w, int c, int fill) {
         w++;
     }
     if(fill==c)w=0;
-    if(fill >= 0) DrawRectangle(x1 + w, y1 + w, x2 - w, y2 - w, fill);
+    // sides that meet leave nothing to fill (DrawRectangle takes its corners in either order, and painted over them)
+    if(fill >= 0 && x1 + w <= x2 - w && y1 + w <= y2 - w) DrawRectangle(x1 + w, y1 + w, x2 - w, y2 - w, fill);
 }
 
 
@@ -5587,7 +5588,7 @@ void MIPS16 DrawRBox(int x1, int y1, int x2, int y2, int radius, int c, int fill
         radius = maxr;
     if (radius < 1)
     { // degenerate to an ordinary rectangle (no rounding possible)
-        if (fill >= 0)
+        if (fill >= 0 && x2 - x1 > 1 && y2 - y1 > 1)                // (one pixel wide or high, it went outside the box)
             DrawRectangle(x1 + 1, y1 + 1, x2 - 1, y2 - 1, fill);
         DrawRectangle(x1, y1, x2, y1, c); // top side
         DrawRectangle(x1, y2, x2, y2, c); // bottom side

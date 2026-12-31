@@ -515,6 +515,9 @@ void RAMSETUP(void){
 void rtcChangeSet(void){
 	rtcChange=0;
 }
+static int ErrorInPrompt, PromptCalls, PromptLevel;                 // SUB MM.PROMPT is running; the calls and the level under it
+static void PromptSub(void), PromptSubOver(void);
+
 /**
   * @brief  The application entry point.
   * @retval int
@@ -523,7 +526,6 @@ int OPTSIZE main(void)
 {
   /* USER CODE BEGIN 1 */
 	int i, clockreset, keptkb, optionsreset = 0;
-	static int ErrorInPrompt;
 	int64_t* volatile test;
 	test=(int64_t* volatile)initoptions;
 	ProgMemory=NULL;                                                // (the SDRAM's, below, once it is up: flash.c ResetAllFlash)
@@ -916,6 +918,8 @@ if(setjmp(mark) != 0) {
 	  FontTable[2]=(unsigned char *)Hom_16x24_LE;
 	  LoadedFontEnd();                                              // (LOAD FONT's font 8, if that is the prompt's: Draw.c)
 	  LoadOptions();
+	  EscapeOff = ExplicitOff = 0;                                  // (nor what an argument had turned off for itself: it
+	                                                                // ended in an error or a Ctrl-C, and stayed so in every RUN)
 	  OptionErrorSkip = 0;                                          // the prompt has no ON ERROR (IGNORE or RESTART) of the program's
 	  RunStarting = 0;                                              // (a RUN that stopped before its program's first line)
 	  ExecDepth = 0;                                                // (left by the ExecuteProgram calls the jump came out of)
@@ -1106,12 +1110,11 @@ if(Option.sleep)SleepTimer=Option.sleep*1000*60;
           *EndLine = 0;
       } else {
           if(!ErrorInPrompt && FindSubFun("MM.PROMPT", 0) >= 0) {
-              ErrorInPrompt = true;
-              ExecuteProgram("MM.PROMPT\0");
+              PromptSub();
           } else {
+              if(ErrorInPrompt) PromptSubOver();              // (it ended in an error, or with END)
               MMPrintString("> ");                            // print the prompt
           }
-          ErrorInPrompt = false;
           *inpbuf = 0;                                            // (a number MM.PROMPT printed, or the PIN: the line begins empty)
           EditInputLine();
 //	      MMPrintString(inpbuf);PRet();
@@ -4769,6 +4772,24 @@ static void GetLineTail(int n) {
     }
 }
 
+// SUB MM.PROMPT, at the level above the SUB that the program stopped in: at level 1 its call took away that SUB's locals and
+// loops, and CONTINUE with them. ErrorInPrompt: the landing does not take its place for the program's
+static void PromptSub(void) {
+    ErrorInPrompt = true;
+    PromptCalls = gosubindex;
+    PromptLevel = LocalIndex = ContinuePoint ? ContinueLocalIndex : 0;
+    ExecuteProgram("MM.PROMPT\0");
+    LocalIndex = 0;
+    ErrorInPrompt = false;
+}
+// it came to the landing: its own locals, loops and calls go
+static void PromptSubOver(void) {
+    ClearVars(PromptLevel + 1);
+    gosubindex = PromptCalls;
+    LiveFromHere();
+    ErrorInPrompt = false;
+}
+
 // the prompt again, with a line in inpbuf already (Shift-F5). A number that MM.PROMPT prints is made in inpbuf, and its INPUT
 // and EVAL use it too: the line is kept meanwhile
 static void __attribute__((noinline)) PromptAgain(void) {
@@ -4778,7 +4799,7 @@ static void __attribute__((noinline)) PromptAgain(void) {
         return;
     }
     strcpy(line, inpbuf);
-    ExecuteProgram("MM.PROMPT\0");
+    PromptSub();
     strcpy(inpbuf, line);
 }
 
