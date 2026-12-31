@@ -274,7 +274,22 @@ void SpritesForget(void){
     sprites_in_use = 0;
     hideall = 0;
 }
-void closeallsprites(void){
+/* BLIT's own buffers with OPTION PICOMITE, 1 to 64: the PicoMite's BLIT READ, WRITE, CLOSE, LOAD and LOADBMP have buffers
+   of their own, so BLIT READ 1 and SPRITE READ 1 do not meet. An image as a sprite's: a colour word a pixel. */
+static struct { uint32_t *img; short w, h; } __attribute__((section(".d2free"))) BlitOwn[MAXBLITBUF];
+static int SpriteCommand(void);
+static int BlitOwnBuffers(void) { return PicoFlavour() != PICO_NONE && !SpriteCommand(); }
+static void BlitOwnClose(int i) {
+    FreeMemorySafe((void *)&BlitOwn[i].img);
+    BlitOwn[i].img = NULL;
+}
+
+static void spritescloseall(void);
+void closeallsprites(void){                                         // (the end of a program, and RUN: BLIT's own too)
+    for(int i = 1; i < MAXBLITBUF; i++) BlitOwnClose(i);
+    spritescloseall();
+}
+static void spritescloseall(void){
     int i;
     for(i = 0; i < MAXBLITBUF; i++) {
         if(i<=MAXLAYER)layer_in_use[i]=0;
@@ -833,7 +848,8 @@ void loadbmp(char *p){
     if(argc < 3) error("Syntax");
     if(*argv[0] == '#') argv[0]++;
     bnbr = getint(argv[0], 1, MAXBLITBUF - 1);
-    if(blitbuff[bnbr].blitbuffptr != NULL) error("Buffer already in use");
+    int own = BlitOwnBuffers();                                     // (OPTION PICOMITE's BLIT LOAD: a buffer of BLIT's own)
+    if(own ? BlitOwn[bnbr].img != NULL : blitbuff[bnbr].blitbuffptr != NULL) error("Buffer already in use");
     strcpy(fp, getFstring(argv[2]));
     if(strchr(&fp[strlen(fp) > 4 ? strlen(fp) - 4 : 0], '.') == NULL) strcat(fp, ".bmp");
     if(argc >= 5 && *argv[4]) xoff = getinteger(argv[4]);
@@ -872,6 +888,14 @@ void loadbmp(char *p){
     FileClose(BMPfnbr);
     if(!r.success) error(r.errorMsg);                               // (the sprite stays free)
     routinechecks(1);
+    if(own){
+        BlitOwn[bnbr].img = GetMemory(sw * sh * 4);
+        BlitOwn[bnbr].w = sw;
+        BlitOwn[bnbr].h = sh;
+        routinechecks(1);
+        memcpy(BlitOwn[bnbr].img, img, sw * sh * 4);
+        return;
+    }
     blitbuff[bnbr].blitbuffptr = GetMemory(sw * sh * 4);
     routinechecks(1);
     memcpy(blitbuff[bnbr].blitbuffptr, img, sw * sh * 4);
@@ -1313,6 +1337,101 @@ int blitother(void){
     return 0;
 }
 
+// the pixels of a page from x1, y1, w x h of them, as colour words (SPRITE READ; BLIT READ with its own buffers)
+static void SpriteImage(uint32_t *img, int page, int x1, int y1, int w, int h){
+    char *q = GetTempMemory(w * h * 4);                             // the page's pixels, then as colour words
+    ReadPage = page;
+    int cursorhidden = 0;
+    uint8_t i4[16], i5[32], i6[64];
+    if(cursoron){
+        hidecursor(0);
+        cursorhidden = 1;
+    }
+    ReadBufferFast(x1, y1, x1 + w - 1, y1 + h - 1, q);
+    if(cursorhidden) showcursor(0, xcursor, ycursor);
+    ReadPage = WritePage;
+    SpriteLevels(i4, BIT_4, 16, 4);
+    SpriteLevels(i5, BIT_5, 32, 3);
+    SpriteLevels(i6, BIT_6, 64, 2);
+    for(int k = 0; k < w * h; k++)
+        img[k] = SpriteWord(VideoColour == 32 ? ((uint32_t *)q)[k] : (VideoColour == 12 || VideoColour == 16) ?
+                            ((uint16_t *)q)[k] : ((uint8_t *)q)[k], i4, i5, i6);
+}
+
+/* The PicoMite's BLIT READ #n, x, y, w, h, BLIT WRITE #n, x, y [, mode] and BLIT CLOSE #n, with buffers of their own
+   (OPTION PICOMITE): an area over the screen's edge is cut to the part on it, a buffer in use is not read into again,
+   and in WRITE's modes 4 to 7 a black pixel is not drawn (SPRITE SET TRANSPARENT is SPRITE's alone). 1: it was one. */
+static int __attribute__((section(".extra"), noinline)) BlitOwnCommand(char *cmd){
+    char *p;
+    int n, x, y, w, h, r;
+    if((p = checkstring(cmd, "READ"))) {
+        getargs(&p, 9, ",");
+        if(argc != 9) error("Syntax");
+        if(*argv[0] == '#') argv[0]++;
+        n = getint(argv[0], 1, MAXBLITBUF - 1);
+        x = getinteger(argv[2]);
+        y = getinteger(argv[4]);
+        w = getinteger(argv[6]);
+        h = getinteger(argv[8]);
+        if(w < 1 || h < 1) return 1;
+        if(x < 0) { w += x; x = 0; }
+        if(y < 0) { h += y; y = 0; }
+        if(x + w > PageTable[WritePage].xmax) w = PageTable[WritePage].xmax - x;
+        if(y + h > PageTable[WritePage].ymax) h = PageTable[WritePage].ymax - y;
+        if(w < 1 || h < 1) return 1;
+        if(BlitOwn[n].img != NULL) error("Buffer in use");
+        uint32_t *img = GetMemory(w * h * 4);
+        BlitOwn[n].img = img;
+        BlitOwn[n].w = w;
+        BlitOwn[n].h = h;
+        SpriteImage(img, WritePage, x, y, w, h);
+        return 1;
+    }
+    if((p = checkstring(cmd, "WRITE"))) {
+        getargs(&p, 7, ",");
+        if(!(argc == 5 || argc == 7)) error("Syntax");
+        if(*argv[0] == '#') argv[0]++;
+        n = getint(argv[0], 1, MAXBLITBUF - 1);
+        long long int xx = getinteger(argv[2]), yy = getinteger(argv[4]);
+        r = argc == 7 ? getint(argv[6], 0, 7) : 0;
+        if(BlitOwn[n].img == NULL) error("Buffer not in use");
+        x = InLimits(xx, -BlitOwn[n].w + 1, PageTable[WritePage].xmax);
+        y = InLimits(yy, -BlitOwn[n].h + 1, PageTable[WritePage].ymax);
+        struct blitbuffer *b = &blitbuff[0];                        // (entry 0 is no sprite: it is this image for the draw)
+        uint32_t key = SpriteKey;
+        int cursorhidden = 0;
+        b->blitbuffptr = (char *)BlitOwn[n].img;
+        b->w = BlitOwn[n].w;
+        b->h = BlitOwn[n].h;
+        b->rotation = r & 3;
+        SpriteKey = 0;
+        if(cursoron){
+            hidecursor(0);
+            cursorhidden = 1;
+        }
+        BlitShowBuffer(0, x, y, (r & 4) ? 4 : 4 | 8);
+        b->blitbuffptr = NULL;
+        b->w = b->h = b->rotation = 0;
+        SpriteKey = key;
+        if(cursorhidden) showcursor(0, xcursor, ycursor);
+        return 1;
+    }
+    if((p = checkstring(cmd, "CLOSE ALL"))) {
+        for(n = 1; n < MAXBLITBUF; n++) BlitOwnClose(n);
+        return 1;
+    }
+    if((p = checkstring(cmd, "CLOSE"))) {
+        getargs(&p, 1, ",");
+        if(argc != 1) error("Syntax");
+        if(*argv[0] == '#') argv[0]++;
+        n = getint(argv[0], 1, MAXBLITBUF - 1);
+        if(BlitOwn[n].img == NULL) error("Buffer not in use");
+        BlitOwnClose(n);
+        return 1;
+    }
+    return 0;
+}
+
 // BLIT WRITE and SPRITE WRITE #n, x, y [, mode]: cmd_blit's first test, ahead of its 30 other keywords, as a program may
 // draw a buffer thousands of times a frame (fire.bas, 11 Nov 2026). In .extra, at the end of .text, so as not to move
 // the code after it (and how it shares the I-cache: Stream.c's RBBlitForm)
@@ -1349,6 +1468,7 @@ void cmd_blit(void) {
     int maxW=PageTable[WritePage].xmax;
 	int maxH=PageTable[WritePage].ymax;
     char *p, *q;
+    if(BlitOwnBuffers() && BlitOwnCommand(cmdline)) return;         // (OPTION PICOMITE: BLIT's buffers are not SPRITE's)
     if((p = checkstring(cmdline, "WRITE"))) {
         blitwrite(p);
         return;
@@ -1603,26 +1723,7 @@ void cmd_blit(void) {
             if(blitbuff[bnbr].master >0) error("Copies exist", bnbr);
             if(!(blitbuff[bnbr].w==w && blitbuff[bnbr].h==h))error("Existing buffer is incorrect size");
         }
-        q = GetTempMemory(w * h * 4);                                   // the page's pixels, then as colour words
-        ReadPage=rp;
-	    int cursorhidden=0;
-	    if(cursoron){
-			hidecursor(0);
-			cursorhidden=1;
-	    }
-        ReadBufferFast(x1,y1,x1+w-1,y1+h-1,q);
-	    if(cursorhidden)showcursor(0, xcursor,ycursor);
-        ReadPage=WritePage;
-        {
-            uint8_t i4[16], i5[32], i6[64];
-            uint32_t *img = (uint32_t *)blitbuff[bnbr].blitbuffptr;
-            SpriteLevels(i4, BIT_4, 16, 4);
-            SpriteLevels(i5, BIT_5, 32, 3);
-            SpriteLevels(i6, BIT_6, 64, 2);
-            for(int k = 0; k < w * h; k++)
-                img[k] = SpriteWord(VideoColour == 32 ? ((uint32_t *)q)[k] : (VideoColour == 12 || VideoColour == 16) ?
-                                    ((uint16_t *)q)[k] : ((uint8_t *)q)[k], i4, i5, i6);
-        }
+        SpriteImage((uint32_t *)blitbuff[bnbr].blitbuffptr, rp, x1, y1, w, h);
     } else if((p = checkstring(cmdline, "COPY"))) {
         int cpy,nbr,c1,n1;
         getargs(&p, 5,",");
@@ -1710,7 +1811,7 @@ void cmd_blit(void) {
         return;
 
     } else if((p = checkstring(cmdline, "CLOSE ALL"))) {
-        closeallsprites();
+        spritescloseall();
         
     } else if((p = checkstring(cmdline, "CLOSE"))) {
         getargs(&p, 1,",");
