@@ -3776,13 +3776,11 @@ static void cmd_stepper_home_axes(int argc, char **argv)
 
     for (int i = 2; i < argc; i += 4)
     {
-        if (i + 2 >= argc)
-            break;
-
         int axis_idx = checkparam((char *)argv[i], 4, "X", "Y", "Z", "A"); // (A is not homed, but G28 A does not mean all the others)
-        if (axis_idx != 0)
-            explicit_axis_word = true;
-        float value = getnumber(argv[i + 2]);
+        if (axis_idx == 0)
+            stepper_error("Unknown parameter");
+        explicit_axis_word = true;
+        float value = (i + 2 < argc) ? getnumber(argv[i + 2]) : 1.0f; // (G28, X is G28, X, 1: it homed every axis)
         if (value != 0.0f)
         {
             if (axis_idx == 1 && axis_is_configured(&stepper_system.x))
@@ -6086,7 +6084,7 @@ void cmd_stepper(void)
                     for (int i = 2; i < argc; i += 4)
                     {
                         if (i + 2 >= argc)
-                            break;
+                            stepper_error("Missing value");
 
                         float value = getnumber(argv[i + 2]);
 

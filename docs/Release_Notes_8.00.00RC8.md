@@ -250,8 +250,10 @@ A list was kept of every fault that was known but not yet corrected, those found
 - **STEPPER AXIS given again for an axis** kept the old position for the next move: at 10mm, AXIS and then G1 X5 went to -5. Its own pins were refused with "Pin is in use", as they were for SPINDLE and HWLIMITS, and pins no longer used stayed reserved. An axis set up after STEPPER RUN never had its driver switched on, so it did not move.
 - **STEPPER RESET** kept the waiting moves and the pins. It now drops the moves, frees the pins and disarms: give STEPPER RUN again.
 - **A STEPPER move given just as a limit switch or the E-STOP tripped** could stay in the buffer, and was then made at the next STEPPER RUN.
-- **STEPPER GC G28 X0**, and G28 with only the A axis, started to home every axis. Both are now errors, as G28, X, 0 is in STEPPER GCODE.
+- **STEPPER GC G28 X0**, and G28 with only the A axis, started to home every axis. Both are now errors, as G28, X, 0 is in STEPPER GCODE. **STEPPER GCODE G28, X** without a number did the same, and now homes X; **G92, X** without a number did nothing, and is now an error.
 - **After STEPPER CLOSE**, a STEPPER command could still change the pins it had used, though they were in use for something else by then. Before the first STEPPER INIT it could change pin 8.
+- **Short waits could end too early:** PAUSE under 1.5ms, PULSE under 3ms, and the waits inside the 1-Wire, HUMID, DISTANCE and LCD commands. About 1 PAUSE 1.4 in 35 was too short, some by more than half. A program saw it as a pulse of the wrong length or a sensor that failed now and then.
+- **STEPPER G28 never came back** when it reached the limit switch, for the same reason: the Colour Maximite 2 had to be restarted. Homing now works, and was tried with a signal that stood in for the switch.
 - **A STEPPER G28 that failed under ON ERROR SKIP** left the next move to start from the wrong place, and after it the limit switches no longer stopped a move. The position is now unknown after it, as after a limit switch: give it with STEPPER POSITION, or use G28 again.
 
 **The network and threads**

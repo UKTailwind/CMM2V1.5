@@ -3909,13 +3909,18 @@ void SerialConsolePutC(int c) {
 //  unsigned int start= _HAL_TIM_GET_COUNTER(&htim5);
 //  while (ReadCoreTimer()<us);
 //}
-#define tim5_tick() (int16_t)(TIM16->CNT)
+// Wait ucnt microseconds. TIM16 counts 0 to 49999 at 1 MHz, so its wrap is taken into account at every reading. (It was taken as
+// a 16 bit count from the start: a wait that the wrap fell into ended early, a PAUSE 1.4 in 35, and one over 65535, such as
+// the 250 ms of STEPPER's G28 at the switch, never ended.)
 void uSec(unsigned int ucnt)
 {
-	uint16_t start = TIM16->CNT;
-//	ucnt=ucnt*ticks_per_microsecond-SetupTime;
-	while((uint16_t)(tim5_tick() - start) < ucnt){}
-
+	uint32_t last = TIM16->CNT;
+	while(ucnt) {
+		uint32_t now = TIM16->CNT, gone = now >= last ? now - last : now + 50000 - last;
+		if(gone >= ucnt) return;
+		ucnt -= gone;
+		last = now;
+	}
 }
 void shortpause(unsigned int ticks){
 	  WriteCoreTimer(0);
