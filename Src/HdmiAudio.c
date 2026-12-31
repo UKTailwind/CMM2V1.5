@@ -74,6 +74,10 @@ static void EXTRA ha_fill(uint32_t *d) {
         need = (int)((step * HA_HALF + phase) >> 32) + 1;           // the ring's frames a half takes
         mark = need + 96;                                           // played from this fill on: 2 ms of jitter either way
         st = step;
+        if(!playing && fill == 1 && w == wwas) {                    // the last frame of a sound that has ended, with no next
+            HdmiRingR = r = w;                                      // one to go between: dropped. (It was started on again in
+            fill = 0;                                               // every half, a buzz until the next sound: 31 Dec 2026)
+        }
         if(!playing) {
             if(fill >= mark || (fill && w == wwas)) { playing = 1; phase = 0; target = fill; }   // (or a short sound,
         } else if(w != wwas) {                                      // ended) TIM4 still running: a nudge if the fill wanders

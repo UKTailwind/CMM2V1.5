@@ -4347,8 +4347,9 @@ void OPTSIZE SaveProgramToFlash(char *pm, int msg, char *fname, int size) {
     }
     memcpy(tknbuf, buf, TKNBUFSIZE);                                // restore the token buffer in case there are other commands in it
     CurrentLinePtr = SavedLinePtr;                                  // not left on the program's last line: a command that loads
-    initConsole();                                                  // a program and goes on (FM after EDIT's F1) is still not
-	clearrepeat();                                                  // in a program
+	clearrepeat();                                                  // a program and goes on (FM after EDIT's F1) is still not
+    ConsoleRxBufHead = ConsoleRxBufTail = 0;                        // in a program. Not the send queue: what was printed just
+                                                                    // before CHAIN or RUN was lost
 //    SCB_EnableICache() ;
 //    SCB_EnableDCache() ;
     return;
@@ -4679,8 +4680,9 @@ uint32_t OPTSIZE SaveProgramToMemory(char *pm, int msg, char *fname) {
     }
     memcpy(tknbuf, buf, TKNBUFSIZE);                                // restore the token buffer in case there are other commands in it
     CurrentLinePtr = SavedLinePtr;                                  // not left on the program's last line: a command that loads
-    initConsole();                                                  // a program and goes on (FM after EDIT's F1) is still not
-	clearrepeat();                                                  // in a program
+	clearrepeat();                                                  // a program and goes on (FM after EDIT's F1) is still not
+    ConsoleRxBufHead = ConsoleRxBufTail = 0;                        // in a program. Not the send queue: what was printed just
+                                                                    // before CHAIN or RUN was lost
 //    SCB_EnableICache() ;
 //    SCB_EnableDCache() ;
     return retvalue;

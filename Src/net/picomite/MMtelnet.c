@@ -65,8 +65,8 @@ void TelnetPutCommand(int command, int option)
 void __not_in_flash_func(TelnetPutC)(int c, int flush)
 {
         TCP_SERVER_T *state = (TCP_SERVER_T *)TCPstate;
-        if (state->telnet_pcb_no == 99 || !WIFIconnected)
-                return;
+        if (state == NULL || state->telnet_pcb_no == 99 || !WIFIconnected) // (NULL: the server has not been started, as while
+                return;                                                    // "WiFi connected" is printed, or had no memory)
         if (!(flush == -1))
         {
                 Telnetbuff[Telnetpos] = c;

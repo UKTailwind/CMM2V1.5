@@ -5684,6 +5684,7 @@ void DrawCircle(int x, int y, int radius, int w, int c, int fill, MMFLOAT aspect
 		   DrawCircle(x,y,radius-w,0,fill,fill,aspect2);
 	   } else { //thick border with empty centre
 		   	int r1=radius-w,r2=radius, xs=-1,xi=0, i,j,k,m, ll=radius;
+		    if(aspect<0)aspect=-aspect;                                // as the thin and the filled ones draw it; hline wrote outside br
 		    if(aspect>1.0)ll=(int)((MMFLOAT)radius*aspect);
 		    int ints_per_line=RoundUptoInt((ll*2)+1)/32;
 		    uint32_t *br=(uint32_t *)GetTempMemory(((ints_per_line+1)*((r2*2)+1))*4);
@@ -5845,6 +5846,7 @@ void hline(int x0, int x1, int y, int f, int ints_per_line, uint32_t *br) { //dr
 void DrawFilledCircle(int x, int y, int radius, int r, int fill, int ints_per_line, uint32_t *br, MMFLOAT aspect, MMFLOAT aspect2) {
    int a, b, P;
    int A, B, asp;
+   	   if(radius < 0) return;                                      // a ring wider than its radius has no hole: hline wrote outside br
    	   x=(int)((MMFLOAT)r*aspect)+radius;
    	   y=r+radius;
        a = 0;

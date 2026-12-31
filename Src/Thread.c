@@ -411,8 +411,16 @@ static void Disown(int id) {
 // The running thread goes into (1) or comes out of (0) a wait that takes no interrupt: INPUT, a frame wait, SYNC. Into
 // it, it looks once for the other threads' interrupts, since no statement tail may run until one of them does (a
 // thread in THREAD WAIT FLAG while the main program is in INPUT); out of it, its own that waited are looked for again.
+/* The last thread can end during any wait: the main program's record is freed then (ThreadsOff), and Cur is NULL when the
+   wait's switch returns. Nothing is written through it, and no interrupt is taken for another thread: there is none, and
+   the main program takes its own at the next statement tail. (Taken here it was handed to nobody and lost: with a thread
+   that ended during each PAGE COPY ...,B, every one of a SETTICK's. 31 Dec 2026, and the PicoMite's correction.) */
 static void ScanForOthers(void);
 static void Deaf(int on) {
+    if(Cur == NULL) {
+        if(!on) Resignal();
+        return;
+    }
     Cur->deaf = on;
     if(on) ScanForOthers();
     else Resignal();
@@ -575,7 +583,7 @@ void ThreadSleepUntil(long long t) {
     Cur->state = T_SLEEP;
     to = NextReady();
     if(to != Cur) ThreadSwitchTo(to);
-    Cur->state = T_READY;
+    if(Cur != NULL) Cur->state = T_READY;                           // (NULL: the last thread has ended meanwhile, Deaf)
 }
 
 // the running thread waits: the others run until what it waits for is so, its time is up, or (the main program) an
@@ -588,7 +596,7 @@ static void WaitSwitch(int kind, int arg, long long limit) {
     Cur->state = T_WAIT;
     to = NextReady();
     if(to != Cur) ThreadSwitchTo(to);
-    Cur->state = T_READY;
+    if(Cur != NULL) Cur->state = T_READY;                           // (NULL: the last thread has ended meanwhile, Deaf)
 }
 
 /* THREAD LOCK and THREAD WAIT: the running thread waits until the thing is so (1), or for us microseconds (0); no
@@ -688,6 +696,11 @@ void ThreadFrameWait(void) {
         to = NextReady();
         if(to != Cur) ThreadSwitchTo(to);
         ThreadFrameWaiters--;
+        if(Cur == NULL) {                                           // the last thread has ended meanwhile: the rest of the
+            Deaf(0);                                                // frame is waited for alone
+            while(FrameCount == f) CheckAbort();
+            return;
+        }
         Cur->state = T_READY;
         Deaf(0);
     }
@@ -728,16 +741,16 @@ int ThreadNetEnter(int k) {
     return 1;
 }
 
+// Cur is NULL if the last thread ended during the main program's command, which is over all the same: left as busy, the
+// next thread's WEB command waited for the main program for ever
 void ThreadNetLeave(int k) {
-    if(Cur != NULL && NetBusy[k] == Cur->id + 1) NetBusy[k] = 0;
+    if(NetBusy[k] == (Cur == NULL ? 0 : Cur->id) + 1) NetBusy[k] = 0;
 }
 
 // error(), before it leaves the command: the network's or Bluetooth's command over, if this thread was in one
 void ThreadErrorRelease(void) {
     int k;
-    if(Cur == NULL) return;
-    for(k = 0; k < 2; k++)
-        if(NetBusy[k] == Cur->id + 1) NetBusy[k] = 0;
+    for(k = 0; k < 2; k++) ThreadNetLeave(k);
 }
 
 /* A command's own wait of ms milliseconds (TEMPR's conversion): the other threads run meanwhile. No interrupt is
