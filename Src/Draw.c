@@ -5255,7 +5255,7 @@ static void ColourMap(char *tp) {
         if(parsenumberarray(argv[4], &a3float, &a3int, 3, 1, NULL, true, NULL) != 16) error("Array size not 16 elements");
         for(i = 0; i < 16; i++) {
             map[i] = a3int != NULL ? (int)a3int[i] : (int)a3float[i];
-            if(map[i] < 0 || map[i] > 0xFFFFFF) error("Invalid colour");
+            if(map[i] < 0 || map[i] > 0xFFFFFFF) error("Invalid colour");   // (what RGB() gives, with its transparency)
         }
     }
     nf = parsenumberarray(argv[2], &ffptr, &fptr, 1, 1, NULL, false, NULL);

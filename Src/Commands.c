@@ -4411,13 +4411,13 @@ static void OPTSIZE __attribute__((noinline)) ListPut(listline_t *l, const char 
 
 // does the command tkn need a space before what follows it at p, to be stored again as the same line?  Before a space, as
 // tokenise() takes one, and not to join a name or an MM. function (~(A), which is text after RUN).  With a type and =
-// after it (FLASH% = 1) a command's name is a variable's, and TYPE and STRUCT need no = for that
+// after it (FLASH% = 1, or an array's brackets first) a command's name is a variable's, and TYPE and STRUCT need no = for that
 static int OPTSIZE ListSpace(CommandToken tkn, char *p) {
     int c = *p >= C_BASETOKEN ? *tokenname(*p) : *p;
     if(c == '$' || c == '%' || c == '!') {
         if(tkn == cmdTYPE || tkn == cmdSTRUCT) return true;
         do p++; while(*p == ' ');
-        return *p >= C_BASETOKEN && *tokenname(*p) == '=';
+        return *p == '(' || (*p >= C_BASETOKEN && *tokenname(*p) == '=');
     }
     return c == ' ' || (c == '~' && (*p >= C_BASETOKEN || p[1] == '(')) || isnameend(c) || issymbol(c);
 }

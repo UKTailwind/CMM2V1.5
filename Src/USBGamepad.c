@@ -720,8 +720,8 @@ void cmd_gamepad(void) {
         if(argc != 3) error("Syntax");
         n = getint(argv[0], 1, HID_SLOTS);
         if(Pad[n].type != GAMEPAD_PS4) error("PS4 only");
-        int colour = getint(argv[2], 0, 0xFFFFFF);
-        Pad[n].red = colour >> 16;
+        int colour = getint(argv[2], 0, 0xFFFFFFF);                 // (what RGB() gives, with its transparency)
+        Pad[n].red = (colour >> 16) & 0xFF;
         Pad[n].green = (colour >> 8) & 0xFF;
         Pad[n].blue = colour & 0xFF;
     } else error("Syntax");

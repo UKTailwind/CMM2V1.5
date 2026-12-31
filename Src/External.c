@@ -1730,7 +1730,7 @@ void WS2812(char *q){
             } else {
                 // one LED: its colour, with the white byte above the red for type W (RGBW), so up to &HFFFFFFFF; as a
                 // 64-bit value, since the loop below reads dest[] as 64-bit (it read past a 32-bit one)
-                colour1=getint(argv[6],0,colours==4 ? 0xFFFFFFFFLL : 0xFFFFFF);
+                colour1=getint(argv[6],0,colours==4 ? 0xFFFFFFFFLL : 0xFFFFFFF);   // (what RGB() gives, with its transparency)
                 dest = &colour1;
             }
 

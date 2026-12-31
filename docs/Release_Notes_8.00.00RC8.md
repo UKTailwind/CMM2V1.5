@@ -186,6 +186,7 @@ A list was kept of every fault that was known but not yet corrected, those found
 **The language**
 
 - **EXIT FOR, EXIT DO, CONTINUE FOR and CONTINUE DO in a SUB or FUNCTION** that has no such loop of its own ended, or went round, the loop of the program that had called it. See What behaves differently.
+- **An array with the name of a command,** as in cc%(1) = 5, was taken as the command and gave "Syntax" or another error. So an older program could stop where a new command had taken its array's name. Such an array now works if it is used with its type letter. Without the letter, as in cc(1) = 5, it is still the command.
 - **DIM s AS STRING LENGTH 10** ignored the LENGTH, and s held 255 characters.
 - **DIM n AS INTEGER=5,** with no space before the =, gave an error.
 - **DIM a("x")** was taken without an error.
@@ -240,6 +241,7 @@ A list was kept of every fault that was known but not yet corrected, those found
 - **PLAY TTS with an interrupt SUB** that waited for the end of the next text waited for ever. Each text now calls the SUB at its own end.
 - **PLAY SOUND refused while a file plays** lost the file, and PLAY MODFILE of a file that is not there lost 16KB each time.
 - **DAC STOP and CLEAR** cut off a sound that was playing, and the memory of an MP3 or FLAC file was lost until the next RUN.
+- **WS2812 with one LED, GAMEPAD COLOUR, and COLOUR MAP with a map of its own** refused what RGB() gives, such as RGB(red).
 - **STEPPER GCODE G92** set its offset the wrong way round: at 10mm, G92 with X at 5 made the position 15.
 
 **The network and threads**

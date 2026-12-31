@@ -43,6 +43,7 @@ CLOSE #1
 - **SQL(SELECT ...) into an array of structures** ran out of memory before the 80th row.
 - **ON ERROR SKIP before a SUB call with an argument that fails** could make the SUB you were in return twice, and clear the program's variables.
 - **More than 80 smaller faults,** a list of all that I knew of and had not corrected yet. What is left is under Known problems in the release notes. Among the 80:
+  - An array with the name of a command, such as cc%(1) = 5, gave an error.
   - DIM s AS STRING LENGTH 10 ignored the LENGTH.
   - CONTINUE did nothing after LIST or FILES.
   - A SUB given an element of an array could write past the array's end.

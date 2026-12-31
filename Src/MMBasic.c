@@ -2015,8 +2015,8 @@ void ListUnfold(char *b) {
 // line runs as any assignment does and the variable is made at its first use; nothing changes at run time. Not where
 // the name is a keyword, an operator or a function as well (FOR, GOTO, TIMER, DATE$: the variable could not be read
 // back), nor where NAME = is the command's own (FLAGS = n; CASE = 5, CASE's operator; REM, RUN and DATA, whose
-// argument is text). Not an array: IF (x) = y THEN, PRINT (a) = b and the like are the commands (issue #10); only
-// TILE, DEVICE and RESOLUTION, as before.
+// argument is text). An array too, if it has its type letter: cc%(1) = 5. Not one without: IF (x) = y THEN, PRINT (a) = b
+// and the like are the commands (issue #10); only TILE, DEVICE and RESOLUTION, as before.
 static int CmdNameVar(int i) {
     const char *c = (const char *)commandtbl[i].name;
     if(strcasecmp(c, "Flags") == 0 || strcasecmp(c, "Case") == 0 || strcasecmp(c, "Rem") == 0 || strcasecmp(c, "Run") == 0 ||
@@ -2279,9 +2279,19 @@ int MIPS16 tokenise(int console) {
                 char *q = match_p;
                 if((match_i == cmdTYPE || match_i == cmdSTRUCT) && (*q == '$' || *q == '%' || *q == '!'))
                     match_i = -1;
-                else if(*q == '$' || *q == '%' || *q == '!') {           // flash% = 1, flash$ = "a"
-                    char *r = q + 1;
+                else if(*q == '$' || *q == '%' || *q == '!') {           // flash% = 1, flash$ = "a", and an array: cc%(i) = 1
+                    char *r = q + 1;                                // (no command has a type letter straight after its name)
                     skipspace(r);
+                    if(*r == '(') {
+                        int depth = 0, quoted = false;
+                        do {
+                            if(*r == '"') quoted = !quoted;
+                            else if(!quoted && *r == '(') depth++;
+                            else if(!quoted && *r == ')') depth--;
+                            r++;
+                        } while(*r && depth);
+                        skipspace(r);
+                    }
                     if(*r == '=' && CmdNameVar(match_i)) match_i = -1;
                 } else {
                     skipspace(q);
