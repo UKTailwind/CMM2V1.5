@@ -401,7 +401,7 @@ See the chapter *Graphics Functions* for a definition of the colours and graphic
 
 === CLEAR
 --- keep
-Delete all variables and recover the memory used by them.  It cannot be used inside a subroutine or function ("Invalid in a subroutine").  
+Delete all variables and recover the memory used by them.  It cannot be used inside a subroutine or function ("Invalid in a subroutine"), nor in a program while something in the background still uses a variable (see ERASE).  At the command prompt it first turns off IR, ADC, DAC and MATH PID.
 See ERASE for deleting specific array variables.
 
 === CLOSE [#]fnbr [,[#]fnbr] …
@@ -433,14 +433,15 @@ A constant defined outside a sub or function is global and can be seen throughou
 
 === CONTINUE
 --- keep
-Resume running a program that has been stopped by an END statement, an error, or CTRL-C.  The program will restart with the next statement following the previous stopping point.
+Resume running a program that has been stopped by an END statement, an error, or CTRL-C.  The program will restart with the next statement following the previous stopping point.  Commands can be typed at the prompt first, for example to list the program, to print a variable or to change it.
+The error is "Cannot continue" after anything that deletes the variables, such as CLEAR, or if the program stopped inside a function.
 Note that it is not always possible to resume the program correctly – this particularly applies to complex programs with graphics, nested loops and/or nested subroutines and functions.
 
 === CONTINUE DO 
 or
 CONTINUE FOR
 --- keep
-Skip to the end of a DO/LOOP or a FOR/NEXT loop.  The loop condition will then be tested and if still valid the loop will continue with the next iteration.
+Skip to the end of a DO/LOOP or a FOR/NEXT loop.  The loop condition will then be tested and if still valid the loop will continue with the next iteration.  The loop must be in the same subroutine or function as the command.
 
 === CONTROLLER CLASSIC OPEN [channel] [, interrupt [, bitmask]]
 or
@@ -635,7 +636,7 @@ For example:  `DIM STRING s(5, 10)`  will declare a string array with 66 element
 Will only consume 1,386 bytes of memory.  Note that the amount of memory allocated for each element is n + 1 as the extra byte is used to track the actual length of the string stored in each element.
 If a string longer than 'n' is assigned to an element of the array an error will be produced.  Other than this, string arrays created with the LENGTH keyword act exactly the same as other string arrays.  This keyword can also be used with non-array string variables (see below).
 In the above example you can also use the Microsoft syntax of specifying the type __after__ the length qualifier.  For example:
-{kn=1 b=0 a=0 l=720}`DIM s(5, 10) LENGTH 20 AS STRING`
+{kn=1 b=0 a=0 l=720}`DIM s(5, 10) LENGTH 20 AS STRING   or   DIM s(5, 10) AS STRING LENGTH 20`
 {kn=1 b=0 a=0}With a simple (non arrayed) string the LENGTH keyword also sets the maximum length of the string, and if the length is 15 or less the string is held in the variable's own record, saving the 256 bytes of memory that a string variable otherwise takes.  This is useful for short strings.  A string constant (CONST) of up to 15 characters is held in the same way.
 Arrays can also be initialised when they are declared by adding an equals symbol (=) followed by a bracketed list of values at the end of the declaration.  For example:
 {kn=1 b=0 a=0 l=720}`DIM INTEGER nbr(4) = (22, 44, 55, 66, 88)`
@@ -736,6 +737,7 @@ Marks the end of a user defined structure.  See the TYPE command..
 --- keep
 Deletes global variables and frees up the memory allocated to them.  This will work with arrayed variables and normal (non array) variables.  Arrays can be specified using empty brackets (eg, `dat()`) or just by specifying the variable's name (eg, `dat`).
 ERASE is an error inside a function, and inside a subroutine that a function calls ("Invalid in a function"), because the statement that called the function may still be using the variable. An interrupt subroutine that runs while a function is running counts as called by it. In any other subroutine it can be used, except on a variable, or an element of an array, that a subroutine still running was given as an argument (for example, "DAT is in use by a subroutine").
+A variable that something still uses in the background cannot be erased: the arrays of PLAY ARRAY, PLAY SAMPLE or PLAY LOAD SOUND, the variables of IR, the arrays of ADC, DAC and MATH PID, the list of a GUI LISTBOX, or the buffer of a WEB TCP client. The error is, for example, "DAT is in use by PLAY". Stop or close it first.
 If a running FOR loop counts in the variable, the loop ends: its NEXT gives an error, and EXIT FOR leaves it as usual.
 Use CLEAR to delete all variables at the same time (including arrays).
 
@@ -760,6 +762,7 @@ EXIT SUB
 --- keep
 EXIT DO provides an early exit from a DO..LOOP
 EXIT FOR provides an early exit from a FOR..NEXT loop.  
+The loop that EXIT DO or EXIT FOR leaves must be in the same subroutine or function as the command.
 EXIT FUNCTION provides an early exit from a defined function.
 EXIT SUB provides an early exit from a defined subroutine.
 The old standard of EXIT on its own (exit a do loop) is also supported.
@@ -1492,7 +1495,7 @@ All the usual types of the BMP format are supported including black and white an
 --- keep
 Restores the global variables that SAVE CONTEXT saved.  Those made since then are deleted.  The file is deleted too, unless KEEP is used, which allows a second LOAD CONTEXT.
 LOAD CONTEXT can be used inside a FOR or DO loop.  (In firmware 8.00.00RC7 and older version 8 firmware, a loop that it was in could go wrong.)  A file that version 8.00.00RC7 saved can be loaded, but not the other way round.
-LOAD CONTEXT is an error inside a function, and inside a subroutine that a function calls ("Invalid in a function"), because the statement that called the function may still be using a variable that it deletes.  It is also an error if it would delete a variable that a subroutine still running was given as an argument.
+LOAD CONTEXT is an error inside a function, and inside a subroutine that a function calls ("Invalid in a function"), because the statement that called the function may still be using a variable that it deletes.  It is also an error if it would delete a variable that a subroutine still running was given as an argument.  The same is true of a variable that something still uses in the background (see ERASE), and of a structure whose TYPE has other members now than when it was saved.
 See also SAVE CONTEXT
 
 === LOAD DATA fname$, address
@@ -2708,7 +2711,7 @@ See the chapter *Graphics Functions* for a definition of the colours and graphic
 --- keep
 This resizes the array(s) specified with the dimensions given. \nIf the optional sub-command PRESERVE is specified the existing data will be copied into the new array. \nThe new array can be bigger or smaller than the original. \nIn the case of string arrays, the original LENGTH specified is preserved.\nNote that for multi-dimensional arrays only the last dimension can be changed if PRESERVE is used.
 When using PRESERVE there must be enough memory available for both the original array and its changed version to exist simultaneously. The memory allocated to the original array is freed as the command exits.
-REDIM is an error inside a function, and inside a subroutine that a function calls ("Invalid in a function"), because the statement that called the function may still be using the variable. An interrupt subroutine that runs while a function is running counts as called by it. In any other subroutine it can be used, except on a variable, or an element of an array, that a subroutine still running was given as an argument (for example, "DAT is in use by a subroutine").
+REDIM is an error inside a function, and inside a subroutine that a function calls ("Invalid in a function"), because the statement that called the function may still be using the variable. An interrupt subroutine that runs while a function is running counts as called by it. In any other subroutine it can be used, except on a variable, or an element of an array, that a subroutine still running was given as an argument (for example, "DAT is in use by a subroutine").  An array that something still uses in the background cannot be resized either (see ERASE).
 
 === READ variable[, variable]..
 --- keep

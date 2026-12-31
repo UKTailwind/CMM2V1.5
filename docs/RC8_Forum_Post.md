@@ -36,8 +36,22 @@ CLOSE #1
 - **Wrong results when an argument is worked out with a function, joined strings or a FUNCTION of your own.** FORMAT$(LEN(STR$(12345)),"%g") gave 12345, not 5. I had all of MMBasic searched for more of the same kind and more than 30 are corrected, in FORMAT$, BIN2STR$, DATETIME$, DAY$, JSON$, INSTR, ABS, EVAL, CALL( and others: the release notes list them. Earlier versions have them too.
 - **A FUNCTION in an argument was called twice** by READ, MID$(...) =, DIM, TIME$ =, PAUSE (when an interrupt came) and drawing commands such as BOX and PIXEL. With NextOne() adding 1 to a counter and returning it, READ a(NextOne()) filled a(2), and now fills a(1). Earlier versions have the fault.
 - **A string that a FUNCTION changes in the same statement** gave its new text. If s$ is "old", and Change$() sets s$ to "new" and returns "-end", then PRINT s$ + Change$() printed new-end. It now prints old-end, as it always has with numbers. Earlier versions have the fault.
-- **READ of a text too long for its string** wrote over whatever came after the string, and could restart the computer. It is now only an error.
+- **READ of a text too long for its string** wrote over whatever came after the string, and could restart the computer. ARRAY SET did the same with a text too long for the array. Both are now only errors.
+- **CIRCLE with a tiny radius, a thick line and no fill** could restart the computer: CIRCLE 300, 200, 1, 100 did, and so could a circle that grows from a radius of 0 with a thick line. Earlier versions have the fault.
+- **Text printed just before CHAIN or RUN** was partly lost on a serial console. Earlier versions have the fault.
+- **PAUSE between THEN and ELSE on one line,** as in IF a = 1 THEN PAUSE 300 ELSE PRINT "no", stopped the program with "Invalid character" if an interrupt such as SETTICK's came during the pause. Earlier versions have the fault.
+- **SQL(SELECT ...) into an array of structures** ran out of memory before the 80th row.
 - **ON ERROR SKIP before a SUB call with an argument that fails** could make the SUB you were in return twice, and clear the program's variables.
+- **More than 80 smaller faults,** a list of all that I knew of and had not corrected yet. What is left is under Known problems in the release notes. Among the 80:
+  - DIM s AS STRING LENGTH 10 ignored the LENGTH.
+  - CONTINUE did nothing after LIST or FILES.
+  - A SUB given an element of an array could write past the array's end.
+  - PLAY TTS with an interrupt could wait for ever.
+  - BOX one pixel wide or high drew nothing.
+  - TFTP refused new transfers for a time after a lost packet.
+  - A second telnet client could leave you with no console.
+
+  The release notes have the rest.
 - **A web server program** no longer stops with "No response to request" when it is slow to answer: that is only a warning now. Large pages through the USB Wi-Fi adapter are no longer cut short.
 
 ## Setting up a printer
@@ -70,6 +84,9 @@ It has printed so far on an Epson PX720WD, ET-7700 and XP-3100, an HP Color Lase
 - **CLOSE of LPT1:** waits until the printer has everything, and stops any sound that is playing. If a program ends without CLOSE, nothing is printed.
 - **LPT1: takes only text.** To print the screen, save it with SAVE IMAGE and give the file to printer.app.
 - **ERASE and REDIM are now errors inside a FUNCTION,** because the statement that called it may still be using the array, and its value could go into memory that had been given back. They work in a SUB as before, except on an array that the SUB was given as an argument. An interrupt that comes while a FUNCTION is running counts as inside it. If a FUNCTION of yours uses them, move them into a SUB and call that first. SAVE CONTEXT CLEAR and LOAD CONTEXT follow the same rule.
+- **EXIT FOR, EXIT DO, CONTINUE FOR and CONTINUE DO inside a SUB** now work only on a loop in that same SUB. They used to end the loop of the program that called it, and that is now an error. If a SUB of yours relies on it, let it set a flag, and test the flag in the loop.
+- **A variable that something still uses in the background,** such as PLAY ARRAY, MATH PID, IR or the ADC, can no longer be erased: "A is in use by PID". Stop it first.
+- **Circles drawn from arrays** are one pixel larger in radius, which is now the radius you give. **STEPPER GCODE G92** had its sign the wrong way round. If a program of yours made up for either, take that out.
 - **A Generation 1** can still show the slipping picture in its largest modes. The cure made copying much slower in one of them, so it is left as it was.
 
 ## The programs zip

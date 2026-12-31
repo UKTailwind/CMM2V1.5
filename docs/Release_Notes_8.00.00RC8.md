@@ -143,7 +143,7 @@ Entries for things that the Colour Maximite 2 does not have, such as OPTION LCDP
   - **An array's element** in READ, MID$(...) =, BYTE(...) =, and the graphics commands PIXEL, LINE, BOX, RBOX, CIRCLE, TRIANGLE and POLYGON; and as the one item of an I2C, SPI or ONEWIRE WRITE, the name for STAR and ASTRO, or the request of WEB TCP CLIENT STREAM.
   - **The sizes and the LENGTH** in DIM, LOCAL and STATIC.
   - **The value** of TIME$ =, MODE's colour depth, POLYGON's colours when it draws several, the pin of SETPIN pin, CIN, the second pin of BITSTREAM, and STEPPER GCODE's command.
-  - **PAUSE and CPU SLEEP** called it again after every interrupt that came during the pause.
+  - **PAUSE, CPU SLEEP, THREAD WAIT and THREAD LOCK** called it again after every interrupt that came during the wait. Inside THREAD HOLD, THREAD WAIT also let the other threads run while a FUNCTION worked out its time limit.
 - **A string that a FUNCTION changes in the same statement** gave its new text, where a number gives its old value. Here Change$() sets s$ to "new" and returns "-end":
 
   ```
@@ -153,13 +153,25 @@ Entries for things that the Colour Maximite 2 does not have, such as OPTION LCDP
 
   Earlier versions have the fault. A string now keeps the text it had when the statement reached it: in joins, in comparisons such as s$ = Change$(), in INC s$, Change$(), in the ranges of CASE, and when a function such as LEFT$, RIGHT$, MID$, INSTR, LINSTR, FIELD$ or MATH(CRC16) has a FUNCTION in a later argument. A variable given to a SUB or FUNCTION without BYVAL is still the variable itself, so a change to it shows.
 - **READ of a text that is longer than its string** wrote over what followed the string in memory before it gave the error. The next elements of an array were spoilt, and 70 characters read into a string of LENGTH 3 restarted the computer. It now gives "String too long" and changes nothing.
+- **CIRCLE with a very small radius, a thick line and no fill** restarted the computer: CIRCLE 300, 200, 1, 100 did, and so did a circle that grows from a radius of 0 with a line 32 or more wide. A line more than 1 wide with a negative aspect ratio did the same at any radius. Earlier versions have the fault.
+- **Text printed just before CHAIN, RUN or LOAD** was partly lost on the serial console, though the screen had all of it. Of 767 characters printed before a CHAIN, about 310 arrived at 115200 baud. Earlier versions have the fault.
 - **READ with OPTION ESCAPE** read `"\&41"` as D, not A.
 - **ERASE or REDIM of the variable or the array that a running FOR counts in:** NEXT went on counting in memory that had been given back. The loop now ends: its NEXT gives "Cannot find a matching FOR", and EXIT FOR leaves it as before.
 - **ARRAY SET and ARRAY ADD of an element of the array being written:** ARRAY SET a$(1), a$() emptied the whole array, and ARRAY ADD a$(), a$(1), a$() added the changed text from element 2 on.
+- **ARRAY SET of a string that is longer than the array's LENGTH** wrote over what followed the array in memory. It now gives "String too long" and changes nothing. Earlier versions have the fault.
+- **MID$(s$, ...) = s$, a string put into itself,** read what it had just written. With "ABCDEFGH" in a$, MID$(a$, 2) = a$ made it "AAAAAAAA", and now makes it "AABCDEFG". Earlier versions have the fault.
+- **STRUCT(FIND ...) with a pattern** used more memory for every element that it looked at, and stopped with "Not enough internal memory" after about 900 of them. Earlier versions have the fault.
+- **SQL(SELECT ...) into an array of structures** did the same for every row, and stopped before the 80th. Other arrays were not affected. Earlier versions have the fault.
+- **PAUSE between THEN and ELSE on one line,** as in IF a = 1 THEN PAUSE 300 ELSE PRINT "no", stopped the program with an error such as "Invalid character" if an interrupt came during the pause (SETTICK's, for example). THREAD WAIT, THREAD LOCK, CPU SLEEP and GUI CLICK in that place could go wrong in the same way. After ELSE, or in an IF without one, they were right. Earlier versions have the fault.
+- **LONGSTRING COPY, BASE64 ENCODE and AES128 ENCRYPT (CBC and CTR) with the same array as source and destination:** COPY emptied it, and the others gave a wrong result. A COPY into an array that is too small now leaves that array as it was. BASE64 ENCODE also wrote one byte past an array that the result just fills.
+- **A FOR loop that was left without its NEXT could run again,** or its NEXT could give "Cannot find a matching FOR". This happened when the program went back to the same FOR with GOTO and its counter was by then another element of an array, when two FORs share one NEXT and the counter was erased between them, and after a FOR whose limits gave an error that ON ERROR SKIP stepped over.
 - **SAVE CONTEXT CLEAR without an SD card** deleted the variables though nothing had been saved. It needed OPTION FILE ERROR CONTINUE, and the USB drive C: as the current drive. They are now kept.
 - **MATH(CRC8, CRC12, CRC16 and CRC32) of an empty string** gave "Not enough internal memory".
 - **MID$(s$, ...) = with a FUNCTION that makes s$ shorter** wrote outside the string. It gives "Selection exceeds length of string".
 - **ON ERROR SKIP or ON ERROR IGNORE inside a FUNCTION.** If the statement that called the FUNCTION then had an error itself, the computer restarted.
+- **Threads: interrupts were lost** when the last thread ended while the main program waited for the start of a frame (PAGE COPY 0 TO 0, B or FRAMEBUFFER WAIT, for example), and when it ended during a WEB command of the main program, the next thread's WEB command could wait for ever. 8.00.00RC7 has both faults.
+- **The sound of a Generation 3 through HDMI could buzz on** after a sound file that is not at 44.1kHz and does not end in silence, until the next sound. PLAY STOP did not end it. 8.00.00RC7 has the fault.
+- **OPTION TELNET CONSOLE ON:** the first client to connect was sent the "WiFi connected" line of the start before anything else.
 - **POLYGON with a comma after its last argument** drew nothing, and without its y coordinates it could draw a shape from whatever was in memory. That is an error now.
 - **One member of a structure, such as s(3).x, given to a SUB that takes an array** was accepted, and the SUB could then write past it. It gives "Expected an array".
 - **A web server's program stopped with "No response to request from connection no. n"** when it did not answer a request in time. See What behaves differently.
@@ -167,8 +179,92 @@ Entries for things that the Colour Maximite 2 does not have, such as OPTION LCDP
 - **Large answers through the USB Wi-Fi adapter were cut short** after about 3KB to 4KB.
 - **After a restart, a web server through the USB Wi-Fi adapter could not be reached** for up to two minutes if it had served a page just before. This is mended in the adapter's own firmware, 0.8: see Before you update.
 
+### The list of known faults
+
+A list was kept of every fault that was known but not yet corrected, those found on the PicoMite among them. All of it is corrected in this version, and the faults that turned up during that work too. 8.00.00RC7 and earlier versions have nearly all of them.
+
+**The language**
+
+- **EXIT FOR, EXIT DO, CONTINUE FOR and CONTINUE DO in a SUB or FUNCTION** that has no such loop of its own ended, or went round, the loop of the program that had called it. See What behaves differently.
+- **DIM s AS STRING LENGTH 10** ignored the LENGTH, and s held 255 characters.
+- **DIM n AS INTEGER=5,** with no space before the =, gave an error.
+- **DIM a("x")** was taken without an error.
+- **EXIT DO: and END IF: with a colon straight after them** gave an error. With a space before the colon they were right.
+- **FOR a(0) with a FOR a(1) inside it** gave "Cannot find a matching FOR".
+- **READ of a DATA item that calls a FUNCTION** which itself uses READ or RESTORE went on from the wrong place.
+- **An element given for a SUB's array parameter,** as in MySub a(3) for SUB MySub b(), kept the size of the whole array. BOUND was wrong, and the SUB could write past the array's end.
+- **PRINT @(100, F()) "x"** lost its place on the screen if the FUNCTION F prints.
+- **NEXT a( 0) for FOR a(0),** with a space more or less, is the same variable.
+- **The order of arguments:** MATH(C_CPLX Next(), Next()), POKE, PEEK, PORT(, TURTLE and PLAY OPL WRITE could work out the second before the first.
+- **Numbers:** PRINT 9999999999999.9 gave 10e+12 and now gives 1e+13. Numbers below 1E-308, such as 5E-324, printed as INF or lost their digits. STR$ of -2^63 as a float lost its digits.
+- **DAY$ and EPOCH** took a date that does not exist, such as 31-02-2026.
+- **MATH(BASE64 DECODE ...) and LONGSTRING BASE64 DECODE** took the ends of lines as data.
+- **MATH SENSORFUSION MAHONY** gave 0 for ever after one value that was not a number.
+- **LOAD CONTEXT of a structure** whose TYPE now has other members of the same size gave nonsense. It is an error.
+- **INSTR and LINSTR with a pattern that has an error** left OPTION ESCAPE off.
+
+**CONTINUE and the prompt**
+
+- **CONTINUE did nothing** after LIST or FILES typed at the prompt, or after an error in a command typed there. With OPTION COMPILE ON it ran the statement in error again.
+- **CONTINUE after CLEAR** went on with every variable gone, and in a program that had stopped inside a FUNCTION it ended without a word. See What behaves differently.
+- **A very long line typed at the prompt in a small font** could write past its memory. Shift-F5, and a SUB MM.PROMPT that prints a number, could leave text in the command line.
+- **CONTINUE in a program with a SUB MM.PROMPT** gave "Cannot continue", or lost the loop it was in, if the program had stopped inside a SUB.
+- **The editor's F4 (mark)** on a line that had been scrolled sideways drew the other lines unscrolled.
+- **The last text before a restart,** CPU RESTART's or an option's, was partly lost on the serial console.
+
+**Variables that something still uses**
+
+- **ERASE, REDIM and CLEAR of an array or variable that is still in use** by MATH PID, PLAY ARRAY, PLAY SAMPLE, PLAY LOAD SOUND, IR, ADC, DAC, WEB or a GUI LISTBOX: it went on in memory that had been given back. See What behaves differently.
+- **A command whose own object is closed or replaced by a FUNCTION in its arguments,** such as SPRITE, IMAGE, BLIT, FILL, TILEMAP, GUI controls, RAY, PLAY, PWM, WEB UDP SEND and WEB MQTT: it could use memory that had been given back, or the wrong page, address or channel.
+
+**A command that ends with an error, passed over by ON ERROR SKIP,** no longer leaves something changed:
+
+- **SAVE IMAGE** with wrong arguments deleted the old picture first.
+- **XMODEM** left Ctrl-C off, and its file open.
+- **SETPIN ..., INTH** and the others with a SUB that does not exist left the pin armed.
+- **ADC START** wrote at address 0 if an ADC with an interrupt was still running.
+- **IMAGE ROTATE, WARP_H, WARP_V, RESIZE and BLIT, SPRITE SWAP, GUI PAGE, ADC TRIGGER, STEPPER, PWM and OPTION TCP SERVER PORT** left a page, a number or a setting changed.
+
+**Graphics and the GUI**
+
+- **BOX one pixel wide or high** drew nothing but its fill, and a BOX whose sides are thick enough to meet was painted over with its fill. RBOX one pixel wide or high, with a fill, painted outside itself.
+- **CIRCLE with a thick line and no fill** was one pixel too wide at the right, lost most of a narrow ellipse, and with a radius over 92,681 could restart the computer.
+- **CIRCLE with arrays** drew every radius one smaller than given.
+- **GUI HIDE, DISABLE, DELETE and PAGE** of a control whose keypad, keyboard or list is open left it on the screen. A LED that goes out after a time was drawn over it.
+- **NUMBERBOX CANCEL, TEXTBOX CANCEL and FORMATBOX CANCEL** with a list open worked on the wrong control.
+- **The control with OPTION MAXCTRLS' own number,** such as #10 after OPTION MAXCTRLS 10, had no memory of its own.
+- **TILEMAP CREATE and ATTR** with an error in their DATA could give the same memory back twice.
+
+**Sound and devices**
+
+- **PLAY TTS with an interrupt SUB** that waited for the end of the next text waited for ever. Each text now calls the SUB at its own end.
+- **PLAY SOUND refused while a file plays** lost the file, and PLAY MODFILE of a file that is not there lost 16KB each time.
+- **DAC STOP and CLEAR** cut off a sound that was playing, and the memory of an MP3 or FLAC file was lost until the next RUN.
+- **STEPPER GCODE G92** set its offset the wrong way round: at 10mm, G92 with X at 5 made the position 15.
+
+**The network and threads**
+
+- **TFTP** refused every new transfer for a time after a lost or doubled packet, and could say "TFTP transfer complete" after one that had failed. A lost block is now sent again, and each transfer ends with one message.
+- **Two telnet clients one after the other** could leave the console with neither. A new one now closes the one before.
+- **The rest of a web page** could go to the next client that was given the same connection number, if the first left in the middle of it.
+- **An error inside a page's {expression}** left OPTION EXPLICIT off, and a page that sends another page in an expression was cut short.
+- **WEB TCP CLIENT STREAM and REQUEST** sent their request about half a second late.
+- **WEB TRANSMIT FILE** with a content type of more than 160 characters wrote past its memory.
+- **An interrupt of a thread** that fell due while a module (USER) called a FUNCTION of the program could be lost for good.
+- **A WEB command inside another WEB command's argument** let a second thread into the network beside the first.
+
 ## What behaves differently
 
+- **EXIT FOR, EXIT DO, CONTINUE FOR and CONTINUE DO in a SUB or FUNCTION** work only on a loop in that same SUB or FUNCTION. If the loop is the caller's they are an error, where they used to end the caller's loop. A GOSUB can still leave the loop that it is in. If a SUB of yours does this, let it set a flag, and test that in the loop.
+- **ERASE, REDIM, CLEAR and LOAD CONTEXT are refused for a variable that something still uses:** "A is in use by PID", for example, or PLAY, IR, ADC, DAC, WEB or GUI LISTBOX. Stop that first. CLEAR typed at the prompt stops them by itself, except a sound.
+- **An element given for an array parameter** is the start of a smaller array. With MySub a(3), b(0) in the SUB is a(3), and BOUND(b()) counts what is left from there. Before, BOUND gave the whole array's size.
+- **CONTINUE gives "Cannot continue"** after CLEAR, after a program that stopped in a FUNCTION, and in EXECUTE.
+- **DIM s AS STRING LENGTH 10** gives a string of 10 characters. A longer text is then "String too long".
+- **Dates that do not exist** give "Invalid date" in DAY$ and EPOCH.
+- **Circles drawn from arrays** are one pixel larger in radius, which is now the radius given.
+- **PLAY** works out all of its arguments before it says "Sound output in use".
+- **STEPPER GCODE G92** now sets the position to the number given. If a program made up for the old sign, take that out.
+- **A telnet client that connects while another is there** closes the older one.
 - **ERASE and REDIM are errors inside a FUNCTION,** and in a SUB that a FUNCTION calls: "Invalid in a function". The statement that called the FUNCTION may still be using the array. With a(1) = Grow(), where Grow used REDIM on a(), the value went into memory that had been given back, and could spoil something else. In any other SUB they work as before, except on an array, or an element of one, that a SUB still running was given as an argument: "A is in use by a subroutine". An interrupt's SUB counts too: if it comes while a FUNCTION is running, its ERASE or REDIM is an error. If a FUNCTION of yours does this, move the ERASE or REDIM into a SUB and call that first. In an interrupt, set a flag and do it in the main program.
 - **SAVE CONTEXT CLEAR and LOAD CONTEXT follow the same rule,** as they delete variables too: "Invalid in a function" in a FUNCTION, and in a SUB an error if they would delete a variable that a SUB still running was given as an argument. SAVE CONTEXT without CLEAR can be used anywhere.
 - **With OPTION COMPILE ON, an IF block whose ELSEIF calls a FUNCTION of the program** is interpreted, not compiled, so that an error skipped inside that FUNCTION goes to the right place. One with only MMBasic's own functions in it is compiled as before.
@@ -181,13 +277,14 @@ Entries for things that the Colour Maximite 2 does not have, such as OPTION LCDP
 
 For those who build the firmware or study its source:
 
-- **docs/Evaluator_Globals_Faults.md** describes the kind of fault behind the wrong results above, how to write a command or function without it, and what is still to be corrected.
+- **docs/Evaluator_Globals_Faults.md** describes the kind of fault behind the wrong results above, and how to write a command or function without it.
 - **OPEN "LPT1:"** is Src/Lpt.c. It writes a file, and CLOSE runs A:/printer/printer.app on it with LoaderApp() (Src/Loader.c), which runs a loadable program for a command and gives its exit code.
 - **TrueType fonts** are Src/TTF.c and a module, A:/ttf/ttf.mod, made from apps/ttf with FreeType 2.15.0. The first LOAD FONT of a .ttf file loads the module, so a program that does not use such a font loses no memory. Inc/ttfmod.h is the table between the two.
 - **The keyboard tables** are in smaller types, which gives 3.6KB of bank 1 back.
 - **The SDRAM** (RAMSETUP in Src/main.c): the CAS latency is 2 on a Generation 2 and 3, and the refresh counter is worked out for the clock in use, less the 20 clocks that the reference manual asks for: 917 at 120MHz and 761 at 100MHz. A Generation 1 keeps a latency of 3 and its own counter.
 - **The FMC's bank 1,** which nothing uses, is turned off on every generation. It is on after a reset, and the processor may read ahead into it and hold up the SDRAM. The line that was meant to turn it off wrote the bank's timing register in place of its control register.
 - **The FMC's port of the AXI interconnect** passes on one read at a time (0x51006008 = 1) on a Generation 2 and 3. The display's higher priority has no effect on reads that are already queued at the FMC.
+- **Inc/ARMCFunctions.h,** for those who write CSUBs in C with it: ExtSet had no effect with the level given, DrawBuffer left out its last argument, MoveBufferFast jumped to a wrong address, and vartbl described a table that is no longer there (use slotrec[n]). Only the header is changed, so compile such a CSUB again. It then runs on older firmware too.
 - **Unchanged:** the tokens (image format 7), the options (layout 9) and the loadable programs' services (version 27).
 
 ## The programs
@@ -288,9 +385,9 @@ As in 8.00.00RC7:
 - **The USB Bluetooth dongle** has been tried only on a Generation 2 and a Generation 3, and only with the TP-Link UB500: not with a Classic keyboard, a mouse, a game controller or a serial device.
 - **The Jupiter Ace, Dragon, MSX and Acorn Electron emulators** have been worked mostly from the serial console: a USB keyboard, gamepads and commercial games have had little or no trial, and they have not been run on a Generation 2. The MSX has not been run with an MSX's own BIOS, so its BASIC and most disks are untried.
 - **The SD card on SDIO** has run only on a hand-wired test rig: the Generation 3 board it is for is not made yet.
+- **CIRCLE with a thick line and no fill** needs memory for the whole circle, about radius x radius / 2 bytes, even if little of it is on the screen. On a Generation 1 a radius of about 2,500 or more can give "Not enough memory".
 - **After OPTION DISK LOAD's restart the WiFi sometimes did not join** with 8.00.00RC5. Since 8.00.00RC6 a join that fails is tried again by itself, but the cause was not found.
 - **The WiFi can stop until a restart** (seen with earlier versions; whether joining again by itself, new in this one, cures it is not known). The network goes dead, though MM.INFO(IP ADDRESS) still gives the address, and a restart (CPU RESTART) brings it back. It happened twice with the plug-in module of one Generation 2 on 11 December, each time after the test bench's USB power had been tripped, and once on 26 December with a Generation 3 V1.2's own module, during the conformance suite. The cause was not found.
-- **TFTP after a lost packet:** if the last packet of a file read from the Colour Maximite 2 goes astray, the next transfer can be refused with "Only one connection at a time is supported" for up to a minute.
 - **TFTP with Bluetooth on** is slow on a Generation 1 (about 10KB a second), as the two share the radio.
 - **The web browser is new.** Some pages put parts over each other, and dashed and dotted borders are drawn in the wrong colour on three of their sides. Some of the picture tore while a page loaded with 8.00.00RC7. The change to the display may have helped with that, but it has not been looked at again.
 - **roms.bas and the Acorn Electron:** the site its ROMs come from (elkulator.acornelectron.co.uk) did not answer on 26 December 2026. If roms.bas cannot fetch them, try again another day.

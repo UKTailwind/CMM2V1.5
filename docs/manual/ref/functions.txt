@@ -185,7 +185,7 @@ The format of the returned string is “dd-mm-yyyy hh:mm:ss”. Use the text NOW
 === DAY$(date$)
 ---
 Returns the day of the week for a given date as a string. \nFor example,  “Monday”, “Tuesday” etc. 
-‘date$’ is a string and its format can be DD-MM-YY or DD-MM-YYYY or YYYY-MM-DD.  You can also use NOW to get the day for the current date, eg, PRINT DAY$(NOW)
+‘date$’ is a string and its format can be DD-MM-YY or DD-MM-YYYY or YYYY-MM-DD.  You can also use NOW to get the day for the current date, eg, PRINT DAY$(NOW).  A date that does not exist is an error ("Invalid date").
 
 === DEG( radians )
 ---
@@ -300,7 +300,7 @@ The # is optional.  Also see the OPEN, INPUT and LINE INPUT commands and the INP
 === EPOCH(DATETIME$)
 ---
 Returns the epoch number (number of seconds that have elapsed since midnight GMT on January 1, 1970) for the supplied DATETIME$ string. 
-The format for DATETIME$ is “dd-mm-yyyy hh:mm:ss”, “dd-mm-yy hh:mm:ss”,  or “yyyy-mm-dd hh:mm:ss”,. Use NOW to get the epoch number for the current date and time, i.e. PRINT EPOCH(NOW).  This is the number for the local date and time, so that DATETIME$(EPOCH(NOW)) is the same as DATETIME$(NOW).  Use UTC to get the true number of seconds since 1 January 1970 in UTC (Unix time) whatever OPTION TIMEZONE is, i.e. PRINT EPOCH(UTC); with OPTION TIMEZONE OFF, or 0 with no rule, the two are the same.
+The format for DATETIME$ is “dd-mm-yyyy hh:mm:ss”, “dd-mm-yy hh:mm:ss”,  or “yyyy-mm-dd hh:mm:ss”,. Use NOW to get the epoch number for the current date and time, i.e. PRINT EPOCH(NOW).  This is the number for the local date and time, so that DATETIME$(EPOCH(NOW)) is the same as DATETIME$(NOW).  Use UTC to get the true number of seconds since 1 January 1970 in UTC (Unix time) whatever OPTION TIMEZONE is, i.e. PRINT EPOCH(UTC); with OPTION TIMEZONE OFF, or 0 with no rule, the two are the same.  A date that does not exist is an error ("Invalid date").
 
 === EVAL( string$ )
 ---

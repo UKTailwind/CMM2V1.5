@@ -123,6 +123,8 @@ You can also pass one or more complete arrays to a subroutine or function by spe
 
 In the subroutine or function the array will inherit the dimensions of the array passed and these must be respected when indexing into the array. If required the dimensions of the array could be passed as additional arguments to the subroutine or function or it could find these via the BOUND() function. The array is passed by reference which means that any changes made to the array within the subroutine or function will also apply to the supplied array.
 
+An element of an array, such as `a(3)`, can be given where the routine expects an array. The routine then has the array from that element on: if its parameter is `b()`, then `b(0)` is `a(3)`, and `BOUND(b())` counts only the elements that are left.
+
 For example, when the following is run the words "Hello World" will be printed out:
 
 ```
