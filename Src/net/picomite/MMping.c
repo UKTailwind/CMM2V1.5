@@ -110,7 +110,7 @@ static void ping_send(struct raw_pcb *pcb, PING_T *state)
 
 void cmd_ping(unsigned char *tp)
 {
-    getcsargs(&tp, 7);
+    getcsvaluesbut((char **)&tp, 7, ARG_LEAVE(3));
     if (!(argc == 1 || argc == 3 || argc == 5 || argc == 7))
         SyntaxError();
     if (ping_pcb) // previous invocation ended in error() - clean it up
@@ -132,6 +132,8 @@ void cmd_ping(unsigned char *tp)
         if (!(VREC(g_VarIndex)->type & T_NBR))
             StandardError(6);
     }
+    extern const volatile void *WebHeld; // (WiFi.c)
+    WebHeld = outavg;
     PING_T *state = &pingst;
     memset(state, 0, sizeof(PING_T));
     // Resolve the target: dotted IP directly, otherwise DNS (same pattern as WEB NTP)

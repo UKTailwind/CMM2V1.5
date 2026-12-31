@@ -1413,6 +1413,7 @@ void fun_nunchuck(void){
 		if(p[1]==0){
 			if(toupper(*p)=='X')iret=nunstruct[chan].x;
 			else if(toupper(*p)=='Y')iret=nunstruct[chan].y;
+			else error("Syntax");
 		} else {
 			if(toupper(*p)=='X'){
 				p++;
@@ -1525,9 +1526,9 @@ void MIPS16 __attribute__((section(".bank2"))) OtherOptions(void) {
 	    if(argc != 1) error("Syntax");
 	    if(CurrentLinePtr) error("Invalid in a program");
 	    if(!InitSDCard()) return;
-	    fnbr = FindFreeFileNbr();
 	    pp = getFstring(argv[0]);
 	    if(strchr(pp, '.') == NULL) strcat(pp, ".opt");
+	    fnbr = FindFreeFileNbr();
 	    if(!BasicFileOpen(pp, fnbr, load ? FA_READ : FA_WRITE | FA_CREATE_ALWAYS)) return;
 	    if(!load) {
 	        for(i = 0; i < sizeof(struct option_s); i++) FilePutChar(*s++, fnbr);

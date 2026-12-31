@@ -706,14 +706,20 @@ int sumlayer(void){
     for(i=0; i<=MAXLAYER ;i++)j+=layer_in_use[i];
     return j;
 }
+// a value already worked out, tested as getint tests one: what the limits come from (the sprite, the page) is looked up
+// after every argument, as a FUNCTION in one can close the sprite or change the page
+static int InLimits(long long int v, int lo, int hi){
+    if(v < lo || v > hi) error("~ is invalid (valid is ~ to ~)", v, (long long int)lo, (long long int)hi);
+    return v;
+}
 void loadarray(char *p){                                           // SPRITE LOADARRAY #n, w, h, array(): a colour a pixel
     int bnbr, w, h, size, i;
-	int maxH = PageTable[WritePage].ymax;
-    int maxW = PageTable[WritePage].xmax;
     MMFLOAT *a3float = NULL;
     int64_t *a3int = NULL;
     uint32_t *q;
-    getargs(&p, 7, ",");
+    getcsvaluesbut(&p, 7, ARG_LEAVE(3));
+	int maxH = PageTable[WritePage].ymax;
+    int maxW = PageTable[WritePage].xmax;
     if(*argv[0] == '#') argv[0]++;
     bnbr = getint(argv[0], 1, MAXBLITBUF - 1);
     if(blitbuff[bnbr].blitbuffptr == NULL){
@@ -754,11 +760,11 @@ static int spritepngrow(void *v, unsigned y, const unsigned char *rgba){
 }
 void loadpng(char *p){
 	upng_t *upng;
-    int maxW = PageTable[WritePage].xmax;
-	int maxH = PageTable[WritePage].ymax;
     int bnbr, w, h, xoff = 0, yoff = 0, sw = -1, sh = -1, t = 0, remap = -1, cutoff = 30;
     uint32_t *img;
-    getargs(&p, 15, ",");
+    getcsvalues(&p, 15);
+    int maxW = PageTable[WritePage].xmax;
+	int maxH = PageTable[WritePage].ymax;
     if(argc < 3) error("Syntax");
     if(*argv[0] == '#') argv[0]++;
     bnbr = getint(argv[0], 1, MAXBLITBUF - 1);
@@ -818,12 +824,12 @@ static bool SpriteBMPRow(int *imagewidth, int *imageheight, uint32_t *linedata, 
     return true;
 }
 void loadbmp(char *p){
-    int maxW = PageTable[WritePage].xmax;
-	int maxH = PageTable[WritePage].ymax;
     int bnbr, w, h, xoff = 0, yoff = 0, sw = -1, sh = -1;
     char fp[STRINGSIZE];
     uint32_t *img;
-    getargs(&p, 11, ",");
+    getcsvalues(&p, 11);
+    int maxW = PageTable[WritePage].xmax;
+	int maxH = PageTable[WritePage].ymax;
     if(argc < 3) error("Syntax");
     if(*argv[0] == '#') argv[0]++;
     bnbr = getint(argv[0], 1, MAXBLITBUF - 1);
@@ -967,11 +973,11 @@ void loadsprite(char *p){                                           // SPRITE LO
     char *fname;
 	uint32_t *qqq = NULL;
     char buff[256];
-    getargs(&p, 5,",");
-    fnbr = FindFreeFileNbr();
+    getcsvalues(&p, 5);
     fname = getFstring(argv[0]);
     if(argc>=3 && *argv[2])startsprite=getint(argv[2],1,64);
     if(argc==5)palette=getint(argv[4],0,1);
+    fnbr = FindFreeFileNbr();                                       // (after them: a FUNCTION in one can open a file)
     if(strchr(fname, '.') == NULL) strcat(fname, ".SPR");
     if(!BasicFileOpen(fname, fnbr, FA_READ)) error("File not found");
 	MMgetline(fnbr, (char *)buff);							    // get the input line
@@ -1312,16 +1318,16 @@ int blitother(void){
 // the code after it (and how it shares the I-cache: Stream.c's RBBlitForm)
 static void __attribute__((section(".extra"), noinline)) blitwrite(char *p){
     int mode=4, bnbr, x1, y1;
-    int maxW=PageTable[WritePage].xmax;
-    int maxH=PageTable[WritePage].ymax;
     getargs(&p, 7,",");
     if(!(argc ==5 || argc==7)) error("Syntax");
     if(*argv[0] == '#') argv[0]++;
     bnbr = getint(argv[0],1,MAXBLITBUF-1);									// get the number
-    if(blitbuff[bnbr].blitbuffptr!=NULL){
-        x1 = getint(argv[2], -blitbuff[bnbr].w+1, maxW);
-        y1 = getint(argv[4], -blitbuff[bnbr].h+1, maxH);
-        int keep = blitbuff[bnbr].rotation, r = argc == 7 ? getint(argv[6], 0, 7) : SpriteCommand() ? 4 : 0;
+    long long int x = getinteger(argv[2]), y = getinteger(argv[4]);
+    int r = argc == 7 ? getint(argv[6], 0, 7) : SpriteCommand() ? 4 : 0;
+    if(blitbuff[bnbr].blitbuffptr!=NULL){                           // (once every argument is worked out: InLimits)
+        x1 = InLimits(x, -blitbuff[bnbr].w+1, PageTable[WritePage].xmax);
+        y1 = InLimits(y, -blitbuff[bnbr].h+1, PageTable[WritePage].ymax);
+        int keep = blitbuff[bnbr].rotation;
         if((r & 4) == 0) mode |= 8;                              // (0-3 every pixel, 4-7 not the transparent ones;
                                                                 // the PicoMite's defaults: BLIT 0, SPRITE 4)
         blitbuff[bnbr].rotation = r & 3;                         // for this draw only: a sprite showing keeps its own
@@ -1336,6 +1342,7 @@ static void __attribute__((section(".extra"), noinline)) blitwrite(char *p){
     } else error("Buffer not in use");
 }
 
+#define PageLimits() (maxW=PageTable[WritePage].xmax, maxH=PageTable[WritePage].ymax)   // (again after the arguments: a FUNCTION in one can do PAGE WRITE)
 void cmd_blit(void) {
     int x1, y1, x2, y2, w, h, bnbr;
     int new=0;
@@ -1351,18 +1358,18 @@ void cmd_blit(void) {
 		int layer;
 		getargs(&p, 11,",");
 		if(!(argc ==7 || argc==9 || argc==11)) error("Syntax");
-		if(hideall)error("Sprites are hidden");
 		if(*argv[0] == '#') argv[0]++;
 		bnbr = getint(argv[0],1,MAXBLITBUF-1);									// get the number
-		if(blitbuff[bnbr].blitbuffptr!=NULL){
-			x1 = getint(argv[2],-blitbuff[bnbr].w+1,maxW-1);
-			y1 = getint(argv[4],-blitbuff[bnbr].h+1,maxH-1);
-			layer=getint(argv[6],0,MAXLAYER);
-			if(argc>=9 && *argv[8])blitbuff[bnbr].rotation=getint(argv[8],0,7);   // (4-7 opaque: BlitShowBuff)
-			else blitbuff[bnbr].rotation = 0;
-			if(argc==11 && *argv[10]){
-				new=getint(argv[10],0,1);
-			}
+		long long int x = getinteger(argv[2]), y = getinteger(argv[4]);
+		layer=getint(argv[6],0,MAXLAYER);
+		int rotation = argc>=9 && *argv[8] ? getint(argv[8],0,7) : 0;   // (4-7 opaque: BlitShowBuff)
+		if(argc==11 && *argv[10]) new=getint(argv[10],0,1);
+		if(hideall)error("Sprites are hidden");
+		PageLimits();
+		if(blitbuff[bnbr].blitbuffptr!=NULL){                       // (once every argument is worked out: InLimits)
+			x1 = InLimits(x,-blitbuff[bnbr].w+1,maxW-1);
+			y1 = InLimits(y,-blitbuff[bnbr].h+1,maxH-1);
+			blitbuff[bnbr].rotation = rotation;
 			q=blitbuff[bnbr].blitbuffptr;
 			w=blitbuff[bnbr].w;
 			h=blitbuff[bnbr].h;
@@ -1405,15 +1412,17 @@ void cmd_blit(void) {
 		int layer;
 		getargs(&p, 9,",");
 		if(!(argc ==7 || argc==9)) error("Syntax");
-		if(hideall)error("Sprites are hidden");
 		if(*argv[0] == '#') argv[0]++;
 		bnbr = getint(argv[0],1,MAXBLITBUF-1);									// get the number
-		if(blitbuff[bnbr].blitbuffptr!=NULL){
-			x1 = getint(argv[2],-blitbuff[bnbr].w+1,maxW-1);
-			y1 = getint(argv[4],-blitbuff[bnbr].h+1,maxH-1);
-			layer=getint(argv[6],0,MAXLAYER);
-			if(argc==9)blitbuff[bnbr].rotation=getint(argv[8],0,7);
-			else blitbuff[bnbr].rotation = 0;
+		long long int x = getinteger(argv[2]), y = getinteger(argv[4]);
+		layer=getint(argv[6],0,MAXLAYER);
+		int rotation = argc==9 ? getint(argv[8],0,7) : 0;
+		if(hideall)error("Sprites are hidden");
+		PageLimits();
+		if(blitbuff[bnbr].blitbuffptr!=NULL){                       // (once every argument is worked out: InLimits)
+			x1 = InLimits(x,-blitbuff[bnbr].w+1,maxW-1);
+			y1 = InLimits(y,-blitbuff[bnbr].h+1,maxH-1);
+			blitbuff[bnbr].rotation = rotation;
 			q=blitbuff[bnbr].blitbuffptr;
 			w=blitbuff[bnbr].w;
 			h=blitbuff[bnbr].h;
@@ -1532,11 +1541,12 @@ void cmd_blit(void) {
         int rbnbr;
         getargs(&p, 5,",");
         if(argc < 3) error("Syntax");
-		if(hideall)error("Sprites are hidden");
         if(*argv[0] == '#') argv[0]++;
         bnbr = getint(argv[0],1,MAXBLITBUF-1);									// get the number
         if(*argv[2] == '#') argv[2]++;
         rbnbr = getint(argv[2],1,MAXBLITBUF-1);									// get the number
+        int rotation = argc==5 ? getint(argv[4],0,7) : 0;           // (before anything is exchanged)
+		if(hideall)error("Sprites are hidden");
         if(blitbuff[bnbr].blitbuffptr==NULL || blitbuff[bnbr].active==false) error("Original buffer not displayed");
         if(!blitbuff[bnbr].active)error("Original buffer not displayed");
         if(blitbuff[rbnbr].active) error("New buffer already displayed");
@@ -1559,8 +1569,7 @@ void cmd_blit(void) {
         blitbuff[bnbr].next_y = 10000;
         blitbuff[bnbr].active=0;
         blitbuff[bnbr].lastcollisions=0;
-        if(argc==5)blitbuff[rbnbr].rotation=getint(argv[4],0,7);
-        else blitbuff[rbnbr].rotation = 0;
+        blitbuff[rbnbr].rotation = rotation;
 	    int cursorhidden=0;
 	    if(cursoron){
 			hidecursor(0);
@@ -1580,6 +1589,13 @@ void cmd_blit(void) {
         y1 = getinteger(argv[4]);
         w = getinteger(argv[6]);
         h = getinteger(argv[8]);
+        int rp = ReadPage;
+        if(argc==11){                                               // (before the sprite is made)
+        	if(checkstring(argv[10], "FRAMEBUFFER")){
+        		if(PageTable[WPN].address==NULL)error("Framebuffer not created");
+        		rp=WPN;
+        	} else rp=getint(argv[10],0,LastPage);
+        }
         if(w < 1 || h < 1) return;
         if(blitbuff[bnbr].blitbuffptr==NULL) SpriteNew(bnbr, w, h);
         else {
@@ -1588,14 +1604,7 @@ void cmd_blit(void) {
             if(!(blitbuff[bnbr].w==w && blitbuff[bnbr].h==h))error("Existing buffer is incorrect size");
         }
         q = GetTempMemory(w * h * 4);                                   // the page's pixels, then as colour words
-        if(argc==11){
-        	if(checkstring(argv[10], "FRAMEBUFFER")){
-        		if(PageTable[WPN].address==NULL)error("Framebuffer not created");
-        		ReadPage=WPN;
-        	} else {
-				ReadPage=getint(argv[10],0,LastPage);
-        	}
-        }
+        ReadPage=rp;
 	    int cursorhidden=0;
 	    if(cursoron){
 			hidecursor(0);
@@ -1620,11 +1629,10 @@ void cmd_blit(void) {
         if(argc !=5) error("Syntax");
         if(*argv[0] == '#') argv[0]++;
         bnbr = getint(argv[0],1,MAXBLITBUF-1);									// get the number
+        if(*argv[2] == '#') argv[2]++;
+        c1 = cpy = getint(argv[2], 1, MAXBLITBUF-1);
+        n1 = nbr = getint(argv[4], 1, MAXBLITBUF-cpy);
         if(blitbuff[bnbr].blitbuffptr!=NULL){
-            if(*argv[2] == '#') argv[2]++;
-            c1 = cpy = getint(argv[2], 1, MAXBLITBUF-1);
-            n1 = nbr = getint(argv[4], 1, MAXBLITBUF-cpy);
-
             while(n1) {
                 if(blitbuff[c1].blitbuffptr!=NULL)error("Buffer already in use %",c1);
                 if(blitbuff[bnbr].master==-1)error("Can't copy a copy");;
@@ -1676,10 +1684,13 @@ void cmd_blit(void) {
         int st = getint(argv[0], 1, MAXSTOBJECTS);
         if(argc == 3 && checkstring(argv[2], "OFF")) memset(&stobjects[st], 0, sizeof(stobjects[st]));
         else if(argc == 9){
-            stobjects[st].x = getint(argv[2], -32768, 32767);
-            stobjects[st].y = getint(argv[4], -32768, 32767);
-            stobjects[st].w = getint(argv[6], 1, 32767);
-            stobjects[st].h = getint(argv[8], 1, 32767);
+            x1 = getint(argv[2], -32768, 32767);
+            y1 = getint(argv[4], -32768, 32767);
+            w = getint(argv[6], 1, 32767);
+            stobjects[st].h = getint(argv[8], 1, 32767);            // (an error in one leaves the object as it was)
+            stobjects[st].x = x1;
+            stobjects[st].y = y1;
+            stobjects[st].w = w;
             stobjects[st].active = 1;
         } else error("Syntax");
     } else if((p = checkstring(cmdline, "STINTERRUPT"))) {
@@ -1762,8 +1773,12 @@ void cmd_blit(void) {
         if(!(argc ==5)) error("Syntax");
         if(*argv[0] == '#') argv[0]++;
         bnbr = getint(argv[0],1,MAXBLITBUF-1);									// get the number
-        blitbuff[bnbr].next_x = getint(argv[2],-blitbuff[bnbr].w+1,maxW-1);
-        blitbuff[bnbr].next_y = getint(argv[4],-blitbuff[bnbr].h+1,maxH-1);
+        long long int x = getinteger(argv[2]), y = getinteger(argv[4]);
+        PageLimits();
+        x1 = InLimits(x,-blitbuff[bnbr].w+1,maxW-1);
+        y1 = InLimits(y,-blitbuff[bnbr].h+1,maxH-1);
+        blitbuff[bnbr].next_x = x1;
+        blitbuff[bnbr].next_y = y1;
 //
     } else if((p = checkstring(cmdline, "MOVE"))) {                // (WRITE: blitwrite, tested first)
 		if(hideall)error("Sprites are hidden");
@@ -1805,7 +1820,8 @@ void cmd_blit(void) {
         int i,xmin,xmax,ymin,ymax, blank=-1, sx=0, sy=0, b1, b2, xs=10000, ys=10000;
     	int flip=0;
         char *current3=NULL, *current4=NULL;
-        getargs(&p, 13,",");
+        getcsvalues(&p, 13);
+        PageLimits();
 		if(hideall)error("Sprites are hidden");
         if(!(argc ==11 || (argc==13))) error("Syntax");
         x1 = getint(argv[0],0,maxW-2);
@@ -1960,7 +1976,8 @@ void cmd_blit(void) {
     } else if((p = checkstring(cmdline, "SCROLL"))) {
         int i, n, m=0, blank=-2,x,y;
         char *current=NULL;
-        getargs(&p, 5,",");
+        getcsvalues(&p, 5);
+        PageLimits();
 		if(hideall)error("Sprites are hidden");
         x = getint(argv[0],-maxW/2-1, maxW);
         y = getint(argv[2],-maxH/2-1, maxH);
@@ -2043,17 +2060,17 @@ void cmd_blit(void) {
         y2 = getinteger(argv[6]);
         w = getinteger(argv[8]);
         h = getinteger(argv[10]);
+        int rp=-1;
         if(argc>=13 && *argv[12]){
-        	if(checkstring(argv[12], "FRAMEBUFFER")){
-        		if(PageTable[WPN].address==NULL)error("Framebuffer not created");
-        		ReadPage=WPN;
-        	} else {
-				ReadPage=getint(argv[12],0,LastPage);
-        	}
+        	if(checkstring(argv[12], "FRAMEBUFFER")) rp=WPN;
+        	else rp=getint(argv[12],0,LastPage);
         }
+        if(argc==15)flip=getint(argv[14],0,7);
+        if(rp==WPN && PageTable[WPN].address==NULL)error("Framebuffer not created");
+        if(rp>=0) ReadPage=rp;                                      // (once every argument is right: an error left it changed)
+        PageLimits();
         int readlimx=PageTable[ReadPage].xmax;
         int readlimy=PageTable[ReadPage].ymax;
-        if(argc==15)flip=getint(argv[14],0,7);
         if(w < 1 || h < 1) {
             ReadPage=WritePage;
         	return;

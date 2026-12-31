@@ -417,6 +417,25 @@ static void tcp_client_disarm(TCP_CLIENT_T *state)
     state->buffer_read = NULL;
     state->buffer_len = 0;
 }
+extern const volatile void *WebHeld; // (WiFi.c)
+/* A REQUEST or READ that did not come to its end (WebScanStop, WiFi.c): the same, as its array can be a LOCAL. A
+   STREAM's array is a global one, and the stream goes on. */
+void tcp_client_cut(void)
+{
+    if (TCP_CLIENT && WebHeld != NULL && (uint8_t *)TCP_CLIENT->buffer == (uint8_t *)WebHeld + 8)
+        tcp_client_disarm(TCP_CLIENT);
+}
+/* ERASE, REDIM and CLEAR (Kept, MMBasic.c): what the server sends goes into the array of the STREAM, or of a REQUEST or
+   READ that is waiting in another thread, and a stream's two places are the program's variables. And what any other WEB
+   command that is waiting in another thread has (WebHeld, WiFi.c). */
+int TCPClientKeeps(void)
+{
+    TCP_CLIENT_T *state = TCP_CLIENT;
+    if (Kept(WebHeld))
+        return 1;
+    return state != NULL && state->connected && state->buffer != NULL &&
+           (Kept(state->buffer) || Kept(state->buffer_read) || Kept(state->buffer_write));
+}
 
 void close_tcpclient(void)
 {
@@ -675,8 +694,8 @@ int cmd_tcpclient(void)
         int64_t *dest = NULL;
         uint8_t *q = NULL;
         int size = 0, timeout = 5000;
-        TCP_CLIENT_T *state = TCP_CLIENT;
-        getcsargs(&tp, 5);
+        getcsvaluesbut((char **)&tp, 5, ARG_LEAVE(1));
+        TCP_CLIENT_T *state = TCP_CLIENT; // (now: a FUNCTION in the arguments can close it)
         if (!state)
             error("No connection");
         if (!state->connected)
@@ -696,13 +715,16 @@ int cmd_tcpclient(void)
         q = (uint8_t *)&dest[1];
         if (argc == 5)
             timeout = getint(argv[4], 1, 100000);
+        WebHeld = dest;
         state->BUF_SIZE = size;
         state->buffer = q;
         tcp_client_kept(state, false); // (from before the request, so no answer to it)
         state->buffer_len = 0;
-        err_t err = altcp_write((struct altcp_pcb *)state->tcp_pcb, &request[1], (uint32_t)request[0], 0);
+        /* (copied: lwIP keeps it until the server acknowledges it, and the command can be over by then, its string gone) */
+        err_t err = altcp_write((struct altcp_pcb *)state->tcp_pcb, &request[1], (uint32_t)request[0], TCP_WRITE_FLAG_COPY);
         if (err)
             error("write failed %", err);
+        altcp_output((struct altcp_pcb *)state->tcp_pcb); /* now, not at TCP's next look at the connection */
         Timer4 = timeout;
         while (!state->buffer_len && Timer4)
             { ProcessWeb(0); NetYield(); }
@@ -731,8 +753,8 @@ int cmd_tcpclient(void)
         int64_t *dest = NULL;
         uint8_t *q = NULL;
         int size = 0, timeout = 5000;
+        getcsvaluesbut((char **)&tp, 3, ARG_LEAVE(0));
         TCP_CLIENT_T *state = TCP_CLIENT;
-        getcsargs(&tp, 3);
         if (!state)
             error("No connection");
         if (!state->connected && !state->kept) // (what a server sent before it closed can still be read)
@@ -751,6 +773,7 @@ int cmd_tcpclient(void)
         q = (uint8_t *)&dest[1];
         if (argc == 3)
             timeout = getint(argv[2], 1, 100000);
+        WebHeld = dest;
         state->BUF_SIZE = size;
         state->buffer = q;
         state->buffer_len = 0;
@@ -784,8 +807,8 @@ int cmd_tcpclient(void)
     {
         int64_t *src = NULL;
         int timeout = 10000;
+        getcsvaluesbut((char **)&tp, 3, ARG_LEAVE(0));
         TCP_CLIENT_T *state = TCP_CLIENT;
-        getcsargs(&tp, 3);
         if (!state)
             error("No connection");
         if (!state->connected)
@@ -796,6 +819,7 @@ int cmd_tcpclient(void)
         parseintegerarray(argv[0], &src, 1, 1, NULL, true, NULL);
         if (argc == 3)
             timeout = getint(argv[2], 1, 100000);
+        WebHeld = src;
         uint32_t len = (uint32_t)src[0];        // LongString length is held in element [0]
         uint8_t *data = (uint8_t *)&src[1];     // payload bytes start after the length word
         uint32_t sent = 0;
@@ -865,20 +889,14 @@ int cmd_tcpclient(void)
         int64_t *dest = NULL;
         uint8_t *q = NULL;
         int size = 0;
-        TCP_CLIENT_T *state = TCP_CLIENT;
+        int *where[2]; // where in the array the program reads next, and the data goes next
         getcsargs(&tp, 7);
-        if (!state)
-            error("No connection");
-        if (!state->connected)
-            error("No connection");
         if (argc != 7)
             SyntaxError();
         ;
         char *request = NULL;
         if (isnamestartsym((uint8_t)*argv[0]) && *skipvar(argv[0], true) == 0 && FindSubFun(argv[0], 1) < 0) // (a FUNCTION's call is no variable: issue #102)
-        { /* a string variable: request points at its own data, which lwIP sends
-             without copying and keeps until the server acknowledges it, after
-             STREAM has returned (an expression's is temporary memory) */
+        { /* a string variable: request points at its own data */
             void *rv = findvar(argv[0], V_FIND | V_NOFIND_NULL);
             if (rv != NULL && (FoundType() & T_STR))
             {
@@ -896,34 +914,28 @@ int cmd_tcpclient(void)
         if (size < 8)
             error("Array too small");
         RequireGlobal(dest); /* written by the receive callback in the background */
-        dest[0] = 0;
         q = (uint8_t *)&dest[1];
-        ptr1 = findvar(argv[4], V_FIND | V_NOFIND_ERR);
-        RequireGlobal(ptr1);
-        if (VREC(g_VarIndex)->type & T_INT)
+        for (int i = 0; i < 2; i++)
         {
-            if (DimIsAllocated(RAW_DIM((*VREC(g_VarIndex)), 0)))
-                error("Argument 3 must be an integer");
-            state->buffer_read = (int *)ptr1;
+            ptr1 = findvar(argv[4 + i * 2], V_FIND | V_NOFIND_ERR);
+            RequireGlobal(ptr1);
+            if (!(VREC(g_VarIndex)->type & T_INT) || DimIsAllocated(RAW_DIM((*VREC(g_VarIndex)), 0)))
+                error("Argument % must be an integer", 3 + i);
+            where[i] = (int *)ptr1;
         }
-        else
-            error("Argument 3 must be an integer");
-        ptr1 = findvar(argv[6], V_FIND | V_NOFIND_ERR);
-        RequireGlobal(ptr1);
-        if (VREC(g_VarIndex)->type & T_INT)
-        {
-            if (DimIsAllocated(RAW_DIM((*VREC(g_VarIndex)), 0)))
-                error("Argument 4 must be an integer");
-            state->buffer_write = (int *)ptr1;
-        }
-        else
-            error("Argument 4 must be an integer");
+        TCP_CLIENT_T *state = TCP_CLIENT; // (now: a FUNCTION in the arguments can close it)
+        if (!state || !state->connected)
+            error("No connection");
+        dest[0] = 0;
+        state->buffer_read = where[0];
+        state->buffer_write = where[1];
         state->BUF_SIZE = size;
         state->buffer = q;
         state->buffer_len = 0;
-        err_t err = altcp_write((struct altcp_pcb *)state->tcp_pcb, &request[1], (uint32_t)request[0], 0);
+        err_t err = altcp_write((struct altcp_pcb *)state->tcp_pcb, &request[1], (uint32_t)request[0], TCP_WRITE_FLAG_COPY); // (copied: see REQUEST)
         if (err)
             error("write failed %", err);
+        altcp_output((struct altcp_pcb *)state->tcp_pcb); /* now: it went half a second later, at TCP's next look at the connection */
         return 1;
     }
     tp = checkstring(cmdline, (unsigned char *)"CLOSE TCP CLIENT");
@@ -967,8 +979,8 @@ int cmd_tls(void)
         getcsargs(&tp, 1);
         if (argc != 1)
             SyntaxError();
-        tls_config_not_in_use();
         char *fname = (char *)getCstring(argv[0]);
+        tls_config_not_in_use();
         if (*fname == 0)
             error("Filename required");
         if (!ExistsFile(fname))

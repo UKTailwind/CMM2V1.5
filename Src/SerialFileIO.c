@@ -380,7 +380,7 @@ void MMgetline(int filenbr, char *p) {
 // if fnbr == 0 then get the char from the console
 // otherwise the COM port or file opened as #fnbr
 int MMfgetc(int fnbr) {
-	int ch;
+	int ch = 0;                                                     // (f_read writes one byte of it)
 	unsigned int i;
 	if(fnbr == 0) return MMgetchar(0);                               // accessing the console
     if(fnbr < 1 || fnbr > MAXOPENFILES) error("File number");

@@ -89,7 +89,7 @@ void cmd_pwm(void) {
 	MMFLOAT  a, duty;
 	int prescale=0, counts;
 
-	getargs(&cmdline, 11, ",");
+	getcsvaluesbut(&cmdline, 11, ARG_WORD(1));                      // (a FUNCTION in them can set the other channel)
 	if((argc & 0x01) == 0 || argc < 3) error("Invalid syntax");
 
     channel = getint(argv[0], 1, 2)-1;

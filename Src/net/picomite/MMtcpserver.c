@@ -33,14 +33,26 @@ int TCP_PORT;
 #define TCP_RECV_MAX 2048 // a request's segments put together until the program reads them (tcp_server_recv):
                           // a browser's header and a form's body; per connection, so kept small for the RP2040
 const char httpheadersfail[] = "HTTP/1.0 404\r\n\r\n";
-/* The page WEB TRANSMIT PAGE is reading (0: none), and its file's handle, so that one an error in an {expression}
-   left open is closed by the next WEB TRANSMIT PAGE - if it is still that file (Gerad, 7.00.00 review L3) */
-static int page_fn = 0;
-static unsigned int page_file = 0;
+/* The files of the pages that WEB TRANSMIT PAGE is reading: 1 + the level of the call that sends it, 0 for any other
+   file, and the file's handle, to know that it is still that file. One that an error in an {expression} left open is
+   closed by the next WEB TRANSMIT PAGE (Gerad, 7.00.00 review L3), but not that of a page that goes on, as a FUNCTION in
+   its {expression} sends this one: while an {expression} is worked out ExplicitOff has that level's bit */
+unsigned char WebPageFile[MAXOPENFILES + 1];
+static unsigned int page_file[MAXOPENFILES + 1];
+static void pages_left(void)
+{
+        for (int fn = 1; fn <= MAXOPENFILES; fn++)
+                if (WebPageFile[fn] && !(ExplicitOff & (1ull << ((WebPageFile[fn] - 1) & 63))))
+                {
+                        WebPageFile[fn] = 0;
+                        if (FileTable[fn].com == page_file[fn])
+                                ForceFileClose(fn);
+                }
+}
 static void page_error(int fn, char *msg)
 {
+        WebPageFile[fn] = 0;
         FileClose(fn);
-        page_fn = 0;
         error(msg);
 }
 TCP_SERVER_T *TCPstate = NULL;
@@ -111,6 +123,7 @@ void tcp_server_forget(TCP_SERVER_T *state, int pcb)
         if (pcb == 99)
                 return;
         state->recv_len[pcb] = 0;
+        state->inttrig[pcb] = 0; // (its request went with it: the next client here has made none yet)
         state->client_pcb[pcb] = NULL;
         FreeMemorySafe((void **)&state->buffer_recv[pcb]);
 }
@@ -160,6 +173,23 @@ static err_t tcp_server_sent7(void *arg, struct tcp_pcb *tpcb, u16_t len)
 {
         return tcp_server_sent(arg, tpcb, len, 7);
 }
+/* An answer goes out in pieces, and a client that leaves part way frees its number for the next one, which was then
+   sent the rest of it. An answer begins here, and goes on while its own client is there. */
+static uint32_t send_left = 0; // (a bit a number: WEB TCP SEND's client left in it, so a WEB TCP CLOSE after it is not for the next one)
+static void tcp_answer(TCP_SERVER_T *state, int pcb)
+{
+        send_left &= ~(1u << pcb);
+        state->answer[pcb] = state->connection[pcb];
+}
+static bool tcp_answering(TCP_SERVER_T *state, int pcb)
+{
+        return pcb_live(state->client_pcb[pcb]) && state->answer[pcb] == state->connection[pcb];
+}
+static void tcp_answer_close(TCP_SERVER_T *state, int pcb) // the end of it: the connection is closed, if it is still its client's
+{
+        if (tcp_answering(state, pcb) || !pcb_live(state->client_pcb[pcb])) // (one given up is freed by a late answer)
+                tcp_server_close(state, pcb);
+}
 /* The program is sending an answer, so a request on another connection is waiting for it, not left without an answer:
    its time (ProcessWeb's check, WiFi.c) starts again. The connection sent on has its sender's own limit. */
 static void requests_wait(TCP_SERVER_T *state)
@@ -181,12 +211,15 @@ err_t tcp_server_send_data(void *arg, struct tcp_pcb *tpcb, int pcb)
         err_t err;
         if (!pcb_live(tpcb)) // the connection has gone (closed, reset or timed out)
                 return ERR_OK;
+        if (pcb != state->telnet_pcb_no && !tcp_answering(state, pcb)) // it is another client's now
+                return ERR_OK;
         /* Wait for room, 5 s at the most. tcp_write refuses with ERR_MEM what it has no room for now: over a USB Wi-Fi
            adapter (USBWiFi_cmm2.c) the send buffer is full at 11,680 bytes, with tcp_sndqueuelen always 0. The
            acknowledgements make room, so it is tried again: the connection was closed instead, and a large WEB TCP SEND
            or WEB TRANSMIT PAGE was cut short. Inside lwIP's callback (WebInCallback) a refusal is final: a poll there
            would run lwIP again inside itself. */
         const int telnet = pcb == state->telnet_pcb_no;
+        const uint16_t client = state->connection[pcb];
         uint64_t limit = time_us_64() + 5000000;
         for (;;)
         {
@@ -205,8 +238,8 @@ err_t tcp_server_send_data(void *arg, struct tcp_pcb *tpcb, int pcb)
                         requests_wait(state);
                         CheckAbort();
                 }
-                if (state->client_pcb[pcb] != tpcb) // reset or aborted while we waited: tpcb is freed
-                        return ERR_OK;
+                if (state->client_pcb[pcb] != tpcb || state->connection[pcb] != client || (!telnet && !tcp_answering(state, pcb)))
+                        return ERR_OK; // reset or aborted while we waited: tpcb is freed, or already the next client's
         }
         state->pcbopentime[pcb] = time_us_64();
         /* Send it now. tcp_write() only queues: with nothing coming in on the connection the data waited
@@ -245,6 +278,7 @@ err_t tcp_server_recv(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_t err
                         }
                         tcp_recved(tpcb, p->tot_len);
                         // DEBUG_printf("Sending 404 on pcb %d, rbuff address is %x ",pcb, (uint32_t)state->buffer_recv[pcb]);
+                        tcp_answer(state, pcb);
                         state->sent_len[pcb] = 0;
                         state->to_send[pcb] = state->total_sent[pcb] = strlen(httpheadersfail);
                         state->buffer_sent[pcb] = (unsigned char *)httpheadersfail;
@@ -400,6 +434,8 @@ static err_t tcp_server_accept(void *arg, struct tcp_pcb *client_pcb, err_t err)
                 if (pcb != MaxPcb)
                         state->client_pcb[pcb] = client_pcb;
         }
+        if (pcb != MaxPcb)
+                state->connection[pcb]++; // (a new client: the rest of an answer to the one before is not for it)
         if (pcb == MaxPcb)
         {
                 /* Table full. The warning used to be issued from an extra loop
@@ -415,8 +451,7 @@ static err_t tcp_server_accept(void *arg, struct tcp_pcb *client_pcb, err_t err)
 
         if (client_pcb->local_port == 23 && Option.Telnet)
         {
-                starttelnet(client_pcb, pcb, arg);
-                return ERR_OK;
+                return starttelnet(client_pcb, pcb, arg);
         }
         else if (client_pcb->local_port == TCP_PORT && TCP_PORT)
         {
@@ -561,8 +596,8 @@ static int tcp_server_stream(TCP_SERVER_T *state, int pcb, const void *data, int
 
         for (;;)
         {
-                if (!pcb_live(state->client_pcb[pcb]) || state->client_pcb[pcb] != tpcb)
-                        return 1; // closed, reset or timed out while we waited: tpcb is freed
+                if (!tcp_answering(state, pcb) || state->client_pcb[pcb] != tpcb)
+                        return 1; // closed, reset or timed out while we waited: tpcb is freed, or already the next client's
                 if (tcp_sndbuf(tpcb) >= len && tcp_sndqueuelen(tpcb) < TCP_SND_QUEUELEN - 2 &&
                     tcp_write(tpcb, data, len, TCP_WRITE_FLAG_COPY) == ERR_OK)
                         break;
@@ -594,7 +629,7 @@ int checksent(void *arg, int fn, int pcb)
         uint64_t limit = time_us_64() + 5000000;
 
         requests_wait(state);
-        while (state->sent_len[pcb] != state->total_sent[pcb] && pcb_live(state->client_pcb[pcb]))
+        while (state->sent_len[pcb] != state->total_sent[pcb] && tcp_answering(state, pcb))
         { // (stops if the connection goes: nothing more will be acknowledged)
                 if (state->sent_len[pcb] != last)
                 {
@@ -639,12 +674,13 @@ void cmd_transmit(unsigned char *cmd)
         tp = checkstring(cmd, (unsigned char *)"CODE");
         if (tp)
         {
-                getcsargs(&tp, 3);
+                getcsvalues((char **)&tp, 3);
                 if (argc != 3)
                         StandardError(2);
                 TCP_SERVER_T *state = (TCP_SERVER_T *)TCPstate;
                 char httpheaders[] = "HTTP/1.0 404\r\n\r\n";
                 int pcb = getint(argv[0], 1, MaxPcb) - 1;
+                tcp_answer(state, pcb);
                 tlen = getint(argv[2], 100, 999);
                 IntToStr(&httpheaders[9], tlen, 10);
                 httpheaders[12] = '\r';
@@ -652,11 +688,11 @@ void cmd_transmit(unsigned char *cmd)
                 state->sent_len[pcb] = 0;
                 state->buffer_sent[pcb] = (unsigned char *)httpheaders;
                 state->total_sent[pcb] = strlen(httpheaders);
-                if (pcb_live(state->client_pcb[pcb]))
+                if (tcp_answering(state, pcb))
                 {
                         tcp_server_send_data(state, state->client_pcb[pcb], pcb);
                         checksent(state, 0, pcb);
-                        tcp_server_close(state, pcb);
+                        tcp_answer_close(state, pcb);
                 }
                 //        {if(startupcomplete)ProcessWeb(0);}
                 return;
@@ -671,18 +707,21 @@ void cmd_transmit(unsigned char *cmd)
                 char p[10] = {0};
                 int Size;
                 UINT n_read;
-                getcsargs(&tp, 5);
+                getcsvalues((char **)&tp, 5);
                 if (argc != 5)
                         StandardError(2);
                 TCP_SERVER_T *state = (TCP_SERVER_T *)TCPstate;
                 int pcb = getint(argv[0], 1, MaxPcb) - 1;
+                tcp_answer(state, pcb);
                 fname = (char *)getCstring(argv[2]);
                 ctype = (char *)getCstring(argv[4]);
+                if (*fname == 0)
+                        error("Cannot find file");
+                if (strlen(httpheaders) + strlen(ctype) + strlen(httptail) + 10 + strlen(httpend) >= STRINGSIZE) // (10: the length's digits)
+                        error("String too long");
                 strcpy(outstr, httpheaders);
                 strcat(outstr, ctype);
                 strcat(outstr, httptail);
-                if (*fname == 0)
-                        error("Cannot find file");
                 if (ExistsFile(fname))
                 {
                         fn = FindFreeFileNbr();
@@ -695,7 +734,7 @@ void cmd_transmit(unsigned char *cmd)
                                 state->buffer_sent[pcb] = (unsigned char *)httpheadersfail;
                                 tcp_server_send_data(state, state->client_pcb[pcb], pcb);
                                 checksent(state, 0, pcb);
-                                tcp_server_close(state, pcb);
+                                tcp_answer_close(state, pcb);
                                 return;
                         }
                         IntToStr(p, Size, 10);
@@ -744,9 +783,11 @@ void cmd_transmit(unsigned char *cmd)
                                                 break; // (a read error: no more comes)
                                         if (tcp_server_stream(state, pcb, pBuf, n_read))
                                         {
+                                                const bool here = tcp_answering(state, pcb); // (else it went away: no more to say)
                                                 ForceFileClose(fn);
-                                                tcp_server_close(state, pcb);
-                                                MMPrintString("Warning: LWIP send data timeout\r\n");
+                                                tcp_answer_close(state, pcb);
+                                                if (here)
+                                                        MMPrintString("Warning: LWIP send data timeout\r\n");
                                                 return;
                                         }
                                         state->total_sent[pcb] += n_read;
@@ -754,7 +795,7 @@ void cmd_transmit(unsigned char *cmd)
                                 if (checksent(state, fn, pcb))
                                         return; // timed out: the file and the connection are closed already (#158)
                         }
-                        tcp_server_close(state, pcb);
+                        tcp_answer_close(state, pcb);
                         //                {if(startupcomplete)ProcessWeb(0);}
                         FileClose(fn);
                 }
@@ -766,7 +807,7 @@ void cmd_transmit(unsigned char *cmd)
                         tcp_server_send_data(state, state->client_pcb[pcb], pcb);
                         checksent(state, 0, pcb);
                 }
-                tcp_server_close(state, pcb);
+                tcp_answer_close(state, pcb);
                 //        {if(startupcomplete)ProcessWeb(0);}
                 return;
         }
@@ -783,7 +824,7 @@ void cmd_transmit(unsigned char *cmd)
                 int Size;
                 int buffersize = 4096;
                 char p[10] = {0};
-                getcsargs(&tp, 5);
+                getcsvalues((char **)&tp, 5);
                 if (argc < 3)
                         StandardError(2);
                 char *outstr = GetTempStrMemory();
@@ -792,14 +833,13 @@ void cmd_transmit(unsigned char *cmd)
                 strcat(outstr, httphtml);
                 TCP_SERVER_T *state = (TCP_SERVER_T *)TCPstate;
                 int pcb = getint(argv[0], 1, MaxPcb) - 1;
+                tcp_answer(state, pcb);
                 fname = (char *)getCstring(argv[2]);
                 if (*fname == 0)
                         error("Cannot find file");
                 if (argc == 5)
                         buffersize = getint(argv[4], 0, heap_memory_size);
-                if (page_fn && FileTable[page_fn].com == page_file) // left open by an error in an {expression}
-                        ForceFileClose(page_fn);
-                page_fn = 0;
+                pages_left();
                 if (ExistsFile(fname))
                 {
                         fn = FindFreeFileNbr();
@@ -811,7 +851,7 @@ void cmd_transmit(unsigned char *cmd)
                                 state->buffer_sent[pcb] = (unsigned char *)httpheadersfail;
                                 tcp_server_send_data(state, state->client_pcb[pcb], pcb);
                                 checksent(state, 0, pcb);
-                                tcp_server_close(state, pcb);
+                                tcp_answer_close(state, pcb);
                                 return;
                         }
                         /* (Reported by Gerad, 7.00.00 review H6, M5 and L3.) The page and its expressions' growth must
@@ -820,13 +860,13 @@ void cmd_transmit(unsigned char *cmd)
                            more than 256 bytes was cut short without a word. CR LF CR LF and a zero follow it. The
                            buffers are temporary memory, which an error frees; the page is still read as it goes (no
                            copy of it: the RP2040's memory), so an error in an {expression} leaves the file open, and
-                           the next WEB TRANSMIT PAGE closes it (page_fn). */
-                        page_fn = fn;
-                        page_file = FileTable[fn].com;
+                           the next WEB TRANSMIT PAGE closes it (pages_left). */
+                        WebPageFile[fn] = 1 + LocalIndex;
+                        page_file[fn] = FileTable[fn].com;
                         int room = Size + buffersize;
                         char *SocketOut = GetTempMainMemory(room + 5);
                         int SocketOutPointer = 0;
-                        unsigned char *st = GetTempMainMemory(STRINGSIZE), *temp_tknbuf = GetTempMainMemory(STRINGSIZE);
+                        unsigned char *st = GetTempMainMemory(TKNBUFSIZE), *temp_tknbuf = GetTempMainMemory(TKNBUFSIZE);
                         while (!FileEOF(fn))
                         {
                                 c = FileGetChar(fn);
@@ -859,18 +899,19 @@ void cmd_transmit(unsigned char *cmd)
                                         {
                                                 vartest[vartestp] = 0;
                                                 unsigned char *s;
-                                                strcpy((char *)temp_tknbuf, (char *)tknbuf); // first save the current token buffer in case we are in immediate mode
+                                                memcpy(temp_tknbuf, tknbuf, TKNBUFSIZE); // first save the current token buffer in case we are in immediate mode or EXECUTE (all of it: a zero byte ends each statement)
                                                 // we have to fool the tokeniser into thinking that it is processing a program line entered at the console
                                                 inpbuf[0] = 'r';
                                                 inpbuf[1] = '='; // place a dummy assignment in the input buffer to keep the tokeniser happy
                                                 strcpy((char *)inpbuf + 2, (char *)vartest);
                                                 tokenise(true); // and tokenise it (the result is in tknbuf)
                                                 strcpy((char *)st, (char *)(tknbuf + 2 + sizeof(CommandToken)));
+                                                memcpy(tknbuf, temp_tknbuf, TKNBUFSIZE); // restore the saved token buffer (now: an error in the expression leaves here)
                                                 t = T_NOTYPE;
-                                                int os = OptionExplicit;
-                                                OptionExplicit = false;
+                                                uint64_t was = ExplicitOff;
+                                                ExplicitOff |= LEVELBIT; // (a name never used is a new variable; an error puts it back)
                                                 evaluate(st, &f, &i64, &s, &t, false);
-                                                OptionExplicit = os;
+                                                ExplicitOff = was;
                                                 char *v = valbuf;
                                                 int vlen = 0;
                                                 if (t & T_NBR)
@@ -888,7 +929,6 @@ void cmd_transmit(unsigned char *cmd)
                                                         v = (char *)&s[1];
                                                         vlen = s[0];
                                                 }
-                                                strcpy((char *)tknbuf, (char *)temp_tknbuf); // restore the saved token buffer
                                                 if (SocketOutPointer + vlen > room)
                                                         page_error(fn, "Page too large for its buffer");
                                                 memcpy(&SocketOut[SocketOutPointer], v, vlen);
@@ -902,8 +942,8 @@ void cmd_transmit(unsigned char *cmd)
                                         SocketOut[SocketOutPointer++] = c;
                                 }
                         }
+                        WebPageFile[fn] = 0;
                         FileClose(fn);
-                        page_fn = 0;
                         /* Two CRLF pairs to end the body. This was 10,13,10,13
                            (LF CR reversed) for years; harmless to browsers but
                            wrong on the wire. */
@@ -949,7 +989,7 @@ void cmd_transmit(unsigned char *cmd)
                         tcp_server_send_data(state, state->client_pcb[pcb], pcb);
                         checksent(state, 0, pcb);
                 }
-                tcp_server_close(state, pcb);
+                tcp_answer_close(state, pcb);
                 //        ProcessWeb(0);
                 return;
         }
@@ -1002,6 +1042,11 @@ int cmd_tcpserver(void)
                 if (!state)
                         error("Server not open");
                 int pcb = getint(argv[0], 1, MaxPcb) - 1;
+                if ((send_left & (1u << pcb)) && state->answer[pcb] != state->connection[pcb]) // that client's connection is gone already
+                {
+                        send_left &= ~(1u << pcb);
+                        return 1;
+                }
                 tcp_server_close(state, pcb);
                 web_async_check_error();
                 return 1;
@@ -1022,7 +1067,7 @@ int cmd_tcpserver(void)
                 uint8_t *q = NULL;
                 int size = 0;
                 TCP_SERVER_T *state = TCPstate;
-                getcsargs(&tp, 3);
+                getcsvaluesbut((char **)&tp, 3, ARG_LEAVE(1));
                 if (!state)
                         error("Server not open");
                 if (argc != 3)
@@ -1055,6 +1100,7 @@ int cmd_tcpserver(void)
                 memcpy(q, state->buffer_recv[pcb], state->recv_len[pcb]);
                 dest[0] = state->recv_len[pcb];
                 state->inttrig[pcb] = 0;
+                send_left &= ~(1u << pcb);
                 return 1;
         }
         tp = checkstring(cmdline, (unsigned char *)"TCP SEND");
@@ -1063,13 +1109,16 @@ int cmd_tcpserver(void)
                 TCP_SERVER_T *state = (TCP_SERVER_T *)TCPstate;
                 int64_t *dest = NULL;
                 uint8_t *q = NULL;
-                getcsargs(&tp, 3);
+                getcsvaluesbut((char **)&tp, 3, ARG_LEAVE(1));
                 if (!TCPstate)
                         error("Server not open");
                 if (argc != 3)
                         StandardError(2);
                 int pcb = getint(argv[0], 1, MaxPcb) - 1;
                 parseintegerarray(argv[2], &dest, 2, 1, NULL, false, NULL);
+                extern const volatile void *WebHeld; // (WiFi.c)
+                WebHeld = dest;
+                tcp_answer(state, pcb);
                 q = (uint8_t *)&dest[1];
                 //                int j=(DimUpper(RAW_DIM((*VREC(g_VarIndex)), 0)) - g_OptionBase);
                 state->buffer_sent[pcb] = q;
@@ -1089,6 +1138,8 @@ int cmd_tcpserver(void)
                 tcp_server_send_data(state, state->client_pcb[pcb], pcb);
                 // DEBUG_printf("sending page end to pcb %d\r\n",pcb);
                 checksent(state, 0, pcb);
+                if (!tcp_answering(state, pcb))
+                        send_left |= 1u << pcb;
                 //                tcp_server_close(state,pcb);
                 //                ProcessWeb(0);
                 return 1;

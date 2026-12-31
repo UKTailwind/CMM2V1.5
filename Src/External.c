@@ -881,19 +881,24 @@ void cmd_port(void) {
 // this is invoked as a function (ie, x = port(10,8) )
 void fun_port(void) {
 	int pin, nbr, i, gp, g;
+	int first[NBRPINS], port[NBRPINS], count[NBRPINS];
 	int64_t value = 0;                                              // (up to 64 pins)
 	uint64_t now;
 
 	getargs(&ep, NBRPINS * 4, ",");
 	if((argc & 0b11) != 0b11) error("Invalid syntax");
+    for(i = 0; i <= argc / 4; i++) {                                // the arguments, before the pins: a FUNCTION in them can change one
+        port[i] = PinArgGP(argv[i * 4], &first[i]);
+        count[i] = getinteger(argv[i * 4 + 2]);
+        if(count[i] < 0 || (port[i] < 0 && first[i] <= 0)) error("Invalid argument");
+    }
 	now = gpio_get_all64();                                         // every pin read at once (a port in one read), as the
 	                                                                // PicoMite reads them
 
-    for(i = argc - 3; i >= 0; i -= 4) {
-        gp = PinArgGP(argv[i], &pin);
-        nbr = getinteger(argv[i + 2]);
-
-        if(nbr < 0 || (gp < 0 && pin <= 0)) error("Invalid argument");
+    while(--i >= 0) {
+        gp = port[i];
+        pin = first[i];
+        nbr = count[i];
         pin += nbr - 1;                                             // we start by reading the most significant bit
         if(gp >= 0) gp += nbr - 1;                                  // (a GP name's: n consecutive GP numbers, as for PORT =)
 
@@ -916,7 +921,7 @@ void fun_port(void) {
 
 static int PicoSetpin(int argc, char **argv);
 void cmd_setpin(void) {
-	int i, pin = 0, value, option = 0;
+	int i = 0, pin = 0, value, option = 0;
 	getargs(&cmdline, 7, ",");
 	if(argc%2 == 0 || argc < 3) error("Argument count");
     if(PicoSetpin(argc, argv)) return;                              // (the PicoMite's forms: a port's pins, PWM, IR)
@@ -1005,18 +1010,22 @@ void cmd_setpin(void) {
     }
 
 	if(pin == 0) pin = GetPinArg(argv[0]);                          // (CIN's fifth argument is the edge and pull on pins 7-10, the interrupt on 18)
+	char *interrupt = NULL;
+	if(value == EXT_INT_HI || value == EXT_INT_LO || value == EXT_INT_BOTH) {   // (before the pin is changed: it was left armed
+		if(argc < 5) error("Argument count");                       // with no routine, or with an old one's)
+		interrupt = GetIntAddress(argv[4]);							// get the interrupt routine's location
+        for(i = 0; i < NBRINTERRUPTS; i++) if(inttbl[i].pin == 0 || inttbl[i].pin == pin) break;
+        if(i >= NBRINTERRUPTS) error("Too many interrupts");
+	}
     {
         CheckPin(pin, CP_IGNORE_INUSE);
-        ExtCfg(pin, value, option);
+        ExtCfg(pin, value, option);                                 // (it frees the pin's own entry)
     }
 
-	if(value == EXT_INT_HI || value == EXT_INT_LO || value == EXT_INT_BOTH) {
+	if(interrupt != NULL) {
 		// we need to set up a software interrupt
-		if(argc < 5) error("Argument count");
-        for(i = 0; i < NBRINTERRUPTS; i++) if(inttbl[i].pin == 0) break;
-        if(i >= NBRINTERRUPTS) error("Too many interrupts");
         inttbl[i].pin = pin;
-		inttbl[i].intp = GetIntAddress(argv[4]);					// get the interrupt routine's location
+		inttbl[i].intp = interrupt;
 		inttbl[i].last = ExtInp(pin);								// save the current pin value for the first test
         switch(value) {                                             // and set trigger polarity
             case EXT_INT_HI:    inttbl[i].lohi = T_LOHI; break;
@@ -1193,6 +1202,10 @@ void IrInit(void) {
     IrReset();
 }
 
+
+const char *ExtKeeps(void) {                                        // (Kept, MMBasic.c)
+    return IrState != IR_CLOSED && (Kept(IrDev) || Kept(IrCmd)) ? "IR" : NULL;
+}
 
 // IR off: the timer no longer decodes a message, so nothing more is written to the variables IR OPEN gave it (ClearExternalIO,
 // and EDIT and FM before they clear the variables and the heap: the PicoMite's ClearRuntime does it there)

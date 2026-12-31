@@ -103,7 +103,7 @@ static int tilemap_get_dest(char *token);
 /* ---- SPRITE CREATE id, tilemapRef, tileIndex, x, y ---- */
 static void sprite_cmd_create(char *p)
 {
-    getargs(&p, 9, ",");
+    getcsvalues(&p, 9);
     if (argc != 9)
         error("Syntax");
 
@@ -128,7 +128,7 @@ static void sprite_cmd_create(char *p)
 /* ---- SPRITE MOVE id, x, y ---- */
 static void sprite_cmd_move(char *p)
 {
-    getargs(&p, 5, ",");
+    getcsvalues(&p, 5);
     if (argc != 5)
         error("Syntax");
 
@@ -144,7 +144,7 @@ static void sprite_cmd_move(char *p)
 /* ---- SPRITE SET id, tileIndex ---- */
 static void sprite_cmd_set(char *p)
 {
-    getargs(&p, 3, ",");
+    getcsvalues(&p, 3);
     if (argc != 3)
         error("Syntax");
 
@@ -159,7 +159,7 @@ static void sprite_cmd_set(char *p)
 /* ---- SPRITE DRAW dest, transparent ---- */
 static void sprite_cmd_draw(char *p)
 {
-    getargs(&p, 3, ",");
+    getcsvaluesbut(&p, 3, ARG_WORD(0));
     if (argc != 3)
         error("Syntax");
 
@@ -205,24 +205,38 @@ static void sprite_closeall(void)
     memset(sprites, 0, sizeof(sprites));
 }
 
+/* The temporary block at q is no longer one: its command's end leaves it (the PicoMite's KeepTempMemory) */
+static void KeepTemp(void *q)
+{
+    extern volatile char **StrTmp, *StrTmpLocalIndex;
+    extern int StrTmpIndex;
+    int i;
+    for (i = StrTmpIndex - 1; i >= 0; i--)
+        if ((void *)StrTmp[i] == q)
+        {
+            for (StrTmpIndex--; i < StrTmpIndex; i++)
+            {
+                StrTmp[i] = StrTmp[i + 1];
+                StrTmpLocalIndex[i] = StrTmpLocalIndex[i + 1];
+            }
+            StrTmp[StrTmpIndex] = NULL;
+            return;
+        }
+}
+
 /* Read 'count' integer values from DATA statements starting at 'label' into
- * a uint16_t array allocated via GetMemory.  Saves and restores the global
- * NextDataLine / NextData state so the user's own READ position is not
- * disturbed. */
+ * a uint16_t array.  The program's own READ position is neither used nor
+ * changed (an item that ended in an error left it moved).  The array is
+ * temporary memory, which such an error gives back: its caller keeps it
+ * (KeepTemp). */
 static uint16_t *tilemap_read_data(char *label, int count)
 {
-    /* Save the user's DATA read position */
-    char *save_line = NextDataLine;
-    int save_data = NextData;
-
-    /* Point to the label */
-    NextDataLine = findlabel(label);
-    NextData = 0;
-
-    uint16_t *buf = (uint16_t *)GetMemory(count * sizeof(uint16_t));
+    char *p = findlabel(label);
+    uint16_t *buf = (uint16_t *)GetTempMemoryNull(count * sizeof(uint16_t)); /* (its own memory is the SDRAM's, whatever the size) */
+    if (buf == NULL)
+        error("Not enough memory");
 
     int datatoken = GetCommandValue("Data");
-    char *p = NextDataLine;
     int idx = 0;
 
     while (idx < count)
@@ -233,12 +247,7 @@ static uint16_t *tilemap_read_data(char *label, int count)
             if (*p == 0)
                 p++;
             if (*p == 0)
-            {
-                FreeMemory((void *)buf);
-                NextDataLine = save_line;
-                NextData = save_data;
                 error("Not enough DATA for tilemap (need %, found %)", count, idx);
-            }
             if (*p == T_NEWLINE)
                 p += T_NEWLINE_HDR; // skip newline + skip byte
             if (*p == T_LINENBR)
@@ -270,9 +279,6 @@ static uint16_t *tilemap_read_data(char *label, int count)
         }
     }
 
-    /* Restore the user's DATA read position */
-    NextDataLine = save_line;
-    NextData = save_data;
     return buf;
 }
 
@@ -335,7 +341,7 @@ static void tilemap_cmd_create(char *p)
         error("Syntax");
     p++; /* skip comma */
 
-    getargs(&p, 13, ",");
+    getcsvalues(&p, 13);
     if (argc != 13)
         error("Syntax");
 
@@ -347,13 +353,13 @@ static void tilemap_cmd_create(char *p)
     int cols = getint(argv[10], 1, 10000);
     int rows = getint(argv[12], 1, 10000);
 
+    /* The map, and only then is what the slot held given back (as TILEMAP LOAD: an item can end in an error) */
+    uint16_t *map = tilemap_read_data(label, cols * rows);
     int fw, fh;
     uint8_t *base = tilemap_flash_image(slot, &fw, &fh);
-
-    /* Free previous allocation if re-creating, then read the map from DATA */
     tilemap_t *tm = &tilemaps[id];
+    KeepTemp(map);
     tilemap_release(tm);
-    uint16_t *map = tilemap_read_data(label, cols * rows);
     tilemap_install(tm, base, fw, fh, tw, th, tpr, cols, rows, map);
 }
 
@@ -414,7 +420,7 @@ static int tilemap_file_value(int fnbr, int *value)
  * first, then width * height tile numbers, row by row. */
 static void tilemap_cmd_load(char *p)
 {
-    getargs(&p, 11, ",");
+    getcsvalues(&p, 11);
     if (argc != 11)
         error("Syntax");
 
@@ -497,7 +503,7 @@ static void tilemap_cmd_attr(char *p)
         error("Syntax");
     p++; /* skip comma */
 
-    getargs(&p, 3, ",");
+    getcsvalues(&p, 3);
     if (argc != 3)
         error("Syntax");
 
@@ -508,11 +514,14 @@ static void tilemap_cmd_attr(char *p)
 
     int num = getint(argv[2], 1, 65535);
 
-    /* Free previous attribute table if any */
+    /* The new table before the old one is given back: an error in it left that one's address, to be given back again */
+    uint16_t *attrs = tilemap_read_data(label, num);
+    if (!tm->active)
+        error("Tilemap % not created", id + 1); /* (a FUNCTION in the DATA) */
+    KeepTemp(attrs);
     if (tm->attrs)
         FreeMemory((void *)tm->attrs);
-
-    tm->attrs = tilemap_read_data(label, num);
+    tm->attrs = attrs;
     tm->num_attrs = num;
 }
 
@@ -563,7 +572,7 @@ void tilemap_closeall(void)
 /* ---- TILEMAP SET id, col, row, tileIndex ---- */
 static void tilemap_cmd_set(char *p)
 {
-    getargs(&p, 7, ",");
+    getcsvalues(&p, 7);
     if (argc != 7)
         error("Syntax");
 
@@ -582,7 +591,7 @@ static void tilemap_cmd_set(char *p)
 /* ---- TILEMAP DRAW id, dest, viewX, viewY, screenX, screenY, viewW, viewH [, transparent] ---- */
 static void tilemap_cmd_draw(char *p)
 {
-    getargs(&p, 17, ",");
+    getcsvaluesbut(&p, 17, ARG_WORD(1));
     if (!(argc == 15 || argc == 17))
         error("Syntax");
 
@@ -653,7 +662,7 @@ static void tilemap_cmd_draw(char *p)
 /* ---- TILEMAP SCROLL id, dx, dy ---- */
 static void tilemap_cmd_scroll(char *p)
 {
-    getargs(&p, 5, ",");
+    getcsvalues(&p, 5);
     if (argc != 5)
         error("Syntax");
 
@@ -684,7 +693,7 @@ static void tilemap_cmd_scroll(char *p)
 /* ---- TILEMAP VIEW id, x, y ---- */
 static void tilemap_cmd_view(char *p)
 {
-    getargs(&p, 5, ",");
+    getcsvalues(&p, 5);
     if (argc != 5)
         error("Syntax");
 
@@ -771,7 +780,7 @@ void MIPS16 fun_tilemap(void)
     if ((p = checkstring(ep, "TILE")))
     {
         /* TILEMAP(TILE id, pixelX, pixelY) - returns tile index at world pixel coords */
-        getargs(&p, 5, ",");
+        getcsvalues(&p, 5);
         if (argc != 5)
             error("Syntax");
 
@@ -798,7 +807,7 @@ void MIPS16 fun_tilemap(void)
     else if ((p = checkstring(ep, "COLLISION")))
     {
         /* TILEMAP(COLLISION id, x, y, w, h [, mask]) - returns first matching tile in bounding box */
-        getargs(&p, 11, ",");
+        getcsvalues(&p, 11);
         if (!(argc == 9 || argc == 11))
             error("Syntax");
 
@@ -848,7 +857,7 @@ void MIPS16 fun_tilemap(void)
     else if ((p = checkstring(ep, "ATTR")))
     {
         /* TILEMAP(ATTR id, tileIndex) - returns attribute flags for a tile type */
-        getargs(&p, 3, ",");
+        getcsvalues(&p, 3);
         if (argc != 3)
             error("Syntax");
 
@@ -958,7 +967,7 @@ void MIPS16 fun_tilemap(void)
         else if ((q = checkstring(p, "HIT")))
         {
             /* TILEMAP(SPRITE HIT id1, id2) - bounding-box overlap test */
-            getargs(&q, 3, ",");
+            getcsvalues(&q, 3);
             if (argc != 3)
                 error("Syntax");
             int id1 = getint(argv[0], 1, MAX_SPRITES) - 1;

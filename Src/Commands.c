@@ -526,6 +526,8 @@ void cmd_debug(void){
 void cmd_print(void) {
 	command_print(cmdline);
 }
+extern int PrintAtSet, PrintPixelMode;                              // (Draw.c)
+void PrintAtCursor(void);
 int FileCharPos[MAXOPENFILES + 1];                                  // PRINT's column in each file's or COM port's line, 1 at OPEN
 void command_print(char *cmd) {
 	char *s, *p;
@@ -584,6 +586,7 @@ void command_print(char *cmd) {
 	// A file or COM port has its own column (FileCharPos), so neither it nor the console moves the other's
 	char *outbuf = GetTempMemory(STRINGSIZE);
 	int filecol = (fnbr >= 1 && fnbr <= MAXOPENFILES);
+	int at = false, atx = 0, aty = 0, atmode = 0;                   // an @()'s place and mode
 	int bufsize = STRINGSIZE, used = 0, charpos = filecol ? FileCharPos[fnbr] : MMCharPos, conpos = MMCharPos, len = 0;
 	if(charpos < 1) charpos = 1;
 	char *add = NULL;
@@ -618,6 +621,10 @@ void command_print(char *cmd) {
 				t = T_NOTYPE;
 				MMCharPos = charpos;                                // (TAB() sees the column the line has reached)
 				p = evaluate(p, &f, &i64, &s, &t, true);			// get the value and type of the argument
+				if(PrintAtSet) {
+					PrintAtSet = false;
+					at = true; atx = CurrentX; aty = CurrentY; atmode = PrintPixelMode;
+				}
                 if(t & T_NBR) {
                     *inpbuf = ' ';                                  // preload a space
                     FloatToStr(inpbuf + ((f >= 0) ? 1:0), f, 0, STR_AUTO_PRECISION, ' ');// if positive output a space instead of the sign
@@ -635,6 +642,11 @@ void command_print(char *cmd) {
 		}
 	}
 	if(docrlf && AutoLineWrap) PRINT_ADD("\r\n", 2);				// the terminating cr/lf unless it has been suppressed
+	if(at && (CurrentX != atx || CurrentY != aty || PrintPixelMode != atmode)) {
+		CurrentX = atx; CurrentY = aty;                             // (a FUNCTION after the @() has printed)
+		PrintPixelMode = atmode;
+		PrintAtCursor();
+	}
 	if(!(fnbr == 0 && TTFONT(gui_font >> 4) && TTFPrint(outbuf, used))) {   // out in pieces of up to 255 characters
 		char *mm = GetTempStrMemory();
 		for(int off = 0; off < used; ) {
@@ -1758,13 +1770,14 @@ void MIPS16 cmd_chain(void) {
 }
 
 
+static void NeedDo(void);
 void MIPS16 cmd_continue(void) {
     if(*cmdline == tokenFOR) {
         nextstmt = ForTop()->nextptr;
         return;
     }
     if(checkstring(cmdline, "DO")) {
-        if(doindex == 0) error("No DO loop is in effect");
+        NeedDo();
         nextstmt = dostack[doindex - 1].loopptr;
         return;
     }
@@ -1776,6 +1789,7 @@ void MIPS16 cmd_continue(void) {
     LiveCalls = LiveLocals = 0;                                     // (its calls run on: LiveFromHere)
     LocalIndex = ContinueLocalIndex;                                // back at the level it stopped at (a SUB's: its locals,
 	nextstmt = ContinuePoint;                                       // and the level its END SUB clears)
+	CurrentLinePtr = ContinueLine;
 }
 
 void cmd_goto(void) {
@@ -2499,6 +2513,22 @@ void cmd_trace(void) {
 
 
 
+// Does the NEXT whose names start at x name the variable at vname: by its name alone (SymFindName), but an array's element
+// with its index too, spelled out: FOR a(0) ... FOR a(1) ... NEXT a(1) ... NEXT a(0) (the PicoMite's NextNamesVar)
+static int NextNamesVar(char *x, char *vname) {
+    char v[STRINGSIZE], s[STRINGSIZE], *p;
+    int l;
+    if(strchr(vname, '(') == NULL) return SymFindName(x, vname);
+    if((l = SymExpand(v, vname, strlen(vname), STRINGSIZE - 1)) < 0) return 0;
+    v[l] = 0;
+    if((l = SymExpand(s, x, strlen(x), STRINGSIZE - 1)) < 0) return 0;
+    s[l] = 0;
+    l = strlen(v);
+    for(p = s; *p; p++)
+        if(strncasecmp(p, v, l) == 0 && (p == s || !isnamechar(p[-1])) && !isnamechar(p[l])) return 1;
+    return 0;
+}
+
 // The NEXT that closes the FOR loop on the variable named at vname, searching from p (the FOR's nextstmt): our variable
 // as a whole name in the NEXT statement, symbol or text (NEXT JI is not NEXT I; a symbol's payload is not letters, so its
 // bytes are not compared ignoring case). The name's extent is read at vname (SymFindName), so vlen, the PicoMite's, is
@@ -2517,7 +2547,7 @@ char *ForFindNext(char *p, char *vname, int vlen, char *errmsg) {
                 if(commandtbl_at(q) == cmdFOR) t++;
         if(tkn == cmdFOR) t++;                                      // count the FOR
         if(tkn == cmdNEXT) {                                        // is it NEXT
-            if(SymFindName(p + sizeof(CommandToken), vname)) t = 0; // found the matching NEXT
+            if(NextNamesVar(p + sizeof(CommandToken), vname)) t = 0;   // found the matching NEXT
             else t--;                                               // no luck, just decrement our stack counter
         }
         if(t == 0) return p;
@@ -2575,11 +2605,22 @@ void ForSettle(void) {
         }
 }
 
-// the loop that EXIT FOR and CONTINUE FOR are in: the top of the stack, without a FOR whose values failed
+/* Is a loop that began at this level the running SUB's, for EXIT and CONTINUE: its own, or the one that a GOSUB in it was
+   made in (a GOSUB is a level too). A caller's is not: EXIT FOR in a SUB ended the loop that called it, and the program
+   went on after that loop with the SUB still running. */
+static int LoopOurs(int level) {
+    for(int k = gosubindex, n = LocalIndex; n > level; n--)
+        if(--k < 0 || substack[k] != NULL) return false;
+    return true;
+}
+// the loop that EXIT FOR and CONTINUE FOR are in: the top of the stack, without a FOR whose values failed (ForPush)
 struct s_forstack *ForTop(void) {
-    while(forindex > 0 && forstack[forindex - 1].forptr == ForHalf && forstack[forindex - 1].level == LocalIndex) forindex--;
-    if(forindex == 0 || forstack[forindex - 1].forptr == ForHalf) error("No FOR loop is in effect");
+    while(forindex > 0 && forstack[forindex - 1].forptr == ForHalf && LoopOurs(forstack[forindex - 1].level)) forindex--;
+    if(forindex == 0 || !LoopOurs(forstack[forindex - 1].level)) error("No FOR loop is in effect");
     return &forstack[forindex - 1];
+}
+static void NeedDo(void) {
+    if(doindex == 0 || !LoopOurs(dostack[doindex - 1].level)) error("No DO loop is in effect");
 }
 
 // FOR command
@@ -2609,6 +2650,9 @@ void cmd_for(void) {
         vname = argv[0];
         if(*vname && *vname == ' ') vname++;
         while(*vname && vname[strlen(vname) - 1] == ' ') vname[strlen(vname) - 1] = 0;
+        for(test = 0; test < forindex; test++)                      // (left without its NEXT, and now its variable can be the error:
+            if(forstack[test].forptr == nextstmt + 1 && forstack[test].level == LocalIndex)     // ForPush)
+                forstack[test].forptr = forstack[test].nextptr = ForHalf;
         vptr = findvar(argv[0], V_FIND);                            // create the variable
         if(VREC(VarIndex)->type & T_CONST) error("Cannot change a constant");
         vtype = TypeMask(FoundType());
@@ -3033,7 +3077,7 @@ void cmd_exitfor(void) {
 
 
 void cmd_exit(void) {
-	if(doindex == 0) error("No DO loop is in effect");
+	NeedDo();
 	nextstmt = dostack[--doindex].loopptr;
 	checkend(cmdline);
 	skipelement(nextstmt);
@@ -3407,14 +3451,16 @@ search_again:
                 goto search_again;
             }
             CurrentLinePtr = lineptr;
-            if(vtype[vidx] & T_STR) ReadString(argv[NextData], vtbl[vidx], vsize[vidx]);
+            int item = NextData;                                    // (a FUNCTION in the item can READ and RESTORE: this READ
+            if(vtype[vidx] & T_STR) ReadString(argv[item], vtbl[vidx], vsize[vidx]);        // goes on from its own place)
             else if(vtype[vidx] & T_INT)
-                *((long long int *)vtbl[vidx]) = getinteger(argv[NextData]); // much easier if integer variable
+                *((long long int *)vtbl[vidx]) = getinteger(argv[item]); // much easier if integer variable
             else
-                *((MMFLOAT *)vtbl[vidx]) = getnumber(argv[NextData]);      // same for numeric variable
+                *((MMFLOAT *)vtbl[vidx]) = getnumber(argv[item]);      // same for numeric variable
 
             vidx++;
-            NextData += 2;
+            NextDataLine = lineptr;
+            NextData = item + 2;
         }
     }
 }
@@ -3931,6 +3977,37 @@ static char *DimNumbers(char *arg, int type) {
     return out;
 }
 
+// in a declaration, the next AS, = or comment from p, or the end: past a LENGTH, but not inside its expression's brackets or
+// strings (CHOICE(w = 1, 80, 40), LEN("it's"): the PicoMite's #104)
+static char *DimWord(char *p) {
+    int depth = 0, inq = false;
+    while(*p && (inq || depth || !(*p == tokenAS || *p == '\'' || *p == tokenEQUAL))) {
+        if(*p == '"') inq = !inq;
+        else if(!inq) {
+            if(*p == '(' || (tokentype(*p) & T_FUN)) depth++;
+            else if(*p == ')' && depth) depth--;
+        }
+        p++;
+    }
+    return p;
+}
+
+// the type after AS, which must be one: an '=' may follow it straight (AS INTEGER=5 was "Variable type")
+static char *AsType(char *p, int *type) {
+    char *e, word[MAXVARLEN + 1], *q = CheckIfTypeSpecified(p, type, true);
+    int n = 0;
+    if(*type & T_IMPLIED) return q;
+    skipspace(p);
+    e = p;
+    if(issymbol(*p)) e += symbolsize(*p);
+    else while(isnamechar(*e)) e++;
+    if(*e != tokenEQUAL || (n = SymExpand(word, p, e - p, MAXVARLEN)) <= 0) error("Variable type");
+    word[n] = 0;
+    CheckIfTypeSpecified(word, type, true);
+    if(!(*type & T_IMPLIED)) error("Variable type");
+    return e;
+}
+
 void MIPS16 cmd_dim(void) {
     int i, j, k, type, typeSave, ImpliedType = 0, VIndexSave, StaticVar = false, ImpliedStruct, StructArg;
     char *p, chSave, *chPosit, *vn, *decl;
@@ -3949,25 +4026,24 @@ void MIPS16 cmd_dim(void) {
             type = ImpliedType;                                     // each name has the type before the names, or its own AS type (set
                                                                     // back only after making a variable, a STATIC whose global existed
                                                                     // passed its AS type on to the names after it: the PicoMite's 74ed383)
-            p = skipvar(argv[i], false);                            // point to after the variable
-            {                                                       // to AS, a comment or '=' outside LENGTH's brackets and
-                int depth = 0, inq = false;                         // strings (CHOICE(w = 1, 80, 40), LEN("it's"): the
-                while(*p && (inq || depth || !(*p == tokenAS || *p == '\'' || *p == tokenEQUAL))) {   // PicoMite's #104)
-                    if(*p == '"') inq = !inq;
-                    else if(!inq) {
-                        if(*p == '(' || (tokentype(*p) & T_FUN)) depth++;
-                        else if(*p == ')' && depth) depth--;
-                    }
-                    p++;                                            // skip over a LENGTH keyword if there and see if we can find "AS"
-                }
-            }
+            p = DimWord(skipvar(argv[i], false));                   // point to after the variable, and any LENGTH: to an "AS" or an "="
             chSave = *p; chPosit = p; *p = 0;                       // save the char then terminate the string so that LENGTH is evaluated correctly
             if(chSave == tokenAS) {                                 // are we using Microsoft syntax (eg, AS INTEGER)?
                 if(ImpliedType & T_IMPLIED) error("Type specified twice");
                 p++;                                                // step over the AS token
-                p = CheckIfTypeSpecified(p, &type, true);           // and get the type
-                if(!(type & T_IMPLIED)) error("Variable type");
+                p = AsType(p, &type);                               // and get the type
                 StructArg = g_StructArg;
+                skipspace(p);
+                if((type & T_STR) && checkstring(p, "LENGTH")) {    // AS STRING LENGTH n, as in a TYPE: findvar reads the length
+                    char *to = DimWord(p);                          // after the name (it was passed over in silence)
+                    int l = strlen(argv[i]);
+                    vn = GetTempMemory(l + 1 + (to - p) + 1);
+                    memcpy(vn, argv[i], l);
+                    vn[l] = ' ';
+                    memcpy(vn + l + 1, p, to - p);
+                    argv[i] = vn;
+                    p = to;
+                }
             } else
                 StructArg = ImpliedStruct;
 
@@ -4099,6 +4175,7 @@ uint32_t erase(char *p, int nofree) {
 		if(!(len == 0 && (*x == 0 || strlen(p) == MAXVARLEN))) continue;
 		// found the variable
 		if(VarInUse(j, LiveLocals)) error("$ is in use by a subroutine", p);   // (one still running was given it as an argument)
+		NotKept(j, p);                                              // (nor while PLAY, PID, ADC... go on with it)
 		if(ContinuePoint && VarInUse(j, 0)) ContinuePoint = NULL;   // (typed at the prompt: that SUB cannot go on)
 		VarLoopsEnd(j);
 		if(((VREC(j)->type & (T_STR | T_STRUCT)) || DimIsAllocated(VREC(j)->dimtbl[0])) && !(VREC(j)->type & T_PTR) && !VAR_INLINE_STR(VREC(j))) {
@@ -4249,6 +4326,12 @@ void cmd_clear(void) {
 	checkend(cmdline);
 	if(LocalIndex)error("Invalid in a subroutine");
 	ThreadsNone();                                                  // (every thread's locals would go with the rest)
+	if(CurrentLinePtr == NULL) {                                    // (at the prompt: a program that has ended leaves these on)
+		IrClose();
+		{ extern void ADCclose(void), dacclose(void); ADCclose(); dacclose(); }
+		memset(PIDchannels, 0, sizeof(s_PIDchan) * (MAXPID + 1));
+	}
+	NoneKept();                                                     // (nor what PLAY, PID, ADC... go on with)
 	ClearVars(0);
 }
 

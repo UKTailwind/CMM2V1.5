@@ -144,6 +144,10 @@ struct tagMTRand *g_myrand = NULL;
 #define TEMPERING_MASK_B 0x9d2c5680
 #define TEMPERING_MASK_C 0xefc60000
 s_PIDchan PIDchannels[MAXPID + 1] = {0};
+int MathKeeps(void) {                                               // (Kept, MMBasic.c)
+    for(int i = 0; i <= MAXPID; i++) if(PIDchannels[i].interrupt != NULL && Kept(PIDchannels[i].PIDparams)) return 1;
+    return 0;
+}
 
 inline static void m_seedRand(MTRand *rand, unsigned long seed)
 {
@@ -288,6 +292,8 @@ unsigned int b64_decode(const unsigned char *in, unsigned int in_len, unsigned c
 
 	for (i = 0; i < in_len; i++)
 	{
+		if (in[i] == '\r' || in[i] == '\n')							// (a line's end, as in a mail or a PEM file)
+			continue;
 		s[j++] = b64_int(*(in + i));
 		if (j == 4)
 		{
@@ -1172,7 +1178,7 @@ unsigned char *parseAES(char *p, int ivadd, uint8_t *keyx, uint8_t *ivx, int64_t
 	}
 	*outstr = NULL;
 	*outint = NULL;
-	int length;
+	int length, outsize = 255;
 	card1 = parseanykept(argv, argc, 0, &a1float, &a1int, &a1str);
 	if (card1 != 16)
 		error("Key must be 16 elements long");
@@ -1186,7 +1192,7 @@ unsigned char *parseAES(char *p, int ivadd, uint8_t *keyx, uint8_t *ivx, int64_t
 	length = 0;
 	card3 = parseany(argv[4], &a3float, &a3int, &a3str, &length, false);
 	if (a3str != NULL)
-		AESoutsize = FoundSize();
+		outsize = FoundSize();
 	if (card3 != *card2 + ivadd && a3str == NULL)
 		error("Array size mismatch");
 	if (argc == 7)
@@ -1221,6 +1227,7 @@ unsigned char *parseAES(char *p, int ivadd, uint8_t *keyx, uint8_t *ivx, int64_t
 			}
 		}
 	}
+	AESoutsize = outsize;											// (after the last: its index can call MATH(AES too)
 
 	if (a1int != NULL)
 	{
@@ -3050,7 +3057,8 @@ void fun_math(void)
 				getargs(&tp, 3, ",");
 				if (argc != 3)
 					StandardError(2);                                   // "Argument count", as the PicoMite (its c1a5645, #62)
-				fcplx x = getComplex(argv[0]) + getComplex(argv[2]);
+				fcplx x = getComplex(argv[0]), y = getComplex(argv[2]);	// (each in its own expression: C does not say which of two goes first)
+				x += y;
 				retComplex(x);
 			}
 			else if ((tp = checkstring(&ep[2], "MUL")))
@@ -3058,7 +3066,8 @@ void fun_math(void)
 				getargs(&tp, 3, ",");
 				if (argc != 3)
 					StandardError(2);
-				fcplx x = getComplex(argv[0]) * getComplex(argv[2]);
+				fcplx x = getComplex(argv[0]), y = getComplex(argv[2]);
+				x = x * y;
 				retComplex(x);
 			}
 			else if ((tp = checkstring(&ep[2], "SUB")))
@@ -3066,7 +3075,8 @@ void fun_math(void)
 				getargs(&tp, 3, ",");
 				if (argc != 3)
 					StandardError(2);
-				fcplx x = getComplex(argv[0]) - getComplex(argv[2]);
+				fcplx x = getComplex(argv[0]), y = getComplex(argv[2]);
+				x -= y;
 				retComplex(x);
 			}
 			else if ((tp = checkstring(&ep[2], "DIV")))
@@ -3075,7 +3085,8 @@ void fun_math(void)
 				if (argc != 3)
 					StandardError(2);
 				// in double, then rounded (the PicoMite's): a float complex division can be 1 ulp out
-				fcplx x = (fcplx)((cplx)getComplex(argv[0]) / (cplx)getComplex(argv[2]));
+				fcplx x = getComplex(argv[0]), y = getComplex(argv[2]);
+				x = (fcplx)((cplx)x / (cplx)y);
 				retComplex(x);
 			}
 			else if ((tp = checkstring(&ep[2], "POW")))
@@ -3083,7 +3094,8 @@ void fun_math(void)
 				getargs(&tp, 3, ",");
 				if (argc != 3)
 					StandardError(2);
-				fcplx x = cpowf(getComplex(argv[0]), getComplex(argv[2]));
+				fcplx x = getComplex(argv[0]), y = getComplex(argv[2]);
+				x = cpowf(x, y);
 				retComplex(x);
 			}
 			else if ((tp = checkstring(&ep[2], "CONJ")))
@@ -3181,7 +3193,8 @@ void fun_math(void)
 				getargs(&tp, 3, ",");
 				if (argc != 3)
 					StandardError(2);
-				fcplx x = (float)(getnumber(argv[0])) + (float)(getnumber(argv[2])) * I;
+				float re = (float)getnumber(argv[0]), im = (float)getnumber(argv[2]);
+				fcplx x = re + im * I;
 				retComplex(x);
 			}
 			else if ((tp = checkstring(&ep[2], "POLAR")))
@@ -4401,6 +4414,7 @@ static void StoreQuaternion(MMFLOAT *q1, MMFLOAT *q2, MMFLOAT *q3, MMFLOAT *q4)
 		*q2 = 0.0;
 		*q3 = 0.0;
 		*q4 = 0.0;
+		eInt[0] = eInt[1] = eInt[2] = 0.0;							// (MAHONY's: a NaN stayed in it for good)
 	}
 	else
 	{

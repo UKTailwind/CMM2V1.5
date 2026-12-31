@@ -321,8 +321,7 @@ void BtPoll(void) {
 // from error() (MMBasic.c): an error raised in either poll, the TCP server's "No response to request" say, leaves by
 // longjmp. Its flag was left set, and the network was then not polled again until the next restart.
 void NetErrorRelease(void) {
-    BtBusy = WebBusy = WebInCallback = 0;
-    tftp_client_stop();                 // a WEB TFTP transfer an error ended: its socket and file (the PicoMite's do_end)
+    BtBusy = WebBusy = WebInCallback = 0;   // (a WEB command the error ended: ThreadErrorRelease, which knows whose it is)
 }
 
 // from the loader as it clears up after a program (Loader.c): 1, no poll of the network and so no error from it, which
@@ -340,8 +339,10 @@ void cmd_web_threads(void) {
     extern void cmd_web(void);
     extern int ThreadNetEnter(int k);
     extern void ThreadNetLeave(int k);
+    extern const volatile void *WebHeld;
     if (!ThreadNetEnter(0)) return;                                 // (an interrupt first: this statement again after it)
     cmd_web();
+    WebHeld = NULL;                                                 // (WebScanStop, picomite/WiFi.c)
     ThreadNetLeave(0);
 }
 
@@ -492,9 +493,11 @@ int WebOption(char *cmdline) {
     if (tp) {
         getargs(&tp, 3, ",");
         if (CurrentLinePtr) error("Invalid in a program");
-        Option.TCP_PORT = getint(argv[0], 0, 65535);
-        Option.ServerResponceTime = 5000;
-        if (argc == 3) Option.ServerResponceTime = getint(argv[2], 1000, 20000);
+        if (argc == 0) error("Syntax");
+        int port = getint(argv[0], 0, 65535), ms = 5000;            // (both right first: the port alone was set, unsaved)
+        if (argc == 3) ms = getint(argv[2], 1000, 20000);
+        Option.TCP_PORT = port;
+        Option.ServerResponceTime = ms;
         SaveOptions(1);
         SoftReset();
         return 1;
@@ -503,9 +506,11 @@ int WebOption(char *cmdline) {
     if (tp) {
         getargs(&tp, 3, ",");
         if (CurrentLinePtr) error("Invalid in a program");
-        Option.UDP_PORT = getint(argv[0], 0, 65535);
-        Option.UDPServerResponceTime = 5000;
-        if (argc == 3) Option.UDPServerResponceTime = getint(argv[2], 1000, 20000);
+        if (argc == 0) error("Syntax");
+        int port = getint(argv[0], 0, 65535), ms = 5000;
+        if (argc == 3) ms = getint(argv[2], 1000, 20000);
+        Option.UDP_PORT = port;
+        Option.UDPServerResponceTime = ms;
         SaveOptions(1);
         SoftReset();
         return 1;
@@ -607,7 +612,10 @@ int WebInfo(char *ep) {
         return 1;
     }
     if (checkstring(ep, "IP ADDRESS")) {
-        if (CurrentLinePtr) WifiJoinWait(0);    // (a program's: the start-up's join, if its first try is still going on)
+        if (CurrentLinePtr) {
+            WifiJoinWait(0);                    // (a program's: the start-up's join, if its first try is still going on)
+            sret = GetTempStrMemory();          // (the other threads ran in that wait: sret is one of theirs by now)
+        }
         /* no interface at all if the radio didn't start */
         strcpy((char *)sret, netif_list ? ip4addr_ntoa(netif_ip4_addr(netif_list)) : "0.0.0.0");
         CtoM(sret);

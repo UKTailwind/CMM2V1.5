@@ -93,9 +93,14 @@ struct tftp_state
   u8_t retries;
   u8_t mode_write;
   u8_t tftp_mode;
+  /* the last file received to its end: its sender, and its last block (done_port 0: none) */
+  ip_addr_t done_addr;
+  u16_t done_port;
+  u16_t done_blknum;
 };
 
 static struct tftp_state tftp_state;
+extern u8_t TftpDone; // PicoMite: the transfer that close() ends has all of its file (MMtftp.c)
 
 static void tftp_tmr(void *arg);
 
@@ -261,6 +266,16 @@ tftp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p, const ip_addr_t *addr
   LWIP_UNUSED_ARG(arg);
   LWIP_UNUSED_ARG(upcb);
 
+  /* PicoMite: a new request from the client that has been sent the last block of its file: the ACK of that was lost, or
+     never sent, and the client has gone on. The transfer is over; the request was refused until it had timed out */
+  if ((sbuf[0] == PP_HTONS(TFTP_RRQ) || sbuf[0] == PP_HTONS(TFTP_WRQ)) && tftp_state.handle != NULL && !tftp_state.mode_write &&
+      tftp_state.last_data != NULL && tftp_state.last_data->tot_len != TFTP_MAX_PAYLOAD_SIZE + TFTP_HEADER_LENGTH &&
+      ip_addr_eq(&tftp_state.addr, addr))
+  {
+    TftpDone = 1;
+    close_handle();
+  }
+
   if (((tftp_state.port != 0) && (port != tftp_state.port)) ||
       (!ip_addr_isany_val(tftp_state.addr) && !ip_addr_eq(&tftp_state.addr, addr)))
   {
@@ -270,6 +285,7 @@ tftp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p, const ip_addr_t *addr
   }
   opcode = sbuf[0];
 
+  const int was_pkt = tftp_state.last_pkt, was_retries = tftp_state.retries;
   tftp_state.last_pkt = tftp_state.timer;
   tftp_state.retries = 0;
 
@@ -338,6 +354,7 @@ tftp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p, const ip_addr_t *addr
 
     ip_addr_copy(tftp_state.addr, *addr);
     tftp_state.port = port;
+    tftp_state.done_port = 0;
 
     if (opcode == PP_HTONS(TFTP_WRQ))
     {
@@ -360,7 +377,13 @@ tftp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p, const ip_addr_t *addr
 
     if (tftp_state.handle == NULL)
     {
-      send_error(addr, port, TFTP_ERROR_ACCESS_VIOLATION, "No connection");
+      /* PicoMite: the last block again, as its ACK was lost: the file is complete and closed, and this was "No
+         connection", so the sender reported a failure */
+      if (tftp_state.done_port == port && port != 0 && ip_addr_eq(&tftp_state.done_addr, addr) &&
+          lwip_ntohs(sbuf[1]) == tftp_state.done_blknum)
+        send_ack(addr, port, tftp_state.done_blknum);
+      else
+        send_error(addr, port, TFTP_ERROR_ACCESS_VIOLATION, "No connection");
       break;
     }
 
@@ -388,6 +411,13 @@ tftp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p, const ip_addr_t *addr
 
       if (p->tot_len < TFTP_MAX_PAYLOAD_SIZE)
       {
+        if (ret >= 0)
+        {
+          ip_addr_copy(tftp_state.done_addr, *addr);
+          tftp_state.done_port = port;
+          tftp_state.done_blknum = blknum;
+          TftpDone = 1;
+        }
         close_handle();
       }
       else
@@ -402,7 +432,10 @@ tftp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p, const ip_addr_t *addr
     }
     else
     {
+      /* PicoMite: an ERROR ends the transfer (RFC 1350), so it ends here too: it was left open, and every other
+         request was refused until it timed out */
       send_error(addr, port, TFTP_ERROR_UNKNOWN_TRFR_ID, "Wrong block number");
+      close_handle();
     }
     break;
   }
@@ -427,7 +460,19 @@ tftp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p, const ip_addr_t *addr
     blknum = lwip_ntohs(sbuf[1]);
     if (blknum != tftp_state.blknum)
     {
-      send_error(addr, port, TFTP_ERROR_UNKNOWN_TRFR_ID, "Wrong block number");
+      /* PicoMite: the ACK before this one again (a DATA packet or its ACK was delayed): not an error, and not a reason
+         to send the block again (RFC 1123, 4.2.3.1): the timer does that, if the block itself was lost, so this is no
+         sign of life for it */
+      if ((u16_t)(blknum + 1) != tftp_state.blknum)
+      {
+        send_error(addr, port, TFTP_ERROR_UNKNOWN_TRFR_ID, "Wrong block number");
+        close_handle();
+      }
+      else
+      {
+        tftp_state.last_pkt = was_pkt;
+        tftp_state.retries = was_retries;
+      }
       break;
     }
 
@@ -445,6 +490,7 @@ tftp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p, const ip_addr_t *addr
     }
     else
     {
+      TftpDone = 1;
       close_handle();
     }
 
@@ -480,10 +526,12 @@ tftp_tmr(void *arg)
 
   sys_timeout(TFTP_TIMER_MSECS, tftp_tmr, NULL);
 
-  if ((tftp_state.timer - tftp_state.last_pkt) > (TFTP_TIMEOUT_MSECS / TFTP_TIMER_MSECS))
+  /* PicoMite: a block that was sent goes again after 3 s, five times: after 10 s most clients had given up */
+  if ((tftp_state.timer - tftp_state.last_pkt) > (tftp_state.last_data != NULL ? 3000 / TFTP_TIMER_MSECS : TFTP_TIMEOUT_MSECS / TFTP_TIMER_MSECS))
   {
     if ((tftp_state.last_data != NULL) && (tftp_state.retries < TFTP_MAX_RETRIES))
     {
+      tftp_state.last_pkt = tftp_state.timer;
       LWIP_DEBUGF(TFTP_DEBUG | LWIP_DBG_STATE, ("tftp: timeout, retrying\n"));
       resend_data(&tftp_state.addr, tftp_state.port);
       tftp_state.retries++;

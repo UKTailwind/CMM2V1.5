@@ -106,7 +106,6 @@ int TTSSpeech(char *tp) {
         getargs(&tp, 11, ",");                                      // (as many as SAM's, to say what is wrong with them)
         if(argc > 3) error("Too many arguments: PLAY TTS VOICE sets the speed and pitch");
         if(!(argc & 1)) error("Argument count");
-        if(CurrentlyPlaying != P_NOTHING && !SPEAKING) error("Sound output in use");
         if(argc == 3) {
             if(!CurrentLinePtr) error("No program running");
             id = (uint32_t)GetIntAddress(argv[2]);
@@ -121,6 +120,7 @@ int TTSSpeech(char *tp) {
             text = getstring(argv[0]);
             n = (unsigned char)*text++;
         }
+        if(CurrentlyPlaying != P_NOTHING && !SPEAKING) error("Sound output in use");   // (after the text: a FUNCTION in it can play a sound)
         ttsneed();
         m = CALL(const char *(*)(const char *, int, uint32_t), tts->say)(text, n, id);
         if(m == NULL && !SPEAKING) {
@@ -139,27 +139,52 @@ int TTSSpeech(char *tp) {
     return 1;
 }
 
+// The SUBs of texts that have ended, still to be called, in their order; n texts one after another with the same SUB are one
+// of them. One place, WAVInterrupt, was not enough: while a SUB waited for MM.INFO(SOUND) to be OFF the next text's end took
+// it, and the last one's was never told, so that the sound stayed on (the PicoMite's issue #193)
+#define TTSENDS 6
+static struct {
+    char *sub;
+    int n;
+} ended[TTSENDS];
+static int nended;
+char *TTSDue(void) {
+    return nended ? ended[0].sub : NULL;
+}
+void TTSTaken(void) {                                               // the first of them is called now
+    if(--ended[0].n == 0) memmove(&ended[0], &ended[1], --nended * sizeof(ended[0]));
+}
+void TTSNoneDue(void) {
+    nended = 0;
+}
+
 // from the routine checks while the module is there: more of the speech made if the module's time for that has come, and a
 // text's end told. One step, a ms or two. A BASIC program's checks are a ms apart; where they are more than two (SAVE IMAGE's,
 // one a row) the steps that were due in the rest of it are made up for, for 5 ms at most
 void TTSCheck(void) {
     uint32_t t0 = (uint32_t)MicrosNow(), gap = t0 - checked;
     int r;
+    char *sub;
     checked = t0;
     gap = gap > 2000 ? gap - 2000 : 0;
     if(within || !SPEAKING || t0 - tts->sh->at < tts->sh->wait) return;
     within = true;
     do {
         gap = gap > tts->sh->wait ? gap - tts->sh->wait : 0;
-        r = CALL(int (*)(int), tts->step)(!(WAVInterrupt != NULL && WAVcomplete));   // (an interrupt still to be taken: no other yet)
+        r = CALL(int (*)(int), tts->step)(nended < TTSENDS);        // (no room: no other end yet)
     } while(r == 0 && gap && (uint32_t)MicrosNow() - t0 < 5000);
     checked = (uint32_t)MicrosNow();
     within = false;
     if(r == 0) return;
+    sub = (char *)tts->sh->ended;
     if(r == TTSMOD_QUIET) CloseAudio(0);
-    WAVInterrupt = (char *)tts->sh->ended;
-    WAVcomplete = true;
-    if(WAVInterrupt != NULL) IntSignal();
+    if(sub == NULL) return;
+    if(nended && ended[nended - 1].sub == sub) ended[nended - 1].n++;
+    else {
+        ended[nended].sub = sub;
+        ended[nended++].n = 1;
+    }
+    IntSignal();
 }
 
 // CloseAudio's, the sound having gone off: what was left to say is given up

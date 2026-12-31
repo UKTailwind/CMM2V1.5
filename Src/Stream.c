@@ -2576,6 +2576,15 @@ static int RBLocalNames(unsigned char *entry, unsigned char *cmdl, uint16_t *off
         }
         while (q < ae && *q != tokenAS && *q != tokenEQUAL)
             q++; // (LENGTH n, which findvar reads too)
+        if (q < ae && *q == tokenAS)
+        {
+            tp = q + 1;
+            skipspace(tp);
+            tp = CheckIfTypeSpecified(tp, &i, true);
+            skipspace(tp);
+            if (checkstring(tp, (unsigned char *)"LENGTH"))
+                return 0; // AS STRING LENGTH n: cmd_dim's
+        }
         val[n] = NULL;
         for (tp = q; tp < ae && *tp != tokenEQUAL; tp++)
             ; // the = of a value, after an AS type too (cmd_dim looks for it after the type)
@@ -4593,6 +4602,8 @@ RBSPLICETEXT char *RBSpliceValue(char *cp, MMFLOAT *fa, long long int *ia, char 
 {
     unsigned char *p = (unsigned char *)cp;
     unsigned char k = p[1];
+    if (k == T_WORKEDOUT)
+        return WorkedOut(cp, fa, ia, sa, ta);
     if (RBSplice == NULL)
         SyntaxError(); // (never met in program text: tokenise makes control characters spaces)
     if (k >= 'a')
@@ -5022,6 +5033,7 @@ again:
     clsave = NULL;
     c = r + RB_HDR(r) + 1;
     nw = r[RB_HDR(r) - 1];
+    nextstmt = e + (nw >> 8); // the statement's end, as RBExec has it: CONTINUE after an error in it goes on from there
     sp = st;
     nb = *c++;
     stamp = (uint16_t *)c;
@@ -5303,12 +5315,12 @@ again:
             RBNEXT();
         }
     L_EXITFOR: // cmd_exitfor
-            if (g_forindex == 0 || g_forstack[g_forindex - 1].forptr == ForHalf)
-                goto fail; // "No FOR loop is in effect": the fallback raises it (or drops a FOR whose values failed: ForTop)
+            if (g_forindex == 0 || g_forstack[g_forindex - 1].level != g_LocalIndex || g_forstack[g_forindex - 1].forptr == ForHalf)
+                goto fail; // "No FOR loop is in effect": the fallback raises it (or a GOSUB's, or a FOR whose values failed: ForTop)
             nextstmt = g_forstack[--g_forindex].nextptr;
             goto exited;
     L_EXITDO: // cmd_exit
-            if (g_doindex == 0)
+            if (g_doindex == 0 || g_dostack[g_doindex - 1].level != g_LocalIndex)
                 goto fail;
             nextstmt = g_dostack[--g_doindex].loopptr;
     exited: // past the NEXT or LOOP
@@ -5382,12 +5394,10 @@ again:
             RBNEXT();
     L_LOCAL: // cmd_dim for LOCAL (RBLocal)
             RBCALLOUT();
-            nextstmt = e + (nw >> 8); // (a FUNCTION in a LENGTH can give ON ERROR SKIP: see RBCallFun)
             pc = RBLocal(e, pc, w);
             RBNEXT();
     L_LOCALV: // one LOCAL name with a value: made, its data and type pushed (RBLocalV)
             RBCALLOUT();
-            nextstmt = e + (nw >> 8);
             RBLocalV(e, pc, sp);
             sp += 2;
             pc += 2;
@@ -5399,7 +5409,6 @@ again:
             RBNEXT();
     L_STATIC: // cmd_dim for STATIC once its globals exist (RBStatic)
             RBCALLOUT();
-            nextstmt = e + (nw >> 8);
             if ((pc = RBStatic(e, nw, pc, w)) == NULL)
                 goto fail;
             RBNEXT();
@@ -5559,7 +5568,7 @@ again:
                 goto fail;
             goto done;
     L_CONTFOR: // cmd_continue sends nextstmt to the loop's NEXT, whose cmd_next runs here
-            if (g_forindex == 0 || g_forstack[g_forindex - 1].forptr == ForHalf)
+            if (g_forindex == 0 || g_forstack[g_forindex - 1].level != g_LocalIndex || g_forstack[g_forindex - 1].forptr == ForHalf)
                 goto fail; // "No FOR loop is in effect" (see L_EXITFOR)
             nxcl = g_forstack[g_forindex - 1].nextptr + sizeof(CommandToken);
             skipspace(nxcl);
@@ -5663,7 +5672,7 @@ jumped: // t is the next record.  nextstmt may not be its text (L_END, a GOTO): 
         {
             r = t;
             co &= 1; // the globals are as tested; a generation to recompute stays
-            e = nextstmt = RBImage(RBKeyAt(r)); // the tail's nextstmt, which nothing moved
+            e = RBImage(RBKeyAt(r));
             if (r[0] & RB_LINESTART)
             { // RunStream's line bookkeeping (TRACE is off)
                 CurrentLinePtr = e;

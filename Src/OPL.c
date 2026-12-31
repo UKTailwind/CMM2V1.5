@@ -560,6 +560,7 @@ static void opl_load(char *name, char *ext) {
     int fnbr;
     UINT got;
     char *p = getCstring(name);
+    if(CurrentlyPlaying != P_NOTHING) error("Sound output in use");   // (after the name: a FUNCTION in it can play a sound)
     if(strchr(p, '.') == NULL) strcat(p, ext);
     if(!InitSDCard()) error("SD card not found");
     fnbr = FindFreeFileNbr();
@@ -736,7 +737,7 @@ static void cmd_opl(char *tp) {
         getargs(&p, MAX_ARG_COUNT, ",");
         if(!opl_on()) error("OPL is not on");
         if(argc < 3 || (argc + 1) % 4) error("Argument count");
-        for(i = 0; i < argc; i += 4) ow(0, getint(argv[i], 0, 0x1FF), getint(argv[i + 2], 0, 255));
+        for(i = 0; i < argc; i += 4) { int reg = getint(argv[i], 0, 0x1FF), val = getint(argv[i + 2], 0, 255); ow(0, reg, val); }   // (in their order)
         return;
     }
     if(checkstring(tp, "RESET")) {

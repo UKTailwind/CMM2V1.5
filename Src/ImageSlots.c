@@ -520,7 +520,7 @@ void cmd_flash(void) {
     int slot;
     if((p = checkstring(cmdline, "LOAD IMAGE"))) {
         int width, height, len, overwrite = 0;
-        getargs(&p, 5, ",");
+        getcsvaluesbut(&p, 5, ARG_WORD(2));
         if(!(argc == 3 || argc == 5)) error("Syntax");
         slot = getint(argv[0], 1, MAXIMAGESLOTS);
         if(argc == 5) {
@@ -571,7 +571,7 @@ void cmd_flash(void) {
     if((p = checkstring(cmdline, "DISK LOAD"))) {                  // FLASH DISK LOAD n, f$ [, O]: a file's bytes into slot n, as
         int overwrite = 0, fnbr;                                    // they are (the PicoMite's, for its flash slots; PETSCII Robots
         unsigned int size, got = 0;                                 // keeps its sprites so, read at MM.INFO(FLASH ADDRESS n))
-        getargs(&p, 5, ",");
+        getcsvaluesbut(&p, 5, ARG_WORD(2));
         if(!(argc == 3 || argc == 5)) error("Syntax");
         slot = getint(argv[0], 1, MAXIMAGESLOTS);
         if(argc == 5) {
@@ -688,7 +688,7 @@ void cmd_ram(void) {
         int len, overwrite = 0;
         char *img;
         uint8_t *b;
-        getargs(&p, 5, ",");
+        getcsvaluesbut(&p, 5, ARG_WORD(2));
         if(!(argc == 3 || argc == 5)) error("Syntax");
         slot = RamSlot(argv[0]);
         if(argc == 5) {
@@ -821,7 +821,7 @@ void ImageSlotBlit(const uint8_t *src, int srcw, int srch, int sx, int sy, int w
 void BlitFlash(char *p) {
     int sw, sh, x1, y1, x2, y2, w, h, page, blank = -1;
     uint8_t *s;
-    getargs(&p, 17, ",");
+    getcsvaluesbut(&p, 17, ARG_WORD(1));                            // (a FUNCTION in one can load or erase the slot)
     if(!(argc == 15 || argc == 17)) error("Syntax");
     s = ImageSlotPixels(getint(argv[0], 1, MAXIMAGESLOTS), &sw, &sh, "Invalid Image");
     if(VideoColour < 8 && checkstring(argv[2], "2") && !(Rgb121Buffers & (1 << RGB121_2))) error("Frame buffer 2 not created");

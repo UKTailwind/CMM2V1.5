@@ -861,10 +861,8 @@ void fun_instr(void) {
 			MtoC(s);
 		}
 		{
-			int tmp = OptionEscape;                                 // the pattern's \ sequences are the regex's, not OPTION ESCAPE's
-			OptionEscape = 0;
-			strcpy(p,getCstring(argv[2+n]));
-			OptionEscape = tmp;
+			Mstrcpy(p, RawString(argv[2 + n]));                     // the pattern's \ sequences are the regex's, not OPTION ESCAPE's
+			MtoC(p);
 		}
 		if(argc==5+n){  // This is the passed variable to return the match length
 			void *temp = findvar(argv[4+n], V_FIND);

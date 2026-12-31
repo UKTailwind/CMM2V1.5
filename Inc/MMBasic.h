@@ -272,6 +272,8 @@ extern int LocalBase, LocalLimit;               // the local slots the running c
 
 extern int OptionBase;                          // value of OPTION BASE
 extern char OptionExplicit,OptionEscape ;       // true if OPTION EXPLICIT has been used
+extern uint64_t EscapeOff, ExplicitOff;         // off for the argument being worked out at a level, whatever they are (MMBasic.c)
+#define LEVELBIT (1ull << (LocalIndex & 63))
 extern char DefaultType;                        // the default type if a variable is not specifically typed
 extern char syscheck;
 extern int emptyarray;
@@ -359,6 +361,16 @@ static inline char *commandtbl_put(char *p, CommandToken i) {
 // s = a string of characters to be used in detecting where to split the text (char *)
 #define getargs(x, y, s) char argbuf[STRINGSIZE + STRINGSIZE/2]; char *argv[y]; int argc; makeargs(x, y, argbuf, argv, &argc, s)
 
+/* The same for a command that holds something (a record, a buffer, a setting) while it works out its arguments: if a
+   FUNCTION is called in one, it and the values before it are worked out here, before the command has looked at anything
+   (ArgsFirst, MMBasic.c). getcsvaluesbut: which arguments are not values, ARG_LEAVE() of an array or a variable to be
+   written and ARG_WORD() of one that can be a word, such as OFF. The separator is the comma. */
+#define getcsvalues(x, y) getcsvaluesbut(x, y, 0)
+#define getcsvaluesbut(x, y, not) getargs(x, y, ","); ArgsFirst(argv, argc, not)
+#define ARG_LEAVE(n) (1u << (n))                // (0 the first, to 15)
+#define ARG_WORD(n) (0x10000u << (n))
+void ArgsFirst(char **argv, int argc, unsigned int not);
+
 extern int CommandTableSize, TokenTableSize;
 
 extern volatile int MMAbort;
@@ -375,6 +387,7 @@ extern char *NextDataLine;                      // used to track the next line t
 extern char *CurrentLinePtr;                    // pointer to the current line being executed
 extern char *ContinuePoint;                     // Where to continue from if using the continue statement
 extern int ContinueLocalIndex;                  // and the LocalIndex it was at
+extern char *ContinueLine;                      // and its line
 
 extern char inpbuf[];                           // used to store user keystrokes until we have a line
 extern char tknbuf[];                           // used to store the tokenised representation of the users input line
@@ -597,6 +610,12 @@ void DefinedSubFun(int iscmd, char *cmd, int index, MMFLOAT *fa, long long int *
 int FindSubFun(char *p, int type);
 void EraseAllowed(void);                        // ERASE and REDIM: an error while a FUNCTION runs
 int VarInUse(int slot, int from);               // and this: a running SUB was given the global as an argument
+void NotKept(int slot, char *name);             // and this: PLAY, PID, ADC... still use the global
+void NoneKept(void);                            // CLEAR: they use none
+int Kept(const volatile void *q);               // is q in the variable that is to go; each of these asks it of what it has:
+int MathKeeps(void), AudioKeeps(void), TCPClientKeeps(void), GuiKeeps(void);     // MATHS.c, Audio.c, MMTCPclient.c, GUI.c
+const char *ExtKeeps(void), *AdcKeeps(void);    // External.c (IR, KEYPAD), MM_Custom.c (ADC, DAC): the name of what has it, or NULL
+char *RawString(char *p);                       // a string whose backslashes are its own (a regular expression)
 void VarLoopsEnd(int slot);                     // the FORs that count in the global are over
 int CallsFunction(char *p, int o);              // can the expression at p run a FUNCTION (o: E_END, or the operator before it)
 char *StringKept(char *s, char *p, int o);      // s, or a copy of it if so

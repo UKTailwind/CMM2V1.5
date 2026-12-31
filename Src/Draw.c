@@ -380,8 +380,8 @@ void loadcursor(char *p){
 	hlcursor=0;
 	xloffcursor=0;
 	yloffcursor=0;
-	fnbr = FindFreeFileNbr();
 	fname = getCstring(argv[0]);
+	fnbr = FindFreeFileNbr();                                       // (after the name: a FUNCTION in it can open a file)
 	if(strchr(fname, '.') == NULL) strcat(fname, ".CUR");
 	if(!BasicFileOpen(fname, fnbr, FA_READ)) error("File not found");
 	MMgetline(fnbr, (char *)buff);							    // get the input line
@@ -543,7 +543,6 @@ void showcursor(int override, int x, int y){
     	char *p=modify;
     	char *q=cursorsave;
     	char *r=(cursor == 0 ? (char *)cursor8 : (cursor==1 ? (char *)cross8 : (char *)loadcursordata));
-    	if(cursor<2)*r = *r & cursorcolour8;
     	while(bytecount--){
     	    if(*r){
     	    	if(cursor<2)*p=cursorcolour8;
@@ -558,7 +557,6 @@ void showcursor(int override, int x, int y){
     	short *p=(short *)modify;
     	short *q=(short *)cursorsave;
     	short *r=(cursor == 0 ? (short *)cursor16 : (cursor==1 ? (short *)cross16 : (short *)loadcursordata));
-    	if(cursor<2)*r = *r & cursorcolour16;
     	while((bytecount-=2)>=0){
     	    if(*r){
     	    	if(cursor<2)*p = cursorcolour16;
@@ -573,7 +571,6 @@ void showcursor(int override, int x, int y){
     	uint32_t *p=(uint32_t *)modify;
     	uint32_t *q=(uint32_t *)cursorsave;
     	uint32_t *r=(cursor == 0 ? (uint32_t *)cursor32 : (cursor==1 ? (uint32_t *)cross32 : (uint32_t *)loadcursordata));
-    	if(cursor<2)*r = *r & cursorcolour32;
     	while((bytecount-=4)>=0){
     	    if(*r){
     	    	if(cursor<2)*p = cursorcolour32;
@@ -1024,7 +1021,8 @@ void cmd_framebuffer(void){
     p = checkstring(cmdline, "WINDOW");
     if(p) {
     	int tempwrite;
-    	getargs(&p,7,",");
+    	getcsvaluesbut(&p, 7, ARG_LEAVE(3));                        // (I or B)
+    	if(argc<5)error("Argument count");
 		uint8_t oldwrite=WritePage;
 		if(PageTable[WPN].address==NULL)error("World not created");
     	int32_t fadd=getint(argv[4],0,LastPage);
@@ -1094,10 +1092,11 @@ void cmd_framebuffer(void){
     }
     p = checkstring(cmdline, "RESTORE");
     if(p) {
-		getargs(&p,7,",");
+		getcsvalues(&p, 7);
 		if(PageTable[WPN].address==NULL)error("Framebuffer not created");
 		if(PageTable[BPN].address==NULL)error("Framebuffer backup not created");
  		if(argc){
+ 			if(argc!=7)error("Argument count");
  			uint8_t oldwrite=WritePage;
  			int w=getint(argv[4],1,PageTable[WPN].xmax);
  			int h=getint(argv[6],1,PageTable[WPN].ymax);
@@ -1117,7 +1116,7 @@ void cmd_framebuffer(void){
     }
     p = checkstring(cmdline, "CREATE");
     if(p) {
-    	getargs(&p,3,",");
+    	getcsvalues(&p, 3);
 		if(PageTable[WPN].address!=NULL && WritePage==WPN)error("Framebuffer is set for write");   // (before the sizes: their minimum is the write page's)
     	int w = PageTable[WritePage].xmax, h = PageTable[WritePage].ymax;	// no size given: the page being written (the PicoMite form)
     	if(argc >= 1 && *argv[0]) w = getint(argv[0],PageTable[WritePage].xmax,(G1Hardware ? 1600: 4096));	// argv[] past argc is not set
@@ -1142,22 +1141,10 @@ void cmd_framebuffer(void){
 }
 
 // this function positions the cursor within a PRINT command
-void fun_at(void) {
+int PrintAtSet;                                                     // an @() has just been worked out: for PRINT, which clears it
+// the serial console's cursor to where @() put the screen's
+void PrintAtCursor(void) {
     char buf[27];
-	getargs(&ep, 5, ",");
-	if(commandfunction(cmdtoken) != cmd_print) error("Invalid function");
-//	if((argc == 3 || argc == 5)) error("Incorrect number of arguments");
-//	AutoLineWrap = false;
-	lastx = CurrentX = getinteger(argv[0]);
-	if(argc>=3  && *argv[2])lasty = CurrentY = getinteger(argv[2]);
-	if(argc == 5) {
-	    PrintPixelMode = getinteger(argv[4]);
-    	if(PrintPixelMode < 0 || PrintPixelMode > 7) {
-        	PrintPixelMode = 0;
-        	error("Number out of bounds");
-        }
-    } else
-	    PrintPixelMode = 0;
 
     // BJR: VT100 set cursor location: <esc>[y;xf
     //      where x and y are ASCII string integers.
@@ -1166,6 +1153,24 @@ void fun_at(void) {
     sprintf(buf, "\033[%d;%df", (int)CurrentY/(FontTable[gui_font >> 4][1] * (gui_font & 0b1111))+1, (int)CurrentX/(FontTable[gui_font >> 4][0] * (gui_font & 0b1111))+1);
     SerUSBPutS(buf);								                // send it to the USB
 	if(PrintPixelMode==2 || PrintPixelMode==5)SerUSBPutS("\033[7m");
+}
+
+void fun_at(void) {
+	getargs(&ep, 5, ",");
+	if(commandfunction(cmdtoken) != cmd_print) error("Invalid function");
+//	if((argc == 3 || argc == 5)) error("Incorrect number of arguments");
+//	AutoLineWrap = false;
+	int x = getinteger(argv[0]), y = 0, mode = 0;                   // (all three first: a FUNCTION in one can PRINT)
+	int gety = argc>=3  && *argv[2];
+	if(gety) y = getinteger(argv[2]);
+	if(argc == 5) mode = getinteger(argv[4]);
+	lastx = CurrentX = x;
+	if(gety) lasty = CurrentY = y;
+	PrintPixelMode = 0;
+	if(mode < 0 || mode > 7) error("Number out of bounds");
+	PrintPixelMode = mode;
+	PrintAtCursor();
+	PrintAtSet = true;
     targ=T_STR;
     sret = "\0";                                                    // normally pointing sret to a string in flash is illegal
 }
@@ -1479,7 +1484,7 @@ void cmd_3D(void){
 		MMFLOAT *vertex;
 		TFLOAT tmp;
 		long long int *faces, *facecount, *facecountindex, *colours, *linecolour=NULL, *fillcolour=NULL;
-		getargs(&p,19,",");
+		getcsvaluesbut(&p, 19, ARG_LEAVE(4) | ARG_LEAVE(5) | ARG_LEAVE(6) | ARG_LEAVE(7) | ARG_LEAVE(8) | ARG_LEAVE(9));
 		if(argc<17)error("Argument count");
 		int c, colourcount=0, vp, v, f, fc=0, n=getint(argv[0],1,MAX3D);
 		if(struct3d[n]!=NULL)error("Object already exists");
@@ -1710,14 +1715,15 @@ void cmd_3D(void){
 		diagnose3d(n, x, y, z, sort);
 		return;
 	} else if((p=checkstring(cmdline, "LIGHT"))) {
-		getargs(&p,9,",");
+		getcsvalues(&p, 9);
 		if(argc!=9)error("Argument count");
 		int n=getint(argv[0],1,MAX3D);
 		if(struct3d[n]==NULL)error("Object % does not exist",n);
-		struct3d[n]->light.x=getint(argv[2],-32766,32766);
-		struct3d[n]->light.y=getint(argv[4],-32766,32766);
-		struct3d[n]->light.z=getint(argv[6],-32766,32766);
+		int x=getint(argv[2],-32766,32766), y=getint(argv[4],-32766,32766), z=getint(argv[6],-32766,32766);
 		struct3d[n]->ambient=(FLOAT3D)(getint(argv[8],0,100))/100.0;
+		struct3d[n]->light.x=x;
+		struct3d[n]->light.y=y;
+		struct3d[n]->light.z=z;
 		return;
 	} else if((p=checkstring(cmdline, "SHOW"))) {
 		getargs(&p,11,",");
@@ -1738,7 +1744,7 @@ void cmd_3D(void){
 		return;
 	} else if((p=checkstring(cmdline, "SET FLAGS"))) {
 		int i, face, nbr;
-		getargs(&p, ((MAX_ARG_COUNT-1) * 2) - 1, ",");
+		getcsvalues(&p, ((MAX_ARG_COUNT-1) * 2) - 1);
 		if((argc & 0b11) != 0b11) error("Invalid syntax");
 		int n=getint(argv[0],1,MAX3D);
 		if(struct3d[n]==NULL)error("Object % does not exist",n);
@@ -1873,7 +1879,7 @@ void cmd_3D(void){
 		}
 		return;
 	} else if((p=checkstring(cmdline, "CAMERA"))) {
-		getargs(&p,11,",");
+		getcsvalues(&p, 11);
 		if(argc<3)error("Argument count");
 		int n=getint(argv[0],1,MAXCAM);
 		camera[n].viewplane=getnumber(argv[2]);
@@ -1947,17 +1953,13 @@ static uint32_t ResizeArg(long long v, long long lo, long long hi) {
 }
 void ImageResizeFast(const long long *a) {
         int cursorhidden=0;
-        if(cursoron && (ReadPage==(VideoColour == 12 ? 1 : 0 ) || WritePage==(VideoColour == 12 ? 1 : 0 ))) {
-    		hidecursor(0);
-    		cursorhidden=1;
-        }
-    	int dontcopyblack=0;
+    	int dontcopyblack=0, rp=ReadPage;
         if(a[8]==-1){
         	if(PageTable[WPN].address==NULL)error("Framebuffer not created");
-        	ReadPage=WPN;
-        } else if(a[8]!=-2) ReadPage=ResizeArg(a[8],0,LastPage);
-        int maxWR=PageTable[ReadPage].xmax;
-    	int maxHR=PageTable[ReadPage].ymax;
+        	rp=WPN;
+        } else if(a[8]!=-2) rp=ResizeArg(a[8],0,LastPage);
+        int maxWR=PageTable[rp].xmax;
+    	int maxHR=PageTable[rp].ymax;
     	int maxH=PageTable[WritePage].ymax;
         int maxW=PageTable[WritePage].xmax;
     	uint32_t x=ResizeArg(a[0],0,maxWR-1);
@@ -1969,6 +1971,11 @@ void ImageResizeFast(const long long *a) {
     	uint32_t w2=ResizeArg(a[6],1,maxW-nx);
     	uint32_t h2=ResizeArg(a[7],1,maxH-ny);
         if(a[9]!=-2)dontcopyblack=(ResizeArg(a[9],0,1)<<2);
+        if(cursoron && (ReadPage==(VideoColour == 12 ? 1 : 0 ) || WritePage==(VideoColour == 12 ? 1 : 0 ))) {
+    		hidecursor(0);
+    		cursorhidden=1;
+        }
+    	ReadPage=rp;                                                // (once every argument is right: an error left it changed)
 		short *buff;
 		char *bbuff;
 		int c, multiplier=(VideoColour==8 ? 1 : (VideoColour<=16 ? 2 : 4));
@@ -2151,28 +2158,25 @@ void ImageResizeFast(const long long *a) {
         if(cursorhidden)showcursor(0, xcursor,ycursor);
 }
 
+// the page an IMAGE command reads, its argument i: FRAMEBUFFER, a page number, or none, the read page
+static int ImageSource(char **argv, int argc, int i) {
+	if(argc <= i || !*argv[i]) return ReadPage;
+	if(!checkstring(argv[i], "FRAMEBUFFER")) return getint(argv[i],0,LastPage);
+	if(PageTable[WPN].address==NULL)error("Framebuffer not created");
+	return WPN;
+}
+
 void cmd_image(void){
 	char *p;
 	if(VideoColour<8)error("Invalid for this screen mode");
 	if((p=checkstring(cmdline, "ROTATE_FAST"))) {
     	int dontcopyblack=0;
-    	getargs(&p,17,",");
+    	getcsvaluesbut(&p, 17, ARG_WORD(7));
     	if(argc<13)error("Argument count");
     	int cursorhidden=0;
-        if(cursoron && (ReadPage==(VideoColour == 12 ? 1 : 0 ) || WritePage==(VideoColour == 12 ? 1 : 0 ))) {
-    		hidecursor(0);
-    		cursorhidden=1;
-        }
-        if(argc>=15 && *argv[14]){
-        	if(checkstring(argv[14], "FRAMEBUFFER")){
-        		if(PageTable[WPN].address==NULL)error("Framebuffer not created");
-        		ReadPage=WPN;
-        	} else {
-				ReadPage=getint(argv[14],0,LastPage);
-        	}
-        }
-        int maxWR=PageTable[ReadPage].xmax;
-    	int maxHR=PageTable[ReadPage].ymax;
+        int rp=ImageSource(argv, argc, 14);
+        int maxWR=PageTable[rp].xmax;
+    	int maxHR=PageTable[rp].ymax;
     	int maxH=PageTable[WritePage].ymax;
         int maxW=PageTable[WritePage].xmax;
     	int Scale=(PageTable[WritePage].expand ? 2 : 1);
@@ -2202,6 +2206,11 @@ void cmd_image(void){
         	buff=GetTempMemory(width * height * multiplier);
         }
 		bbuff=(char*)buff;
+        if(cursoron && (ReadPage==(VideoColour == 12 ? 1 : 0 ) || WritePage==(VideoColour == 12 ? 1 : 0 ))) {
+    		hidecursor(0);
+    		cursorhidden=1;
+        }
+    	ReadPage=rp;                                                // (once every argument is right: an error left it changed)
 		ReadBufferFast(ox,oy,ox+width-1,oy+height-1, (char *)bbuff);
 		for(x = 0; x < width; x++) {
 			xt = x - hwidth;
@@ -2267,23 +2276,12 @@ void cmd_image(void){
 	if((p=checkstring(cmdline, "ROTATE"))) {
     	static uint8_t ***temp2=NULL;
     	int dontcopyblack=0;
-    	getargs(&p,17,",");
+    	getcsvaluesbut(&p, 17, ARG_WORD(7));
     	if(argc<13)error("Argument count");
         int cursorhidden=0;
-        if(cursoron && (ReadPage==(VideoColour == 12 ? 1 : 0 ) || WritePage==(VideoColour == 12 ? 1 : 0 ))) {
-    		hidecursor(0);
-    		cursorhidden=1;
-        }
-        if(argc>=15 && *argv[14]){
-        	if(checkstring(argv[14], "FRAMEBUFFER")){
-        		if(PageTable[WPN].address==NULL)error("Framebuffer not created");
-        		ReadPage=WPN;
-        	} else {
-				ReadPage=getint(argv[14],0,LastPage);
-        	}
-        }
-        int maxWR=PageTable[ReadPage].xmax;
-    	int maxHR=PageTable[ReadPage].ymax;
+        int rp=ImageSource(argv, argc, 14);
+        int maxWR=PageTable[rp].xmax;
+    	int maxHR=PageTable[rp].ymax;
     	int maxH=PageTable[WritePage].ymax;
         int maxW=PageTable[WritePage].xmax;
     	uint32_t x=getint(argv[0],0,maxWR-1);
@@ -2292,9 +2290,14 @@ void cmd_image(void){
     	uint32_t h=getint(argv[6],1,maxHR-y);
     	uint32_t nx=getint(argv[8],0,maxW-1);
     	uint32_t ny=getint(argv[10],0,maxH-1);
-    	uint8_t*** output = alloc3df(3, h, w);
     	float angle=-getnumber(argv[12]);
         if(argc==17)dontcopyblack=getint(argv[16],0,1);
+    	uint8_t*** output = alloc3df(3, h, w);
+        if(cursoron && (ReadPage==(VideoColour == 12 ? 1 : 0 ) || WritePage==(VideoColour == 12 ? 1 : 0 ))) {
+    		hidecursor(0);
+    		cursorhidden=1;
+        }
+    	ReadPage=rp;                                                // (once every argument is right: an error left it changed)
     	copytofloat(output, x, y, w, h);
     	temp2=rotate (output, h, w, angle);
     	dealloc3df (output, 3, h, w);
@@ -2305,24 +2308,13 @@ void cmd_image(void){
     	return;
     }
 	if((p=checkstring(cmdline, "WARP_H"))) {
-    	getargs(&p,23,",");
+    	getcsvaluesbut(&p, 23, ARG_WORD(10));
     	if(argc<19)error("Argument count");
         int cursorhidden=0;
     	int dontcopyblack=0;
-        if(cursoron && (ReadPage==(VideoColour == 12 ? 1 : 0 ) || WritePage==(VideoColour == 12 ? 1 : 0 ))) {
-    		hidecursor(0);
-    		cursorhidden=1;
-        }
-        if(argc>=21 && *argv[20]){
-        	if(checkstring(argv[20], "FRAMEBUFFER")){
-        		if(PageTable[WPN].address==NULL)error("Framebuffer not created");
-        		ReadPage=WPN;
-        	} else {
-				ReadPage=getint(argv[20],0,LastPage);
-        	}
-        }
-        int maxWR=PageTable[ReadPage].xmax;
-    	int maxHR=PageTable[ReadPage].ymax;
+        int rp=ImageSource(argv, argc, 20);
+        int maxWR=PageTable[rp].xmax;
+    	int maxHR=PageTable[rp].ymax;
     	int maxH=PageTable[WritePage].ymax;
         int maxW=PageTable[WritePage].xmax;
     	int Scale=(PageTable[WritePage].expand ? 2 : 1);
@@ -2355,6 +2347,11 @@ void cmd_image(void){
         	buff=GetTempMemory(w1 * h1 * multiplier);
         }
 		bbuff=(char*)buff;
+        if(cursoron && (ReadPage==(VideoColour == 12 ? 1 : 0 ) || WritePage==(VideoColour == 12 ? 1 : 0 ))) {
+    		hidecursor(0);
+    		cursorhidden=1;
+        }
+    	ReadPage=rp;                                                // (once every argument is right: an error left it changed)
 		ReadBufferFast(x,y,x+w1-1,y+h1-1, (char *)bbuff);
 		ww=nx2-nx;
 		if(VideoColour==8){
@@ -2446,24 +2443,13 @@ void cmd_image(void){
 	}
 
 	if((p=checkstring(cmdline, "WARP_V"))) {
-    	getargs(&p,23,",");
+    	getcsvaluesbut(&p, 23, ARG_WORD(10));
        	if(argc<19)error("Argument count");
         int cursorhidden=0;
     	int dontcopyblack=0;
-        if(cursoron && (ReadPage==(VideoColour == 12 ? 1 : 0 ) || WritePage==(VideoColour == 12 ? 1 : 0 ))) {
-    		hidecursor(0);
-    		cursorhidden=1;
-        }
-        if(argc>=21 && *argv[20]){
-        	if(checkstring(argv[20], "FRAMEBUFFER")){
-        		if(PageTable[WPN].address==NULL)error("Framebuffer not created");
-        		ReadPage=WPN;
-        	} else {
-				ReadPage=getint(argv[20],0,LastPage);
-        	}
-        }
-        int maxWR=PageTable[ReadPage].xmax;
-    	int maxHR=PageTable[ReadPage].ymax;
+        int rp=ImageSource(argv, argc, 20);
+        int maxWR=PageTable[rp].xmax;
+    	int maxHR=PageTable[rp].ymax;
     	int maxH=PageTable[WritePage].ymax;
         int maxW=PageTable[WritePage].xmax;
     	int Scale=(PageTable[WritePage].expand ? 2 : 1);
@@ -2496,6 +2482,11 @@ void cmd_image(void){
         	buff=GetTempMemory(w1 * h1 * multiplier);
         }
 		bbuff=(char*)buff;
+        if(cursoron && (ReadPage==(VideoColour == 12 ? 1 : 0 ) || WritePage==(VideoColour == 12 ? 1 : 0 ))) {
+    		hidecursor(0);
+    		cursorhidden=1;
+        }
+    	ReadPage=rp;                                                // (once every argument is right: an error left it changed)
 		ReadBufferFast(x,y,x+w1-1,y+h1-1, (char *)bbuff);
 		wh=ny2-ny;
 		if(VideoColour==8){
@@ -2599,23 +2590,12 @@ void cmd_image(void){
     if((p=checkstring(cmdline, "RESIZE"))) {
     	int dontcopyblack=0;
     	static uint8_t ***temp2=NULL;
-    	getargs(&p,19,",");
+    	getcsvaluesbut(&p, 19, ARG_WORD(8));
        	if(argc<15)error("Argument count");
         int cursorhidden=0;
-        if(cursoron && (ReadPage==(VideoColour == 12 ? 1 : 0 ) || WritePage==(VideoColour == 12 ? 1 : 0 ))) {
-    		hidecursor(0);
-    		cursorhidden=1;
-        }
-        if(argc>=17 && *argv[16]){
-        	if(checkstring(argv[16], "FRAMEBUFFER")){
-        		if(PageTable[WPN].address==NULL)error("Framebuffer not created");
-        		ReadPage=WPN;
-        	} else {
-				ReadPage=getint(argv[16],0,LastPage);
-        	}
-        }
-        int maxWR=PageTable[ReadPage].xmax;
-    	int maxHR=PageTable[ReadPage].ymax;
+        int rp=ImageSource(argv, argc, 16);
+        int maxWR=PageTable[rp].xmax;
+    	int maxHR=PageTable[rp].ymax;
     	int maxH=PageTable[WritePage].ymax;
         int maxW=PageTable[WritePage].xmax;
     	uint32_t x=getint(argv[0],0,maxWR-1);
@@ -2628,6 +2608,11 @@ void cmd_image(void){
     	uint32_t nh=getint(argv[14],1,maxH-ny);
         if(argc==19)dontcopyblack=getint(argv[18],0,1);
     	uint8_t*** output = alloc3df(3, h, w);
+        if(cursoron && (ReadPage==(VideoColour == 12 ? 1 : 0 ) || WritePage==(VideoColour == 12 ? 1 : 0 ))) {
+    		hidecursor(0);
+    		cursorhidden=1;
+        }
+    	ReadPage=rp;                                                // (once every argument is right: an error left it changed)
     	copytofloat(output, x, y, w, h);
     	temp2=resize(output, h, w, nh, nw);
     	dealloc3df (output, 3, h, w);
@@ -3526,7 +3511,7 @@ static uint32_t FillNative(int f) {                                 // a colour 
 void cmd_fill(void) {
 	int x, y, sp = 0, cap = 1024, *stack;
 	uint32_t c;
-	getargs(&cmdline, 7, ",");
+	getcsvalues(&cmdline, 7);                                       // (a FUNCTION in one can FILL, or change the page)
 	if(!(argc == 5 || argc == 7)) error("Argument count");
 	fillmaxw = PageTable[WritePage].xmax;
 	fillmaxh = PageTable[WritePage].ymax;
@@ -4255,7 +4240,7 @@ void cmd_circle(void) {
 			for(i=0;i<n;i++){
 				x = (xfptr==NULL ? xptr[i] : (int)xfptr[i]);
 				y = (yfptr==NULL ? yptr[i] : (int)yfptr[i]);
-				r = (rfptr==NULL ? rptr[i] : (int)rfptr[i])-1;
+				r = (rfptr==NULL ? rptr[i] : (int)rfptr[i]);            // (it was 1 less)
 				if(nw > 1) w = (wfptr==NULL ? wptr[i] : (int)wfptr[i]);
 				if(nc > 1) c = (cfptr==NULL ? cptr[i] : (int)cfptr[i]);
 				if(nf > 1) f = (ffptr==NULL ? fptr[i] : (int)ffptr[i]);
@@ -5120,14 +5105,15 @@ void cmd_triangle(void) {                                           // thanks to
 void cmd_cls(void) {
 	getargs(&cmdline,5,",");
 	if(argc>1){
-        DrawPixel(getinteger(argv[0]), getinteger(argv[2]), (argc == 5 ? getColour(argv[4], 0): gui_fcolour));
+        int x = getinteger(argv[0]), y = getinteger(argv[2]);       // (in their order)
+        DrawPixel(x, y, (argc == 5 ? getColour(argv[4], 0): gui_fcolour));
 	} else {
 		skipspace(cmdline);
+		int given = !(*cmdline == 0 || *cmdline == '\'');
+		uint32_t i = given ? getColour(cmdline, 0) : 0;             // (first: an error in it changes nothing)
 		CurrentX = CurrentY = 0;
-		if(!(*cmdline == 0 || *cmdline == '\'')){
-			uint32_t i=getColour(cmdline, 0);
-			ClearScreen(i);
-		} else if(!Rgb121Cls()) ClearScreen(gui_bcolour);             // (a 4-bit layer: its transparent colour, Rgb121.c)
+		if(given) ClearScreen(i);
+		else if(!Rgb121Cls()) ClearScreen(gui_bcolour);             // (a 4-bit layer: its transparent colour, Rgb121.c)
 		if(WritePage==0)SerUSBPutS("\0337\033[2J\033[H");									// vt100 clear screen and home cursor
 	}
 }
@@ -5290,9 +5276,10 @@ void cmd_colour(void) {
     }
     getargs(&cmdline, 3, ",");
     if(argc < 1) error("Argument count");
-    gui_fcolour = getColour(argv[0], 0);
+    int f = getColour(argv[0], 0);                                  // (both first: an error in the second changes nothing)
     if(argc == 3)
         gui_bcolour = getColour(argv[2], 0);
+    gui_fcolour = f;
     if(!CurrentLinePtr) {
         PromptFC = gui_fcolour;
         PromptBC = gui_bcolour;
@@ -5677,21 +5664,27 @@ void DrawCircle(int x, int y, int radius, int w, int c, int fill, MMFLOAT aspect
    int A, B;
    int asp;
    MMFLOAT aspect2;
+   if(aspect<0)aspect=-aspect;                                     // the same ellipse (a ring of it wrote outside br)
    if(w>1){
+	   // a line that is wider than the ellipse is high or wide leaves no centre: what is worked out for one is then negative,
+	   // and drew a part of it, or took one out of the ring
+	   int centre = (radius >= w && aspect*(MMFLOAT)radius >= (MMFLOAT)w);
 	   if(fill>=0){ // thick border with filled centre
 		   DrawCircle(x,y,radius,0,c,c,aspect);
+		   if(!centre || radius == w) return;
 		    aspect2=((aspect*(MMFLOAT)radius)-(MMFLOAT)w)/((MMFLOAT)(radius-w));
 		   DrawCircle(x,y,radius-w,0,fill,fill,aspect2);
-	   } else { //thick border with empty centre
-		   	int r1=radius-w,r2=radius, xs=-1,xi=0, i,j,k,m, ll=radius;
-		    if(aspect<0)aspect=-aspect;                                // as the thin and the filled ones draw it; hline wrote outside br
+	   } else if(radius >= 0) { //thick border with empty centre (nothing for a negative radius, as the others)
+		   	int r1=(centre ? radius-w : -1),r2=radius, xs=-1,xi=0, i,j,k,m, ll=radius;   // (-1: no centre)
+		    MMFLOAT size=(MMFLOAT)radius*(aspect>1.0 ? aspect : 1.0);
+		    if(size*(MMFLOAT)radius>1.0E9)error("Not enough memory");  // (its bits, half that in bytes, went past what an int holds)
 		    if(aspect>1.0)ll=(int)((MMFLOAT)radius*aspect);
 		    int ints_per_line=RoundUptoInt((ll*2)+1)/32;
 		    uint32_t *br=(uint32_t *)GetTempMemory(((ints_per_line+1)*((r2*2)+1))*4);
 		    DrawFilledCircle(x, y, r2, r2, 1, ints_per_line, br, aspect, aspect);
-		    aspect2=((aspect*(MMFLOAT)r2)-(MMFLOAT)w)/((MMFLOAT)r1);
+		    aspect2=(r1>0 ? ((aspect*(MMFLOAT)r2)-(MMFLOAT)w)/((MMFLOAT)r1) : 1.0);
 		    DrawFilledCircle(x, y, r1, r2, 0, ints_per_line, br, aspect, aspect2);
-		    x=(int)((MMFLOAT)x+(MMFLOAT)r2*(1.0-aspect));
+		    x=x-(int)((MMFLOAT)r2*aspect)+r2;                         // (as DrawFilledCircle has its middle: it was a pixel to the left)
 		 	for(j=0;j<r2*2+1;j++){
 		 		for(i=0;i<ints_per_line;i++){
 		 			k=br[i+j*ints_per_line];
@@ -5700,15 +5693,15 @@ void DrawCircle(int x, int y, int radius, int w, int c, int fill, MMFLOAT aspect
 		 					xs=m;
 		 					xi=i;
 		 				}
-		 				if(xs!=-1 && !(k & 0x80000000)){
-							DrawRectangle(x-r2+xs+xi*32, y-r2+j, x-r2+m+i*32, y-r2+j, c);
+		 				if(xs!=-1 && !(k & 0x80000000)){                // (up to the pixel before this one: it was one too wide)
+							DrawRectangle(x-r2+xs+xi*32, y-r2+j, x-r2+m-1+i*32, y-r2+j, c);
 		 					xs=-1;
 		 				}
 		 				k<<=1;
 		 			}
 		 		}
 				if(xs!=-1){
-					DrawRectangle(x-r2+xs+xi*32, y-r2+j, x-r2+m+i*32, y-r2+j, c);
+					DrawRectangle(x-r2+xs+xi*32, y-r2+j, x-r2-1+i*32, y-r2+j, c);
 					xs=-1;
 				}
 			}
@@ -6343,14 +6336,14 @@ void GUIPrintString(int x, int y, int fnt, int jh, int jv, int jo, int fc, int b
         if(jv == JUSTIFY_BOTTOM) CurrentY += (strlen(str) * GetFontWidth(fnt));
     }
     if(optiony) while(*newstr) {
-        if(*newstr == 0xff && Ctrl[InvokingCtrl].type == 10) {
+        if(*newstr == 0xff && InvokingCtrl && Ctrl[InvokingCtrl].type == 10) {   // (with no controls Ctrl[0] is the heap's)
             newstr++;
             GUIPrintChar(fnt, bc, fc, *newstr++, jo);
         } else
             GUIPrintChar(fnt, fc, bc, *newstr++, jo);
     }
     else while(*str) {
-        if(*str == 0xff && Ctrl[InvokingCtrl].type == 10) {
+        if(*str == 0xff && InvokingCtrl && Ctrl[InvokingCtrl].type == 10) {
             str++;
             GUIPrintChar(fnt, bc, fc, *str++, jo);
         } else

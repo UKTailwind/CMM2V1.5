@@ -117,6 +117,13 @@ int Globalvarcnt;                                                         // num
 int VarIndex;                                                       // Global set by findvar after a variable has been created or found
 int LocalIndex;                                                     // used to track the level of local variables
 char OptionExplicit,OptionEscape;                                                // used to force the declaration of variables before their use
+/* OPTION ESCAPE and OPTION EXPLICIT off for one argument (a regular expression, an {expression} in a web page): a bit for
+   each level (LocalIndex) with such an argument being evaluated, so that a FUNCTION in it runs with the option as the
+   program set it. An error that is skipped takes its own level's bit and the deeper ones' away (error). */
+uint64_t EscapeOff, ExplicitOff;
+static __attribute__((noinline)) int OffHere(const uint64_t *off) { // (asked only while the option is on)
+    return (*off & LEVELBIT) != 0;
+}
 char DefaultType;                                                   // the default type if a variable is not specifically typed
 int emptyarray=0;
 struct s_hash hashlist_main[MAXLOCALVARS];                          // the locals in the order made: the running thread's own
@@ -195,6 +202,7 @@ char *nextstmt;                                                     // Pointer t
 char *CurrentLinePtr;                                               // Pointer to the current line (used in error reporting)
 char *ContinuePoint;                                                // Where to continue from if using the continue statement
 int ContinueLocalIndex;                                             // the LocalIndex it was at (a SUB's level)
+char *ContinueLine;                                                 // and its line, for the errors of the rest of that line
 
 uint32_t DefinedSubFunMem;         // Records memory allocated to DefinedSubFun incase of an error
 int DefinedSubFunLocalIndex;       // Records LocalIndex at start of DefinedSubFun incase of an error
@@ -559,9 +567,13 @@ tail:
 // BASIC run from C (a GUI callback, a CSUB) while a call's arguments may be being read: its errors do not undo that call
 void ExecuteApart(char *p) {
     uint32_t outer = DefinedSubFunMem;
-    int level = DefinedSubFunLocalIndex;
+    int level = DefinedSubFunLocalIndex, token = cmdtoken;          // (and the command that was running, as DefinedSubFun does: a
+    char *line = CurrentLinePtr, *args = cmdline;                   // CFUNCTION in PRINT that ran a SUB left it another's)
     DefinedSubFunMem = 0;
     ExecuteProgram(p);
+    CurrentLinePtr = line;
+    cmdline = args;
+    cmdtoken = token;
     DefinedSubFunMem = outer;
     DefinedSubFunLocalIndex = level;
 }
@@ -570,6 +582,30 @@ void ExecuteApart(char *p) {
 /********************************************************************************************************************************************
  Code associated with processing user defined subroutines and functions
 ********************************************************************************************************************************************/
+
+/* The parameter l is an array: its dimensions are those of the caller's v, whose data for it is at data. For an element,
+   p a(3), that is the rest of the array from there on: its bounds were the whole one's, and the last of them were past its
+   end (issue #38). With more than one dimension it is the last that is less; an element so far on that no whole row is left
+   is an array of one dimension. The PicoMite's. */
+static void ArrayParam(struct s_vartbl *l, const struct s_vartbl *v, const char *data) {
+    int off = data - v->val.s, size = 8, n = 1, row = 1, last = 0, j;
+    for(j = 0; j < MAXDIM; j++) l->dimtbl[j] = v->dimtbl[j];
+    if(off == 0) return;
+    if(v->type & T_STRUCT) size = g_structtbl[v->size]->total_size;
+    else if(v->type & T_STR) size = v->size + 1;
+    for(j = 0; j < MAXDIM && !DimIsEnd(v->dimtbl[j]); j++) {
+        row = n;
+        last = j;
+        n *= DimElements(v->dimtbl[j]);
+    }
+    n -= off / size;                                                // the elements left
+    if(n < row) {
+        for(j = 1; j < MAXDIM; j++) l->dimtbl[j] = 0;
+        last = 0;
+        row = 1;
+    }
+    l->dimtbl[last] = DimEncode(n / row - 1 + OptionBase);
+}
 void cleanup(void){
 	int i=3;
 	ClearVars(0);
@@ -1338,9 +1374,9 @@ void DefinedSubFun(int isfun, char *cmd, int index, MMFLOAT *fa, long long int *
     // for each one we create the local variable and compare its type to that supplied in the callers list
 
     CurrentLinePtr = SubLinePtr;                                    // any errors must be at the definition
-    if(CallersLinePtr == NULL && LocalIndex == 0 && hashlistpointer) {  // a call typed at the prompt, over the locals an
-        ClearVars(1);                                               // error or a break left in a SUB or FUNCTION on the level
-        ContinuePoint = NULL;                                       // this call takes ("Local variable already declared"):
+    if(CallersLinePtr == NULL && LocalIndex == 0) {                 // a call typed at the prompt, over the locals an
+        if(hashlistpointer) ClearVars(1);                           // error or a break left in a SUB or FUNCTION on the level
+        if(hashlistpointer || ContinueLocalIndex) ContinuePoint = NULL;   // this call takes ("Local variable already declared"):
     }                                                               // that call is over, and CONTINUE with it. (Not at the
                                                                     // prompt itself: CONTINUE needs them, and their loops.)
     LocalIndex++;
@@ -1354,7 +1390,6 @@ void DefinedSubFun(int isfun, char *cmd, int index, MMFLOAT *fa, long long int *
 
         // if the definition called for an array, special processing and checking will be required
        	if(DimIsEmptyParam(VREC(VarIndex)->dimtbl[0])) {
-        	int j;
             if(i >= argc1 || !*argv1[i]) error("Incompatible type: ");  // no argument for it (MM.END's, called with none):
                                                                     // argVarIndex[i] and argv1[i] were never set (0, NULL), so
                                                                     // variable 0 was read and the bytes at address 0 printed (so
@@ -1370,8 +1405,7 @@ void DefinedSubFun(int isfun, char *cmd, int index, MMFLOAT *fa, long long int *
             if(TypeMask(VREC(VarIndex)->type) != TypeMask(argtype[i])){error("Incompatible type: $", argv1[i]);}
             if((VREC(VarIndex)->type & T_STRUCT) && VREC(VarIndex)->size != argsize[i]) error("Structure type mismatch: $", argv1[i]);
             VREC(VarIndex)->val.s = NULL;
-            for(j = 0; j < MAXDIM; j++)                             // copy the dimensions of the supplied variable into our local variable
-                VREC(VarIndex)->dimtbl[j] = VREC(argVarIndex[i])->dimtbl[j];
+            ArrayParam(VREC(VarIndex), VREC(argVarIndex[i]), argval[i].s);   // the dimensions of the supplied variable for our local variable
 
         } else if(VREC(VarIndex)->type & T_STRUCT) {                // a structure, by reference: the caller's (Struct.c)
             StructParam(VarIndex, argVarIndex[i], argval[i].s, argtype[i], argsize[i], argv1[i]);
@@ -1998,6 +2032,19 @@ char tknerrmsg[80];
 // which go into the line's header, and the file's name (NULL for the main program) for messages
 int tknfile = 1, tknline = 0;
 char *tknfilename = NULL;
+// a command's other spelling in two words, at p: the text after it, else NULL. As the command table's own names it may have
+// more spaces between them, and a ':' straight after (EXIT DO: was "Unexpected text: DO", and END IF: ran END)
+static char *TwoWords(char *p, const char *w) {
+    for(; *w; w++) {
+        if(toupper(*p) != *w) return NULL;
+        p++;
+        if(*w == ' ') skipspace(p);
+    }
+    if(isnamechar(*p)) return NULL;
+    skipspace(p);
+    return p;
+}
+
 int MIPS16 tokenise(int console) {
     char *p, *op, *tp, *tknend = tknbuf + TKNBUFSIZE - 3;       // room for the three terminating zeros
     int i=0;
@@ -2183,13 +2230,13 @@ int MIPS16 tokenise(int console) {
             } else if((tp2 = checkstring(p, "PIXEL FAST")) != NULL) {
                     match_i = GetCommandValue("CLS");
                     match_p = p = tp2;
-             } else if((tp2 = checkstring(p, "ELSE IF")) != NULL) {
+             } else if((tp2 = TwoWords(p, "ELSE IF")) != NULL) {
                     match_i = GetCommandValue("ElseIf");
                     match_p = p = tp2;
-            } else if((tp2 = checkstring(p, "END IF")) != NULL) {
+            } else if((tp2 = TwoWords(p, "END IF")) != NULL) {
                     match_i = GetCommandValue("EndIf");
                     match_p = p = tp2;
-            } else if((tp2 = checkstring(p, "EXIT DO")) != NULL) {
+            } else if((tp2 = TwoWords(p, "EXIT DO")) != NULL) {
                     match_i = GetCommandValue("Exit");
                     match_p = p = tp2;
             } else if((tp2 = checkstring(p, "CAT")) != NULL) {
@@ -2583,6 +2630,16 @@ char *LineFileName(int file) {
     return "?";
 }
 
+// a string whose text's backslashes are its own (a regular expression): OPTION ESCAPE does not apply to it, but does in a
+// FUNCTION that it calls
+char *RawString(char *p) {
+    uint64_t was = EscapeOff;
+    EscapeOff |= LEVELBIT;
+    p = getstring(p);
+    EscapeOff = was;
+    return p;
+}
+
 char *getCstring(char *p) {
     char *tp;
     tp = GetTempStrMemory();                                        // this will last for the life of the command
@@ -2630,7 +2687,9 @@ int CallsFunction(char *p, int o) {
         value = true;
         if(*p == '"') {
             if((p = strchr(p + 1, '"')) == NULL) return false;
-        } else if(*p == T_VALUE) p++;                               // (Stream.h: a letter follows it)
+        } else if(*p == T_VALUE) {
+            if(*++p == T_WORKEDOUT) p += 1 + sizeof(long long int); // (else Stream.h's: a letter follows it)
+        }
         else if(isnamestartsym(*p)) {
             char *name = p;
             if(issymbol(*p)) p += symbolsize(*p);
@@ -2644,6 +2703,52 @@ int CallsFunction(char *p, int o) {
         p++;
     }
     return false;
+}
+
+/* An argument is worked out when its command comes to it, and a FUNCTION in it can do anything: close the sprite whose size
+   the command has just looked up, change the pin it is setting up. So a command that holds such things has its values
+   worked out first (getcsvalues, MMBasic.h): if an argument calls a FUNCTION, that and each before it, in their order, and
+   each is replaced by its value, as getvalue reads one. Most commands have none, and need no more than the look for it.
+   The PicoMite's. */
+void ArgsFirst(char **argv, int argc, unsigned int not) {
+    int last, i;
+    char *v;
+    for(last = argc & 1 ? argc - 1 : argc - 2; last >= 0; last -= 2)
+        if(!(last < 32 && (not & ARG_LEAVE(last / 2))) && CallsFunction(argv[last], E_END)) break;
+    if(last < 0 || *argv[0] == ',') return;                         // (with no first argument the comma is argv[0], and the places are others)
+    v = GetTempMemory((last / 2 + 1) * (4 + sizeof(long long int)));
+    for(i = 0; i <= last; i += 2, v += 4 + sizeof(long long int)) {
+        MMFLOAT f;
+        long long int i64;
+        char *s, *p = argv[i];
+        int t = T_NOTYPE;
+        if(*p == '#') p++;
+        if(*p == 0 || strspn(p, "0123456789.") == strlen(p)) continue;   // (nothing to work out)
+        if(i < 32 && ((not & ARG_LEAVE(i / 2)) || ((not & ARG_WORD(i / 2)) && !CallsFunction(p, E_END)))) continue;
+        evaluate(p, &f, &i64, &s, &t, false);
+        if(!(t & (T_NBR | T_INT | T_STR))) continue;                // (a structure)
+        if((t & T_STR) && i < last) {                               // (a variable's own, which a later FUNCTION may change)
+            char *copy = GetTempStrMemory();
+            Mstrcpy(copy, s);
+            s = copy;
+        }
+        v[0] = T_VALUE;
+        v[1] = T_WORKEDOUT;
+        v[2] = t & (T_NBR | T_INT | T_STR);
+        if(t & T_NBR) memcpy(v + 3, &f, sizeof(f));
+        else if(t & T_INT) memcpy(v + 3, &i64, sizeof(i64));
+        else memcpy(v + 3, &s, sizeof(s));
+        v[3 + sizeof(long long int)] = 0;
+        argv[i] = v;
+    }
+}
+// the value at p that ArgsFirst has put there; returns the byte after it (RBSpliceValue, Stream.c)
+char *WorkedOut(char *p, MMFLOAT *fa, long long int *ia, char **sa, int *ta) {
+    *ta = p[2];
+    if(p[2] & T_NBR) memcpy(fa, p + 3, sizeof(*fa));
+    else if(p[2] & T_INT) memcpy(ia, p + 3, sizeof(*ia));
+    else memcpy(sa, p + 3, sizeof(*sa));
+    return p + 3 + sizeof(long long int);
 }
 
 // the string s, as a copy if the expression at p can run a FUNCTION (CallsFunction). The last temporary string made is no
@@ -2976,7 +3081,7 @@ getvalue_varend:;
 			tp = strchr(p, '"');
                 int toggle=0;
                 while(p != tp){
-                    if(*p=='\\' && tp>p+1 && OptionEscape)toggle^=1;
+                    if(*p=='\\' && tp>p+1 && OptionEscape && !OffHere(&EscapeOff))toggle^=1;
                     if(toggle){
                         if(*p=='\\' && IsDigit(p[1]) && IsDigit(p[2]) && IsDigit(p[3])){
                             p++;
@@ -3617,6 +3722,7 @@ static void VarRecordsGather(void) {
 // LOAD CONTEXT: the record that the next global to be made had when it was saved. It has it again if it is free, so that
 // what holds the address of its value goes on being right: a running FOR, and the interrupts of SETPIN, IR, KEYPAD...
 static struct s_vartbl *VarWanted;
+static int CtxLevel = -1;                                           // and the level it was called at, for an error in it
 static struct s_vartbl *VarTakeWanted(void) {
     struct s_vartbl *w = VarWanted, *q, *next, *last = NULL;
     VarWanted = NULL;
@@ -4080,6 +4186,7 @@ static void __attribute__((noinline)) *findvar_body(char *p, int action, char **
                 skipspace(p);
                 if(*p == ',' || *p == ')') error("Dimensions");      // an index left out
                 p = evaluate(p, &f, &in, &s, &targ, false);         // get the value and type of the argument
+                if(targ == T_STR && (action & V_DIM_VAR)) error("Dimensions");   // (DIM a("x") made an array of whatever size "in" had)
                 if(targ == T_STR) strindex = 1;                     // an error later, with the correct message
                 if(targ == T_NBR) in = FloatToInt32(f);
                 else if(targ == T_INT && in != (int)in) error("Index out of bounds");   // a(4294967297) must not be a(1)
@@ -4256,7 +4363,7 @@ findvar_found:
     // we reached this point if no existing variable has been found
     if(action & V_NOFIND_ERR) error("Cannot find $", name);
     if(action & V_NOFIND_NULL) return NULL;
-    if((OptionExplicit || dnbr != 0) && !(action & V_DIM_VAR))
+    if(((OptionExplicit && !OffHere(&ExplicitOff)) || dnbr != 0) && !(action & V_DIM_VAR))
         error("$ is not declared", name);
     if(vtype == 0) {
         if(action & T_IMPLIED)
@@ -4618,6 +4725,12 @@ void error(char *msg, ...) {
 	ScrewUpTimer=0;
     ThreadErrorRelease();                                           // (the network, if this thread's command had it: Thread.c)
     { extern void NetErrorRelease(void); NetErrorRelease(); }       // (an error in the network's poll: Src/net/WebMite_cmm2.c)
+    { extern void XmodemOver(void); XmodemOver(); }                 // (XMODEM's file and Ctrl-C: XModem.c)
+    if(CtxLevel >= 0) {                                             // (in LOAD CONTEXT, which works at level 0)
+        LocalIndex = CtxLevel;
+        CtxLevel = -1;
+        VarWanted = NULL;
+    }
     {   // a command's #n output ends with it, unless ON ERROR SKIP carries on inside it (the PicoMite's error())
         extern volatile int ConsoleRedirect;
         extern int ConsoleRedirectDepth;
@@ -4743,8 +4856,10 @@ void error(char *msg, ...) {
         while(ConsoleTxBufHead != ConsoleTxBufTail && HAL_GetTick() - t < 500) {}
         SoftReset();
     }
+    if(calls) LocalIndex = level;                                   // the level of the statement that made them (CONTINUE's too)
     if(OptionErrorSkip) {
-    	if(calls) LocalIndex = level;                               // the level of the statement that made them
+    	EscapeOff &= LEVELBIT - 1;                                  // (its own argument's and deeper ones': RawString)
+    	ExplicitOff &= LEVELBIT - 1;
     	SCB_CleanInvalidateDCache();
     	errpos=0;
         LoaderError(ErrNext);                                       // (from inside a loadable program: it is ended first)
@@ -4855,6 +4970,45 @@ void EraseAllowed(void) {
 void LiveFromHere(void) {
     LiveCalls = gosubindex;
     LiveLocals = hashlistpointer;
+}
+/* ERASE, REDIM and CLEAR, and the contexts: what goes on after its command with the address of a variable of the program (see
+   RequireGlobal) went on in the memory given back, which could be another variable's by then: refused until that has ended.
+   Each asks Kept of the addresses it has. The PicoMite's. */
+static uint32_t KeptAt, KeptSize;
+int Kept(const volatile void *q) {
+    return (uint32_t)q - KeptAt < KeptSize;
+}
+static const char *KeptBy(void) {
+    const char *by;
+    if(MathKeeps()) return "PID";
+    if(AudioKeeps()) return "PLAY";
+    if(TCPClientKeeps()) return "WEB";
+    if((by = ExtKeeps()) != NULL) return by;
+    if((by = AdcKeeps()) != NULL) return by;
+    if(GuiKeeps()) return "GUI LISTBOX";
+    return NULL;
+}
+static const char *KeptIn(int slot) {                               // what uses the global in that slot
+    const char *by;
+    struct s_vartbl *r = VREC(slot);
+    if(!VarRecordReal(r)) return NULL;
+    KeptAt = (uint32_t)r;
+    KeptSize = sizeof(*r);
+    if((by = KeptBy()) != NULL) return by;
+    if(!VarOwnsBlock(r)) return NULL;
+    KeptAt = (uint32_t)r->val.s;
+    KeptSize = MemSize(r->val.s);
+    return KeptBy();
+}
+void NotKept(int slot, char *name) {
+    const char *by = KeptIn(slot);
+    if(by) error("$ is in use by $", name, by);
+}
+void NoneKept(void) {                                               // (CLEAR: any variable at all)
+    const char *by;
+    KeptAt = 1;
+    KeptSize = 0xFFFFFFFF;
+    if((by = KeptBy()) != NULL) error("A variable is in use by $", by);
 }
 int VarInUse(int slot, int from) {                                  // a global's slot: does a running SUB's parameter point at it
     struct s_vartbl *r = VREC(slot);
@@ -5116,12 +5270,17 @@ void FloatToStr(char *p, MMFLOAT f, int m, int n, unsigned char ch) {
         exp = 0;
     else
         exp = floor(log10(fabs(f)));                             // get the exponent part
-    if(((fabs(f) < 0.0001 || fabs(f) >= 1000000) && f != 0 && n == STR_AUTO_PRECISION) || n < 0 || fabs(f) >= 9223372036854775808.0) {
+    if(((fabs(f) < 0.0001 || fabs(f) >= 1000000) && f != 0 && n == STR_AUTO_PRECISION) || n < 0 || f >= 9223372036854775808.0 || f < -9223372036854775808.0) {
                                                                     // (2^63: the digits before the point go through a 64 bit integer, #30)
         // we must use scientific notation
-        f /= pow(10, exp);                                         // scale the number to 1.2345
-        if(f >= 10) { f /= 10; exp++; }
+        if(exp < -300) {                                            // (10 ^ -308 is the smallest that has all its digits: in
+            f *= 1e300;                                             // two steps below that. PRINT 5E-324 was INFe-323)
+            f /= pow(10, exp + 300);
+        } else
+            f /= pow(10, exp);                                      // scale the number to 1.2345
         if(n < 0) n = -n;                                           // negative indicates always use exponantial format
+        // 10 (log10 was a hair low), or 10 once it is rounded to the digits shown: 9.99999999999E20 was 10e+20
+        if(fabs(f) + 0.5 / pow(10, n == STR_AUTO_PRECISION ? STR_SIG_DIGITS : n) >= 10) { f /= 10; exp++; }
         FloatToStr(p, f, m, n, ch);                                 // recursively call ourself to convert that to a string
         p = p + strlen(p);
         *p++ = 'e';                                                 // add the exponent
@@ -5256,7 +5415,8 @@ void MIPS16 ClearVars(int level) {
 
     if(level != 0) return;
 
-    forindex = doindex = 0;
+    ContinuePoint = NULL;                                           // (typed at the prompt: a program that stopped cannot go on
+    forindex = doindex = 0;                                         // without its variables)
     LocalIndex = 0;                                                 // signal that all space is to be cleared
     ClearTempMemory();                                              // clear temp string space
     // we can now delete all variables by zeroing the counters
@@ -5439,6 +5599,22 @@ void MIPS16 ClearRuntimeKeepGlobals(void) {
 #define CONTEXT_MAGIC1 0x31585443                                   // "CTX1", RC7's and before: without
 struct s_ctxhead { uint32_t magic; int count, optionbase, dimused; };
 
+// a TYPE as the file has it: what its members are and where, 0 for another variable's type. (One of the same size but with
+// other members was taken, and its values were nonsense.)
+static uint32_t CtxTypeSum(int type, int st) {
+    uint32_t sum = FNV_offset_basis;
+    if(!(type & T_STRUCT) || st >= g_structcnt) return 0;
+    for(int i = 0; i < g_structtbl[st]->num_members; i++) {
+        struct s_structmember *m = &g_structtbl[st]->members[i];
+        for(const char *s = m->name; *s; s++) sum = (sum ^ *s) * FNV_prime;
+        sum = (sum ^ m->type) * FNV_prime;
+        sum = (sum ^ ((m->type & T_STRUCT) ? CtxTypeSum(T_STRUCT, m->size) : m->size)) * FNV_prime;
+        sum = (sum ^ m->offset) * FNV_prime;
+        for(int d = 0; d < MAXDIM; d++) sum = (sum ^ m->dimtbl[d]) * FNV_prime;
+    }
+    return sum;
+}
+
 // a global SAVE CONTEXT writes
 static int CtxSaved(struct s_vartbl *r) {
     return VarRecordReal(r) && r->name[0] && r->type != T_NOTYPE && r->type != T_BLOCKED && !(r->type & T_PTR) && !DimIsEmptyParam(r->dimtbl[0]);
@@ -5504,6 +5680,7 @@ static void CtxDelete(int slot) {
 // of them as an argument. f is the file to close first, or NULL
 static void CtxMayDelete(const uint32_t *stays, FIL *f) {
     char name[MAXVARLEN + 1] = "";
+    const char *by;
     for(int i = MAXLOCALVARS, k; i < MAXVARS; i++) {
         k = i - MAXLOCALVARS;
         if(!VarRecordReal(VREC(i)) || (stays && (stays[k >> 5] >> (k & 31) & 1))) continue;
@@ -5511,6 +5688,11 @@ static void CtxMayDelete(const uint32_t *stays, FIL *f) {
             if(f) f_close(f);
             strncpy(name, VREC(i)->name, MAXVARLEN);
             error("$ is in use by a subroutine", name);
+        }
+        if((by = KeptIn(i)) != NULL) {                              // (or what goes on by itself: Kept)
+            if(f) f_close(f);
+            strncpy(name, VREC(i)->name, MAXVARLEN);
+            error("$ is in use by $", name, by);
         }
         if(ContinuePoint && VarInUse(i, 0)) ContinuePoint = NULL;   // (typed at the prompt: that SUB cannot go on)
     }
@@ -5548,6 +5730,8 @@ int SaveContext(void) {
         CtxXfer(&f, r, sizeof(*r), 1);
         CtxXfer(&f, &n, sizeof(n), 1);                              // (its data's length: a TYPE of another size is caught)
         CtxXfer(&f, &r, sizeof(r), 1);                              // (and where it is)
+        uint32_t sum = CtxTypeSum(r->type, r->size);
+        CtxXfer(&f, &sum, sizeof(sum), 1);                          // (and what its TYPE's members are)
         if(n > 0) CtxXfer(&f, r->val.s, n, 1);
     }
     CtxCheck(&f, f_close(&f));
@@ -5556,10 +5740,19 @@ int SaveContext(void) {
 
 // the next global of the file: its record, its data's length, and where its record was (NULL: a CTX1 file)
 static void CtxNext(FIL *f, struct s_ctxhead *h, struct s_vartbl *r, int *len, struct s_vartbl **at) {
+    uint32_t sum;
     *at = NULL;
     CtxXfer(f, r, sizeof(*r), 0);
     CtxXfer(f, len, sizeof(*len), 0);
-    if(h->magic == CONTEXT_MAGIC) CtxXfer(f, at, sizeof(*at), 0);
+    if(h->magic == CONTEXT_MAGIC) {
+        CtxXfer(f, at, sizeof(*at), 0);
+        CtxXfer(f, &sum, sizeof(sum), 0);
+        if(sum != CtxTypeSum(r->type, r->size)) {
+            f_close(f);
+            r->name[MAXVARLEN - 1] = 0;
+            error("$ is not as it was saved (its TYPE?)", r->name);
+        }
+    }
 }
 
 // where the global that the file has as r was, for it to be made there again: but not if another variable's FOR counts there
@@ -5631,6 +5824,7 @@ void RestoreContext(int keep) {
     SymBindResetGlobals();
     varcnt = Globalvarcnt + Localvarcnt;
     OptionBase = h.optionbase;
+    CtxLevel = SaveLocalIndex;                                      // (an error from here on puts it back: error())
     LocalIndex = 0;                                                 // findvar makes globals, past any local of the same name
     CtxCheck(&f, f_lseek(&f, start));
     for(i = 0; i < h.count; i++) {
@@ -5668,6 +5862,7 @@ void RestoreContext(int keep) {
         v->type = r.type & (T_NBR | T_INT | T_STR | T_STRUCT | T_IMPLIED | T_CONST);
     }
     LocalIndex = SaveLocalIndex;
+    CtxLevel = -1;
     DimUsed = h.dimused;
     CtxCheck(&f, f_close(&f));
     if(!keep) f_unlink(CONTEXT_FILE);

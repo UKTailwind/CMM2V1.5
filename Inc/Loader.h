@@ -56,4 +56,7 @@ extern int TTSSpeech(char *tp);                    // PLAY TTS: 0 if it is for S
 extern void TTSCheck(void);                        // the routine checks', while TTSOn is set
 extern void TTSStopped(void);                      // CloseAudio's, of its sound
 extern void TTSDrop(void);                         // the module gone
+extern char *TTSDue(void);                         // the interrupt SUB of a text that has been said, still to be called, or NULL
+extern void TTSTaken(void);                        // it is called now (check_interrupt's)
+extern void TTSNoneDue(void);                      // and none of them is to be
 #endif

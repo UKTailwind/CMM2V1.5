@@ -364,7 +364,7 @@ static int SaveImageRLE(int fnbr, int x, int y, int w, int h, char *line) {
 }
 
 void OPTSIZE cmd_save(void) {
-    int fnbr;
+    int fnbr = 0;
     unsigned int nbr;
     char *p, *pp, *flinebuf;
     int x,y,w,h, filesize;
@@ -383,14 +383,13 @@ void OPTSIZE cmd_save(void) {
         if(SaveContext() && clear) ClearGlobals();                  // (not if there was no card to save them on)
         return;
     }
-    fnbr = FindFreeFileNbr();
+    // (the file's number is chosen after its name and the other arguments: a FUNCTION in them can open a file)
     if((p = checkstring(cmdline, "IMAGE")) != NULL || (p = checkstring(cmdline, "COMPRESSED IMAGE")) != NULL){
     	getargs(&p,9,",");
         if((void *)ReadBuffer == (void *)DisplayNotSet) error("SAVE IMAGE not available on this display");
         pp = getFstring(argv[0]);
         if(argc!=1 && argc!=9)error("Syntax");
         if(strchr(pp, '.') == NULL) strcat(pp, ".BMP");
-        if(!BasicFileOpen(pp, fnbr, FA_WRITE | FA_CREATE_ALWAYS)) return;
         if(argc==1){
         	x=0; y=0; h=maxH; w=maxW;
         } else {
@@ -401,6 +400,8 @@ void OPTSIZE cmd_save(void) {
     		if(optiony) y=maxH-y-h;                                 // Y axis up: the area from y up, as BOX draws it (x was mirrored
     		                                                        // too, and the area below y saved)
         }
+        fnbr = FindFreeFileNbr();                                   // (after x, y, w and h: an error in them emptied the old file)
+        if(!BasicFileOpen(pp, fnbr, FA_WRITE | FA_CREATE_ALWAYS)) return;
     	int savey=optiony;
     	optiony=0;
         flinebuf = GetTempMemory(maxW * 4);
@@ -446,6 +447,7 @@ void OPTSIZE cmd_save(void) {
         	h=getint(argv[8],1,maxH-y);
     		if(optiony) y=maxH-y-h;                                 // (Y axis up: the area from y up, as SAVE IMAGE)
         }
+        fnbr = FindFreeFileNbr();
         if(!BasicFileOpen(pp, fnbr, FA_WRITE | FA_CREATE_ALWAYS)) return;
     	int savey=optiony;
     	optiony=0;
@@ -465,9 +467,10 @@ void OPTSIZE cmd_save(void) {
 		uint32_t address=(GetPeekAddr(argv[2]) & 0b11111111111111111111111111111100);
 		uint32_t size=getint(argv[4],1,0x7FFFFFFF);
 		for(uint32_t i=address;i<address+size;i++)if(!PEEKRANGE(i)) error("Address");
+		fnbr = FindFreeFileNbr();
 		if(!BasicFileOpen(pp, fnbr, FA_WRITE | FA_CREATE_ALWAYS)) return;
 		f_write(FileTable[fnbr].fptr,  (char *)address, size, &nbr);
-		if(nbr!=size)error("File write error");
+		if(nbr!=size){ ForceFileClose(fnbr); error("File write error"); }
     } else {
     	error("Syntax");
     }
@@ -646,7 +649,6 @@ void importfile(char *pp, char *tp, char **p, uint32_t buf, int convertdebug){
     int ignore=0;
 	char *fname, *sbuff, *op, *ip;
     int c, f, slen, data;
-    fnbr = FindFreeFileNbr();
     char  *q;
     if((q=strchr(tp,34)) == 0) error("Syntax");
     q++;
@@ -661,6 +663,7 @@ void importfile(char *pp, char *tp, char **p, uint32_t buf, int convertdebug){
 		strcpy(qq,pp);strcat(qq,fname);
 	}
 	else strcpy(qq,fname);
+	fnbr = FindFreeFileNbr();
 	BasicFileOpen(qq, fnbr, FA_READ);
     while(!FileEOF(fnbr)) {
     	int toggle=0, len=0;// while waiting for the end of file
@@ -1153,7 +1156,7 @@ void cmd_load(void) {
 	    fnbr = FindFreeFileNbr();
 		if(!BasicFileOpen(pp, fnbr, FA_READ)) return;
 		f_read(FileTable[fnbr].fptr,  (char *)address, size, &nbr);
-		if(nbr!=size)error("File read error");
+		if(nbr!=size){ ForceFileClose(fnbr); error("File read error"); }
 	    FileClose(fnbr);
 	    return;
 	}
@@ -2690,6 +2693,7 @@ int FileTry(int (*fn)(void *), void *arg) {
 // it will NOT generate an error
 void ForceFileClose(int fnbr) {
     if(fnbr && FileTable[fnbr].fptr != NULL){
+        { extern unsigned char WebPageFile[]; WebPageFile[fnbr] = 0; }   // (WEB TRANSMIT PAGE's: MMtcpserver.c)
         if(fnbr == LptFnbr) LptFnbr = 0;                            // (LPT1:'s: nothing is printed unless CLOSE does it)
         FSerror = f_close(FileTable[fnbr].fptr);
         FreeMemorySafe((void *)(char *)&FileTable[fnbr].fptr);

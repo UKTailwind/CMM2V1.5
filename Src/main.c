@@ -689,7 +689,7 @@ if(_excep_code == RESTART_BOOT0){
   xchg_byte=(SDspeedRun==0 ? xchg_bitbang : xchg_spi);
   xmit_byte_multi=(SDspeedRun==0 ? xmit_bitbang_multi : xmit_spi_multi);
   rcvr_byte_multi=(SDspeedRun==0 ? rcvr_bitbang_multi : rcvr_spi_multi);
-  RAMBASE=(0x30008000 + MRoundUp(Option.MaxCtrls * sizeof(struct s_ctrl)));
+  RAMBASE=(0x30008000 + MRoundUp((Option.MaxCtrls ? Option.MaxCtrls + 1 : 0) * sizeof(struct s_ctrl)));   // (from 0, not used, to MaxCtrls)
   memset(blitbuff, 0, sizeof(blitbuff));                          // out of DTCM, in D2 RAM (.d2free): not zeroed by the
   memset(noisetable, 0xFF, sizeof(noisetable));                   // start-up code (noisetable's 0xFFFF: not yet made)
   goto skip;
@@ -957,11 +957,22 @@ if(setjmp(mark) != 0) {
 	  MMPrintString("\r\n");
 	  ThreadsStoppedShow();                                         // where each thread was (Thread.c)
     // we got here via a long jump which means an error or CTRL-C or the program wants to exit to the command prompt
-    ContinuePoint = nextstmt;                                   // in case the user wants to use the continue command
-    ContinueLocalIndex = LocalIndex;                            // (and the level it goes on at: in a SUB, its own)
-    if(hadthreads) ContinuePoint = NULL;                        // (nor a program that had threads: their stacks have gone)
-    if(ProgMemory != ProgFlash) ContinuePoint = NULL;           // (but not a flash slot's program: ProgMemory goes back to
-    SlotProgramLeave();                                         // program memory, ImageSlots.c)
+    // Where CONTINUE goes on: the program's place. A command typed at the prompt comes here too (an error in it, LIST, FILES),
+    // whose place is in the prompt's own line: it leaves the program's. A line of EXECUTE's that stopped the program cannot go on
+    if(!ErrorInPrompt) {
+        if(RBInImage(nextstmt)) {
+            ContinuePoint = nextstmt;
+            ContinueLocalIndex = LocalIndex;                    // (and the level it goes on at: in a SUB, its own)
+            ContinueLine = CurrentLinePtr;
+            for(int k = LiveCalls; k < gosubindex; k++)
+                if(gosubstack[k] == NULL) ContinuePoint = NULL; // (in a FUNCTION: the statement that called it is gone, and
+                                                                // the program ended at its END FUNCTION)
+            if(ProgMemory != ProgFlash) ContinuePoint = NULL;   // (nor a flash slot's program: ProgMemory goes back to
+                                                                // program memory, ImageSlots.c)
+        } else if(CurrentLinePtr) ContinuePoint = NULL;
+        if(hadthreads) ContinuePoint = NULL;                    // (nor a program that had threads: their stacks have gone)
+    }
+    SlotProgramLeave();
     *tknbuf = 0;                                                // we do not want to run whatever is in the token buffer
     {   // a call whose arguments were being processed (a CTRL-C in them) is gone: a later error must not free its block
         extern uint32_t DefinedSubFunMem;
@@ -1054,6 +1065,7 @@ if(Option.sleep)SleepTimer=Option.sleep*1000*60;
       LocalIndex = 0;                                             // this should not be needed but it ensures that all space will be cleared
       ClearTempMemory();                                           // clear temp string space (might have been used by the prompt)
       CurrentLinePtr = NULL;                                      // do not use the line number in error reporting
+      nextstmt = tknbuf;                                          // (a Ctrl-C at the prompt comes to the landing with it)
       LiveFromHere();                                             // (ERASE and REDIM: the program's calls are over)
       if(MMCharPos > 1) MMPrintString("\r\n");                    // prompt should be on a new line
       if(StackLow) {                                              // the stack reached its last 1K above its floor since
@@ -1100,6 +1112,7 @@ if(Option.sleep)SleepTimer=Option.sleep*1000*60;
               MMPrintString("> ");                            // print the prompt
           }
           ErrorInPrompt = false;
+          *inpbuf = 0;                                            // (a number MM.PROMPT printed, or the PIN: the line begins empty)
           EditInputLine();
 //	      MMPrintString(inpbuf);PRet();
           InsertLastcmd(inpbuf);                                  // save in case we want to edit it later
@@ -3520,7 +3533,7 @@ void SerialConsolePutC(int c) {
 	    return p;
 	}
 	void putConsole(int c) {
-	    if(ConsoleRedirect) {
+	    if(ConsoleRedirect && ExecDepth <= ConsoleRedirectDepth) {      // (not what a FUNCTION in LIST ALL #n's file name prints)
 	        MMfputc((char)c, ConsoleRedirect);
 	        return;
 	    }
@@ -3912,6 +3925,9 @@ void MM_Delay(int n){
 	}
 }
 void SoftReset(void){
+	// what waits for the serial console goes first (OPTION WEB ... and others printed a line and lost the end of it): not in
+	// an interrupt, WATCHDOG's, where nothing would send it
+	for(uint32_t t = HAL_GetTick(); __get_IPSR() == 0 && ConsoleTxBufHead != ConsoleTxBufTail && HAL_GetTick() - t < 500; ) {}
 	_reset_magic = SOFTRESET_MAGIC;
 	NVIC_SystemReset();
 }
@@ -4753,6 +4769,19 @@ static void GetLineTail(int n) {
     }
 }
 
+// the prompt again, with a line in inpbuf already (Shift-F5). A number that MM.PROMPT prints is made in inpbuf, and its INPUT
+// and EVAL use it too: the line is kept meanwhile
+static void __attribute__((noinline)) PromptAgain(void) {
+    char line[STRINGSIZE];
+    if(FindSubFun("MM.PROMPT", 0) < 0) {
+        MMPrintString("> ");
+        return;
+    }
+    strcpy(line, inpbuf);
+    ExecuteProgram("MM.PROMPT\0");
+    strcpy(inpbuf, line);
+}
+
 void OPTSIZE EditInputLine(void) {
     char *p = NULL;
     char buf[MAXKEYLEN + 3];
@@ -4763,6 +4792,7 @@ void OPTSIZE EditInputLine(void) {
     int maxW=PageTable[WritePage].xmax;
 
     maxchars = maxW / (gui_font_width);
+    if(maxchars > MAXSTRLEN) maxchars = MAXSTRLEN;                                      // (a small font on a wide mode: inpbuf's size)
     if(strlen(inpbuf) >= maxchars) {
         MMPrintString(inpbuf);
         error("Line is too long to edit");
@@ -4893,7 +4923,9 @@ void OPTSIZE EditInputLine(void) {
                 case 0xb5:  CurrentX = CurrentY = 0;                                            // Shift-F5: clear the screen and the terminal
                             ClearScreen(gui_bcolour);
                             SerUSBPutS("\0337\033[2J\033[H");
-                            MMPrintString("> ");
+                            PromptAgain();
+                            MMPrintString(inpbuf);                                          // (what was typed is still in the line)
+                            CharIndex = strlen(inpbuf);
                             break;
                 case 0xb6:  setterminal();                                                      // Shift-F6: the terminal's setup
                             SerUSBPutS("> ");

@@ -66,6 +66,8 @@ char *RunStream(char *p);      // run from p; returns where the text loop carrie
 // (never program text: tokenise turns control characters into spaces);
 // getvalue reads one with RBSpliceValue.
 #define T_VALUE 0x10
+#define T_WORKEDOUT '!'          // after T_VALUE: its type and the value itself follow (ArgsFirst, MMBasic.c)
+char *WorkedOut(char *p, MMFLOAT *fa, long long int *ia, char **sa, int *ta);
 char *RBSpliceValue(char *p, MMFLOAT *fa, long long int *ia, char **sa, int *ta);
 
 #endif /* __STREAM_H */

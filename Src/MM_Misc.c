@@ -60,6 +60,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "MMBasic_Includes.h"
 #include "Hardware_Includes.h"
+#include "Loader.h"
 #include <time.h>
 #include "upng.h"
 #include "CMMfontZero.h"
@@ -865,7 +866,10 @@ void fun_epoch(void){
 		tm->tm_min = minute;
 		tm->tm_sec = second;
 	}
+	    int day_ = tm->tm_mday, month_ = tm->tm_mon;
 	    time_t timestamp = timegm(tm); /* See README.md if your system lacks timegm(). */
+	    tm = gmtime(&timestamp);
+	    if(tm->tm_mday != day_ || tm->tm_mon != month_) error("Invalid date");   // (31-02 was the 3rd of March)
 	    iret=timestamp;
 	    targ = T_INT;
 }
@@ -1457,10 +1461,8 @@ void fun_LInstr(void){
     getargs(&ep, 7, ",");
     if(argc < 3 || argc > 7) error("Argument count");
     int64_t start;
-    int tmp = OptionEscape;
-    if(argc == 7) OptionEscape = 0;                                 // (a regular expression has its own \ sequences)
-    Mstrcpy(srch, getstring(argv[2]));                              // (first: a FUNCTION in start can change its variable)
-    OptionEscape = tmp;
+    Mstrcpy(srch, argc == 7 ? RawString(argv[2]) : getstring(argv[2]));   // (a regular expression has its own \ sequences;
+                                                                    // first: a FUNCTION in start can change its variable)
     if(argc >= 5 && *argv[4]) start = getinteger(argv[4]) - 1;
     else start = 0;
     j = (parseintegerarray(argv[0], &src, 2, 1, NULL, false, NULL) - 1);
@@ -2278,6 +2280,7 @@ void fun_day(void) {
         tm->tm_sec = 0;
         time_of_day = timegm(tm);
         tm=gmtime(&time_of_day);
+        if(tm->tm_mday != d || tm->tm_mon != m - 1) error("Invalid date");   // (31-02 was the 3rd of March's)
         i=tm->tm_wday;
         if(i==0)i=7;
         sret = GetTempStrMemory();                                  // (after the argument, which changes sret)
@@ -2417,8 +2420,8 @@ void cmd_settick(void){
     if(period == 0) {
         TickInt[irq] = NULL;                                        // turn off the interrupt
     } else {
-        TickPeriod[irq] = period;
         TickInt[irq] = GetIntAddress(argv[2]);                      // get a pointer to the interrupt routine
+        TickPeriod[irq] = period;                                   // (after it: with an error in the name nothing is changed)
         TickTimer[irq] = 0;                                         // set the timer running
         TickActive[irq]=1;
 
@@ -3340,7 +3343,8 @@ void OPTSIZE fun_info(void){
 		char *lp = checkstring(tp, "LOCK");                         // THREAD LOCK k: the thread that has lock k, -1 none
 		char *ap = checkstring(tp, "ARG");                          // THREAD ARG n: a thread's own call asks for its
 		if(ap) {                                                    // arguments by it (Thread.c, CallText), of any type
-			targ = ThreadArg(getinteger(ap), &iret, &fret, sret);
+			int n = getinteger(ap);                                 // (before sret is read)
+			targ = ThreadArg(n, &iret, &fret, sret);
 			return;
 		}
 		if(checkstring(tp, "FREE")) iret = LargestFreeOnHeap();        // THREAD FREE: the largest block a thread's record can
@@ -3686,11 +3690,13 @@ void cmd_poke(void) {
     if((p = checkstring(argv[0], "VAR"))) {
 		pp = findvar(p, V_FIND | V_EMPTY_OK | V_NOFIND_ERR);
         if(VREC(VarIndex)->type & T_CONST) error("Cannot change a constant");
-    	*((char *)pp + (unsigned int)getinteger(argv[2])) = getinteger(argv[4]);
+        unsigned int off = getinteger(argv[2]);                     // (in this order)
+        *((char *)pp + off) = getinteger(argv[4]);
         return;
     }
     // the default is the old syntax of:   POKE hiaddr, loaddr, byte
-    *(char *)(((int)getinteger(argv[0]) << 16) + (int)getinteger(argv[2])) = getinteger(argv[4]);
+    int hi = getinteger(argv[0]), lo = getinteger(argv[2]);         // (in this order)
+    *(char *)((hi << 16) + lo) = getinteger(argv[4]);
 }
 
 
@@ -3855,7 +3861,8 @@ void fun_peek(void) {
     }
 
     // default action is the old syntax of  b = PEEK(hiaddr, loaddr)
-	iret = *(char *)(((int)getinteger(argv[0]) << 16) + (int)getinteger(argv[2]));
+	int hi = getinteger(argv[0]), lo = getinteger(argv[2]);         // (in this order)
+	iret = *(char *)((hi << 16) + lo);
     targ = T_INT;
 }
 
@@ -4233,6 +4240,11 @@ __attribute__((noinline)) char *IntScan(void) {
 		intaddr = KeyInterrupt;									    // set the next stmt to the interrupt location
 		return intaddr;
 	}
+    if(TTSDue() != NULL && IntMay(TTSDue())) {                      // a text of PLAY TTS has been said (TTS.c)
+        intaddr = TTSDue();
+        TTSTaken();
+        return intaddr;
+    }
     if(WAVInterrupt != NULL && WAVcomplete && IntMay(WAVInterrupt)) {
         WAVcomplete=false;
 		intaddr = WAVInterrupt;									    // set the next stmt to the interrupt location

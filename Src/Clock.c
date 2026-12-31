@@ -422,7 +422,8 @@ void ClockBootNTP(void) {
     extern bool optionsuppressstatus;
     extern uint32_t DefinedSubFunMem;
     jmp_buf save;
-    int skip = OptionErrorSkip, en = MMerrno;
+    int skip = OptionErrorSkip, en = MMerrno, depth = ExecDepth;
+    uint64_t noescape = EscapeOff, noexplicit = ExplicitOff;        // (error() takes them away)
     bool quiet = optionsuppressstatus;
     uint32_t sub = DefinedSubFunMem;
     char *msg = MMErrMsg;
@@ -437,8 +438,12 @@ void ClockBootNTP(void) {
     OptionErrorSkip = 1;
     DefinedSubFunMem = 0;
     optionsuppressstatus = 1;
+    ExecDepth = depth + 1;                  // (deeper than the WEB command that waits for the join: a failure here does not end that)
     if(setjmp(ErrNext) == 0) NtpSetClock(5000);
     else failed = 1;
+    ExecDepth = depth;
+    EscapeOff = noescape;
+    ExplicitOff = noexplicit;
     memcpy(ErrNext, save, sizeof(jmp_buf));
     optionsuppressstatus = quiet;
     if(failed) {

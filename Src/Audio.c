@@ -1219,11 +1219,22 @@ void setnoise(void){
 void ConfigSoundOutputs(void){
     if(HAL_TIM_Base_Start_IT(&htim4)!=HAL_OK)error("Starting audio timer");
 }
+// PLAY's test, after all of its arguments have been worked out (a FUNCTION in them can play a sound too): nothing is
+// playing, or only a or b, which the new one takes the place of
+static void PlayFree(int a, int b){
+	if(!(CurrentlyPlaying == P_NOTHING || CurrentlyPlaying == a || CurrentlyPlaying == b)) error("Sound output in use");
+}
+// and the new one's interrupt; NULL: a finished sound's must not fire at its end
+static void PlaySetInt(char *routine){
+	WAVInterrupt = NULL;
+	WAVcomplete = 0;
+	WAVInterrupt = routine;
+	if(routine) IntSignal();
+}
 void cmd_tts(char *pp){
     	char *tts;
         int i,phonetic = 0;
         char *tp;
-        if(CurrentlyPlaying != P_NOTHING) error("Sound output in use");
         if((tp = checkstring(pp, "PHONETIC"))) {
             phonetic = 1;
         } else tp=pp;
@@ -1232,21 +1243,16 @@ void cmd_tts(char *pp){
 			if(!(argc & 1)) error("Argument count");
 			tts = getCstring(argv[0]);
 			if(strlen(tts) > 254) tts[254] = 0;                     // (the end mark and a zero are put after it)
-			speed = 72;
-			pitch = 64;
-			mouth = 128;
-			throat = 128;
+			int set[4] = {72, 64, 128, 128};
+			for(i = 0; i < 4; i++) if(argc > i * 2 + 1 && *argv[i * 2 + 2]) set[i] = getint(argv[i * 2 + 2], 1, 255);
+			char *ia = argc == 11 ? GetIntAddress(argv[10]) : NULL;     // get the interrupt location
+			PlayFree(P_NOTHING, P_NOTHING);                             // (set now: a FUNCTION in them can speak too)
+			PlaySetInt(ia);
+			speed = set[0];
+			pitch = set[1];
+			mouth = set[2];
+			throat = set[3];
 			WAV_fnbr=0;
-			if(argc > 1 && *argv[2]) speed = getint(argv[2], 1, 255);
-			if(argc > 3 && *argv[4]) pitch = getint(argv[4], 1, 255);
-			if(argc > 5 && *argv[6]) mouth = getint(argv[6], 1, 255);
-			if(argc > 7 && *argv[8]) throat = getint(argv[8], 1, 255);
-			WAVInterrupt = NULL;
-			WAVcomplete = 0;
-			if(argc == 11) {
-				WAVInterrupt = GetIntAddress(argv[10]);					// get the interrupt location
-				IntSignal();
-			}
 //			for(i=0; tts[i] != 0; i++) tts[i] = toupper((int)tts[i]);
 			if (!phonetic)
 			{
@@ -1318,7 +1324,7 @@ void CloseAudio(int all){
 	swingbuf = nextbuf = playreadcomplete = 0;
 	swingbufe = nextbufe = playreadcompletee = 0;
 	if(was_playing >= P_SPEECH) TTSStopped();                       // (PLAY TTS's module: TTS.c)
-	if(all) { WAVInterrupt = NULL; EFFECTInterrupt = NULL; EFFECTcomplete = false; }                                      // (a track change keeps it: the last track fires it)
+	if(all) { WAVInterrupt = NULL; EFFECTInterrupt = NULL; EFFECTcomplete = false; TTSNoneDue(); }                                      // (a track change keeps it: the last track fires it)
 	ForceFileClose(WAV_fnbr);
 	WAV_fnbr = 0;                                                   // (closed: a later close must not take the file that
 	                                                                // number goes to next, as RUN "x.app"'s did)
@@ -1404,13 +1410,25 @@ void i2convert(int16_t *ibuff, int16_t *sbuff, int count){
 		ibuff[i+1]=(int16_t)(((float)sbuff[i+1]*(float)mapping[vol_right]/4000.0));
 	}
 }
+// the file of PLAY WAV, FLAC, MP3, EFFECT or MODFILE: WAV_fnbr is its number, and 0 again as soon as it is closed (a later
+// close took the file of the program's that had been given the number since)
+static void AudioFileClose(void){
+    ForceFileClose(WAV_fnbr);
+    WAV_fnbr = 0;
+}
+static int AudioFileOpen(char *p){
+    AudioFileClose();
+    int n = FindFreeFileNbr();
+    if(!BasicFileOpen(p, n, FA_READ)) return 0;
+    WAV_fnbr = n;
+    return 1;
+}
 void wavcallback(char *p){
     if(strchr(p, '.') == NULL) strcat(p, ".WAV");
     if(CurrentlyPlaying == P_WAV){
     	CloseAudio(0);
     }
-    WAV_fnbr = FindFreeFileNbr();
-    if(!BasicFileOpen(p, WAV_fnbr, FA_READ)) return;
+    if(!AudioFileOpen(p)) return;
     strncpy(WAVfilename, p, sizeof(WAVfilename) - 1);
 	drwav_allocation_callbacks allocationCallbacks;
 	int myData;
@@ -1419,14 +1437,14 @@ void wavcallback(char *p){
     allocationCallbacks.onRealloc = my_realloc;
     allocationCallbacks.onFree    = my_free;
     if(!drwav_init(&mywav,(drwav_read_proc)onRead, (drwav_seek_proc)onSeek, (drwav_tell_proc)onTell, NULL, &allocationCallbacks)) {
-        ForceFileClose(WAV_fnbr);
+        AudioFileClose();
         error("Not a WAV file it can play");
     }
     if(mywav.sampleRate>96000 || mywav.sampleRate == 0 || mywav.channels == 0 || mywav.channels > 2) {   // (0s: #23)
         const char *e = (mywav.channels == 0 || mywav.channels > 2) ? "Only mono or stereo" :
                         mywav.sampleRate == 0 ? "Not a WAV file it can play" : "Max 96KHz sample rate";
         drwav_uninit(&mywav);
-        ForceFileClose(WAV_fnbr);
+        AudioFileClose();
         error((char *)e);
     }
 //        PInt(mywav.channels);MMPrintString(" Channels\r\n");
@@ -1463,13 +1481,12 @@ void mp3callback(char *p){
     	CloseAudio(0);
     }
     if(strchr(p, '.') == NULL) strcat(p, ".mp3");
-    WAV_fnbr = FindFreeFileNbr();
-    if(!BasicFileOpen(p, WAV_fnbr, FA_READ)) return;
+    if(!AudioFileOpen(p)) return;
     strncpy(WAVfilename, p, sizeof(WAVfilename) - 1);
     mymp3 = GetMemory(sizeof(drmp3));                                // (freed by CloseAudio)
     if(drmp3_init(mymp3, (drmp3_read_proc)onRead, (drmp3_seek_proc)onSeek, (drmp3_tell_proc)onTell, NULL, NULL,  &allocationCallbacks)==DRMP3_FALSE) {
         FreeMemorySafe((void **)&mymp3);
-        ForceFileClose(WAV_fnbr);
+        AudioFileClose();
         error("Mp3 init");
     }
     FreeMemorySafe((void *)&sbuff1);
@@ -1501,8 +1518,7 @@ void flaccallback(char *p){
     	CloseAudio(0);
     }
 	if(strchr(p, '.') == NULL) strcat(p, ".FLAC");
-	WAV_fnbr = FindFreeFileNbr();
-	if(!BasicFileOpen(p, WAV_fnbr, FA_READ)) return;
+	if(!AudioFileOpen(p)) return;
 //	int myData;
     drflac_allocation_callbacks allocationCallbacks;
     allocationCallbacks.pUserData = &myData;
@@ -1583,7 +1599,6 @@ __attribute__((section(".bank2"), noinline)) static void ModSampleCommand(char *
     if((q = checkstring(tp, "CHANGE"))) {
         getargs(&q, 7, ",");
         if(!(argc == 1 || argc == 3 || argc == 5 || argc == 7)) error("Argument count");
-        if(!(CurrentlyPlaying == P_MOD || CurrentlyPlaying == P_PAUSE_MOD)) error("Samples play over MOD file");
         int ch = getint(argv[0], 1, NUMMAXSEFFECTS) - 1, volume = -1;
         unsigned int period = 0;
         if(argc >= 3 && *argv[2]) {
@@ -1593,6 +1608,7 @@ __attribute__((section(".bank2"), noinline)) static void ModSampleCommand(char *
         if(argc >= 5 && *argv[4]) period = 3579545 / getint(argv[4], 150, 500000);
         int pan = HXCMOD_PAN_KEEP;
         if(argc == 7 && *argv[6]) pan = getint(argv[6], -100, 100);
+        if(!(CurrentlyPlaying == P_MOD || CurrentlyPlaying == P_PAUSE_MOD)) error("Samples play over MOD file");
         hxcmod_changesoundeffect(&mcontext, ch, volume, period, pan);    // (a channel that has ended: no matter)
         return;
     }
@@ -1608,8 +1624,6 @@ __attribute__((section(".bank2"), noinline)) static void ModSampleCommand(char *
     }
     if(argc > 9) error("Argument count");
 
-    if(!(CurrentlyPlaying == P_MOD)) error("Samples play over MOD file");
-
     sampnum = getint(argv[0],1,31) - 1;                     // (a MOD file's 31 samples: 32 read past the player's tables)
 
     seffectnum = getint(argv[2],1,NUMMAXSEFFECTS) - 1;
@@ -1622,10 +1636,17 @@ __attribute__((section(".bank2"), noinline)) static void ModSampleCommand(char *
     samprate = 16000;
     if(argc >= 7 && *argv[6]) samprate = getint(argv[6], 150,500000);
     if(argc == 9 && *argv[8]) pan = getint(argv[8], -100, 100);
+    if(!(CurrentlyPlaying == P_MOD)) error("Samples play over MOD file");
 
     period = 3579545 / samprate;
 
     hxcmod_playsoundeffect( &mcontext, sampnum, seffectnum, volume, period, loop, pan );
+}
+
+int AudioKeeps(void) {                                             // (Kept, MMBasic.c)
+    if(usertable != NULL && Kept(usertable)) return 1;              // (PLAY LOAD SOUND's, until PLAY STOP)
+    return (CurrentlyPlaying == P_ARRAY || CurrentlyPlaying == P_PAUSE_ARRAY || CurrentlyPlaying == P_SAMPLE ||
+            CurrentlyPlaying == P_PAUSE_SAMPLE) && (Kept(leftarray) || Kept(rightarray));   // (they stay set after its end)
 }
 
 void cmd_play(void) {
@@ -1703,8 +1724,11 @@ void cmd_play(void) {
     if((tp = checkstring(cmdline, "VOLUME"))) {
         getargs(&tp, 3,",");
         if(argc < 1) error("Argument count");
-        if(*argv[0]) vol_target_left = getint(argv[0], 0, 100);   // the output ramps to it (the PicoMite's)
-        if(argc == 3) vol_target_right = getint(argv[2], 0, 100);
+        int l = -1, r = -1;
+        if(*argv[0]) l = getint(argv[0], 0, 100);
+        if(argc == 3) r = getint(argv[2], 0, 100);
+        if(l >= 0) vol_target_left = l;                             // the output ramps to it (the PicoMite's)
+        if(r >= 0) vol_target_right = r;
         if(CurrentlyPlaying == P_NOTHING) { vol_left = vol_target_left; vol_right = vol_target_right; }
         return;
     }
@@ -1720,19 +1744,14 @@ void cmd_play(void) {
         if(!(argc == 3 || argc == 5 || argc == 7)) error("Argument count");
 
 //        if(CurrentlyPlaying == P_TONE || CurrentlyPlaying == P_PAUSE_TONE) CurrentlyPlaying = P_PAUSE_TONE;//StopAudio();                 // stop the current tone
-        if(!(CurrentlyPlaying == P_NOTHING || CurrentlyPlaying == P_TONE || CurrentlyPlaying == P_PAUSE_TONE)) error("Sound output in use");
-        
         f_left = getnumber(argv[0]);                         // get the arguments
         f_right = getnumber(argv[2]);
         if(f_left<0.0 || f_left>20000.0)error("Valid is 0Hz to 20KHz");
         if(f_right<0.0 || f_right>20000.0)error("Valid is 0Hz to 20KHz");
         if(argc > 4) PlayDuration = PWM_FREQ*getint(argv[4], 0, INT_MAX)/1000;
-        WAVInterrupt = NULL;                                        // (a finished WAV's handler would fire at the tone's end)
-        WAVcomplete = 0;
-        if(argc == 7) {
-            WAVInterrupt = GetIntAddress(argv[6]);					// get the interrupt location
-            IntSignal();
-        }
+        char *ia = argc == 7 ? GetIntAddress(argv[6]) : NULL;       // get the interrupt location
+        PlayFree(P_TONE, P_PAUSE_TONE);
+        PlaySetInt(ia);
         if(PlayDuration == 0) return;
         if(PlayDuration != 0xffffffffffffffff && f_left >=10.0){
         	hw=((float)PWM_FREQ/f_left);
@@ -1761,7 +1780,7 @@ void cmd_play(void) {
         amp = getint(argv[2], -15, 16);                             // -15..0 volume, 1..16 envelope number
         pitch = getint(argv[4], 0, 255);
         dur = getint(argv[6], 0, 255);
-        if(!(CurrentlyPlaying == P_NOTHING || CurrentlyPlaying == P_BBC || CurrentlyPlaying == P_PAUSE_BBC)) error("Sound output in use");
+        PlayFree(P_BBC, P_PAUSE_BBC);
         if(CurrentlyPlaying == P_BBC || CurrentlyPlaying == P_PAUSE_BBC) {
             // the engine runs: queue the note, and if the channel's queue is full wait for a slot, as the BBC did (the
             // routine checks keep the buffers fed, so the queue drains; Ctrl-C gets out). Paused, it never drains.
@@ -1787,8 +1806,7 @@ void cmd_play(void) {
         }
         // start the engine with this note as its first
         WAV_fnbr = 0;
-        WAVInterrupt = NULL;                                        // (a finished sound's handler must not fire when this stops)
-        WAVcomplete = 0;
+        PlaySetInt(NULL);                                           // (a finished sound's handler must not fire when this stops)
         BBCSoundReset();
         BBCSoundQueue(chan, amp, pitch, dur);
         mono = 0;
@@ -1837,7 +1855,6 @@ void cmd_play(void) {
         char *ia = NULL;
         getargs(&tp, 11, ",");                                      // this MUST be the first executable line in the function
         if(!(argc == 11 || argc == 9 || argc == 7 || argc == 5)) error("Argument count");
-        if(!(CurrentlyPlaying == P_NOTHING || CurrentlyPlaying == P_ARRAY || CurrentlyPlaying == P_PAUSE_ARRAY)) error("Sound output in use");
         int size = parseintegerarray(argv[0], &l, 1, 1, NULL, false, NULL);
         RequireGlobal(l);                                           // read while it plays
         if(parseintegerarray(argv[2], &r, 2, 1, NULL, false, NULL) != size) StandardError(16);
@@ -1852,11 +1869,10 @@ void cmd_play(void) {
             if(!CurrentLinePtr) error("No program running");
             ia = GetIntAddress(argv[10]);                           // get the interrupt location
         }
+        PlayFree(P_ARRAY, P_PAUSE_ARRAY);
         // all checked: stop whatever ARRAY plays and start this one
         StopAudio();
-        WAVInterrupt = ia;
-        WAVcomplete = 0;
-        if(ia) IntSignal();
+        PlaySetInt(ia);
         leftarray = (short *)l;
         rightarray = (short *)r;
         arraypos = pos;
@@ -1894,7 +1910,6 @@ void cmd_play(void) {
         int ms[2][4], sustain[2];
         getargs(&tp, 25, ",");                                      // this MUST be the first executable line in the function
         if(!(argc == 13 || argc == 15 || argc == 23 || argc == 25)) error("Argument count");
-        if(!(CurrentlyPlaying == P_NOTHING || CurrentlyPlaying == P_SAMPLE || CurrentlyPlaying == P_PAUSE_SAMPLE)) error("Sound output in use");
         int size = parseintegerarray(argv[0], &l, 1, 1, NULL, false, NULL);
         RequireGlobal(l);                                           // read while it plays
         if(parseintegerarray(argv[2], &r, 2, 1, NULL, false, NULL) != size) StandardError(16);
@@ -1920,11 +1935,10 @@ void cmd_play(void) {
             if(!CurrentLinePtr) error("No program running");
             ia = GetIntAddress(argv[argc - 1]);                     // get the interrupt location
         }
+        PlayFree(P_SAMPLE, P_PAUSE_SAMPLE);
         // all checked: stop whatever SAMPLE plays and start this one
         StopAudio();
-        WAVInterrupt = ia;
-        WAVcomplete = 0;
-        if(ia) IntSignal();
+        PlaySetInt(ia);
         leftarray = (short *)l;
         rightarray = (short *)r;
         sample_cycle_len = size;
@@ -1982,10 +1996,7 @@ void cmd_play(void) {
         getargs(&tp, 9,",");                                       // this MUST be the first executable line in the function
         if(!(argc == 9 || argc == 7 || argc == 5)) error("Argument count");
         if(!checkword(argv[4],"O") && argc == 5) error("Argument count");
-		WAV_fnbr=0;
         channel=getint(argv[0],1,MAXSOUNDS)-1;
-        lastleft=(uint16_t *)sound_mode_left[channel];
-        lastright=(uint16_t *)sound_mode_right[channel];
         if(checkword(argv[2],"L")) left=1;          // (the letter alone: L(1) is an expression, the PicoMite's #112)
         else if(checkword(argv[2],"R")) right=1;
         else if(checkword(argv[2],"B")) { left=1; right=1; }
@@ -1996,7 +2007,6 @@ void cmd_play(void) {
             else if(strcasecmp(s, "B") == 0 || strcasecmp(s, "M") == 0) { left=1; right=1; }
             else error("Position must be L, R, or B");
         }
-        if(!(CurrentlyPlaying == P_NOTHING || CurrentlyPlaying == P_SOUND || CurrentlyPlaying == P_PAUSE_SOUND)) error("Sound output in use");
         // the type, the frequency and the volume are all checked before the channel is changed ("Invalid type" could
         // not fire: the channel had already been set to nulltable, and the live channel changed before the checks)
         uint16_t *type = NULL;
@@ -2022,6 +2032,10 @@ void cmd_play(void) {
         if(f_in<1.0 || f_in>20000.0)error("Valid is 1Hz to 20KHz");
         int vol = 100/MAXSOUNDS;
         if(argc==9) vol = getint(argv[8],0,100/MAXSOUNDS);
+        PlayFree(P_SOUND, P_PAUSE_SOUND);
+        WAV_fnbr=0;                                                 // (not before: a WAV that plays reads from it)
+        lastleft=(uint16_t *)sound_mode_left[channel];
+        lastright=(uint16_t *)sound_mode_right[channel];
         if(type == (uint16_t *)noisetable) setnoise();
         PhaseM = (type == (uint16_t *)whitenoise) ? f_in : f_in / (float)PWM_FREQ * 4096.0;
         if(left){
@@ -2051,18 +2065,11 @@ void cmd_play(void) {
         int i __attribute((unused))=0;
         getargs(&tp, 3,",");                                  // this MUST be the first executable line in the function
         if(!(argc == 1 || argc == 3)) error("Argument count");
-
-        if(CurrentlyPlaying != P_NOTHING) error("Sound output in use");
-
-        if(!InitSDCard()) return;
         p = getCstring(argv[0]);                                    // get the file name
-        WAVInterrupt = NULL;
-
-        WAVcomplete = 0;
-        if(argc == 3) {
-            WAVInterrupt = GetIntAddress(argv[2]);					// get the interrupt location
-            IntSignal();
-        }
+        char *ia = argc == 3 ? GetIntAddress(argv[2]) : NULL;       // and the interrupt location
+        PlayFree(P_NOTHING, P_NOTHING);
+        if(!InitSDCard()) return;
+        PlaySetInt(ia);
         FRESULT fr;
         FILINFO fno;
         fr = f_stat(p, &fno);
@@ -2122,26 +2129,23 @@ void cmd_play(void) {
         getargs(&tp, 3,",");                                  // this MUST be the first executable line in the function
         if(!(argc == 1 || argc == 3)) error("Argument count");
 
-        if(!(CurrentlyPlaying == P_MOD)) error("Effects play over MOD file");
-
-        if(!InitSDCard()) return;
         p = getCstring(argv[0]);                                    // get the file name
+        char *ia = argc == 3 ? GetIntAddress(argv[2]) : NULL;       // and the interrupt location
+        if(!(CurrentlyPlaying == P_MOD)) error("Effects play over MOD file");
+        if(!InitSDCard()) return;
         EFFECTInterrupt = NULL;                                     // (it was WAVInterrupt, which an EFFECT took from the module)
         EFFECTcomplete = 0;
-        if(argc == 3) {
-            EFFECTInterrupt = GetIntAddress(argv[2]);				// get the interrupt location
-            IntSignal();
-        }
+        EFFECTInterrupt = ia;
+        if(ia) IntSignal();
         if(swingbufe){
         	swingbufe=0;
-        	FileClose(WAV_fnbr);
+        	AudioFileClose();
  //       	playing=1;
 //        	drwav_close(mywav);
         }
 
         if(strchr(p, '.') == NULL) strcat(p, ".WAV");
-        WAV_fnbr = FindFreeFileNbr();
-        if(!BasicFileOpen(p, WAV_fnbr, FA_READ)) return;
+        if(!AudioFileOpen(p)) return;
     	drwav_allocation_callbacks allocationCallbacks;
 //    	int myData;
         allocationCallbacks.pUserData = &myData;
@@ -2152,7 +2156,7 @@ void cmd_play(void) {
            effect buffers (1024 frames of 2 bytes a channel into EFFECT_BUFFER_SIZE) as stereo would; the file is
            closed and the decoder freed before each error (Gerad, 7.00.00 review C5 and C6; PicoMite 1da5d48, #23) */
         if(!drwav_init(&mywav,(drwav_read_proc)onRead, (drwav_seek_proc)onSeek, (drwav_tell_proc)onTell, NULL, &allocationCallbacks)) {
-            ForceFileClose(WAV_fnbr);
+            AudioFileClose();
             error("Not a WAV file it can play");
         }
 //        PInt(mywav.channels);MMPrintString(" Channels\r\n");
@@ -2161,7 +2165,7 @@ void cmd_play(void) {
         if(mywav.channels == 0 || mywav.channels > 2 || mywav.sampleRate != modfilesamplerate) {
             int bad = (mywav.channels == 0 || mywav.channels > 2);
             drwav_uninit(&mywav);
-            ForceFileClose(WAV_fnbr);
+            AudioFileClose();
             if(bad) error("Only mono or stereo");
             error("Sample rate must be %Hz",modfilesamplerate);
         }
@@ -2190,17 +2194,11 @@ void cmd_play(void) {
         int i __attribute((unused))=0;
         getargs(&tp, 3,",");                                  // this MUST be the first executable line in the function
         if(!(argc == 1 || argc == 3)) error("Argument count");
-        if(CurrentlyPlaying != P_NOTHING) error("Sound output in use");
-
-        if(!InitSDCard()) return;
         p = getCstring(argv[0]);                                    // get the file name
-        WAVInterrupt = NULL;
-
-        WAVcomplete = 0;
-        if(argc == 3) {
-            WAVInterrupt = GetIntAddress(argv[2]);                  // get the interrupt location
-            IntSignal();
-        }
+        char *ia = argc == 3 ? GetIntAddress(argv[2]) : NULL;       // and the interrupt location
+        PlayFree(P_NOTHING, P_NOTHING);
+        if(!InitSDCard()) return;
+        PlaySetInt(ia);
         FRESULT fr;
         FILINFO fno;
         fr = f_stat(p, &fno);
@@ -2248,40 +2246,43 @@ void cmd_play(void) {
     if((tp = checkstring(cmdline, "MODFILE"))) {                  // PLAY MODFILE file$ [, rate] [, interrupt]: with an interrupt it
         getargs(&tp, 5,",");                                  // this MUST be the first executable line in the function
         char *p, *r, *ia = NULL;                                    // plays once and fires it; PLAY MODFILE file$, sub is the PicoMite's
-        int i __attribute((unused))=0;
+        int i=0, rate=44100;
         if(!(argc == 1 || argc == 3 || argc == 5)) error("Argument count");
-        modfilesamplerate=44100;
-        if(CurrentlyPlaying != P_NOTHING) error("Sound output in use");
-        if(argc == 3 && isnamestart(*argv[2]) && FindSubFun(argv[2], 0) != -1) ia = GetIntAddress(argv[2]);  // a SUB: the PicoMite's form
-        else if(argc >= 3 && *argv[2]) modfilesamplerate=getinteger(argv[2]);
-        if(argc == 5) ia = GetIntAddress(argv[4]);
-        if(!(modfilesamplerate==8000 || modfilesamplerate==16000 || modfilesamplerate==22050 || modfilesamplerate==44100 || modfilesamplerate==48000 ))error("Valid rates are 8000, 16000, 22050, 44100, 48000");
-        if(ia && !CurrentLinePtr) error("No program running");
-        if(!InitSDCard()) return;
-        sbuff1 = GetInternalMemory(WAV_BUFFER_SIZE);
-        sbuff2 = GetInternalMemory(WAV_BUFFER_SIZE);
-        ibuff1 = (uint16_t *)sbuff1;
-        ibuff2 = (uint16_t *)sbuff2;
         p = getCstring(argv[0]);                                    // get the file name
-        WAVInterrupt = ia;
-        WAVcomplete = 0;
-        if(ia) IntSignal();
-        modnoloop = (ia != NULL);
-        // open the file
+        if(argc == 3 && isnamestart(*argv[2]) && FindSubFun(argv[2], 0) != -1) ia = GetIntAddress(argv[2]);  // a SUB: the PicoMite's form
+        else if(argc >= 3 && *argv[2]) rate=getinteger(argv[2]);
+        if(argc == 5) ia = GetIntAddress(argv[4]);
+        if(!(rate==8000 || rate==16000 || rate==22050 || rate==44100 || rate==48000 ))error("Valid rates are 8000, 16000, 22050, 44100, 48000");
+        if(ia && !CurrentLinePtr) error("No program running");
+        PlayFree(P_NOTHING, P_NOTHING);
+        if(!InitSDCard()) return;
+        // open the file, before any memory is taken (16 KB were lost each time it was not there)
         if(strchr(p, '.') == NULL) strcat(p, ".MOD");
-        WAV_fnbr = FindFreeFileNbr();
-        if(!BasicFileOpen(p, WAV_fnbr, FA_READ)) return;
+        if(!AudioFileOpen(p)) return;
+        PlaySetInt(ia);
+        modnoloop = (ia != NULL);
+        modfilesamplerate = rate;
         strncpy(WAVfilename, p, sizeof(WAVfilename) - 1);           // for MM.INFO(TRACK)
-        i=0;
-        modbuff  = r = GetMemory(f_size(FileTable[WAV_fnbr].fptr)+256);
+        FreeMemorySafe((void **)&modbuff);
+        FreeMemorySafe((void **)&sbuff1);
+        FreeMemorySafe((void **)&sbuff2);
+        int size = f_size(FileTable[WAV_fnbr].fptr)+256;
+        modbuff  = r = GetMemoryNull(size);
+        if(r == NULL) {
+            AudioFileClose();
+            StandardErrorParam(48, size);                           // (not enough memory)
+        }
 //        PInt(f_size(FileTable[WAV_fnbr].fptr)+256);PIntHC((uint32_t)q);PRet();FileClose(WAV_fnbr);return;
         while(!FileEOF(WAV_fnbr)) {                                     // while waiting for the end of file
             *r++ = FileGetChar(WAV_fnbr);
             i++;
             routinechecks(1);
         }
-        FileClose(WAV_fnbr);
-        WAV_fnbr = 0;                                               // (closed: the end of play must not close it again)
+        AudioFileClose();                                           // (closed: the end of play must not close it again)
+        sbuff1 = GetInternalMemory(WAV_BUFFER_SIZE);
+        sbuff2 = GetInternalMemory(WAV_BUFFER_SIZE);
+        ibuff1 = (uint16_t *)sbuff1;
+        ibuff2 = (uint16_t *)sbuff2;
         htim4.Init.Prescaler = HdmiPsc(modfilesamplerate, PSpeedDiv/modfilesamplerate-1);
     	htim4.Instance->PSC = htim4.Init.Prescaler;
         hxcmod_init( &mcontext );
@@ -2313,17 +2314,11 @@ void cmd_play(void) {
         int i __attribute((unused))=0;
         getargs(&tp, 3,",");                                  // this MUST be the first executable line in the function
         if(!(argc == 1 || argc == 3)) error("Argument count");
-        if(CurrentlyPlaying != P_NOTHING) error("Sound output in use");
-
-        if(!InitSDCard()) return;
         p = getCstring(argv[0]);                                    // get the file name
-        WAVInterrupt = NULL;
-
-        WAVcomplete = 0;
-        if(argc == 3) {
-            WAVInterrupt = GetIntAddress(argv[2]);					// get the interrupt location
-            IntSignal();
-        }
+        char *ia = argc == 3 ? GetIntAddress(argv[2]) : NULL;       // and the interrupt location
+        PlayFree(P_NOTHING, P_NOTHING);
+        if(!InitSDCard()) return;
+        PlaySetInt(ia);
         FRESULT fr;
         FILINFO fno;
         fr = f_stat(p, &fno);
@@ -2571,7 +2566,7 @@ void audio_checks(void){
     }
     if(playreadcompletee == 1 && CurrentlyPlayinge == P_WAV) {
     	if(!(bcounte[1] || bcounte[2])){// close the WAV output if it has completed
-            FileClose(WAV_fnbr);
+            AudioFileClose();
 //            FreeMemorySafe((void *)&sbuff1e);
 //            FreeMemorySafe((void *)&sbuff2e);
             EFFECTcomplete = true;
@@ -2595,7 +2590,7 @@ void audio_checks(void){
                 FreeMemorySafe((void *)&sbuff2e);
             }
             StopAudio();
-            if(WAV_fnbr && FileTable[WAV_fnbr].fptr) FileClose(WAV_fnbr);  // (none for ARRAY, SAMPLE, BBC; MOD's was closed; EFFECT's)
+            AudioFileClose();                                       // (none for ARRAY, SAMPLE, BBC; MOD's was closed; EFFECT's)
             WAVcomplete = true;
             if(WAVInterrupt != NULL) IntSignal();
             playreadcomplete = 0;

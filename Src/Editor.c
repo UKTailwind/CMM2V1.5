@@ -2745,6 +2745,8 @@ void MarkMode(char *buf)
     int c = -1, x, y, i, oldx, oldy, txtpx, txtpy, errmsg = false;
     int lastc = -1, prevc;                              // CMM2: this key and the one before (END END, as in edit mode)
     int edx_save = edx, edy_save = edy;
+    if (edx != 0)
+        printScreen(); // (here every line is scrolled as the cursor's: only that one was, by End on a long line)
     PrintFunctKeys(MARK);
     oldmark = mark = txtp;
     txtpx = oldx = curx;

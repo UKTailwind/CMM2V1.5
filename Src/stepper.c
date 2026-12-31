@@ -3988,9 +3988,6 @@ void cmd_stepper(void)
     // STEPPER INIT [arc_tolerance] [,buffer_size] [,estop_pin] [,estop_keep_enabled] - Initialize stepper system, G-code buffer, and 100KHz timer interrupt
     if ((tp = checkstring(cmdline, "INIT")) != NULL)
     {
-        if (stepper_initialized)
-            stepper_error("Stepper already initialized");
-
         float tol = DEFAULT_ARC_TOLERANCE_MM;
         bool tol_set = false;
         int buf_size = GCODE_BUFFER_DEFAULT_SIZE;
@@ -4007,7 +4004,9 @@ void cmd_stepper(void)
         //   STEPPER INIT 64
         //   STEPPER INIT 0.25,64
         //   STEPPER INIT 64,0.25
-        getargs(&tp, 7, ",");
+        getcsvaluesbut(&tp, 7, ARG_WORD(2));
+        if (stepper_initialized)
+            stepper_error("Stepper already initialized");
         if (!(argc == 0 || argc == 1 || argc == 3 || argc == 5 || argc == 7))
             stepper_error("Syntax: STEPPER INIT [arc_tolerance] [,buffer_size] [,estop_pin] [,estop_keep_enabled]");
 
@@ -4242,7 +4241,7 @@ void cmd_stepper(void)
     // STEPPER AXIS X|Y|Z, step_pin, dir_pin [, enable_pin] [, dir_invert] [, steps_per_mm] [, max_velocity] [, max_accel] [, home_backoff_mm]
     if ((tp = checkstring(cmdline, "AXIS")) != NULL)
     {
-        getargs(&tp, 17, ",");
+        getcsvaluesbut(&tp, 17, ARG_WORD(0) | ARG_WORD(1) | ARG_WORD(2) | ARG_WORD(3));
         if (argc < 5)
             stepper_error("Syntax");
 
@@ -4255,12 +4254,9 @@ void cmd_stepper(void)
         if (axis == NULL)
             stepper_error("Axis must be X, Y, Z, or A");
 
-        int reserve_step_pin = 0;
-        int reserve_dir_pin = 0;
-        int reserve_enable_pin = 0;
-
-        // Initialize axis to defaults first
-        stepper_axis_init(axis);
+        // All of it is worked out and checked here before the axis or a pin is changed (an error left them half set up)
+        stepper_axis_t set;
+        stepper_axis_init(&set);
 
         // Get step pin (required) - accepts physical pin or GPxx format
         int step_pin = parse_pin(argv[2]);
@@ -4268,73 +4264,46 @@ void cmd_stepper(void)
         uint8_t step_gp = PinGP(step_pin);
         if (stepper_pin_conflicts_with_other_machine_io(step_gp, axis))
             stepper_error("Axis step pin conflicts with existing stepper IO pin");
-        axis->step_pin = step_gp;
-
-        if (stepper_system.spindle_pin != 0xFF && axis->step_pin == stepper_system.spindle_pin)
-            stepper_error("Axis step pin conflicts with spindle pin");
+        set.step_pin = step_gp;
 
         // Get direction pin (required) - accepts physical pin or GPxx format
         int dir_pin = parse_pin(argv[4]);
         CheckPin(dir_pin, CP_IGNORE_INUSE);
         uint8_t dir_gp = PinGP(dir_pin);
-        if (dir_gp == axis->step_pin)
+        if (dir_gp == set.step_pin)
             stepper_error("Axis dir pin conflicts with step pin");
         if (stepper_pin_conflicts_with_other_machine_io(dir_gp, axis))
             stepper_error("Axis dir pin conflicts with existing stepper IO pin");
-        axis->dir_pin = dir_gp;
-
-        if (stepper_system.spindle_pin != 0xFF && axis->dir_pin == stepper_system.spindle_pin)
-            stepper_error("Axis dir pin conflicts with spindle pin");
-
-        // Configure step and dir pins as outputs
-        gpio_init(axis->step_pin);
-        gpio_set_dir(axis->step_pin, GPIO_OUT);
-        gpio_put(axis->step_pin, 0);
-        ExtCfg(step_pin, EXT_DIG_OUT, 0);
-        reserve_step_pin = step_pin;
-
-        gpio_init(axis->dir_pin);
-        gpio_set_dir(axis->dir_pin, GPIO_OUT);
-        gpio_put(axis->dir_pin, 0);
-        ExtCfg(dir_pin, EXT_DIG_OUT, 0);
-        reserve_dir_pin = dir_pin;
+        set.dir_pin = dir_gp;
 
         // Optional: enable pin (0 means not used)
+        int enable_pin = 0;
         if (argc >= 7 && *argv[6])
         {
-            int enable_pin = parse_pin(argv[6]);
+            enable_pin = parse_pin(argv[6]);
             if (enable_pin != 0)
             {
                 CheckPin(enable_pin, CP_IGNORE_INUSE);
                 uint8_t enable_gp = PinGP(enable_pin);
-                if (enable_gp == axis->step_pin || enable_gp == axis->dir_pin)
+                if (enable_gp == set.step_pin || enable_gp == set.dir_pin)
                     stepper_error("Axis enable pin conflicts with step/dir pin");
                 if (stepper_pin_conflicts_with_other_machine_io(enable_gp, axis))
                     stepper_error("Axis enable pin conflicts with existing stepper IO pin");
-                axis->enable_pin = enable_gp;
-                if (stepper_system.spindle_pin != 0xFF && axis->enable_pin == stepper_system.spindle_pin)
-                    stepper_error("Axis enable pin conflicts with spindle pin");
-                gpio_init(axis->enable_pin);
-                gpio_set_dir(axis->enable_pin, GPIO_OUT);
-                ExtCfg(enable_pin, EXT_DIG_OUT, 0);
-                // Typically active low, so disable by default. Set after ExtCfg, whose
-                // gpio_init clears the output and would otherwise leave the drivers enabled.
-                gpio_put(axis->enable_pin, 1);
-                reserve_enable_pin = enable_pin;
+                set.enable_pin = enable_gp;
             }
         }
 
         // Optional: direction invert (0 or 1)
         if (argc >= 9 && *argv[8])
         {
-            axis->dir_invert = getint(argv[8], 0, 1);
+            set.dir_invert = getint(argv[8], 0, 1);
         }
 
         // Optional: steps per mm
         if (argc >= 11 && *argv[10])
         {
-            axis->steps_per_mm = getnumber(argv[10]);
-            if (axis->steps_per_mm <= 0)
+            set.steps_per_mm = getnumber(argv[10]);
+            if (set.steps_per_mm <= 0)
                 stepper_error("Steps per mm must be > 0");
         }
 
@@ -4345,28 +4314,50 @@ void cmd_stepper(void)
             float max_vel_mm_min = getnumber(argv[12]);
             if (max_vel_mm_min <= 0.0f)
                 stepper_error("Max velocity must be > 0");
-            axis->max_velocity = max_vel_mm_min / 60.0f;
+            set.max_velocity = max_vel_mm_min / 60.0f;
         }
 
         // Optional: max acceleration (mm/s²)
         if (argc >= 15 && *argv[14])
         {
-            axis->max_accel = getnumber(argv[14]);
-            if (axis->max_accel <= 0)
+            set.max_accel = getnumber(argv[14]);
+            if (set.max_accel <= 0)
                 stepper_error("Max acceleration must be > 0");
         }
 
         // Optional: homing backoff distance (mm)
         if (argc >= 17 && *argv[16])
         {
-            axis->homing_backoff_mm = getnumber(argv[16]);
-            if (axis->homing_backoff_mm <= 0.0f)
+            set.homing_backoff_mm = getnumber(argv[16]);
+            if (set.homing_backoff_mm <= 0.0f)
                 stepper_error("Homing backoff distance must be > 0");
+        }
+
+        // Configure step and dir pins as outputs
+        gpio_init(set.step_pin);
+        gpio_set_dir(set.step_pin, GPIO_OUT);
+        gpio_put(set.step_pin, 0);
+        ExtCfg(step_pin, EXT_DIG_OUT, 0);
+
+        gpio_init(set.dir_pin);
+        gpio_set_dir(set.dir_pin, GPIO_OUT);
+        gpio_put(set.dir_pin, 0);
+        ExtCfg(dir_pin, EXT_DIG_OUT, 0);
+
+        if (enable_pin != 0)
+        {
+            gpio_init(set.enable_pin);
+            gpio_set_dir(set.enable_pin, GPIO_OUT);
+            ExtCfg(enable_pin, EXT_DIG_OUT, 0);
+            // Typically active low, so disable by default. Set after ExtCfg, whose
+            // gpio_init clears the output and would otherwise leave the drivers enabled.
+            gpio_put(set.enable_pin, 1);
         }
 
         // Update ISR hard-timing limits for this axis configuration.
         {
             uint32_t save = save_and_disable_interrupts();
+            *axis = set;
             stepper_recompute_axis_step_tick_limits();
             restore_interrupts(save);
         }
@@ -4375,12 +4366,10 @@ void cmd_stepper(void)
         // User can still override with explicit STEPPER JERK command
         calculate_default_jerk();
 
-        if (reserve_step_pin != 0)
-            ExtCfg(reserve_step_pin, EXT_COM_RESERVED, 0);
-        if (reserve_dir_pin != 0)
-            ExtCfg(reserve_dir_pin, EXT_COM_RESERVED, 0);
-        if (reserve_enable_pin != 0)
-            ExtCfg(reserve_enable_pin, EXT_COM_RESERVED, 0);
+        ExtCfg(step_pin, EXT_COM_RESERVED, 0);
+        ExtCfg(dir_pin, EXT_COM_RESERVED, 0);
+        if (enable_pin != 0)
+            ExtCfg(enable_pin, EXT_COM_RESERVED, 0);
 
         stepper_warn_if_velocity_unreachable(axis, axis_chars[axis_idx - 1]);
 
@@ -4401,6 +4390,7 @@ void cmd_stepper(void)
     // further motion can be queued.
     if ((tp = checkstring(cmdline, "TUNE")) != NULL)
     {
+        getcsvaluesbut(&tp, 11, ARG_WORD(0));
         if (!stepper_initialized)
             stepper_error("Stepper not initialized");
 
@@ -4409,7 +4399,6 @@ void cmd_stepper(void)
             stepper_dwell_active || gcode_buffer.count > 0)
             stepper_error("Cannot tune while motion active or G-code queued");
 
-        getargs(&tp, 11, ",");
         if (argc < 1)
             stepper_error("Syntax: STEPPER TUNE axis [,dir_invert] [,steps_per_mm] [,max_velocity] [,max_accel] [,home_backoff_mm]");
 
@@ -4633,7 +4622,7 @@ void cmd_stepper(void)
             return;
         }
 
-        getargs(&tp, 5, ",");
+        getcsvalues(&tp, 5);
         if (!(argc == 1 || argc == 3 || argc == 5))
             stepper_error("Syntax: STEPPER ARC tolerance[,angle_deg][,max_segments]");
 
@@ -4706,10 +4695,9 @@ void cmd_stepper(void)
     // STEPPER SPINDLE pin [,invert] - Configure spindle enable output
     if ((tp = checkstring(cmdline, "SPINDLE")) != NULL)
     {
+        getcsvaluesbut(&tp, 3, ARG_WORD(0));
         if (!stepper_initialized)
             stepper_error("Stepper not initialized");
-
-        getargs(&tp, 3, ",");
         if (!(argc == 1 || argc == 3))
             stepper_error("Syntax: STEPPER SPINDLE pin [,invert]");
 
@@ -4733,8 +4721,8 @@ void cmd_stepper(void)
                 stepper_error("Spindle pin conflicts with existing stepper IO pin");
         }
 
-        stepper_system.spindle_pin = spindle_gp;
         stepper_system.spindle_invert = (argc == 3) ? (getint(argv[2], 0, 1) != 0) : false;
+        stepper_system.spindle_pin = spindle_gp;
         stepper_system.spindle_on = false;
 
         gpio_init(stepper_system.spindle_pin);
@@ -4756,10 +4744,9 @@ void cmd_stepper(void)
     //   bit 3 = X_MAX   bit 4 = Y_MAX   bit 5 = Z_MAX
     if ((tp = checkstring(cmdline, "HWLIMITS")) != NULL)
     {
+        getcsvaluesbut(&tp, 13, ARG_WORD(0) | ARG_WORD(1) | ARG_WORD(2) | ARG_WORD(3) | ARG_WORD(4) | ARG_WORD(5));
         if (!stepper_initialized)
             stepper_error("Stepper not initialized");
-
-        getargs(&tp, 13, ",");
         if (argc < 5)
             stepper_error("Syntax: STEPPER HWLIMITS x_min, y_min, z_min [,x_max, y_max, z_max [,invert_mask]]");
 
@@ -4924,10 +4911,9 @@ void cmd_stepper(void)
     // Limits are in mm (or user units). Motion commands that would exceed limits generate an error.
     if ((tp = checkstring(cmdline, "LIMITS")) != NULL)
     {
+        getcsvaluesbut(&tp, 5, ARG_WORD(0));
         if (!stepper_initialized)
             stepper_error("Stepper not initialized");
-
-        getargs(&tp, 5, ",");
         if (argc < 5)
             stepper_error("Syntax: STEPPER LIMITS axis, min_mm, max_mm");
 
@@ -4966,7 +4952,7 @@ void cmd_stepper(void)
     // STEPPER ENABLE X|Y|Z|A|ALL [, 0|1]
     if ((tp = checkstring(cmdline, "ENABLE")) != NULL)
     {
-        getargs(&tp, 3, ",");
+        getcsvaluesbut(&tp, 3, ARG_WORD(0));
         if (argc < 1)
             stepper_error("Syntax");
 
@@ -5009,7 +4995,7 @@ void cmd_stepper(void)
     // STEPPER INVERT X|Y|Z|A, 0|1 - Invert direction for an axis
     if ((tp = checkstring(cmdline, "INVERT")) != NULL)
     {
-        getargs(&tp, 3, ",");
+        getcsvaluesbut(&tp, 3, ARG_WORD(0));
         if (argc != 3)
             stepper_error("Syntax");
 
@@ -5060,7 +5046,7 @@ void cmd_stepper(void)
             return;
         }
 
-        getargs(&tp, 3, ",");
+        getcsvaluesbut(&tp, 3, ARG_WORD(0));
         if (argc != 3)
             stepper_error("Syntax");
 
@@ -5395,7 +5381,7 @@ void cmd_stepper(void)
                 if (!axis_is_configured(&stepper_system.x))
                     stepper_error("X axis not configured");
                 stepper_system.x_g92_offset =
-                    ((float)stepper_system.x.current_pos / stepper_system.x.steps_per_mm) - (float)word_x_val;
+                    (float)word_x_val - ((float)stepper_system.x.current_pos / stepper_system.x.steps_per_mm);
             }
             if (word_y)
             {
@@ -5404,7 +5390,7 @@ void cmd_stepper(void)
                 if (!axis_is_configured(&stepper_system.y))
                     stepper_error("Y axis not configured");
                 stepper_system.y_g92_offset =
-                    ((float)stepper_system.y.current_pos / stepper_system.y.steps_per_mm) - (float)word_y_val;
+                    (float)word_y_val - ((float)stepper_system.y.current_pos / stepper_system.y.steps_per_mm);
             }
             if (word_z)
             {
@@ -5413,7 +5399,7 @@ void cmd_stepper(void)
                 if (!axis_is_configured(&stepper_system.z))
                     stepper_error("Z axis not configured");
                 stepper_system.z_g92_offset =
-                    ((float)stepper_system.z.current_pos / stepper_system.z.steps_per_mm) - (float)word_z_val;
+                    (float)word_z_val - ((float)stepper_system.z.current_pos / stepper_system.z.steps_per_mm);
             }
             if (word_a)
             {
@@ -5422,7 +5408,7 @@ void cmd_stepper(void)
                 if (!axis_is_configured(&stepper_system.a))
                     stepper_error("A axis not configured");
                 stepper_system.a_g92_offset =
-                    ((float)stepper_system.a.current_pos / stepper_system.a.steps_per_mm) - (float)word_a_val;
+                    (float)word_a_val - ((float)stepper_system.a.current_pos / stepper_system.a.steps_per_mm);
             }
 
             planner_sync_to_physical();
@@ -5832,9 +5818,11 @@ void cmd_stepper(void)
         // Parse arguments: command, then optional coordinate pairs.
         // Max tokens needed for: G1, X, x, Y, y, Z, z, F, f, I, i, J, j, K, k, R, r
         // (1 command + up to 8 parameters + comma tokens) => 17+ entries.
-        getargs(&tp, 35, ",");
+        getcsvaluesbut(&tp, 35, ARG_WORD(0) | ARG_WORD(1) | ARG_WORD(3) | ARG_WORD(5) | ARG_WORD(7) | ARG_WORD(9) | ARG_WORD(11) | ARG_WORD(13) | ARG_WORD(15));
         if (argc < 1)
             stepper_error("Syntax");
+        if (!stepper_initialized) // (closed by a FUNCTION in the arguments)
+            stepper_error("Stepper not initialized");
 
         // First argument is the G-code or M-code command.
         int gcode = -1;
@@ -5974,48 +5962,36 @@ void cmd_stepper(void)
             case 92:
                 // G92 - Set workspace coordinate system offset (without moving)
                 // G92 X10 means "current position is now X=10 in workspace coordinates"
-                // Offset = hardware_position - specified_workspace_position
+                // Offset = specified_workspace_position - hardware_position, as everywhere workspace = hardware + offset
+                // (it was the other way round: at 10 mm, G92 X5 made the position 15)
                 if (!stepper_system.position_known)
                     stepper_error("Machine position unknown - use STEPPER POSITION or G28 homing first");
-
-                for (int i = 2; i < argc; i += 4)
                 {
-                    if (i + 2 >= argc)
-                        break;
-
-                    float value = getnumber(argv[i + 2]);
-
-                    int axis_idx = checkparam((char *)argv[i], 4, "X", "Y", "Z", "A");
-                    switch (axis_idx)
+                    // The new offsets are kept here until every one is right (an error in the second left the first changed)
+                    stepper_axis_t *const axes[4] = {&stepper_system.x, &stepper_system.y, &stepper_system.z, &stepper_system.a};
+                    float offset[4] = {stepper_system.x_g92_offset, stepper_system.y_g92_offset, stepper_system.z_g92_offset, stepper_system.a_g92_offset};
+                    for (int i = 2; i < argc; i += 4)
                     {
-                    case 1:
-                        if (!axis_is_configured(&stepper_system.x))
-                            stepper_error("X axis not configured");
-                        // Calculate offset: hardware_pos - workspace_pos
-                        stepper_system.x_g92_offset =
-                            ((float)stepper_system.x.current_pos / stepper_system.x.steps_per_mm) - value;
-                        break;
-                    case 2:
-                        if (!axis_is_configured(&stepper_system.y))
-                            stepper_error("Y axis not configured");
-                        stepper_system.y_g92_offset =
-                            ((float)stepper_system.y.current_pos / stepper_system.y.steps_per_mm) - value;
-                        break;
-                    case 3:
-                        if (!axis_is_configured(&stepper_system.z))
-                            stepper_error("Z axis not configured");
-                        stepper_system.z_g92_offset =
-                            ((float)stepper_system.z.current_pos / stepper_system.z.steps_per_mm) - value;
-                        break;
-                    case 4:
-                        if (!axis_is_configured(&stepper_system.a))
-                            stepper_error("A axis not configured");
-                        stepper_system.a_g92_offset =
-                            ((float)stepper_system.a.current_pos / stepper_system.a.steps_per_mm) - value;
-                        break;
-                    default:
-                        stepper_error("G92 unknown parameter");
+                        if (i + 2 >= argc)
+                            break;
+
+                        float value = getnumber(argv[i + 2]);
+
+                        int k = checkparam((char *)argv[i], 4, "X", "Y", "Z", "A") - 1;
+                        if (k < 0)
+                            stepper_error("G92 unknown parameter");
+                        if (!axis_is_configured(axes[k]))
+                        {
+                            static char msg[] = "X axis not configured";
+                            msg[0] = "XYZA"[k];
+                            stepper_error(msg);
+                        }
+                        offset[k] = value - ((float)axes[k]->current_pos / axes[k]->steps_per_mm);
                     }
+                    stepper_system.x_g92_offset = offset[0];
+                    stepper_system.y_g92_offset = offset[1];
+                    stepper_system.z_g92_offset = offset[2];
+                    stepper_system.a_g92_offset = offset[3];
                 }
 
                 // Planner coordinates are in workspace space; resync after changing offsets.
@@ -7042,7 +7018,7 @@ void cmd_TMC22xx(void)
     {
         if (TX_pin == -1)
             stepper_error("TMC22xx not initialized");
-        getargs(&p, 3, ",");
+        getcsvalues(&p, 3);
         if (argc != 3)
             stepper_error("Syntax");
         int slave = getint(argv[0], 0, 3);
@@ -7056,7 +7032,7 @@ void cmd_TMC22xx(void)
     {
         if (TX_pin == -1)
             stepper_error("TMC22xx not initialized");
-        getargs(&p, 3, ",");
+        getcsvalues(&p, 3);
         if (argc != 3)
             stepper_error("Syntax");
         int slave = getint(argv[0], 0, 3);
@@ -7066,10 +7042,12 @@ void cmd_TMC22xx(void)
         return;
     }
 
-    getargs(&cmdline, 15, ",");
+    getcsvaluesbut(&cmdline, 15, ARG_WORD(0));
+    if (argc < 11)
+        stepper_error("Syntax");
 
-    TX_pin = parse_pin(argv[0]);
-    CheckPin(TX_pin, CP_IGNORE_INUSE);
+    int pin = parse_pin(argv[0]);
+    CheckPin(pin, CP_IGNORE_INUSE);
 
     /* Chip type: 2208 or 2209 */
     int chip_num = getint(argv[2], 2208, 2209);
@@ -7112,6 +7090,7 @@ void cmd_TMC22xx(void)
     {
         stealthchop = (getint(argv[14], 0, 1) != 0);
     }
+    TX_pin = pin; // (when all is right: an error in the rest left it counting as set up)
     ExtCfg(TX_pin, EXT_COM_RESERVED, 0);
 
     tmc22xx_configure(PinGP(TX_pin),

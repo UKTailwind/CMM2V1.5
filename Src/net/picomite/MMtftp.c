@@ -132,15 +132,22 @@ void *tftp_open(const char *fname, const char *fmode, u8_t write)
     return handle;
 }
 
+uint8_t TftpDone = 0; // 1: all of the file is there; 2: tftp_error has closed it, and said so
 void tftp_close(void *handle)
 {
     int fnbr = *(int *)handle;
+    if (TftpDone == 2)
+    {
+        TftpDone = 0;
+        return;
+    }
     tftp_guard_t g;
     tftp_guard_enter(&g);
     FileClose(fnbr);
     tftp_guard_leave(&g);
     if (!optionsuppressstatus)
-        MMPrintString("TFTP transfer complete\r\n");
+        MMPrintString(TftpDone ? "TFTP transfer complete\r\n" : "TFTP error: the transfer was not finished\r\n");
+    TftpDone = 0;
 }
 int tftp_read(void *handle, void *buf, int bytes)
 {
@@ -170,6 +177,7 @@ void tftp_error(void *handle, int err, const char *msg, int size)
     tftp_guard_enter(&g);
     ForceFileClose(fnbr);
     tftp_guard_leave(&g);
+    TftpDone = 2;
     MMPrintString("TFTP Error: ");
     MMPrintString((char *)msg);
     PRet();

@@ -134,6 +134,12 @@ struct s_ListBoxS {
     unsigned char arrows;                   // 1 if the scroll arrows are drawn above and below the rows
 };
 
+int GuiKeeps(void) {                                                // (Kept, MMBasic.c)
+    int r;
+    for(r = 1; r <= Option.MaxCtrls; r++)
+        if(Ctrl[r].type == CTRL_LISTBOX && Ctrl[r].s != NULL && Kept(((struct s_ListBoxS *)Ctrl[r].s)->items)) return 1;
+    return 0;
+}
 
 int SetupPage;
 unsigned int CurrentPages;
@@ -219,6 +225,9 @@ void DrawKeyboard(int mode);
 void DrawControl(int r);
 void UpdateControl(int r);
 void SetCtrlState(int r, int state, int err);
+static int PopUpShown;                  // the keyboard, the keypad or the list of InvokingCtrl is on the screen
+static void PopUpClose(void);
+static void PopUpOver(int r);
 void DoCallback(int InvokingCtrl, char *key);
 void DrawFmtBox(int mode);
 void DrawListBox(int r);
@@ -630,7 +639,10 @@ int GetCtrlParams(int type, char *p) {
     struct s_GaugeS *GaugeS;                                        // in case we are dealing with a GAUGE control
     if(!Option.MaxCtrls)error("No memory allocated for GUI controls");
     mouseon();
-    getargs(&p, 40, ",");
+    // the defaults for the next control, which are changed once this one is right
+    int lx2 = last_x2, ly2 = last_y2, lfc = last_fcolour, lbc = last_bcolour;
+    MMFLOAT linc = last_inc, lmin = last_min, lmax = last_max;
+    getcsvaluesbut(&p, 40, type == CTRL_CAPTION ? ARG_WORD(4) : type == CTRL_FMTBOX ? ARG_WORD(1) : type == CTRL_LISTBOX ? ARG_LEAVE(1) : 0);
     if((argc & 1) != 1) error("Argument count");
     if(*argv[0] == '#') argv[0]++;
     r = getint(argv[0], 1, Option.MaxCtrls);
@@ -653,6 +665,9 @@ int GetCtrlParams(int type, char *p) {
     Ctrl[r].font = gui_font;
 
     // get string space
+    FreeMemorySafe((void **)&Ctrl[r].s);                            // (there if the last attempt at this number ended in an error)
+    FreeMemorySafe((void **)&Ctrl[r].fmt);
+    Ctrl[r].fmt = NULL;                                             // (a built-in format is no memory, and stays)
     Ctrl[r].s = GetMemory(MAXSTRLEN);
 
     // and the caption if the control needs it
@@ -736,7 +751,7 @@ int GetCtrlParams(int type, char *p) {
     } else {
         // get the width - all controls except CAPTION need this
         // for GAUGE, LED, etc this is the radius
-        if(argc > a + 2) if(*argv[a += 2] != 0) last_x2 = Ctrl[r].x2 = getint(argv[a], BTN_SIDE_WIDTH, HRes);
+        if(argc > a + 2) if(*argv[a += 2] != 0) lx2 = Ctrl[r].x2 = getint(argv[a], BTN_SIDE_WIDTH, HRes);
 
         // now get or set the height
         switch(type) {
@@ -752,7 +767,7 @@ int GetCtrlParams(int type, char *p) {
             case CTRL_LISTBOX:
             case CTRL_SLIDER:
             case CTRL_BARGAUGE:         // these all need the height in addition to the width
-                                        if(argc > a + 2) if(*argv[a += 2] != 0) last_y2 = Ctrl[r].y2 = getint(argv[a], BTN_SIDE_WIDTH, VRes);
+                                        if(argc > a + 2) if(*argv[a += 2] != 0) ly2 = Ctrl[r].y2 = getint(argv[a], BTN_SIDE_WIDTH, VRes);
                                         if(type != CTRL_BARGAUGE) { Ctrl[r].x2 +=  Ctrl[r].x1; Ctrl[r].y2 +=  Ctrl[r].y1; }
                                         break;
 
@@ -779,7 +794,7 @@ int GetCtrlParams(int type, char *p) {
     }
 
     // get the foreground colour - all controls except the area control need this
-    if(type != CTRL_AREA && argc > a + 2) if(*argv[a += 2] != 0) last_fcolour = Ctrl[r].fc = getint(argv[a], BLACK, WHITE);
+    if(type != CTRL_AREA && argc > a + 2) if(*argv[a += 2] != 0) lfc = Ctrl[r].fc = getint(argv[a], BLACK, WHITE);
 
     switch(type) {                  // these all need the background colour
         case CTRL_SPINNER:
@@ -790,18 +805,18 @@ int GetCtrlParams(int type, char *p) {
         case CTRL_NBRBOX:
         case CTRL_LISTBOX:
         case CTRL_SLIDER:
-        case CTRL_DISPLAYBOX:       if(argc > a + 2) if(*argv[a += 2] != 0) last_bcolour = Ctrl[r].bc = getint(argv[a], 0, WHITE);
+        case CTRL_DISPLAYBOX:       if(argc > a + 2) if(*argv[a += 2] != 0) lbc = Ctrl[r].bc = getint(argv[a], 0, WHITE);
                                     break;
         case CTRL_CAPTION:
         case CTRL_GAUGE:
-        case CTRL_BARGAUGE:         if(argc > a + 2) if(*argv[a += 2] != 0) last_bcolour = Ctrl[r].bc = getint(argv[a], -1, WHITE);
+        case CTRL_BARGAUGE:         if(argc > a + 2) if(*argv[a += 2] != 0) lbc = Ctrl[r].bc = getint(argv[a], -1, WHITE);
                                     break;
     }
 
     if(type == CTRL_SPINNER) {
-        if(argc > a + 2) if(*argv[a += 2] != 0) last_inc = Ctrl[r].inc = getnumber(argv[a]);
-        if(argc > a + 2) if(*argv[a += 2] != 0) last_min = Ctrl[r].min = getnumber(argv[a]);
-        if(argc > a + 2) last_max = Ctrl[r].max = getnumber(argv[a += 2]);
+        if(argc > a + 2) if(*argv[a += 2] != 0) linc = Ctrl[r].inc = getnumber(argv[a]);
+        if(argc > a + 2) if(*argv[a += 2] != 0) lmin = Ctrl[r].min = getnumber(argv[a]);
+        if(argc > a + 2) lmax = Ctrl[r].max = getnumber(argv[a += 2]);
     }
 
     if(type == CTRL_LISTBOX) {                                      // the most rows the pop-up shows before it scrolls
@@ -819,18 +834,17 @@ int GetCtrlParams(int type, char *p) {
     if(type == CTRL_GAUGE || type == CTRL_BARGAUGE) {
         // special processing for a gauge
         // Note that a GAUGE uses the allocated string memory (Ctrl[r].s) for also storing other data
-        if(argc > a + 2) if(*argv[a += 2] != 0) last_min = Ctrl[r].min = getnumber(argv[a]);
-        if(argc > a + 2) if(*argv[a += 2] != 0) last_max = Ctrl[r].max = getnumber(argv[a]);
-        if(type == CTRL_GAUGE) { if(argc > a + 2) if(*argv[a += 2] != 0) last_inc = Ctrl[r].inc = getnumber(argv[a]); }
+        if(argc > a + 2) if(*argv[a += 2] != 0) lmin = Ctrl[r].min = getnumber(argv[a]);
+        if(argc > a + 2) if(*argv[a += 2] != 0) lmax = Ctrl[r].max = getnumber(argv[a]);
+        if(type == CTRL_GAUGE) { if(argc > a + 2) if(*argv[a += 2] != 0) linc = Ctrl[r].inc = getnumber(argv[a]); }
 
         strcpy(Ctrl[r].s, last_units);                              // setup the default default
         if(type == CTRL_GAUGE && argc > a + 2) {
             if(*argv[a += 2] != 0) {
                 strcpy(Ctrl[r].s, getCstring(argv[a]));             // get the units caption
                 Ctrl[r].s[GAUGE_UNITS_SIZE - 1] = 0;                // truncate to max size
-               strcpy(last_units, Ctrl[r].s);                       // save as default
             } else
-                *last_units = *Ctrl[r].s = 0;
+                *Ctrl[r].s = 0;
         }
         GaugeS = (void *)(Ctrl[r].s);
         GaugeS->c1 = -1; GaugeS->c2 = GaugeS->c3 = GaugeS->c4 = gui_fcolour;
@@ -846,6 +860,10 @@ int GetCtrlParams(int type, char *p) {
     }
 
     if(argc > a + 1) error("Argument count");
+    last_x2 = lx2; last_y2 = ly2;
+    last_fcolour = lfc; last_bcolour = lbc;
+    last_inc = linc; last_min = lmin; last_max = lmax;
+    if(type == CTRL_GAUGE) strcpy(last_units, Ctrl[r].s);
     Ctrl[r].type = type;
     if(type == CTRL_GAUGE || type == CTRL_BARGAUGE || type == CTRL_SLIDER) {
         Ctrl[r].value = Ctrl[r].min;
@@ -968,16 +986,6 @@ static void GuiClick(char *p){
 }
 
 
-// GUI DELETE of a control whose pop-up (keyboard, keypad or list) is open closes it first: otherwise InvokingCtrl names
-// a deleted control, which every touch then goes to
-static void ClosePopUp(int r) {
-    if(r == 0 || r != InvokingCtrl) return;
-    if(Ctrl[r].type == CTRL_FMTBOX) DrawFmtBox(KEY_KEY_CANCEL);
-    else if(Ctrl[r].type == CTRL_LISTBOX) DrawListBoxPopup(KEY_KEY_CANCEL);
-    else DrawKeyboard(KEY_KEY_CANCEL);
-}
-
-
 void cmd_gui(void) {
     int r;
     char *p;
@@ -1029,8 +1037,7 @@ void cmd_gui(void) {
         if((pp = checkstring(p, "CANCEL"))) {
             if(!Option.MaxCtrls)error("No memory allocated for GUI controls");
             mouseon();
-            if(!InvokingCtrl) return;
-            DrawKeyboard(KEY_KEY_CANCEL);
+            if(InvokingCtrl && Ctrl[InvokingCtrl].type != CTRL_LISTBOX) PopUpClose();
         } else
             r = GetCtrlParams(CTRL_NBRBOX, p);
         return;
@@ -1042,8 +1049,7 @@ void cmd_gui(void) {
         if((pp = checkstring(p, "CANCEL"))) {
             if(!Option.MaxCtrls)error("No memory allocated for GUI controls");
             mouseon();
-            if(!InvokingCtrl) return;
-            DrawKeyboard(KEY_KEY_CANCEL);
+            if(InvokingCtrl && Ctrl[InvokingCtrl].type != CTRL_LISTBOX) PopUpClose();
         } else
             r = GetCtrlParams(CTRL_TEXTBOX, p);
         return;
@@ -1055,8 +1061,7 @@ void cmd_gui(void) {
         if((pp = checkstring(p, "CANCEL"))) {
             if(!Option.MaxCtrls)error("No memory allocated for GUI controls");
             mouseon();
-            if(!InvokingCtrl) return;
-            DrawFmtBox(KEY_KEY_CANCEL);
+            if(InvokingCtrl && Ctrl[InvokingCtrl].type != CTRL_LISTBOX) PopUpClose();
         } else
             r = GetCtrlParams(CTRL_FMTBOX, p);
         return;
@@ -1068,7 +1073,7 @@ void cmd_gui(void) {
             if(!Option.MaxCtrls)error("No memory allocated for GUI controls");
             mouseon();
             if(!InvokingCtrl || Ctrl[InvokingCtrl].type != CTRL_LISTBOX) return;
-            DrawListBoxPopup(KEY_KEY_CANCEL);
+            PopUpClose();
         } else
             r = GetCtrlParams(CTRL_LISTBOX, p);
         return;
@@ -1129,9 +1134,8 @@ void cmd_gui(void) {
         if(!Option.MaxCtrls)error("No memory allocated for GUI controls");
         mouseon();
         if(checkstring(argv[0], "ALL")) {
-            for(r = 1; r < Option.MaxCtrls; r++)
+            for(r = 1; r <= Option.MaxCtrls; r++)
                 if(Ctrl[r].type != 0) {
-                    ClosePopUp(r);
                     SetCtrlState(r, CTRL_HIDDEN, true);
                     FreeMemorySafe((void **)&Ctrl[r].s);
                     if(Ctrl[r].fmt) FreeMemorySafe((void **)&Ctrl[r].fmt);
@@ -1141,8 +1145,7 @@ void cmd_gui(void) {
         } else {
             for(i = 0; i < argc; i += 2) {
                 if(*argv[i] == '#') argv[i]++;
-                r = getint(argv[i], 1, Option.MaxCtrls - 1);
-                ClosePopUp(r);
+                r = getint(argv[i], 1, Option.MaxCtrls);
                 SetCtrlState(r, CTRL_HIDDEN, true);
                 FreeMemorySafe((void **)&Ctrl[r].s);
                 if(Ctrl[r].fmt) FreeMemorySafe((void **)&Ctrl[r].fmt);
@@ -1160,14 +1163,14 @@ void cmd_gui(void) {
         if(!Option.MaxCtrls)error("No memory allocated for GUI controls");
         mouseon();
         if(checkstring(argv[0], "ALL")) {
-            for(r = 1; r < Option.MaxCtrls; r++)
+            for(r = 1; r <= Option.MaxCtrls; r++)
                 if(CurrentPages & (1 << Ctrl[r].page))
                     SetCtrlState(r, CTRL_DISABLED, false);
             return;
         }
         for(i = 0; i < argc; i += 2) {
             if(*argv[i] == '#') argv[i]++;
-            r = getint(argv[i], 1, Option.MaxCtrls - 1);
+            r = getint(argv[i], 1, Option.MaxCtrls);
             SetCtrlState(r, CTRL_DISABLED, true);
         }
         return;
@@ -1181,14 +1184,14 @@ void cmd_gui(void) {
         mouseon();
         if(!(argc & 1)) error("Argument count");
         if(checkstring(argv[0], "ALL")) {
-            for(r = 1; r < Option.MaxCtrls; r++)
+            for(r = 1; r <= Option.MaxCtrls; r++)
                 if(CurrentPages & (1 << Ctrl[r].page))
                     SetCtrlState(r, CTRL_HIDDEN, false);
             return;
         }
         for(i = 0; i < argc; i += 2) {
             if(*argv[i] == '#') argv[i]++;
-            r = getint(argv[i], 1, Option.MaxCtrls - 1);
+            r = getint(argv[i], 1, Option.MaxCtrls);
             SetCtrlState(r, CTRL_HIDDEN, true);
         }
         return;
@@ -1202,7 +1205,7 @@ void cmd_gui(void) {
         if(!Option.MaxCtrls)error("No memory allocated for GUI controls");
         mouseon();
         if(checkstring(argv[0], "ALL")) {
-            for(r = 1; r < Option.MaxCtrls; r++) {
+            for(r = 1; r <= Option.MaxCtrls; r++) {
                 if(CurrentPages & (1 << Ctrl[r].page)) {
                     Ctrl[r].state &= ~(CTRL_DISABLED | CTRL_DISABLED2);
                     SetCtrlState(r, CTRL_NORMAL, false);
@@ -1212,7 +1215,7 @@ void cmd_gui(void) {
         }
         for(i = 0; i < argc; i += 2) {
             if(*argv[i] == '#') argv[i]++;
-            r = getint(argv[i], 1, Option.MaxCtrls - 1);
+            r = getint(argv[i], 1, Option.MaxCtrls);
             Ctrl[r].state &= ~(CTRL_DISABLED | CTRL_DISABLED2);
             SetCtrlState(r, CTRL_NORMAL, true);
         }
@@ -1227,7 +1230,7 @@ void cmd_gui(void) {
         if(!Option.MaxCtrls)error("No memory allocated for GUI controls");
         mouseon();
         if(checkstring(argv[0], "ALL")) {
-            for(r = 1; r < Option.MaxCtrls; r++) {
+            for(r = 1; r <= Option.MaxCtrls; r++) {
                 if(CurrentPages & (1 << Ctrl[r].page)) {
                     Ctrl[r].state &= ~CTRL_HIDDEN;
                     SetCtrlState(r, CTRL_NORMAL, false);
@@ -1237,7 +1240,7 @@ void cmd_gui(void) {
         }
         for(i = 0; i < argc; i += 2) {
             if(*argv[i] == '#') argv[i]++;
-            r = getint(argv[i], 1, Option.MaxCtrls - 1);
+            r = getint(argv[i], 1, Option.MaxCtrls);
             Ctrl[r].state &= ~CTRL_HIDDEN;
             SetCtrlState(r, CTRL_NORMAL, true);
         }
@@ -1252,7 +1255,7 @@ void cmd_gui(void) {
         mouseon();
         if(!(argc & 1)) error("Argument count");
         if(checkstring(argv[0], "ALL")) {
-            for(r = 1; r < Option.MaxCtrls; r++) {
+            for(r = 1; r <= Option.MaxCtrls; r++) {
                     if(CurrentPages & (1 << Ctrl[r].page)) {
                     Ctrl[r].state &= ~(CTRL_DISABLED | CTRL_DISABLED2 | CTRL_HIDDEN);
                     SetCtrlState(r, CTRL_NORMAL, false);
@@ -1262,7 +1265,7 @@ void cmd_gui(void) {
         }
         for(i = 0; i < argc; i += 2) {
             if(*argv[i] == '#') argv[i]++;
-            r = getint(argv[i], 1, Option.MaxCtrls - 1);
+            r = getint(argv[i], 1, Option.MaxCtrls);
             Ctrl[r].state &= ~(CTRL_DISABLED | CTRL_DISABLED2 | CTRL_HIDDEN);
             SetCtrlState(r, CTRL_NORMAL, true);
         }
@@ -1278,7 +1281,7 @@ void cmd_gui(void) {
         if(!Option.MaxCtrls)error("No memory allocated for GUI controls");
         if(checkstring(argv[0], "ALL")) {
             ClearScreen(gui_bcolour);
-            for(r = 1; r < Option.MaxCtrls; r++)
+            for(r = 1; r <= Option.MaxCtrls; r++)
                 if(CurrentPages & (1 << Ctrl[r].page)) {
                     if(Ctrl[r].type == CTRL_GAUGE) Ctrl[r].y2 = -1; // this will force a full redraw of the gauge
                     UpdateControl(r);
@@ -1287,7 +1290,7 @@ void cmd_gui(void) {
         }
         for(i = 0; i < argc; i += 2) {
             if(*argv[i] == '#') argv[i]++;
-            r = getint(argv[i], 1, Option.MaxCtrls - 1);
+            r = getint(argv[i], 1, Option.MaxCtrls);
             if(Ctrl[r].type == CTRL_GAUGE) Ctrl[r].y2 = -1;         // this will force a full redraw of the gauge
             UpdateControl(r);
         }
@@ -1304,7 +1307,7 @@ void cmd_gui(void) {
         c = getint(argv[0], BLACK, WHITE);
         for(i = 2; i < argc; i += 2) {
             if(*argv[i] == '#') argv[i]++;
-            r = getint(argv[i], 1, Option.MaxCtrls - 1);
+            r = getint(argv[i], 1, Option.MaxCtrls);
             if(Ctrl[r].type == 0) error("Control #% does not exist", r);
             if(checkstring(cmdline, "FCOLOUR"))
                 Ctrl[r].fc = c;
@@ -1424,21 +1427,22 @@ void cmd_gui(void) {
 
 
 void cmd_GUIpage(char *p) {
-    int i, r, OldPages;
+    int i, r, OldPages, pages = 0;
 
     getargs(&p, MAX_ARG_COUNT, ",");
     if(!(argc & 1)) error("Argument count");
     if(!Option.MaxCtrls)error("No memory allocated for GUI controls");
     mouseon();
-    OldPages = CurrentPages;
-    CurrentPages = 0;
-    for(i = 0; i < argc; i += 2) {                                  // get the new set of pages
-        if(*argv[i] == '#') argv[i]++;
-        CurrentPages |= (1 << (getint(argv[i], 1, MAX_PAGES) - 1));
+    for(i = 0; i < argc; i += 2) {                                  // get the new set of pages (all of them first: the controls
+        if(*argv[i] == '#') argv[i]++;                              // are drawn and touched meanwhile)
+        pages |= (1 << (getint(argv[i], 1, MAX_PAGES) - 1));
     }
+    if(InvokingCtrl && !(pages & (1 << Ctrl[InvokingCtrl].page))) PopUpClose();
+    OldPages = CurrentPages;
+    CurrentPages = pages;
 
     // hide any that are showing but not on the new pages
-    for(r = 0; r < Option.MaxCtrls; r++) {                          // step thru the controls
+    for(r = 1; r <= Option.MaxCtrls; r++) {                          // step thru the controls
         if(Ctrl[r].type != 0) {                                     // if the control is active
             if((!(CurrentPages & (1 << Ctrl[r].page))) && (OldPages & (1 << Ctrl[r].page)) && (!(Ctrl[r].state & CTRL_HIDDEN))) {
                 Ctrl[r].state |= CTRL_HIDDEN;
@@ -1455,7 +1459,7 @@ void cmd_GUIpage(char *p) {
     }
 
     // show any that are on the new pages but not currently showing and are not hidden
-    for(r = 0; r < Option.MaxCtrls; r++) {                          // step thru the controls
+    for(r = 1; r <= Option.MaxCtrls; r++) {                          // step thru the controls
         if(Ctrl[r].type != 0) {                                     // if the control is active
             if((!(OldPages & (1 << Ctrl[r].page))) && (CurrentPages & (1 << Ctrl[r].page)) && (!(Ctrl[r].state & CTRL_HIDDEN))) {
                 DrawControl(r);
@@ -1725,14 +1729,14 @@ void DrawRadioBtn(int r) {
 
         // make sure that all the other radio buttons are in the up state
         // first find the frame (if any) that the current button is in
-        for(frame = 1; frame < Option.MaxCtrls; frame++)
+        for(frame = 1; frame <= Option.MaxCtrls; frame++)
             if(Ctrl[frame].type == CTRL_FRAME && Ctrl[r].page == Ctrl[frame].page && xc > Ctrl[frame].x1 && xc < Ctrl[frame].x2 && yc > Ctrl[frame].y1 && yc < Ctrl[frame].y2)
                 break;
         // next look for any other radio buttons that are not the current one and is down and is in the same frame... and set it up
-        for(i = 1; i < Option.MaxCtrls; i++) {
+        for(i = 1; i <= Option.MaxCtrls; i++) {
             if(Ctrl[i].type == CTRL_RADIOBTN && Ctrl[i].page == Ctrl[r].page && i != r && Ctrl[r].value != 0) {
                 // if frame == MAX_CTRL this means that there is no frame and the whole screen can be considered the frame
-                if(frame == Option.MaxCtrls || (Ctrl[i].x1 + Ctrl[i].max > Ctrl[frame].x1 && Ctrl[i].x1 + Ctrl[i].max < Ctrl[frame].x2 && Ctrl[i].y1 + Ctrl[i].max > Ctrl[frame].y1 && Ctrl[i].y1 + Ctrl[i].max < Ctrl[frame].y2)) {
+                if(frame > Option.MaxCtrls || (Ctrl[i].x1 + Ctrl[i].max > Ctrl[frame].x1 && Ctrl[i].x1 + Ctrl[i].max < Ctrl[frame].x2 && Ctrl[i].y1 + Ctrl[i].max > Ctrl[frame].y1 && Ctrl[i].y1 + Ctrl[i].max < Ctrl[frame].y2)) {
                     Ctrl[i].value = 0;
                     UpdateControl(i);
                 }
@@ -2264,6 +2268,7 @@ static void ListBoxClose(int r) {
     DrawBox(lb->pop_x1, lb->pop_y1, lb->pop_x2, lb->pop_y2, 0, 0, gui_bcolour);
     lb->pend = -1;
     ListBoxArrowRepeat = false;
+    PopUpShown = false;
     InvokingCtrl = 0;
     LastRef = r;
     PopUpRedrawAll(0, false);                                       // the other controls enabled and drawn again
@@ -2315,6 +2320,7 @@ void DrawListBoxPopup(int mode) {
         if(sel >= lb->top + lb->vis_rows) lb->top = sel - lb->vis_rows + 1;
         ListBoxClampTop(lb);
         lb->pend = -2;                                              // no touch inside the pop-up yet
+        PopUpShown = true;
         ListBoxDrawPopup(r);
         return;
     }
@@ -2443,7 +2449,7 @@ static void SliderTrack(int r) {
 // note: r must always be a reference to the text box (never the keypad)
 void PopUpRedrawAll(int r, int disabled) {
     int i;
-    for(i = 1; i < Option.MaxCtrls; i++) {                          // find all the other controls and set to disabled
+    for(i = 1; i <= Option.MaxCtrls; i++) {                          // find all the other controls and set to disabled
         if(Ctrl[i].type && i != r) {
             if(disabled)
                 Ctrl[i].state |= CTRL_DISABLED2;                    // set it to disable
@@ -2532,6 +2538,7 @@ void DrawKeyboard(int mode) {
     if(mode == KEY_OPEN) {
 //        DoCallback(InvokingCtrl, "Open");
         KeyPadErase(Ctrl[InvokingCtrl].type == CTRL_TEXTBOX);       // erase the background
+        PopUpShown = true;
         mode = KEY_DRAW_ALL;
     }
 
@@ -2615,6 +2622,7 @@ void DrawKeyboard(int mode) {
             }
             FloatToStr(Ctrl[InvokingCtrl].s, Ctrl[InvokingCtrl].value = atof(Ctrl[InvokingCtrl].s), 1, t, ' ');     // convert to a float and put back on the display
         }
+        PopUpShown = false;
         KeyPadErase(is_alpha);                                      // hide the keypad
         Ctrl[InvokingCtrl].state &= ~CTRL_SELECTED;                 // deselect the text box
         PopUpRedrawAll(0, false);                                   // redraw all the controls
@@ -2761,11 +2769,17 @@ void DrawFmtBox(int mode) {
 
     if(mode == KEY_OPEN) {
         KeyPadErase(false);                                         // erase the background
+        PopUpShown = true;
         pfmt = Ctrl[InvokingCtrl].fmt;
         p = Ctrl[InvokingCtrl].s;
         DrawFmtKeypad(*pfmt, 0, 99);                                // just draw all the buttons
         DrawFmtControl(InvokingCtrl, pfmt);
         GUIKeyDown = -1;                                               // no key to be down
+        return;
+    }
+
+    if(mode == KEY_DRAW_ALL) {                                      // (PopUpOver: as it was)
+        DrawFmtKeypad(*pfmt, pfmt == Ctrl[InvokingCtrl].fmt ? 0 : *(p - 1), GUIKeyDown < 0 ? 99 : GUIKeyDown);
         return;
     }
 
@@ -2824,6 +2838,7 @@ void DrawFmtBox(int mode) {
 
     if(*pfmt == 0 || mode == KEY_KEY_CANCEL) {
         if(mode == KEY_KEY_CANCEL) strcpy(Ctrl[InvokingCtrl].s, CancelValue);       // if we are cancelling first restore the current value
+        PopUpShown = false;
         KeyPadErase(false);                                         // hide the keypad
         DrawControl(InvokingCtrl);
         Ctrl[InvokingCtrl].state &= ~CTRL_SELECTED;                 // deselect the text box
@@ -2860,6 +2875,45 @@ void DrawControl(int r) {
         default:                break;
     }
     SetFont(fnt);
+    if(PopUpShown && r != InvokingCtrl) PopUpOver(r);
+}
+
+
+// The control r was drawn while a pop-up is open (an LED's time ran out, the program set a value): where it lies under the
+// pop-up it was drawn over it, so that is drawn again (the PicoMite's, its issue #194)
+static void PopUpOver(int r) {
+    int x1, y1, x2, y2, j, k, key = GUIKeyDown;
+    if(Ctrl[InvokingCtrl].type == CTRL_LISTBOX) {
+        struct s_ListBoxS *lb = (struct s_ListBoxS *)Ctrl[InvokingCtrl].s;
+        x1 = lb->pop_x1; y1 = lb->pop_y1;
+        x2 = lb->pop_x2; y2 = lb->pop_y2;
+    } else {
+        int is_alpha = Ctrl[InvokingCtrl].type == CTRL_TEXTBOX;
+        GetSingleKeyCoord(is_alpha ? 22:9, is_alpha, &x1, &y1, &j, &k);  // the key at the top left and the one at the bottom right
+        GetSingleKeyCoord(is_alpha ? 10:2, is_alpha, &j, &k, &x2, &y2);
+    }
+    if(Ctrl[r].type != CTRL_GAUGE && Ctrl[r].type != CTRL_BARGAUGE && Ctrl[r].type != CTRL_CAPTION   // (whose x2 and y2 are no corner)
+        && (Ctrl[r].x1 > x2 || Ctrl[r].x2 < x1 || Ctrl[r].y1 > y2 || Ctrl[r].y2 < y1)) return;
+    if(Ctrl[InvokingCtrl].type == CTRL_LISTBOX)
+        DrawListBoxPopup(KEY_DRAW_ALL);
+    else {
+        KeyPadErase(Ctrl[InvokingCtrl].type == CTRL_TEXTBOX);       // (what shows between the keys)
+        GUIKeyDown = key;
+        if(Ctrl[InvokingCtrl].type == CTRL_FMTBOX) DrawFmtBox(KEY_DRAW_ALL);
+        else DrawKeyboard(KEY_DRAW_ALL);
+        GUIKeyDown = key;
+    }
+}
+
+// Close the pop-up that is open, or that waits for the end of the pen-down interrupt, as its Cancel does: its control goes, is
+// hidden or disabled, or its page is left. InvokingCtrl named that control for ever, and every touch went to it (the PicoMite's)
+static void PopUpClose(void) {
+    if(InvokingCtrl == 0) return;
+    if(DelayedDrawListbox) DrawListBoxPopup(KEY_OPEN);              // (its place is worked out there)
+    DelayedDrawKeyboard = DelayedDrawFmtBox = DelayedDrawListbox = false;
+    if(Ctrl[InvokingCtrl].type == CTRL_FMTBOX) DrawFmtBox(KEY_KEY_CANCEL);
+    else if(Ctrl[InvokingCtrl].type == CTRL_LISTBOX) DrawListBoxPopup(KEY_KEY_CANCEL);
+    else DrawKeyboard(KEY_KEY_CANCEL);
 }
 
 
@@ -2956,7 +3010,7 @@ void ProcessTouch(void) {
             }
             SliderDrag = 0;
         }
-        for(r = 1; r < Option.MaxCtrls; r++) {
+        for(r = 1; r <= Option.MaxCtrls; r++) {
             if(Ctrl[r].type && TouchX >= Ctrl[r].x1 && TouchY >= Ctrl[r].y1 && TouchX <= Ctrl[r].x2 && TouchY <= Ctrl[r].y2) {
                 if(!(CurrentPages & (1 << Ctrl[r].page))) continue;                            // ignore if the page is not displayed
                 if(Ctrl[r].state & (CTRL_DISABLED | CTRL_DISABLED2 | CTRL_HIDDEN)) continue;   // ignore if control is disabled
@@ -3137,6 +3191,7 @@ void SetCtrlState(int r, int state, int err) {
     if(Ctrl[r].type == 0) {
         if(err) error("Control #% does not exist", r);
     } else {
+        if(r == InvokingCtrl && (state & (CTRL_HIDDEN | CTRL_DISABLED))) PopUpClose();
         if(r == CurrentRef) {
             if(Ctrl[r].type == CTRL_BUTTON) {
                 Ctrl[r].value = 0;
@@ -3162,7 +3217,7 @@ void SetCtrlState(int r, int state, int err) {
 // this function is used by the CLS command
 void HideAllControls(void) {
     int r;
-    for(r = 1; r < Option.MaxCtrls; r++)
+    for(r = 1; r <= Option.MaxCtrls; r++)
         if((CurrentPages & (1 << Ctrl[r].page)) && !(Ctrl[r].state & CTRL_HIDDEN))
             SetCtrlState(r, CTRL_HIDDEN, false);
 }
@@ -3210,8 +3265,8 @@ void fun_msgbox(void) {
     getargs(&ep, 9, ",");
     if(argc < 3) error("Argument count");
     mouseon();
-    msg = GetMemory(MAX_CAPTION_LINES * MAXSTRLEN);
-    btn = GetMemory(4 * MAXSTRLEN);
+    msg = GetTempMemory(MAX_CAPTION_LINES * MAXSTRLEN);             // (temporary: an error or a CTRL-C left it taken)
+    btn = GetTempMemory(4 * MAXSTRLEN);
 
     p = getCstring(argv[0]);
     i = msgnbr = 0;
@@ -3249,7 +3304,8 @@ void fun_msgbox(void) {
     do { ServiceInterrupts();
     } while(TouchState && mSecTimer < timeout) ;
 
-    PopUpRedrawAll(0, true);
+    PopUpClose();                                                   // (a keypad that is open: its controls are drawn and enabled
+    PopUpRedrawAll(0, true);                                        // again after the box)
     SpecialDrawRBox(x1, y1, x2, y2, 25, gui_fcolour, gui_bcolour, CTRL_NORMAL);
 
     for(i = 0; i < msgnbr; i++)
@@ -3277,7 +3333,6 @@ void fun_msgbox(void) {
             PopUpRedrawAll(0, false);
             iret = i + 1;
             targ = T_INT;
-            FreeMemory(msg);  FreeMemory(btn);
             return;
         }
     }
@@ -3326,8 +3381,9 @@ void cmd_ctrlval(void) {
     mouseon();
     if(*cmdline == '#') cmdline++;
     r = getint(cmdline, 1, Option.MaxCtrls);
-    if(Ctrl[r].type == 0) error("Control #% does not exist", r);
     cmdline = GetAssignedValue(cmdline, "Syntax");          // the = after the ) (#101)
+    ArgsFirst(&cmdline, 1, 0);                                      // (a FUNCTION in the value may delete the control, or make
+    if(Ctrl[r].type == 0) error("Control #% does not exist", r);    // another of its number)
     switch(Ctrl[r].type) {
         case CTRL_BUTTON:
         case CTRL_SWITCH:
@@ -3348,7 +3404,7 @@ void cmd_ctrlval(void) {
                                 Ctrl[r].inc = 0;
                                 // scan through all controls to see if any others are in a flash
                                 // if there is, set the CheckGuiFlag which indicates that flash timing should continue
-                                for(i = 1; i < Option.MaxCtrls; i++) {
+                                for(i = 1; i <= Option.MaxCtrls; i++) {
                                     if(Ctrl[i].type == CTRL_LED && Ctrl[i].inc != 0) {
                                         CheckGuiFlag = true;
                                         break;
@@ -3436,7 +3492,7 @@ void fun_mmvpos(void) {
 
 void ResetGUI(void) {
     int i;
-    InvokingCtrl = CurrentRef = LastRef = 0;
+    InvokingCtrl = CurrentRef = LastRef = PopUpShown = 0;
     DelayedDrawKeyboard = DelayedDrawFmtBox = DelayedDrawListbox = ListBoxArrowRepeat = false;   // (ProcessTouch waits on
     SliderDrag = 0;                                                 // these: a program stopped in its pen-down interrupt)
     LastX = LastY = TOUCH_ERROR;
@@ -3456,7 +3512,7 @@ void ResetGUI(void) {
 	GuiClickDown = GuiClickPhase = 0;                               // (a click cut short by an error)
     SetupPage = 0;
     CurrentPages = 1;
-    for(i = 1; i < Option.MaxCtrls; i++) {
+    for(i = 1; i <= Option.MaxCtrls; i++) {
         if(Ctrl[i].s) FreeMemorySafe((void **)&Ctrl[i].s);
         if(Ctrl[i].fmt) FreeMemorySafe((void **)&Ctrl[i].fmt);
         memset(&Ctrl[i],0,sizeof(struct s_ctrl));
@@ -3468,7 +3524,7 @@ void ResetGUI(void) {
 // it scans through all controls looking for a LED with a timeout set (in Ctrl[r].inc) and decrements it
 void CheckGuiTimeouts(void) {
     int r;
-    for(r = 1; r < Option.MaxCtrls; r++) {
+    for(r = 1; r <= Option.MaxCtrls; r++) {
         if(Ctrl[r].type == CTRL_LED && Ctrl[r].inc > 1) {
             Ctrl[r].inc--;                                          // decrement the timeout
         }
@@ -3482,7 +3538,7 @@ void CheckGuiTimeouts(void) {
 void CheckGui(void) {
     int r;
     CheckGuiFlag = false;
-    for(r = 1; r < Option.MaxCtrls; r++) {
+    for(r = 1; r <= Option.MaxCtrls; r++) {
         if(Ctrl[r].type == CTRL_LED) {
             if(Ctrl[r].inc > 1)
                 CheckGuiFlag = true;                                // keep calling this function while LEDs have timeouts

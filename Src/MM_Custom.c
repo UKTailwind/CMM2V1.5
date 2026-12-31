@@ -309,6 +309,12 @@ void ADCclose(void){
 	ADCcomplete = false;
 }
 //#endif
+// the arrays that the ADC's timer fills, or the DAC's reads, after the command has returned (Kept, MMBasic.c)
+const char *AdcKeeps(void) {
+	if(NVIC_GetEnableIRQ(TIM7_IRQn) && (Kept(a1float) || Kept(a2float) || Kept(a3float))) return "ADC";
+	if(CurrentlyPlaying == P_DAC && (Kept(d1point) || (d2max && Kept(d2point)))) return "DAC";
+	return NULL;
+}
 void cmd_ADC(void){
 	char *tp;
     static int  prescale, period;
@@ -317,18 +323,14 @@ void cmd_ADC(void){
     MMFLOAT freq=0.0;
 	tp = checkstring(cmdline, "OPEN");
 	if(tp) {
-     	getargs(&tp, 9, ",");
+     	getcsvaluesbut(&tp, 9, ARG_WORD(4));
      	if(argc<3)error("Syntax");
 		if(ADCchannelA)error("ADC already open");
+     	char *interrupt = argc == 9 ? GetIntAddress(argv[8]) : NULL;    // get the interrupt location
         mymemset(&sConfigA,0,sizeof(ADC_ChannelConfTypeDef));
     	mymemset(&sConfigB,0,sizeof(ADC_ChannelConfTypeDef));
     	memset(&sConfigC,0,sizeof(ADC_ChannelConfTypeDef));
     	ADCchannelB = ADCchannelC = 0;
-    	if(argc == 9) {
-        	IntSignal();
-        	ADCInterrupt = GetIntAddress(argv[8]);							// get the interrupt location
-    	} else
-    		ADCInterrupt = NULL;
         freq=getnumber(argv[0])*2.0L;
         ADCb=16;
         if(freq>1000000.0)error("Frequency greater than 500KHz");
@@ -364,6 +366,8 @@ void cmd_ADC(void){
             }
             ADCchannelA = a; ADCchannelB = b; ADCchannelC = c;
         }
+        ADCInterrupt = interrupt;
+        if(interrupt) IntSignal();
         ADCNumchannels=1;
         if(ADCchannelB){
             ExtCfg(ADCchannelB, EXT_ANA_IN, ADCb);
@@ -427,40 +431,42 @@ void cmd_ADC(void){
 	}
 	tp = checkstring(cmdline, "START");
 	if(tp) {
-     	getargs(&tp, 17, ",");                                      // a(), b(), c(), then bottom and top for each channel
+     	getcsvaluesbut(&tp, 17, ARG_LEAVE(0) | ARG_LEAVE(1) | ARG_LEAVE(2));   // a(), b(), c(), then bottom and top for each channel
 		if(!ADCchannelA)error("ADC not open");
         if(!(argc >= 1))error("Argument count");
-        a1point=NULL; a2point=NULL; a3point=NULL;
-        a1float=NULL; a2float=NULL; a3float=NULL;
-        ADCmax=0;
-        ADCpos=0;
         // each array whole (a!(5) filled ADCmax+1 samples from element 5, past the end) and not a constant; with an
-        // interrupt the command returns at once and the ADC fills them later, so they must be a global's
-        MMFLOAT *af;
-        ADCmax = parsefloatarray(argv[0], &af, 1, 1, NULL, true, NULL) - 1;
-        if(ADCInterrupt) RequireGlobal(af);
-        a1float = af; a1point = (uint64_t *)af;
-        if(argc>=3 && *argv[2]){                                    // (an empty array slot when the scaling follows)
-            if(!ADCchannelB)error("Second channel not open");
-            if(parsefloatarray(argv[2], &af, 2, 1, NULL, true, NULL) - 1 != ADCmax) error("Arrays should be the same size");
-            if(ADCInterrupt) RequireGlobal(af);
-            a2float = af; a2point = (uint64_t *)af;
-        }
-        if(argc>=5 && *argv[4]){
-            if(!ADCchannelC)error("Third channel not open");
-            if(parsefloatarray(argv[4], &af, 3, 1, NULL, true, NULL) - 1 != ADCmax) error("Arrays should be the same size");
-            if(ADCInterrupt) RequireGlobal(af);
-            a3float = af; a3point = (uint64_t *)af;
+        // interrupt the command returns at once and the ADC fills them later, so they must be a global's. All of it is
+        // kept here until it has been checked: the ADC can still be filling the arrays of the START before
+        const int channel[3] = {ADCchannelA, ADCchannelB, ADCchannelC};
+        MMFLOAT *a[3] = {NULL, NULL, NULL}, bottom[3], scale[3];
+        int size = 0, k;
+        for(k = 0; k < 3; k++) {
+            if(k && (argc < k * 2 + 1 || !*argv[k * 2])) continue;  // (an empty array slot when the scaling follows)
+            if(!channel[k]) error("$ channel not open", k == 1 ? "Second" : "Third");
+            int n = parsefloatarray(argv[k * 2], &a[k], k + 1, 1, NULL, true, NULL) - 1;
+            if(k && n != size) error("Arrays should be the same size");
+            size = n;
+            if(ADCInterrupt) RequireGlobal(a[k]);
         }
         // the scale and offset for each channel: the values its bottom and top readings map to, volts without (the
         // PicoMite's; Gerry's b14)
-        for(int k = 0; k < 3; k++) { ADCbottom[k] = 0; ADCscale[k] = VCC; }
-        if(argc >= 9 && *argv[6] && *argv[8]) { ADCbottom[0] = getnumber(argv[6]); ADCscale[0] = getnumber(argv[8]) - ADCbottom[0]; }
-        if(argc >= 13 && *argv[10] && *argv[12]) { ADCbottom[1] = getnumber(argv[10]); ADCscale[1] = getnumber(argv[12]) - ADCbottom[1]; }
-        if(argc >= 17 && *argv[14] && *argv[16]) { ADCbottom[2] = getnumber(argv[14]); ADCscale[2] = getnumber(argv[16]) - ADCbottom[2]; }
-        ADCscale[0] /= ADCdiv[ADCbits[ADCchannelA]];
-        if(ADCchannelB) ADCscale[1] /= ADCdiv[ADCbits[ADCchannelB]];
-        if(ADCchannelC) ADCscale[2] /= ADCdiv[ADCbits[ADCchannelC]];
+        for(k = 0; k < 3; k++) {
+            bottom[k] = 0; scale[k] = VCC;
+            int j = 6 + k * 4;
+            if(argc >= j + 3 && *argv[j] && *argv[j + 2]) { bottom[k] = getnumber(argv[j]); scale[k] = getnumber(argv[j + 2]) - bottom[k]; }
+            if(channel[k]) scale[k] /= ADCdiv[ADCbits[channel[k]]];
+        }
+        if(NVIC_GetEnableIRQ(TIM7_IRQn)) {                          // one that still runs ends here
+            HAL_NVIC_DisableIRQ(TIM7_IRQn);
+            HAL_TIM_Base_Stop(&htim7);
+            HAL_TIM_Base_DeInit(&htim7);
+        }
+        a1float = a[0]; a1point = (uint64_t *)a[0];
+        a2float = a[1]; a2point = (uint64_t *)a[1];
+        a3float = a[2]; a3point = (uint64_t *)a[2];
+        for(k = 0; k < 3; k++) { ADCbottom[k] = bottom[k]; ADCscale[k] = scale[k]; }
+        ADCmax = size;
+        ADCpos = 0;
 		if (HAL_ADC_Start(&hadc1) != HAL_OK)
 		{
 			/* Start Conversation Error */
@@ -500,18 +506,20 @@ void cmd_ADC(void){
 	tp = checkstring(cmdline, "TRIGGER");
 	if(tp) {
 		MMFLOAT voltage;
-     	getargs(&tp, 5, ",");
+     	getcsvalues(&tp, 5);
      	if(argc!=3 && argc!=5)error("Syntax");
-     	ADCtriggerchannel=getint(argv[0],1,ADCNumchannels);
+     	int channel=getint(argv[0],1,ADCNumchannels);
     	voltage = getnumber(argv[2]);
     	if(voltage<=-VCC || voltage >=VCC) error("Invalid Voltage");
+		int timeout = (argc == 5 && *argv[4]) ? getint(argv[4], 0, 0x7FFFFFFF) : 0;   // samples to wait for the edge; 0 waits for ever
 		ADCnegativeslope=0;
     	if(voltage<0.0){
     		ADCnegativeslope=1;
     		voltage=-voltage;
     	}
 		ADCtriggervalue=(int)(voltage/VCC*65535);
-		ADCtriggertimeout = (argc == 5 && *argv[4]) ? getint(argv[4], 0, 0x7FFFFFFF) : 0;   // samples to wait for the edge; 0 waits for ever
+		ADCtriggertimeout = timeout;
+		ADCtriggerchannel = channel;
     	return;
 	}
 	tp = checkstring(cmdline, "FREQUENCY");
@@ -571,24 +579,27 @@ void cmd_DAC(void){
     }
     tp = checkstring(cmdline, "START");
     if(tp){
-     	getargs(&tp, 7, ",");
-        if(!(CurrentlyPlaying == P_NOTHING || CurrentlyPlaying == P_DAC )) error("DAC in use");
-        if(CurrentlyPlaying == P_DAC)dacclose();
+     	getcsvaluesbut(&tp, 7, ARG_LEAVE(1) | ARG_LEAVE(2) | ARG_WORD(3));
         if(!(argc == 7 ||argc == 5 || argc == 3))error("Argument count");
+        int64_t *a1, *a2 = NULL;                                    // (kept here until all is right: what plays goes on after an error)
+        int n1, n2 = 0;
         freq=getnumber(argv[0]);
         if(freq>500000) error("Frequency > 500KHz");
-        d1max=0;
-        d2max=0;
+        n1=parseintegerarray(argv[2],&a1,1,1, NULL, false, NULL)-1;
+        RequireGlobal(a1);                                          // the DAC interrupt reads it after the command returns
+        if(argc>=5 && *argv[4]){                                    // (the second array, also when an interrupt follows)
+           n2=parseintegerarray(argv[4],&a2,2,1, NULL, false, NULL)-1;
+           RequireGlobal(a2);
+        }
+        char *interrupt = argc == 7 ? GetIntAddress(argv[6]) : NULL;    // get the interrupt location
+        if(!(CurrentlyPlaying == P_NOTHING || CurrentlyPlaying == P_DAC )) error("DAC in use");
+        if(CurrentlyPlaying == P_DAC)dacclose();
+        d1point=a1;
+        if(a2) d2point=a2;
         d1pos=0;
         d2pos=0;
-        d1max=parseintegerarray(argv[2],&d1point,1,1, NULL, false, NULL)-1;
-        RequireGlobal(d1point);                                     // the DAC interrupt reads it after the command returns
-               //PInt(d1max);
-        if(argc>=5 && *argv[4]){                                    // (the second array, also when an interrupt follows)
-           d2max=parseintegerarray(argv[4],&d2point,2,1, NULL, false, NULL)-1;
-           RequireGlobal(d2point);
-              // PInt(d2max);
-        }
+        d1max=n1;
+        d2max=n2;
        /*
         ptr1 = findvar(argv[2], V_FIND | V_EMPTY_OK);
         if(VREC(VarIndex)->type & T_INT) {
@@ -611,12 +622,9 @@ void cmd_DAC(void){
             d2max=(DimUpper(VREC(VarIndex)->dimtbl[0]) - OptionBase);
         }
        */
-    	if(argc == 7) {
-    		DACcomplete = false;
-    		IntSignal();
-        	DACInterrupt = GetIntAddress(argv[6]);							// get the interrupt location
-    	} else
-    		DACInterrupt = NULL;
+    	DACcomplete = false;
+    	DACInterrupt = interrupt;
+    	if(interrupt) IntSignal();
         CurrentlyPlaying=P_DAC;
     	prescale=1;
         period=(int)(MMFLOAT)SystemCoreClock/2.0/freq/(MMFLOAT)(prescale+1);

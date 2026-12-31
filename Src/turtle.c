@@ -818,6 +818,7 @@ void cmd_turtle(void)
         getcsargs(&tp, 3);
         if (argc != 3)
             SyntaxError();
+        ArgsFirst(argv, argc, 0);                                      // (FUNCTIONs in them, in their order)
         turtle_goto(&turtle, getnumber(argv[0]), getnumber(argv[2]));
     }
     else if ((tp = checkstring(cmdline, "SET X")) || (tp = checkstring(cmdline, "SETX")))
@@ -850,6 +851,7 @@ void cmd_turtle(void)
         getcsargs(&tp, 3);
         if (argc != 3)
             SyntaxError();
+        ArgsFirst(argv, argc, 0);                                      // (FUNCTIONs in them, in their order)
         turtle_arc(&turtle, getnumber(argv[0]), -getnumber(argv[2]));
     }
     else if ((tp = checkstring(cmdline, "ARCR")) || (tp = checkstring(cmdline, "ARCRIGHT")) || (tp = checkstring(cmdline, "ARC RIGHT")))
@@ -857,6 +859,7 @@ void cmd_turtle(void)
         getcsargs(&tp, 3);
         if (argc != 3)
             SyntaxError();
+        ArgsFirst(argv, argc, 0);                                      // (FUNCTIONs in them, in their order)
         turtle_arc(&turtle, getnumber(argv[0]), getnumber(argv[2]));
     }
     else if ((tp = checkstring(cmdline, "ARC")))                       // after ARC LEFT and ARC RIGHT, which it would
@@ -865,6 +868,7 @@ void cmd_turtle(void)
         getcsargs(&tp, 3);
         if (argc != 3)
             SyntaxError();
+        ArgsFirst(argv, argc, 0);                                      // (FUNCTIONs in them, in their order)
         turtle_arc(&turtle, getnumber(argv[0]), getnumber(argv[2]));
     }
     else if ((tp = checkstring(cmdline, "BEZIER")))
@@ -872,6 +876,7 @@ void cmd_turtle(void)
         getcsargs(&tp, 11);
         if (argc != 11)
             SyntaxError();
+        ArgsFirst(argv, argc, 0);                                      // (FUNCTIONs in them, in their order)
         turtle_bezier(&turtle, getnumber(argv[0]), getnumber(argv[2]), getnumber(argv[4]), getnumber(argv[6]), getnumber(argv[8]), getnumber(argv[10]));
     }
     else if ((tp = checkstring(cmdline, "CIRCLE")))
@@ -944,6 +949,7 @@ void cmd_turtle(void)
         getcsargs(&tp, 5);
         if (argc != 5)
             SyntaxError();
+        ArgsFirst(argv, argc, 0);                                      // (FUNCTIONs in them, in their order)
         turtle_wedge(&turtle, getnumber(argv[0]), getnumber(argv[2]), getnumber(argv[4]));
     }
     else if ((tp = checkstring(cmdline, "FILL COLOUR")) || (tp = checkstring(cmdline, "FILL COLOR")) || (tp = checkstring(cmdline, "FILLCOLOR")) || (tp = checkstring(cmdline, "FILLCOLOUR")) || (tp = checkstring(cmdline, "FC")))

@@ -120,6 +120,8 @@ SECTIONS
     *Src/Lpt.c.obj(.text .text* .rodata .rodata*)
     *Src/TTF.o(.text .text* .rodata .rodata*)               /* TrueType fonts by their module (29 Dec 2026): as PLAY TTS's */
     *Src/TTF.c.obj(.text .text* .rodata .rodata*)
+    *Src/upng.o(.text .text* .rodata .rodata*)              /* LOAD PNG's decoder (31 Dec 2026: bank 1 was full): statements */
+    *Src/upng.c.obj(.text .text* .rodata .rodata*)
     *Third_Party/btstack/*(.text .text* .rodata .rodata*)   /* Bluetooth (docs/Bluetooth_Plan.md); Src/net/bt is Src/net */
     . = ALIGN(4);
     _enet = .;
@@ -171,6 +173,8 @@ SECTIONS
     *PngEncoder.c.obj(.text .text* .rodata .rodata*)
     *picojpeg.o(.text .text* .rodata .rodata*)           /* LOAD JPG's decoder (12 Nov 2026: V7's bank 1 was over) */
     *picojpeg.c.obj(.text .text* .rodata .rodata*)
+    *cJSON.o(.text .text* .rodata .rodata*)              /* JSON$( (31 Dec 2026) */
+    *cJSON.c.obj(.text .text* .rodata .rodata*)
     *OSK.o(.text .text* .rodata .rodata*)                /* the on-screen keyboard (the PicoMite's: OSK.c); the 1 mS tick */
     *OSK.c.obj(.text .text* .rodata .rodata*)            /* reads only its osk_state, which is in RAM (27 Oct 2026: for its
                                                             room UiMouse.c, EDIT's and FM's mouse, went back to bank 1) */

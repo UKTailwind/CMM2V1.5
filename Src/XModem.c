@@ -68,8 +68,19 @@ int FindFreeFileNbr(void);
 
 void cmd_zmodem(void);
 
+static char BreakKeySave;
+static int XmodemFnbr;                                              // the file of the transfer that is on, or 0
+// a transfer has ended, or an error has (error() calls this): Ctrl-C works again, and its file is closed
+void XmodemOver(void) {
+    int fnbr = XmodemFnbr, err = FSerror;
+    if(fnbr == 0) return;
+    XmodemFnbr = 0;
+    BreakKey = BreakKeySave;
+    ForceFileClose(fnbr);
+    FSerror = err;                                                  // (the error's own)
+}
+
 void cmd_xmodem(void) {
-	char BreakKeySave;
     int rcv = 0, fnbr;
     int commport=0;
 	char *fname;
@@ -90,15 +101,11 @@ void cmd_xmodem(void) {
     while(IsAlpha(*cmdline)) cmdline++ ;                           // find the filename (if it is there)
     skipspace(cmdline);
 
-    BreakKeySave = BreakKey;
-    BreakKey = 0;
-        
     if((*cmdline == 0 || *cmdline == '\'')) {
     	error("Syntax");
     } else {
         // this is a transfer to/from the SD card
         if(!InitSDCard()) return;
-        fnbr = FindFreeFileNbr();
         getargs(&cmdline,3,",");
         fname = getFstring(argv[0]);                               // get the file name
         if(argc==3){
@@ -108,16 +115,16 @@ void cmd_xmodem(void) {
            	if(commport==3 && com3 !=true)error("COM3 not open");
         }
     	if(!(OptionConsole & 1) && commport==0)error("Serial Console Disabled");
-        if(rcv) {
-            if(!BasicFileOpen(fname, fnbr, FA_WRITE | FA_CREATE_ALWAYS)) return;
-            xmodemReceive(NULL, 0, fnbr, false, commport);
-        } else {
-            if(!BasicFileOpen(fname, fnbr, FA_READ)) return;
-            xmodemTransmit(NULL, fnbr, commport);
-        }
+        fnbr = FindFreeFileNbr();                                   // (after the name: a FUNCTION in it can open a file)
+        if(!BasicFileOpen(fname, fnbr, rcv ? FA_WRITE | FA_CREATE_ALWAYS : FA_READ)) return;
+        BreakKeySave = BreakKey;
+        XmodemFnbr = fnbr;
+        BreakKey = 0;
+        if(rcv) xmodemReceive(NULL, 0, fnbr, false, commport);
+        else xmodemTransmit(NULL, fnbr, commport);
         FileClose(fnbr);
+        XmodemOver();
     }
-    BreakKey = BreakKeySave;
 }
 
 

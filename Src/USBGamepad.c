@@ -670,9 +670,11 @@ void cmd_gamepad(void) {
         getargs(&tp, 5, ",");
         if(!(argc == 3 || argc == 5)) error("Syntax");
         n = getint(argv[0], 1, HID_SLOTS);
-        Pad[n].interrupt = GetIntAddress(argv[2]);
+        char *interrupt = GetIntAddress(argv[2]);
+        int mask = argc == 5 ? getint(argv[4], 0, 0xFFFF) : 0xFFFF;
+        Pad[n].interrupt = interrupt;                               // (when all is right: an error in the mask left the pad with it)
         Pad[n].found = 0;
-        Pad[n].mask = argc == 5 ? getint(argv[4], 0, 0xFFFF) : 0xFFFF;
+        Pad[n].mask = mask;
         if(n == BT_PAD) {                                           // the Bluetooth one's too
             BtNunfoundc[BT_PAD] = 0;
             BtNunInterruptc[BT_PAD] = Pad[n].interrupt;
@@ -710,8 +712,9 @@ void cmd_gamepad(void) {
         if(argc != 5) error("Syntax");
         n = getint(argv[0], 1, HID_SLOTS);
         if(Pad[n].type != GAMEPAD_PS4 && Pad[n].type != GAMEPAD_XINPUT) error("PS4 or Xbox controller only");
-        Pad[n].motorleft = getint(argv[2], 0, 255);
-        Pad[n].motorright = getint(argv[4], 0, 255);
+        int left = getint(argv[2], 0, 255), right = getint(argv[4], 0, 255);
+        Pad[n].motorleft = left;
+        Pad[n].motorright = right;
     } else if((tp = checkstring(cmdline, "COLOUR")) || (tp = checkstring(cmdline, "COLOR"))) {
         getargs(&tp, 3, ",");
         if(argc != 3) error("Syntax");

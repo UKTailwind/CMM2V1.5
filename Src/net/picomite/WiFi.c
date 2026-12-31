@@ -836,10 +836,19 @@ static void scan_coex_back(void)
                 btc_mode_rw(1, &btc_saved);
         btc_changed = 0;
 }
-/* A scan that another thread cut short (its error, END or RUN, or a Ctrl-C, in the scan's NetYield): from the prompt
-   (main.c) and WebClearIO. WebScanActive stayed set, which holds back the start-up's join, and Bluetooth's mode off */
+/* A WEB command that did not come to its end: its error (ThreadErrorRelease), THREAD STOP of its thread, or another
+   thread's error, END or RUN, or a Ctrl-C, while it waited (NetYield): from the prompt (main.c) and WebClearIO. What it was
+   receiving goes nowhere from here on: a REQUEST's array, which can be a LOCAL, and a WEB TFTP's file. A scan left
+   WebScanActive set, which holds back the start-up's join, and Bluetooth's mode off.
+   WebHeld: the variable that the command under way writes or reads after a wait (WEB SCAN, WEB PING, WEB TCP SEND and
+   WEB TCP CLIENT REQUEST, READ and WRITE), for TCPClientKeeps: another thread could ERASE it. */
+const volatile void *WebHeld = NULL;
 void WebScanStop(void)
 {
+        extern void tcp_client_cut(void);
+        tcp_client_cut();
+        WebHeld = NULL;
+        tftp_client_stop();
         if (!WebScanActive)
                 return;
         WebScanActive = 0;
@@ -1002,7 +1011,7 @@ void cmd_web(void)
                                 if (DimElements(RAW_DIM((*VREC(g_VarIndex)), 0)) < 2)
                                         error("Array too small"); // element 0 holds the length, the text starts at element 1
                                 scan_size = (DimUpper(RAW_DIM((*VREC(g_VarIndex)), 0)) - g_OptionBase) * 8;
-                                scan_dest = (char *)ptr1;
+                                WebHeld = scan_dest = (char *)ptr1;
                                 scan_dest[8] = 0;
                         }
                         else
