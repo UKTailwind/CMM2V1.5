@@ -243,6 +243,8 @@ A list was kept of every fault that was known but not yet corrected, those found
 - **DAC STOP and CLEAR** cut off a sound that was playing, and the memory of an MP3 or FLAC file was lost until the next RUN.
 - **WS2812 with one LED, GAMEPAD COLOUR, and COLOUR MAP with a map of its own** refused what RGB() gives, such as RGB(red).
 - **STEPPER GCODE G92** set its offset the wrong way round: at 10mm, G92 with X at 5 made the position 15.
+- **STEPPER GCODE G92 while moves were waiting or running** forgot where they would end, so the next moves went to the wrong place, on the axes that G92 did not name too. After G1 X10, G92 X0 and G1 X5, the axis ended at 15 and not at 5.
+- **STEPPER GC G90, G91, G61 or G64 alone on its line** set the mode and then stopped with "Syntax".
 
 **The network and threads**
 

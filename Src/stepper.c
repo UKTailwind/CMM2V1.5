@@ -3973,6 +3973,39 @@ static void cmd_stepper_home_axes(int argc, char **argv)
     MMPrintString("Homing complete\r\n");
 }
 
+// G92: the place where the waiting moves end (where the axes are, when there are none) gets the workspace position given.
+// Not the present place while moves wait: those still to come are planned from where the last one ends, and an axis that
+// G92 did not name went wrong too. Every error comes before the first change
+static void g92_apply(const bool has[4], const float value[4])
+{
+    stepper_axis_t *const axes[4] = {&stepper_system.x, &stepper_system.y, &stepper_system.z, &stepper_system.a};
+    float *const offset[4] = {&stepper_system.x_g92_offset, &stepper_system.y_g92_offset, &stepper_system.z_g92_offset, &stepper_system.a_g92_offset};
+    float *const planner[4] = {&planner_x, &planner_y, &planner_z, &planner_a};
+
+    for (int k = 0; k < 4; k++)
+    {
+        if (has[k] && !axis_is_configured(axes[k]))
+        {
+            static char msg[] = "X axis not configured";
+            msg[0] = "XYZA"[k];
+            stepper_error(msg);
+        }
+    }
+    uint32_t save = save_and_disable_interrupts(); // (the timer's interrupt could take the last waiting move in the middle of the test)
+    if (!stepper_system.motion_active && current_move.phase == MOVE_PHASE_IDLE && !stepper_dwell_active && gcode_buffer.count == 0)
+        planner_sync_to_physical();
+    restore_interrupts(save);
+    for (int k = 0; k < 4; k++)
+    {
+        if (!has[k])
+            continue;
+        // where the last move ends in whole steps, as it was planned: workspace position = hardware position + offset
+        float hw = (float)mm_to_steps_rounded(*planner[k] - *offset[k], axes[k]->steps_per_mm) / axes[k]->steps_per_mm;
+        *offset[k] = value[k] - hw;
+        *planner[k] = value[k];
+    }
+}
+
 void cmd_stepper(void)
 {
     char *tp;
@@ -5099,6 +5132,7 @@ void cmd_stepper(void)
         int primary_g = -1;           // 0/1/2/3/4/28/92
         bool primary_is_home = false; // G28
         bool primary_is_g92 = false;  // G92
+        bool mode_set = false;        // G90/G91/G61/G64
         int spindle_m = -1;           // 3/5
 
         bool word_x = false, word_y = false, word_z = false, word_a = false;
@@ -5174,18 +5208,22 @@ void cmd_stepper(void)
                 else if (code == 90)
                 {
                     gcode_buffer.absolute_mode = true;
+                    mode_set = true;
                 }
                 else if (code == 91)
                 {
                     gcode_buffer.absolute_mode = false;
+                    mode_set = true;
                 }
                 else if (code == 61)
                 {
                     gcode_buffer.exact_stop_mode = true;
+                    mode_set = true;
                 }
                 else if (code == 64)
                 {
                     gcode_buffer.exact_stop_mode = false;
+                    mode_set = true;
                 }
                 else
                 {
@@ -5307,7 +5345,11 @@ void cmd_stepper(void)
         }
 
         if (primary_g < 0)
+        {
+            if (mode_set && !(word_x || word_y || word_z || word_a || word_f || word_i || word_j || word_k || word_r || word_p))
+                return; // a line that only sets a mode, as G90 (it was set, and then this was "Syntax")
             stepper_error("Syntax");
+        }
 
         if (primary_g == 4)
         {
@@ -5374,44 +5416,10 @@ void cmd_stepper(void)
             if (!stepper_system.position_known)
                 stepper_error("Machine position unknown - use STEPPER POSITION or G28 homing first");
 
-            if (word_x)
-            {
-                if (!word_x_has)
-                    stepper_error("G92 missing value");
-                if (!axis_is_configured(&stepper_system.x))
-                    stepper_error("X axis not configured");
-                stepper_system.x_g92_offset =
-                    (float)word_x_val - ((float)stepper_system.x.current_pos / stepper_system.x.steps_per_mm);
-            }
-            if (word_y)
-            {
-                if (!word_y_has)
-                    stepper_error("G92 missing value");
-                if (!axis_is_configured(&stepper_system.y))
-                    stepper_error("Y axis not configured");
-                stepper_system.y_g92_offset =
-                    (float)word_y_val - ((float)stepper_system.y.current_pos / stepper_system.y.steps_per_mm);
-            }
-            if (word_z)
-            {
-                if (!word_z_has)
-                    stepper_error("G92 missing value");
-                if (!axis_is_configured(&stepper_system.z))
-                    stepper_error("Z axis not configured");
-                stepper_system.z_g92_offset =
-                    (float)word_z_val - ((float)stepper_system.z.current_pos / stepper_system.z.steps_per_mm);
-            }
-            if (word_a)
-            {
-                if (!word_a_has)
-                    stepper_error("G92 missing value");
-                if (!axis_is_configured(&stepper_system.a))
-                    stepper_error("A axis not configured");
-                stepper_system.a_g92_offset =
-                    (float)word_a_val - ((float)stepper_system.a.current_pos / stepper_system.a.steps_per_mm);
-            }
-
-            planner_sync_to_physical();
+            if ((word_x && !word_x_has) || (word_y && !word_y_has) || (word_z && !word_z_has) || (word_a && !word_a_has))
+                stepper_error("G92 missing value");
+            g92_apply((const bool[4]){word_x, word_y, word_z, word_a},
+                      (const float[4]){(float)word_x_val, (float)word_y_val, (float)word_z_val, (float)word_a_val});
             return;
         }
 
@@ -5967,9 +5975,8 @@ void cmd_stepper(void)
                 if (!stepper_system.position_known)
                     stepper_error("Machine position unknown - use STEPPER POSITION or G28 homing first");
                 {
-                    // The new offsets are kept here until every one is right (an error in the second left the first changed)
-                    stepper_axis_t *const axes[4] = {&stepper_system.x, &stepper_system.y, &stepper_system.z, &stepper_system.a};
-                    float offset[4] = {stepper_system.x_g92_offset, stepper_system.y_g92_offset, stepper_system.z_g92_offset, stepper_system.a_g92_offset};
+                    bool has[4] = {false, false, false, false};
+                    float to[4] = {0.0f, 0.0f, 0.0f, 0.0f};
                     for (int i = 2; i < argc; i += 4)
                     {
                         if (i + 2 >= argc)
@@ -5980,22 +5987,11 @@ void cmd_stepper(void)
                         int k = checkparam((char *)argv[i], 4, "X", "Y", "Z", "A") - 1;
                         if (k < 0)
                             stepper_error("G92 unknown parameter");
-                        if (!axis_is_configured(axes[k]))
-                        {
-                            static char msg[] = "X axis not configured";
-                            msg[0] = "XYZA"[k];
-                            stepper_error(msg);
-                        }
-                        offset[k] = value - ((float)axes[k]->current_pos / axes[k]->steps_per_mm);
+                        has[k] = true;
+                        to[k] = value;
                     }
-                    stepper_system.x_g92_offset = offset[0];
-                    stepper_system.y_g92_offset = offset[1];
-                    stepper_system.z_g92_offset = offset[2];
-                    stepper_system.a_g92_offset = offset[3];
+                    g92_apply(has, to);
                 }
-
-                // Planner coordinates are in workspace space; resync after changing offsets.
-                planner_sync_to_physical();
                 return; // G92 only changes offset, no motion
             case 61:
                 gcode_buffer.exact_stop_mode = true;
