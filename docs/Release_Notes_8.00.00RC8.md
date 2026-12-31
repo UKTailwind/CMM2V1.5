@@ -246,7 +246,12 @@ A list was kept of every fault that was known but not yet corrected, those found
 - **STEPPER GCODE G92 while moves were waiting or running** forgot where they would end, so the next moves went to the wrong place, on the axes that G92 did not name too. After G1 X10, G92 X0 and G1 X5, the axis ended at 15 and not at 5.
 - **STEPPER GC G90, G91, G61 or G64 alone on its line** set the mode and then stopped with "Syntax". G90 X10, which is an error, no longer changes the mode.
 - **STEPPER CLEAR** forgot where the axes were: at 10mm, CLEAR and then G1 X20 went to 30, and the soft limits did not stop it.
-- **STEPPER POSITION while moves were waiting or running** sent the next move to the wrong place. It is now an error.
+- **STEPPER POSITION while moves were waiting or running** sent the next move to the wrong place. The waiting moves now keep their length and end as much further on as the position was changed. It also rounds to the nearest step: 0.53 at 100 steps per mm became 0.52.
+- **STEPPER AXIS given again for an axis** kept the old position for the next move: at 10mm, AXIS and then G1 X5 went to -5. Its own pins were refused with "Pin is in use", as they were for SPINDLE and HWLIMITS, and pins no longer used stayed reserved. An axis set up after STEPPER RUN never had its driver switched on, so it did not move.
+- **STEPPER RESET** kept the waiting moves and the pins. It now drops the moves, frees the pins and disarms: give STEPPER RUN again.
+- **A STEPPER move given just as a limit switch or the E-STOP tripped** could stay in the buffer, and was then made at the next STEPPER RUN.
+- **STEPPER GC G28 X0**, and G28 with only the A axis, started to home every axis. Both are now errors, as G28, X, 0 is in STEPPER GCODE.
+- **After STEPPER CLOSE**, a STEPPER command could still change the pins it had used, though they were in use for something else by then. Before the first STEPPER INIT it could change pin 8.
 - **A STEPPER G28 that failed under ON ERROR SKIP** left the next move to start from the wrong place, and after it the limit switches no longer stopped a move. The position is now unknown after it, as after a limit switch: give it with STEPPER POSITION, or use G28 again.
 
 **The network and threads**
@@ -270,7 +275,7 @@ A list was kept of every fault that was known but not yet corrected, those found
 - **Dates that do not exist** give "Invalid date" in DAY$ and EPOCH.
 - **Circles drawn from arrays** are one pixel larger in radius, which is now the radius given.
 - **PLAY** works out all of its arguments before it says "Sound output in use".
-- **STEPPER GCODE G92** now sets the position to the number given. If a program made up for the old sign, take that out. **STEPPER POSITION** is an error while moves are waiting or running: wait until PEEK(STEPPER ACTIVE) is 0, or use G92.
+- **STEPPER GCODE G92** now sets the position to the number given. If a program made up for the old sign, take that out. **STEPPER AXIS** is an error before STEPPER INIT, which would have forgotten the axis, and for an axis that has moves waiting or running. After **STEPPER RESET**, give STEPPER RUN again. **G28 X0 Y0** in a G-code file is an error: write G28 X Y, as an axis with the number 0 is left out.
 - **A telnet client that connects while another is there** closes the older one.
 - **ERASE and REDIM are errors inside a FUNCTION,** and in a SUB that a FUNCTION calls: "Invalid in a function". The statement that called the FUNCTION may still be using the array. With a(1) = Grow(), where Grow used REDIM on a(), the value went into memory that had been given back, and could spoil something else. In any other SUB they work as before, except on an array, or an element of one, that a SUB still running was given as an argument: "A is in use by a subroutine". An interrupt's SUB counts too: if it comes while a FUNCTION is running, its ERASE or REDIM is an error. If a FUNCTION of yours does this, move the ERASE or REDIM into a SUB and call that first. In an interrupt, set a flag and do it in the main program.
 - **SAVE CONTEXT CLEAR and LOAD CONTEXT follow the same rule,** as they delete variables too: "Invalid in a function" in a FUNCTION, and in a SUB an error if they would delete a variable that a SUB still running was given as an argument. SAVE CONTEXT without CLEAR can be used anywhere.

@@ -34,7 +34,8 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
 #include <stdarg.h>
 #include <stdlib.h>
 // Forward declarations
-static bool axis_is_configured(stepper_axis_t *axis);
+static bool axis_is_configured(const stepper_axis_t *axis);
+static void stepper_axis_init(stepper_axis_t *axis);
 static bool position_within_limits(stepper_axis_t *axis, float pos_mm);
 static void cmd_stepper_home_axes(int argc, char **argv);
 static int parse_pin(char *arg);
@@ -63,7 +64,12 @@ static float planner_z = 0.0f;
 static float planner_a = 0.0f;
 
 // Global stepper system instance (must be defined before helpers that use it)
-static stepper_system_t stepper_system = {0};
+// No pin is STEPPER's until it is given: 0 is GP0, which an error or RESET before the first INIT would have changed
+#define NO_AXIS_PINS {.step_pin = 0xFF, .dir_pin = 0xFF, .enable_pin = 0xFF}
+static stepper_system_t stepper_system = {
+    .x = NO_AXIS_PINS, .y = NO_AXIS_PINS, .z = NO_AXIS_PINS, .a = NO_AXIS_PINS,
+    .x_min_limit_pin = 0xFF, .x_max_limit_pin = 0xFF, .y_min_limit_pin = 0xFF, .y_max_limit_pin = 0xFF,
+    .z_min_limit_pin = 0xFF, .z_max_limit_pin = 0xFF, .spindle_pin = 0xFF, .estop_pin = 0xFF};
 
 static inline void stepper_spindle_set(bool on)
 {
@@ -1019,7 +1025,9 @@ bool gcode_buffer_add(gcode_buffer_t *buffer, gcode_block_t *block)
     // Disable stepper interrupt during buffer modification
     uint32_t save = save_and_disable_interrupts();
 
-    if (gcode_buffer_is_full(buffer))
+    // (nor a move after a limit switch or the E-STOP has just emptied the buffer: it would be made at the next STEPPER RUN)
+    bool is_move = block->type != GCODE_DWELL && block->type != GCODE_SPINDLE_ON && block->type != GCODE_SPINDLE_OFF;
+    if (gcode_buffer_is_full(buffer) || (is_move && !stepper_system.position_known))
     {
         stepper_release_runtime_block_payload(&packed);
         restore_interrupts(save);
@@ -1711,6 +1719,23 @@ void stepper_close_subsystem(void)
     stepper_gcode_buffer_space = 0;
     stepper_initialized = false;
 
+    // The pins are forgotten too: a STEPPER command given after CLOSE drove the old ones (any error switches the spindle
+    // off, and ENABLE has no pin to look for), and by then they can be in use for something else
+    stepper_axis_init(&stepper_system.x);
+    stepper_axis_init(&stepper_system.y);
+    stepper_axis_init(&stepper_system.z);
+    stepper_axis_init(&stepper_system.a);
+    stepper_system.spindle_pin = 0xFF;
+    stepper_system.estop_pin = 0xFF;
+    stepper_system.x_min_limit_pin = stepper_system.x_max_limit_pin = 0xFF;
+    stepper_system.y_min_limit_pin = stepper_system.y_max_limit_pin = 0xFF;
+    stepper_system.z_min_limit_pin = stepper_system.z_max_limit_pin = 0xFF;
+    stepper_system.limits_enabled = false;
+    stepper_system.limit_switch_mask = 0;
+    stepper_drivers_enabled = false;
+    stepper_pending_step_mask = 0; // (a pulse cut short here: the first tick after the next INIT would clear its pin)
+    stepper_pending_dir_update = false;
+
     restore_interrupts(save);
     stepper_reclaim_retired(); // the ISR is stopped: free what it had finished with
 
@@ -2320,10 +2345,7 @@ static bool plan_arc_move(float start_x, float start_y, float start_z,
         try_apply_junction_blend(&block);
 
     if (!gcode_buffer_add(&gcode_buffer, &block))
-    {
-        FreeMemorySafe((void **)&runtime_segments);
-        stepper_error("Failed to queue arc block");
-    }
+        stepper_error("Failed to queue arc block"); // (which has let go of runtime_segments)
 
     // Only now that it is queued: an error above (Ctrl-C while it waits for room) must not leave them at the end of an arc never made
     planner_x = target_x;
@@ -3452,7 +3474,7 @@ static void stepper_axis_init(stepper_axis_t *axis)
 }
 
 // Helper function to check if an axis is configured
-static bool axis_is_configured(stepper_axis_t *axis)
+static bool axis_is_configured(const stepper_axis_t *axis)
 {
     return (axis->step_pin != 0xFF);
 }
@@ -3757,7 +3779,7 @@ static void cmd_stepper_home_axes(int argc, char **argv)
         if (i + 2 >= argc)
             break;
 
-        int axis_idx = checkparam((char *)argv[i], 3, "X", "Y", "Z");
+        int axis_idx = checkparam((char *)argv[i], 4, "X", "Y", "Z", "A"); // (A is not homed, but G28 A does not mean all the others)
         if (axis_idx != 0)
             explicit_axis_word = true;
         float value = getnumber(argv[i + 2]);
@@ -4014,7 +4036,7 @@ static void g92_apply(const bool has[4], const float value[4])
             stepper_error(msg);
         }
     }
-    if (stepper_all_done())
+    if (!stepper_moves_left())
         planner_sync_to_physical();
     for (int k = 0; k < 4; k++)
     {
@@ -4025,6 +4047,68 @@ static void g92_apply(const bool has[4], const float value[4])
         *offset[k] = value[k] - hw;
         *planner[k] = value[k];
     }
+}
+
+// An axis's workspace offset, and the place in the workspace where its last waiting move ends
+static void axis_workspace(const stepper_axis_t *axis, float **offset, float **planned)
+{
+    if (axis == &stepper_system.x)
+        *offset = &stepper_system.x_g92_offset, *planned = &planner_x;
+    else if (axis == &stepper_system.y)
+        *offset = &stepper_system.y_g92_offset, *planned = &planner_y;
+    else if (axis == &stepper_system.z)
+        *offset = &stepper_system.z_g92_offset, *planned = &planner_z;
+    else
+        *offset = &stepper_system.a_g92_offset, *planned = &planner_a;
+}
+
+// STEPPER POSITION: the axis is at step pos now. Moves that wait keep their length, so they end as much further on
+static void position_set(stepper_axis_t *axis, int32_t pos, bool home)
+{
+    float *offset, *planned;
+    axis_workspace(axis, &offset, &planned);
+    if (!stepper_moves_left()) // (after a trip the planner is still where the lost moves would have ended, even with an M5 waiting)
+        planner_sync_to_physical();
+    // where the last move ends in whole steps, as it was planned (a place between two steps could be rounded the other way)
+    int32_t end = axis_is_configured(axis) ? mm_to_steps_rounded(*planned - *offset, axis->steps_per_mm) : 0;
+    uint32_t save = save_and_disable_interrupts();
+    end += pos - axis->current_pos;
+    axis->current_pos = pos;
+    axis->target_pos = pos;
+    restore_interrupts(save);
+    if (home)
+        *offset = 0.0f;
+    if (axis_is_configured(axis))
+        *planned = (float)end / axis->steps_per_mm + *offset;
+}
+
+// The axis goes back to its defaults, at 0 for the planner too, and its pins are free. None of its moves may be left
+static void axis_clear(stepper_axis_t *axis)
+{
+    float *offset, *planned;
+    axis_workspace(axis, &offset, &planned);
+    uint8_t had[3] = {axis->step_pin, axis->dir_pin, axis->enable_pin};
+    uint32_t save = save_and_disable_interrupts();
+    stepper_axis_init(axis);
+    restore_interrupts(save);
+    *offset = 0.0f;
+    *planned = 0.0f;
+    for (int i = 0; i < 3; i++)
+        stepper_release_gp_pin(had[i]);
+}
+
+// The GPIO of a pin that is free, or that the same command had before (the bits of own)
+static uint8_t free_or_own_gp(int pin, uint64_t own)
+{
+    int gp = (pin >= 1 && pin <= NBRPINS) ? PinGP(pin) : -1;
+    if (gp < 0 || gp > 63 || !((own >> gp) & 1))
+        CheckPin(pin, CP_IGNORE_INUSE);
+    return PinGP(pin);
+}
+
+static inline uint64_t gp_bit(uint8_t gp)
+{
+    return gp < 64 ? (uint64_t)1 << gp : 0;
 }
 
 void cmd_stepper(void)
@@ -4311,19 +4395,18 @@ void cmd_stepper(void)
         // All of it is worked out and checked here before the axis or a pin is changed (an error left them half set up)
         stepper_axis_t set;
         stepper_axis_init(&set);
+        uint64_t own = gp_bit(axis->step_pin) | gp_bit(axis->dir_pin) | gp_bit(axis->enable_pin); // (it can have them again)
 
         // Get step pin (required) - accepts physical pin or GPxx format
         int step_pin = parse_pin(argv[2]);
-        CheckPin(step_pin, CP_IGNORE_INUSE);
-        uint8_t step_gp = PinGP(step_pin);
+        uint8_t step_gp = free_or_own_gp(step_pin, own);
         if (stepper_pin_conflicts_with_other_machine_io(step_gp, axis))
             stepper_error("Axis step pin conflicts with existing stepper IO pin");
         set.step_pin = step_gp;
 
         // Get direction pin (required) - accepts physical pin or GPxx format
         int dir_pin = parse_pin(argv[4]);
-        CheckPin(dir_pin, CP_IGNORE_INUSE);
-        uint8_t dir_gp = PinGP(dir_pin);
+        uint8_t dir_gp = free_or_own_gp(dir_pin, own);
         if (dir_gp == set.step_pin)
             stepper_error("Axis dir pin conflicts with step pin");
         if (stepper_pin_conflicts_with_other_machine_io(dir_gp, axis))
@@ -4337,8 +4420,7 @@ void cmd_stepper(void)
             enable_pin = parse_pin(argv[6]);
             if (enable_pin != 0)
             {
-                CheckPin(enable_pin, CP_IGNORE_INUSE);
-                uint8_t enable_gp = PinGP(enable_pin);
+                uint8_t enable_gp = free_or_own_gp(enable_pin, own);
                 if (enable_gp == set.step_pin || enable_gp == set.dir_pin)
                     stepper_error("Axis enable pin conflicts with step/dir pin");
                 if (stepper_pin_conflicts_with_other_machine_io(enable_gp, axis))
@@ -4387,6 +4469,12 @@ void cmd_stepper(void)
                 stepper_error("Homing backoff distance must be > 0");
         }
 
+        if (!stepper_initialized)
+            stepper_error("Stepper not initialized"); // (INIT would forget the axis, and its pins stayed reserved)
+        if (axis_is_configured(axis) && stepper_moves_left())
+            stepper_error("Cannot change an axis while motion active or G-code queued");
+        axis_clear(axis); // (at 0 for the planner too, which stayed where the axis had been)
+
         // Configure step and dir pins as outputs
         gpio_init(set.step_pin);
         gpio_set_dir(set.step_pin, GPIO_OUT);
@@ -4413,6 +4501,9 @@ void cmd_stepper(void)
             uint32_t save = save_and_disable_interrupts();
             *axis = set;
             stepper_recompute_axis_step_tick_limits();
+            // After RUN the driver of this axis is on as well: RUN given again only says "Already armed"
+            if (enable_pin != 0 && stepper_drivers_enabled)
+                gpio_put(set.enable_pin, 0);
             restore_interrupts(save);
         }
 
@@ -4716,12 +4807,15 @@ void cmd_stepper(void)
     // STEPPER RESET - Reset all axes to default state
     if (checkstring(cmdline, "RESET"))
     {
-        // Ensure spindle is off when resetting configuration
+        // The spindle off, no move left for axes that will not be there, and disarmed as after INIT: the next STEPPER RUN
+        // switches on the drivers of the axes given after this
         stepper_spindle_off();
-        stepper_axis_init(&stepper_system.x);
-        stepper_axis_init(&stepper_system.y);
-        stepper_axis_init(&stepper_system.z);
-        stepper_axis_init(&stepper_system.a);
+        stepper_recover_to_safe_state();
+        stepper_drivers_enabled = false;
+        axis_clear(&stepper_system.x);
+        axis_clear(&stepper_system.y);
+        axis_clear(&stepper_system.z);
+        axis_clear(&stepper_system.a);
 
         {
             uint32_t save = save_and_disable_interrupts();
@@ -4736,10 +4830,13 @@ void cmd_stepper(void)
         stepper_system.step_interval = 0;
 
         // Clear spindle configuration
+        uint8_t had_spindle = stepper_system.spindle_pin, had_estop = stepper_system.estop_pin;
         stepper_system.spindle_pin = 0xFF;
         stepper_system.spindle_invert = false;
         stepper_system.spindle_on = false;
         stepper_system.estop_pin = 0xFF;
+        stepper_release_gp_pin(had_spindle);
+        stepper_release_gp_pin(had_estop); // (only now: a pin let go could read as an E-STOP that is pressed)
         stepper_estop_trip_latched = false;
         stepper_estop_asserted = false;
         return;
@@ -4755,28 +4852,26 @@ void cmd_stepper(void)
             stepper_error("Syntax: STEPPER SPINDLE pin [,invert]");
 
         int spindle_pin = parse_pin(argv[0]);
-        if (spindle_pin == 0)
+        uint8_t had = stepper_system.spindle_pin, spindle_gp = 0xFF;
+        bool invert = false;
+        if (spindle_pin != 0) // (0 is no spindle control)
         {
-            // Disable spindle control
-            stepper_spindle_off();
-            stepper_system.spindle_pin = 0xFF;
-            stepper_system.spindle_invert = false;
-            stepper_system.spindle_on = false;
-            return;
-        }
-
-        CheckPin(spindle_pin, CP_IGNORE_INUSE);
-
-        uint8_t spindle_gp = PinGP(spindle_pin);
-        if (!(stepper_system.spindle_pin != 0xFF && spindle_gp == stepper_system.spindle_pin))
-        {
-            if (stepper_pin_conflicts_with_machine_io(spindle_gp))
+            spindle_gp = free_or_own_gp(spindle_pin, gp_bit(had));
+            if (spindle_gp != had && stepper_pin_conflicts_with_machine_io(spindle_gp))
                 stepper_error("Spindle pin conflicts with existing stepper IO pin");
+            invert = (argc == 3) ? (getint(argv[2], 0, 1) != 0) : false;
         }
 
-        stepper_system.spindle_invert = (argc == 3) ? (getint(argv[2], 0, 1) != 0) : false;
-        stepper_system.spindle_pin = spindle_gp;
+        // All is well. The pin it had is free, to be given again or for something else
+        stepper_spindle_off();
+        stepper_system.spindle_pin = 0xFF;
+        stepper_system.spindle_invert = invert;
         stepper_system.spindle_on = false;
+        if (had != spindle_gp)
+            stepper_release_gp_pin(had);
+        if (spindle_pin == 0)
+            return;
+        stepper_system.spindle_pin = spindle_gp;
 
         gpio_init(stepper_system.spindle_pin);
         gpio_set_dir(stepper_system.spindle_pin, GPIO_OUT);
@@ -4808,13 +4903,9 @@ void cmd_stepper(void)
         int y_min_pin = parse_pin(argv[2]);
         int z_min_pin = parse_pin(argv[4]);
 
-        CheckPin(x_min_pin, CP_IGNORE_INUSE);
-        CheckPin(y_min_pin, CP_IGNORE_INUSE);
-        CheckPin(z_min_pin, CP_IGNORE_INUSE);
-
-        uint8_t x_min_gp = PinGP(x_min_pin);
-        uint8_t y_min_gp = PinGP(y_min_pin);
-        uint8_t z_min_gp = PinGP(z_min_pin);
+        uint8_t x_min_gp = free_or_own_gp(x_min_pin, stepper_system.limit_switch_mask);
+        uint8_t y_min_gp = free_or_own_gp(y_min_pin, stepper_system.limit_switch_mask);
+        uint8_t z_min_gp = free_or_own_gp(z_min_pin, stepper_system.limit_switch_mask);
 
         // Read optional maximum limit pins first (for full validation before applying).
         int x_max_pin = 0, y_max_pin = 0, z_max_pin = 0;
@@ -4824,30 +4915,21 @@ void cmd_stepper(void)
         {
             x_max_pin = parse_pin(argv[6]);
             if (x_max_pin != 0)
-            {
-                CheckPin(x_max_pin, CP_IGNORE_INUSE);
-                x_max_gp = PinGP(x_max_pin);
-            }
+                x_max_gp = free_or_own_gp(x_max_pin, stepper_system.limit_switch_mask);
         }
 
         if (argc >= 9 && *argv[8])
         {
             y_max_pin = parse_pin(argv[8]);
             if (y_max_pin != 0)
-            {
-                CheckPin(y_max_pin, CP_IGNORE_INUSE);
-                y_max_gp = PinGP(y_max_pin);
-            }
+                y_max_gp = free_or_own_gp(y_max_pin, stepper_system.limit_switch_mask);
         }
 
         if (argc >= 11 && *argv[10])
         {
             z_max_pin = parse_pin(argv[10]);
             if (z_max_pin != 0)
-            {
-                CheckPin(z_max_pin, CP_IGNORE_INUSE);
-                z_max_gp = PinGP(z_max_pin);
-            }
+                z_max_gp = free_or_own_gp(z_max_pin, stepper_system.limit_switch_mask);
         }
 
         // Optional invert_mask: per-pin polarity override (bit set = active-high).
@@ -4896,7 +4978,15 @@ void cmd_stepper(void)
             }
         }
 
-        // Apply configuration after validation.
+        // Apply configuration after validation. The pins it had are free, if they are not given again
+        stepper_system.limits_enabled = false;
+        stepper_system.limit_switch_mask = 0;
+        stepper_release_gp_pin(stepper_system.x_min_limit_pin);
+        stepper_release_gp_pin(stepper_system.y_min_limit_pin);
+        stepper_release_gp_pin(stepper_system.z_min_limit_pin);
+        stepper_release_gp_pin(stepper_system.x_max_limit_pin);
+        stepper_release_gp_pin(stepper_system.y_max_limit_pin);
+        stepper_release_gp_pin(stepper_system.z_max_limit_pin);
         stepper_system.x_min_limit_pin = x_min_gp;
         stepper_system.y_min_limit_pin = y_min_gp;
         stepper_system.z_min_limit_pin = z_min_gp;
@@ -4951,10 +5041,13 @@ void cmd_stepper(void)
         if (z_max_pin != 0)
             ExtCfg(z_max_pin, EXT_COM_RESERVED, 0);
 
-        // Store mask and enable limit checking
+        // Store mask and enable limit checking, once the pull-ups have had time to charge a long cable
+        busy_wait_us(50);
+        uint32_t save = save_and_disable_interrupts();
         stepper_system.limit_switch_mask = mask;
         stepper_system.limit_active_high_mask = active_high_mask;
         stepper_system.limits_enabled = true;
+        restore_interrupts(save);
 
         MMPrintString("Hardware limit switches configured\r\n");
         return;
@@ -5078,26 +5171,12 @@ void cmd_stepper(void)
             skipspace((char *)t);
             if (*t)
                 stepper_error("Syntax");
-            if (stepper_moves_left())
-                stepper_error("Cannot set the position while moves are running or waiting");
-
-            stepper_system.x.current_pos = 0;
-            stepper_system.x.target_pos = 0;
-            stepper_system.y.current_pos = 0;
-            stepper_system.y.target_pos = 0;
-            stepper_system.z.current_pos = 0;
-            stepper_system.z.target_pos = 0;
-            stepper_system.a.current_pos = 0;
-            stepper_system.a.target_pos = 0;
-
-            // Clear workspace offsets so reported/planned coordinates are also at 0.
-            stepper_system.x_g92_offset = 0.0f;
-            stepper_system.y_g92_offset = 0.0f;
-            stepper_system.z_g92_offset = 0.0f;
-            stepper_system.a_g92_offset = 0.0f;
-
+            // (and the workspace offsets are cleared, so that the reported coordinates are 0 too)
+            position_set(&stepper_system.x, 0, true);
+            position_set(&stepper_system.y, 0, true);
+            position_set(&stepper_system.z, 0, true);
+            position_set(&stepper_system.a, 0, true);
             stepper_system.position_known = true;
-            planner_sync_to_physical();
             return;
         }
 
@@ -5115,15 +5194,8 @@ void cmd_stepper(void)
             stepper_error("Axis must be X, Y, Z, or A");
 
         float pos_mm = getnumber(argv[2]);
-        // The moves waiting are planned from where the one before them ends, and that place would be lost
-        if (stepper_moves_left())
-            stepper_error("Cannot set the position while moves are running or waiting");
-        axis->current_pos = (int32_t)(pos_mm * axis->steps_per_mm);
-        axis->target_pos = axis->current_pos;
+        position_set(axis, mm_to_steps_rounded(pos_mm, axis->steps_per_mm), false);
         stepper_system.position_known = true; // Machine position now known
-
-        // Keep planner position consistent with new physical position.
-        planner_sync_to_physical();
         return;
     }
 
@@ -5411,29 +5483,33 @@ void cmd_stepper(void)
             bool home_y = word_y && (!word_y_has || (word_y_val != 0.0));
             bool home_z = word_z && (!word_z_has || (word_z_val != 0.0));
 
+            if (word_a && !word_x && !word_y && !word_z)
+                stepper_error("G28 requires at least one axis specified (X, Y, or Z with non-zero value)");
+
             char *hargv[16];
             int hargc = 0;
             hargv[hargc++] = "G28";
-            if (home_x)
+            // (X0 is passed on as 0: G28 X0 alone is an error, as in STEPPER GCODE, and does not home every axis)
+            if (word_x)
             {
                 hargv[hargc++] = ",";
                 hargv[hargc++] = "X";
                 hargv[hargc++] = ",";
-                hargv[hargc++] = "1";
+                hargv[hargc++] = home_x ? "1" : "0";
             }
-            if (home_y)
+            if (word_y)
             {
                 hargv[hargc++] = ",";
                 hargv[hargc++] = "Y";
                 hargv[hargc++] = ",";
-                hargv[hargc++] = "1";
+                hargv[hargc++] = home_y ? "1" : "0";
             }
-            if (home_z)
+            if (word_z)
             {
                 hargv[hargc++] = ",";
                 hargv[hargc++] = "Z";
                 hargv[hargc++] = ",";
-                hargv[hargc++] = "1";
+                hargv[hargc++] = home_z ? "1" : "0";
             }
 
             cmd_stepper_home_axes(hargc, hargv);

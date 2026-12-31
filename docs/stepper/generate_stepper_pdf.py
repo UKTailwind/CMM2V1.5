@@ -76,12 +76,14 @@ pdf.multi_cell(0, 5,
     "- axis: X, Y, Z, or A. A is a rotary slave axis (units are degrees).\n"
     "- step_pin/dir_pin: I/O pins for Step and Direction signals.\n"
     "- enable_pin: (Optional) I/O pin for Enable signal (active low). It starts inactive (high): the driver "
-    "is off until STEPPER RUN or STEPPER ENABLE turns it on.\n"
+    "is off until STEPPER RUN or STEPPER ENABLE turns it on, or on at once if they already have.\n"
     "- dir_invert: (Optional) 1 to invert direction, 0 otherwise.\n"
     "- steps_per_unit: (Optional) Steps required to move 1mm (X/Y/Z) or 1 degree (A).\n"
     "- max_vel: (Optional) Maximum velocity in mm/min (X/Y/Z) or deg/min (A).\n"
     "- max_accel: (Optional) Maximum acceleration in mm/s^2 (X/Y/Z) or deg/s^2 (A).\n"
     "- home_backoff_mm: (Optional) Homing switch clear/backoff distance in mm (X/Y/Z only; ignored for A).\n"
+    "The command can be given again for an axis that has no moves left: its position is then 0, its G92 offset is "
+    "cleared, and pins it no longer uses are free.\n"
     "A pin is given by its pin number or by its GP name (eg, GP2): see section 9 for the Colour Maximite 2's pins."
 )
 pdf.ln(2)
@@ -186,7 +188,8 @@ pdf.multi_cell(0, 5,
     "Returns all four axes to their power-on defaults and turns the spindle off. Axis "
     "configuration, the spindle pin and the E-STOP pin are all cleared, and any latched "
     "E-STOP trip is released, so the axes must be configured again with STEPPER AXIS "
-    "before motion.\n"
+    "before motion. Moves still in the buffer are dropped, and motion is disarmed: give "
+    "STEPPER RUN again.\n"
     "Unlike STEPPER CLOSE this leaves the subsystem initialised - it is a configuration "
     "reset, not a shutdown."
 )
@@ -270,7 +273,8 @@ pdf.set_font('Helvetica', 'B', 11)
 pdf.cell(0, 10, '3.4 Homing (G28)', 0, 1)
 pdf.set_font('Helvetica', '', 11)
 pdf.multi_cell(0, 5,
-    "G28 homes the X, Y and Z axes named (all the configured ones if none is named) to their minimum limit "
+    "G28 homes the X, Y and Z axes named (all the configured ones if none is named; an axis with the number 0, as in "
+    "G28 X0, is left out, and it is an error if none is left) to their minimum limit "
     "switches, which must be configured with STEPPER HWLIMITS. Each axis makes a fast approach at 50% of its "
     "maximum speed, pauses 250 ms, then backs off slowly (5%) until the debounced switch clears, by "
     "home_backoff_mm. The hardware position is then zero and the G92 offsets are cleared. The A axis is not "
@@ -285,12 +289,12 @@ pdf.set_font('Helvetica', 'B', 11)
 pdf.cell(0, 10, '3.5 Manual Positioning', 0, 1)
 pdf.code_block("STEPPER POSITION HOME")
 pdf.set_font('Helvetica', '', 11)
-pdf.multi_cell(0, 5, "Sets all axes to position 0 and clears G92 offsets. An error while moves run or wait, as below.")
+pdf.multi_cell(0, 5, "Sets all axes to position 0 and clears G92 offsets.")
 pdf.ln(2)
 
 pdf.code_block("STEPPER POSITION axis, position")
 pdf.set_font('Helvetica', '', 11)
-pdf.multi_cell(0, 5, "Sets the current position of an axis (mm; degrees for A). An error while moves run or wait: use G92 then.")
+pdf.multi_cell(0, 5, "Sets the current position of an axis (mm; degrees for A). Moves already in the buffer keep their length, so they end as much further on as the position was changed; they were checked against STEPPER LIMITS when they were given.")
 pdf.ln(5)
 
 # 4. Advanced Features
