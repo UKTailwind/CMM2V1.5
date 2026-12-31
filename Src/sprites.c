@@ -1361,7 +1361,7 @@ static void SpriteImage(uint32_t *img, int page, int x1, int y1, int w, int h){
 /* The PicoMite's BLIT READ #n, x, y, w, h, BLIT WRITE #n, x, y [, mode] and BLIT CLOSE #n, with buffers of their own
    (OPTION PICOMITE): an area over the screen's edge is cut to the part on it, a buffer in use is not read into again,
    and in WRITE's modes 4 to 7 a black pixel is not drawn (SPRITE SET TRANSPARENT is SPRITE's alone). 1: it was one. */
-static int __attribute__((section(".extra"), noinline)) BlitOwnCommand(char *cmd){
+static int __attribute__((section(".xip2"), noinline)) BlitOwnCommand(char *cmd){
     char *p;
     int n, x, y, w, h, r;
     if((p = checkstring(cmd, "READ"))) {

@@ -371,24 +371,6 @@ static int SaveImageRLE(int fnbr, int x, int y, int w, int h, char *line) {
     return 1;
 }
 
-// LOAD DATA and SAVE DATA (wr) at an address that is not a word's (OPTION PICOMITE: rounded down otherwise): through a
-// buffer that is, as FatFs hands whole sectors to the card's DMA. The bytes moved
-static unsigned int FileDataOdd(int fnbr, char *address, unsigned int size, int wr) {
-    char *b = GetTempMemory(8192);
-    unsigned int done = 0, n, k;
-    while(done < size) {
-        k = size - done > 8192 ? 8192 : size - done;
-        if(wr) memcpy(b, address + done, k);
-        FSerror = wr ? f_write(FileTable[fnbr].fptr, b, k, &n) : f_read(FileTable[fnbr].fptr, b, k, &n);
-        if(FSerror != FR_OK || n != k) break;
-        if(!wr) memcpy(address + done, b, k);
-        done += k;
-        routinechecks(1);
-    }
-    return done;
-}
-
-static void PicoSave(void);
 void OPTSIZE cmd_save(void) {
     int fnbr = 0;
     unsigned int nbr;
@@ -1128,61 +1110,6 @@ static void LoadFONT(char *p) {
     TTFOff(LOADFONT_NBR);                                           // (a TrueType font that was #8)
     LoadedFontSet(font);
     LoadedFontRun = CurrentLinePtr != NULL;
-}
-
-/* OPTION PICOMITE: the PicoMite's LOAD file$ [, R] [, C], a program. Here the program in memory is always a file's, the
-   last one that was run or edited, so LOAD makes the file that one, as RUN does, without starting it. With R it is
-   RUN file$, at the prompt or in a program. C (leave the comments out) changes nothing. */
-static void PicoLoad(void) {
-    static char name[STRINGSIZE + 2];
-    extern int executerun;
-    int run = 0;
-    char *f;
-    ThreadMainOnly();                                               // (a thread cannot replace the program: Thread.c)
-    getargs(&cmdline, 5, ",");
-    if(!(argc & 1)) error("Syntax");
-    for(int i = 2; i < argc; i += 2) {
-        if(checkstring(argv[i], "R")) run = 1;
-        else if(!checkstring(argv[i], "C")) error("Syntax");
-    }
-    if(!run && CurrentLinePtr) error("Invalid in a program");
-    f = getFstring(argv[0]);
-    if(!run) {
-        FileLoadProgram(f, 0);
-        return;
-    }
-    sprintf(name, "\"%s\"", f);
-    if(!CurrentLinePtr) executerun = 1;                             // (typed at the prompt: ended as RUN's program is)
-    cmdline = name;
-    cmd_run();
-}
-
-/* and its SAVE file$: the program's file copied to this one, which at the prompt is then the program's. (A running
-   program goes on as it was: its file stays the one it was run from.) */
-static void PicoSave(void) {
-    char to[STRINGSIZE + 4], *buf, *from = ProgName();
-    int fnbr;
-    unsigned int nbr, size;
-    strcpy(to, getFstring(cmdline));
-    if(*to == 0) error("Syntax");
-    if(strchr(&to[strlen(to) > 4 ? strlen(to) - 4 : 0], '.') == NULL) strcat(to, ".BAS");   // (as FileLoadProgram)
-    if(from == NULL) error("Nothing to save");
-    fnbr = FindFreeFileNbr();
-    if(!BasicFileOpen(from, fnbr, FA_READ)) return;
-    size = f_size(FileTable[fnbr].fptr);
-    if((buf = GetMemoryNull(size + 1)) == NULL) {                   // (read whole: the two may be the same file)
-        FileClose(fnbr);
-        error("Not enough memory");
-    }
-    FSerror = f_read(FileTable[fnbr].fptr, buf, size, &nbr);
-    FileClose(fnbr);
-    if(nbr == size && BasicFileOpen(to, fnbr, FA_WRITE | FA_CREATE_ALWAYS)) {
-        FSerror = f_write(FileTable[fnbr].fptr, buf, size, &nbr);
-        FileClose(fnbr);
-    }
-    FreeMemorySafe((void *)&buf);
-    if(nbr != size) error("File write error");
-    if(!CurrentLinePtr) FileLoadProgram(to, 0);
 }
 
 void cmd_load(void) {

@@ -100,6 +100,11 @@ void cmd_open(void) {
             return;
         }
         if(!(mem_equal(fname, "COM", 3) && fname[3] >= '1' && fname[3] <= '0' + MAXCOMPORTS && fname[4] == ':'))  error("Invalid COM port");
+        if(CDC_FIRST_COM > 1) {                                       // (OPTION PICOMITE: COM3 is the first USB device: Serial.h)
+            int com = ComReal(fname[3] - '0');
+            if(com > MAXCOMPORTS) error("Invalid COM port");
+            fname[3] = '0' + com;
+        }
         if(checkword(argv[2], "GPS")){                             // (AS g, a file number: the PicoMite's #107)
             // OPEN comspec AS GPS [, , monitor]. The place after GPS was a time offset: it is kept, empty, so that the
             // monitor is where it was, and a value in it is an error that names OPTION TIMEZONE, which GPS(TIME) and

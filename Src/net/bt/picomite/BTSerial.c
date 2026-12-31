@@ -340,7 +340,7 @@ static void sp_connected(void)
     if (sp_by_connect)
         sp_remember(); /* here, not in CONNECT: Ctrl-C may have left it */
     else if (!CurrentLinePtr)
-        bt_notice("Bluetooth serial device connected (COM8)\r\n> ");
+        bt_notice(ComShown(BT_COM) == 8 ? "Bluetooth serial device connected (COM8)\r\n> " : "Bluetooth serial device connected (COM7)\r\n> ");
     sp_update_scan_hold();
 }
 
@@ -363,7 +363,7 @@ static void sp_closed(uint8_t status)
     if (was_connected && !sp_quiet_close)
     {
         if (!CurrentLinePtr)
-            bt_notice("Bluetooth serial device disconnected (COM8)\r\n> ");
+            bt_notice(ComShown(BT_COM) == 8 ? "Bluetooth serial device disconnected (COM8)\r\n> " : "Bluetooth serial device disconnected (COM7)\r\n> ");
         if (!sp_le)
             sp_reconnect_after(SP_RECONNECT_MIN_RETRY_MS); /* switched off, or out of range */
     }
@@ -859,7 +859,7 @@ bool bt_serial_connect(const uint8_t *addr)
     char buf[40];
     MMPrintString("Connected to serial device ");
     MMPrintString((char *)bd_addr_to_str(sp_addr));
-    snprintf(buf, sizeof(buf), " (RFCOMM channel %u) as COM8", (unsigned)sp_channel);
+    snprintf(buf, sizeof(buf), " (RFCOMM channel %u) as COM%d", (unsigned)sp_channel, ComShown(BT_COM));
     MMPrintString(buf);
     PRet();
     return true;
@@ -910,7 +910,7 @@ void bt_serial_connect_le(const uint8_t *addr, uint8_t addr_type, uint8_t servic
     MMPrintString((char *)bd_addr_to_str(sp_addr));
     MMPrintString(" (");
     MMPrintString((char *)sp_le_services[service].name);
-    MMPrintString(") as COM8");
+    MMPrintString(ComShown(BT_COM) == 8 ? ") as COM8" : ") as COM7");
     PRet();
 }
 
@@ -958,8 +958,8 @@ void bt_serial_status(char *buf, int len)
             snprintf(how, sizeof(how), "BLE, %s", sp_le_services[sp_service].name);
         else
             snprintf(how, sizeof(how), "RFCOMM channel %u", (unsigned)sp_channel);
-        snprintf(buf, len, "%s, connected (%s, COM8 %s), %lu bytes received, %lu sent",
-                 bd_addr_to_str(sp_addr), how, com7 ? "open" : "closed",
+        snprintf(buf, len, "%s, connected (%s, COM%d %s), %lu bytes received, %lu sent",
+                 bd_addr_to_str(sp_addr), how, ComShown(BT_COM), com7 ? "open" : "closed",
                  (unsigned long)sp_received, (unsigned long)sp_sent);
     }
     else if (sp_state == SP_CONNECTING || sp_state == SP_QUERYING)

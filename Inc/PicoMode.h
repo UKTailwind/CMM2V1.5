@@ -26,6 +26,9 @@ int PicoIsPC3(void);                            // the name is a PicoMitePC3
 int PicoOptionTaken(char *p);                   // OPTION names of its hardware, which do nothing here
 int PicoInfo(char *p);                          // its other MM.INFO items: 1 if p is one (iret, sret and targ set)
 int PicoCommand(char *p);                       // its commands that are none here (RTC): 1 if p is one, and done
+void PicoLoad(void);                            // LOAD and SAVE of a program (cmdline)
+void PicoSave(void);
+unsigned int FileDataOdd(int fnbr, char *address, unsigned int size, int wr);   // LOAD DATA and SAVE DATA at an odd address
 int PicoMaxGP(void);                            // and its MM.INFO(MAX GP)
 void PicoModeSet(int mode);
 void PicoModeEnd(void);

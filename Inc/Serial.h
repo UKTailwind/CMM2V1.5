@@ -143,6 +143,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 	extern void CdcGpsFeed(void);
 	// COM8, the Bluetooth serial device (Serial.c; the PicoMite's COM7): the same state as a USB one's, of which it uses
 	// the receive buffer, the interrupt and open
+	/* OPTION PICOMITE: the PicoMite's numbers. COM3 to COM6 are the USB serial devices and COM7 is Bluetooth's (and no
+	   number is the third UART's). ComReal: the port that a program's COMn is, and ComShown: the n of a port, for a
+	   message. Everything between keeps the port's own number, as do the loadable programs (Loader.c). */
+	extern int ComReal(int n);
+	extern int ComShown(int com);
 	#define BT_COM 8
 	extern struct s_cdccom BtCom;
 
