@@ -34,6 +34,7 @@ void Rgb121Clut(void);
 void SetMapRGB(int slot, uint32_t colour);      // the colours a 4-bit mode shows (MAP n = c, MAP SET): Rgb121.c
 void CommitMapRGB(void);
 extern volatile uint8_t Rgb121ClutPending;      // MAP SET: the merge's interrupt loads the CLUT as the frame ends (Rgb121.c)
+void Rgb121SaveLayer(char *p, int x, int y, int w);   // OPTION PICOMITE: the layer over a row of N that is being saved
 void Rgb121Shown(char *p, int n);               // ReadBuffer4's colours as shown, after MAP (SAVE IMAGE and PNG)
 void CursorOverlaySet(int on);                  // GUI CURSOR in a 4 or 1-bit mode: over the merge's display
 void CursorOverlayColour(int c);

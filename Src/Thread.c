@@ -229,6 +229,14 @@ int ThreadPageInUse(int page) {
     return 0;
 }
 
+int ThreadPageWriter(int page) {
+    int i;
+    if(Cur == NULL) return -1;
+    for(i = 0; i <= MAXTHREADS; i++)
+        if(Thr[i] != NULL && Thr[i] != Cur && ALIVE(Thr[i]) && Thr[i]->wpage == page) return i;
+    return -1;
+}
+
 // a 4-bit mode's framebuffer has closed (Rgb121.c): a thread that wrote to it or read from it goes back to N, as
 // the running thread does there
 void ThreadPageClosed(int page) {

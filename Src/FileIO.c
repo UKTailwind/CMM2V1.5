@@ -247,7 +247,15 @@ char *SaveTopRow = NULL;
 // also followed by an f_sync while anything played, 40 ms: a screen took 30 s, and a MOD played at a quarter of its speed)
 static void SaveImageRow(int x, int i, int w, char *buf) {
     ReadBuffer(x, i, x + w - 1, i, buf);
+    Rgb121SaveLayer(buf, x, i, w);                                 // (OPTION PICOMITE's modes: the layer over N)
     if(VideoColour == 4) Rgb121Shown(buf, w);                      // (MODE n,4: after MAP)
+    if(PicoActive && PicoModeNow >= 4)                             // (as its PIXEL() gives them: PicoMode.c)
+        for(unsigned char *q = (unsigned char *)buf, *e = q + w * 3; q < e; q += 3) {
+            uint32_t c = PicoShown(q[2] << 16 | q[1] << 8 | q[0]);
+            q[0] = c;
+            q[1] = c >> 8;
+            q[2] = c >> 16;
+        }
     if(VideoColour == 12) {                                         // (four bytes a pixel in 12-bit colour: three kept)
         char *pp = buf;
         if(SaveTopLayer >= 0 && SaveTopRow) {                       // a capture: as the LTDC blends them, the page over the

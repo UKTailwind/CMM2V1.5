@@ -126,6 +126,21 @@ void SetMapRGB(int slot, uint32_t colour) {                         // MAP n = c
 void CommitMapRGB(void) {                                           // MAP SET
     for(int i = 0; i < 16; i++) MapRGB[i] = RemapRGB[i];
 }
+/* SAVE IMAGE and SAVE PNG in a PicoMite mode save the screen as it is shown: with the layer L over N, as the PicoMite's
+   do in MODES 2, 3 and 5 while N is the page written to (its mergedread; MODE 1's layer and the top one are not in its
+   file). p is row y of N from x, w colours from ReadBuffer (blue, green, red): where L's pixel is not its transparent
+   colour, that instead, before MAP. */
+void Rgb121SaveLayer(char *p, int x, int y, int w) {
+    if(!PicoActive || VideoColour != 4 || ReadPage != RGB121_N || WritePage != RGB121_N || !(Rgb121Buffers & (1 << RGB121_L))) return;
+    const uint8_t *l = Row(RGB121_L, y);
+    for(int k = 0; k < w; k++, x++, p += 3) {
+        int c = Get4(l, x);
+        if(c == Rgb121Transparent) continue;
+        p[0] = Rgb121Colours[c];
+        p[1] = Rgb121Colours[c] >> 8;
+        p[2] = Rgb121Colours[c] >> 16;
+    }
+}
 // a row of n colours from ReadBuffer4 (blue, green, red) in the colours the screen shows them
 void Rgb121Shown(char *p, int n) {
     for(int k = 0; k < n * 3; k += 3) {
@@ -612,6 +627,12 @@ static void FbCreate(int page, int colour, char *exists) {
     Rgb121Buffers |= 1 << page;                                     // (cleared first: the merge never shows it otherwise)
 }
 
+// the PicoMite's modes: FRAMEBUFFER CLOSE refuses one that another thread writes to (its CloseInUse)
+static void FbInUse(int page) {
+    int n;
+    if(PicoActive && FbCreated(page) && (n = ThreadPageWriter(page)) >= 0) error("Framebuffer in use by thread %", n);
+}
+
 static void FbClose(int page) {
     if(page == RGB121_N || !FbCreated(page)) return;
     Rgb121Buffers &= ~(1 << page);
@@ -658,6 +679,7 @@ void Rgb121Framebuffer(void) {
         else if(checkstring(p, "L")) page = RGB121_L;
         else if(checkstring(p, "T")) page = RGB121_T;
         else if(checkstring(p, "2")) page = RGB121_2;
+        for(int i = page > 0 ? page : RGB121_L; i <= (page > 0 ? page : RGB121_T); i++) FbInUse(i);   // (all first)
         if(page > 0) FbClose(page);
         else { FbClose(RGB121_L); FbClose(RGB121_F); FbClose(RGB121_2); FbClose(RGB121_T); FbWrite(RGB121_N); }
     } else if((p = checkstring(cmdline, "WRITE"))) {
