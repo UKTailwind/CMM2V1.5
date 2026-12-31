@@ -3048,8 +3048,9 @@ void OPTSIZE fun_info(void){
 		ErrorCheck(0);
 //		if(strcmp(q,"/*")==0 || strcmp(q,"/A:")==0 || strcmp(q,"/a:")==0){ iret=-2; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
 		FSerror = f_stat(q, &fnod);
-		if(FSerror != FR_OK){ iret=-1; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
-		if((fnod.fattrib & AM_DIR)){ iret=-2; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
+		int pico = PicoFlavour() != PICO_NONE;                      // (the PicoMite's: 0 for no file, and for a folder)
+		if(FSerror != FR_OK){ iret=pico ? 0 : -1; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
+		if((fnod.fattrib & AM_DIR)){ iret=pico ? 0 : -2; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
 		iret=fnod.fsize;
 		targ=T_INT;
 		return;
@@ -3111,7 +3112,7 @@ void OPTSIZE fun_info(void){
 //		if(strcmp(q,"/*")==0 || strcmp(q,"/A:")==0 || strcmp(q,"/a:")==0){ iret=-2; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
 		FSerror = f_stat(q, &fnod);
 		if(FSerror != FR_OK){ iret=0; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
-		if((fnod.fattrib & AM_DIR)){ iret=0; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}
+		if((fnod.fattrib & AM_DIR)){ iret=PicoFlavour() != PICO_NONE ? -1 : 0; targ=T_INT; MMErrMsg = (char *)FErrorMsg[4]; return;}   // (-1: the PicoMite's)
 		iret=1;
 		targ=T_INT;
 		return;
@@ -3385,7 +3386,7 @@ void OPTSIZE fun_info(void){
 		iret= LastPage;
 		rettype='I';
 	} else if(checkstring(ep, "DRIVE")){
-		sret[0] = filepath[0]; sret[1] = ':'; sret[2] = 0;          // A: or C:
+		sret[0] = DriveShown(); sret[1] = ':'; sret[2] = 0;         // A: or C: (or B:, OPTION PICOMITE's)
 	} else if(checkstring(ep, "COMPILE")){                          // what OPTION COMPILE did at the last RUN (Stream.c)
 		RBStatus(sret);
 	} else if(checkstring(ep, "CURRENT")){
@@ -3921,8 +3922,9 @@ void MIPS16 cmd_autosave(void) {
     sendCRLF=3;
     int changemode=VideoMode;
     int changefont=gui_font;
-    if(CurrentLinePtr) error("Invalid in a program");
-    if((*cmdline == 0 || *cmdline == '\'')) {
+    int pico = PicoFlavour() != PICO_NONE;                          // the PicoMite's: no file name is needed, and C (leave the
+    if(CurrentLinePtr) error("Invalid in a program");              // comments out) is taken and changes nothing
+    if((*cmdline == 0 || *cmdline == '\'') && !pico) {
     	error("Syntax");
     } else {
       	if(!InitSDCard()) return;
@@ -3931,9 +3933,12 @@ void MIPS16 cmd_autosave(void) {
     	if((r = checkstring(p, "N"))) {  //G.A.
     	  noecho=true;
     	  p = r;
-       	}
+       	} else if(pico && (r = checkstring(p, "C"))) p = r;
     	skipspace(p);
-    	r = getFstring(p);
+    	if(pico && (*p == 0 || *p == '\'')) {                       // no name: A:/untitled.bas, and with APPEND the program's
+    		r = GetTempStrMemory();                                 // own file
+    		strcpy(r, append && ProgName() != NULL ? ProgName() : PICO_UNTITLED);
+    	} else r = getFstring(p);
     	// open the file
 
     	if(strchr(r, '.') == NULL) strcat(r, ".BAS");

@@ -1153,7 +1153,18 @@ if(Option.sleep)SleepTimer=Option.sleep*1000*60;
 			  }
 			  s = e;
 			  skipspace(s);
-			  if(*s) strcat(tmp, ",");
+			  if(*s && PicoFlavour() == PICO_NONE) strcat(tmp, ",");
+		  }
+		  if(*s && PicoFlavour() != PICO_NONE) {                      // the PicoMite's RUN takes a string: the text as one
+			  char *d;
+			  strcat(tmp, ",\"");
+			  for(d = tmp + strlen(tmp); *s; s++) {
+				  if(d - tmp > MAXSTRLEN) error("Line is too long");
+				  if(*s == '"') { strcpy(d, "\"+CHR$(34)+\""); d += strlen(d); }
+				  else *d++ = *s;
+			  }
+			  *d++ = '"';
+			  *d = 0;
 		  }
 		  if(strlen(tmp) + strlen(s) > MAXSTRLEN) error("Line is too long");
 		  strcat(tmp, s);
@@ -1168,7 +1179,7 @@ if(Option.sleep)SleepTimer=Option.sleep*1000*60;
 		  executerun=1;
 	      if(!strchr(p,'\"')){
 	    	  if(strlen(p)>3){
-	    		  PutRunToken(p, p[4] != ',' ? 4 : 5);           // the RUN token in place of "RUN " (or "RUN ,")
+	    		  PutRunToken(p, p[4] != ',' || PicoFlavour() != PICO_NONE ? 4 : 5);   // the RUN token in place of "RUN " (or "RUN ,")
 				  strcpy(tknbuf,inpbuf);
 				  memset(tknbuf + strlen(tknbuf), 0, 3);          // ended as tokenise ends a line: RUN of a .app returns
 	    	  } else {
@@ -1176,7 +1187,13 @@ if(Option.sleep)SleepTimer=Option.sleep*1000*60;
 	    	  }
 	      } else {
 		      PutRunToken(p, 4);                              // the RUN token in place of "RUN "
-			  if((q=strchr(p,'\"')) != 0){
+			  q = strchr(p,'\"');
+			  if(PicoFlavour() != PICO_NONE) {                        // (the first quote is the file's only when it comes first)
+				  char *t = p + sizeof(CommandToken);
+				  skipspace(t);
+				  if(q != t) q = NULL;
+			  }
+			  if(q != 0){
 				  char qq[FF_MAX_LFN]={0};
 				  if((s=strchr(&q[1],'\"')) != 0)*s=0;
 				  else error("Syntax");

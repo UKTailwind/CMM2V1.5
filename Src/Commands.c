@@ -878,13 +878,13 @@ void OPTSIZE do_listfiles(char *ccmdline){
     	}
     }
     if(pp[0]==0)strcpy(pp,"*");
-    if(CurrentLinePtr) error("Invalid in a program");
+    if(CurrentLinePtr && PicoFlavour() == PICO_NONE) error("Invalid in a program");   // (the PicoMite's works in one)
     if(!InitSDCard()) error((char *)FErrorMsg[20]);					// setup the SD card
     flist=GetMemory(sizeof(s_flist)*MAXFILES);
 //    	    q = GetCWD();
    	fullpath(q);
 	if(fullpathname[1] != ':') {                                    // (on the current drive the path has none: A: or C:)
-		char d[3] = { filepath[0], ':', 0 };
+		char d[3] = { DriveShown(), ':', 0 };
 		MMPrintString(d);
 	}
 	MMPrintString(fullpathname);
@@ -1024,6 +1024,10 @@ void OPTSIZE do_listfiles(char *ccmdline){
 	MMPrintString("\r\n");
 	FreeMemorySafe((void *)&flist);
     f_closedir(&djd);
+    if(CurrentLinePtr) {                                            // (OPTION PICOMITE's, in a program: it goes on)
+    	ConsoleRedirect = 0;
+    	return;
+    }
     mymemset(inpbuf,0,STRINGSIZE);
 	SCB_CleanInvalidateDCache();
     longjmp(mark, 1);
@@ -1596,26 +1600,27 @@ static int RunNameIsExpr(char *p) {
 	return false;
 }
 
-static int RunNameExpr(char *p, char *name) {
-	char expr[STRINGSIZE], text[STRINGSIZE], *e = p, *s;
-	int q = 0, b = 0, i;
-	while(*e && (q || b || *e != ',')) {
-		if(*e == '"') q = !q;
-		else if(!q && *e == '\'') break;
-		else if(!q && *e == '(') b++;
-		else if(!q && *e == ')') b--;
-		e++;
+// the end of the expression at p: its comma outside quotes and brackets, a comment or the end of the text
+static char *RunExprEnd(char *p) {
+	int q = 0, b = 0;
+	while(*p && (q || b || *p != ',')) {
+		if(*p == '"') q = !q;
+		else if(!q && *p == '\'') break;
+		else if(!q && *p == '(') b++;
+		else if(!q && *p == ')') b--;
+		p++;
 	}
-	if(e - p > STRINGSIZE - 3) error("Line is too long");
+	return p;
+}
+
+// the string that the n characters at p are the expression of, into out
+static void RunExpr(char *p, int n, char *out) {
+	char expr[STRINGSIZE], *s;
+	int q, i;
+	if(n > STRINGSIZE - 3) error("Line is too long");
 	expr[0] = 'R'; expr[1] = '=';                                   // (EVAL's dummy assignment keeps the tokeniser happy)
-	memcpy(expr + 2, p, e - p);
-	expr[e - p + 2] = 0;
-	*text = 0;
-	if(*e == ',') {
-		e++;
-		skipspace(e);
-		strcpy(text, runcmd + (e - p));                             // (runcmd: the statement's text to a comment)
-	}
+	memcpy(expr + 2, p, n);
+	expr[n + 2] = 0;
 	for(i = 2, q = 0; expr[i]; i++) {
 		if(expr[i] == '"') q = !q;
 		else if(!q) expr[i] = toupper(expr[i]);
@@ -1626,13 +1631,43 @@ static int RunNameExpr(char *p, char *name) {
 	tokenise(true);
 	strcpy(expr, tknbuf + sizeof(CommandToken) + 2);                // after the LET token, the R and the = token
 	memcpy(tknbuf, s, TKNBUFSIZE);
-	strcpy(name, getCstring(expr));
+	strcpy(out, getCstring(expr));
+}
+
+// runcmd as "name",text, which MM.CMDLINE$ (its text) and the loader (Loader.c) read
+static void RunCmdSet(char *name, char *text) {
 	if(strlen(name) + strlen(text) + 4 > STRINGSIZE - 1) error("Line is too long");
 	mymemset(runcmd, 0, STRINGSIZE);
 	strcpy(runcmd, "\"");
 	strcat(runcmd, name);
 	strcat(runcmd, "\",");
 	strcat(runcmd, text);
+}
+
+static int RunNameExpr(char *p, char *name) {
+	char text[STRINGSIZE], *e = RunExprEnd(p);
+	*text = 0;
+	if(*e == ',') {
+		char *t = e + 1;
+		skipspace(t);
+		strcpy(text, runcmd + (t - p));                             // (runcmd: the statement's text to a comment)
+	}
+	RunExpr(p, e - p, name);
+	RunCmdSet(name, text);
+	return *name != 0;
+}
+
+/* RUN [file$] [, cmdline$] with OPTION PICOMITE: both are string expressions, as the PicoMite's, so MM.CMDLINE$ is
+   cmdline$'s value and not its text (RUN "prog", "alpha 42" gives alpha 42). 0: no name, the program in memory. */
+static int RunPico(char *name) {
+	char all[STRINGSIZE], text[STRINGSIZE], *p = all, *e;
+	strcpy(all, runcmd);                                            // (the statement's text to a comment)
+	skipspace(p);
+	e = RunExprEnd(p);
+	*name = *text = 0;
+	if(e > p) RunExpr(p, e - p, name);
+	if(*e == ',') RunExpr(e + 1, strlen(e + 1), text);
+	RunCmdSet(name, text);
 	return *name != 0;
 }
 
@@ -1658,9 +1693,11 @@ void MIPS16 cmd_run(void) {
 		memcpy(runcmd, cmdline, n);
 	}
 	char name[STRINGSIZE];
-	int expr = RunNameIsExpr(cmdline);
-	if(expr && !RunNameExpr(cmdline, name)) expr = 0;               // RUN f$ [, text]: the name a string expression (the PicoMite's);
-	if(!expr && *cmdline != 34 && FlashLoad) {                      // "" runs the program in memory, as RUN alone. In a flash
+	int pico = PicoFlavour() != PICO_NONE;
+	int expr = pico ? RunPico(name) : RunNameIsExpr(cmdline);
+	int quoted = !pico && *cmdline == 34;                           // (RUN "name": the name taken from the text)
+	if(!pico && expr && !RunNameExpr(cmdline, name)) expr = 0;      // RUN f$ [, text]: the name a string expression (the PicoMite's);
+	if(!expr && !quoted && FlashLoad) {                      // "" runs the program in memory, as RUN alone. In a flash
 		FlashRunSlot(FlashLoad, 0);                                 // slot's program RUN alone runs it again (the PicoMite's)
 		return;
 	}
@@ -1671,7 +1708,7 @@ void MIPS16 cmd_run(void) {
 	RunPrelude();
 	if(expr){
 		if(!FileLoadProgram(name,0)) return;
-	} else if(*cmdline == 34){
+	} else if(quoted){
 		if(!FileLoadProgram(cmdline,1)) return;
 	} else if(ProgFromSlot) {                                       // FLASH LOAD's program, as it is (not its file again)
 		ClearProgram();
@@ -2712,9 +2749,12 @@ void cmd_for(void) {
 }
 
 void cmd_new(void){
-	int i=3;
+	int i=3, running = CurrentLinePtr != NULL;
+	if(running) {                                                   // the PicoMite's NEW works in a program, which it ends
+		if(PicoFlavour() == PICO_NONE) error("Invalid in a program");
+		ThreadMainOnly();
+	}
 	LineCount=0;
-    if(CurrentLinePtr) error("Invalid in a program");
 	ClearVars(0);
     ClearSavedVars();                                               // clear any saved variables
     while(FlashWriteInit((uint32_t)ProgMemory) && i)i--;                     // erase program memory
@@ -2732,6 +2772,7 @@ void cmd_new(void){
     mymemset(inpbuf,0,STRINGSIZE);
     mymemset(lastcmd,0,STRINGSIZE*4);
 	SCB_CleanInvalidateDCache();
+	if(running) cleanend();                                         // (and what the program had open and running, as END)
     longjmp(mark, 1);
 }
 
