@@ -393,15 +393,6 @@ static volatile bool stepper_drivers_enabled = false;
 
 // Buffer management functions
 
-// Reset planner position (call when buffer is cleared or system initialized)
-static void planner_reset_position(void)
-{
-    planner_x = 0.0f;
-    planner_y = 0.0f;
-    planner_z = 0.0f;
-    planner_a = 0.0f;
-}
-
 // Sync planner position to current physical position (derived from ISR-updated step counters)
 // Planner works in workspace coordinates (hardware position + G92 offset)
 static void planner_sync_to_physical(void)
@@ -994,8 +985,8 @@ void gcode_buffer_init(gcode_buffer_t *buffer)
     buffer->absolute_mode = true;    // G90 by default
     buffer->exact_stop_mode = false; // G64 by default
 
-    // Reset planner position
-    planner_reset_position();
+    // The next move starts from where the axes are (it was from 0: at 10 mm, CLEAR and G1 X20 went to 30)
+    planner_sync_to_physical();
 
     stepper_reset_accumulator_carry();
     stepper_dwell_active = false;
@@ -2294,10 +2285,6 @@ static bool plan_arc_move(float start_x, float start_y, float start_z,
 
     recompute_profile_for_block(&block);
 
-    planner_x = target_x;
-    planner_y = target_y;
-    planner_z = target_z;
-
     if (gcode_buffer.size == 0)
     {
         FreeMemorySafe((void **)&runtime_segments);
@@ -2320,6 +2307,12 @@ static bool plan_arc_move(float start_x, float start_y, float start_z,
         }
         tight_loop_contents();
     }
+    if (!stepper_system.position_known)
+    {
+        // A limit switch or the E-STOP made the room: the arc starts from a place that is no longer known
+        FreeMemorySafe((void **)&runtime_segments);
+        stepper_error("Machine position unknown - use STEPPER POSITION or G28 homing first");
+    }
 
     // Blend with the previous move now that there is room to queue this one immediately:
     // the previous block's raised exit speed relies on this block following it.
@@ -2331,6 +2324,11 @@ static bool plan_arc_move(float start_x, float start_y, float start_z,
         FreeMemorySafe((void **)&runtime_segments);
         stepper_error("Failed to queue arc block");
     }
+
+    // Only now that it is queued: an error above (Ctrl-C while it waits for room) must not leave them at the end of an arc never made
+    planner_x = target_x;
+    planner_y = target_y;
+    planner_z = target_z;
 
     return true;
 }
@@ -3811,6 +3809,7 @@ static void cmd_stepper_home_axes(int argc, char **argv)
 
     // Enter homing mode
     stepper_system.homing_active = true;
+    stepper_system.position_known = false; // until it has succeeded: a G28 that fails under ON ERROR SKIP has moved the axes
     MMPrintString("Homing axes...\r\n");
 
     // Home each axis sequentially in Z, X, Y order.
@@ -3973,6 +3972,30 @@ static void cmd_stepper_home_axes(int argc, char **argv)
     MMPrintString("Homing complete\r\n");
 }
 
+// Nothing moves, dwells or waits. Read with the timer's interrupt off, which could take the last waiting move in the middle of
+// the test; once it is true it stays true, as only a STEPPER command adds a move
+static bool stepper_all_done(void)
+{
+    uint32_t save = save_and_disable_interrupts();
+    bool done = !stepper_system.motion_active && current_move.phase == MOVE_PHASE_IDLE && !stepper_dwell_active && gcode_buffer.count == 0;
+    restore_interrupts(save);
+    return done;
+}
+
+// A move runs or waits (not a dwell or a spindle command, which do not depend on the position)
+static bool stepper_moves_left(void)
+{
+    uint32_t save = save_and_disable_interrupts();
+    bool left = stepper_system.motion_active || current_move.phase != MOVE_PHASE_IDLE;
+    for (uint32_t i = 0; !left && i < gcode_buffer.count; i++)
+    {
+        int type = gcode_buffer.blocks[(gcode_buffer.tail + i) % gcode_buffer.size].type;
+        left = type != GCODE_DWELL && type != GCODE_SPINDLE_ON && type != GCODE_SPINDLE_OFF;
+    }
+    restore_interrupts(save);
+    return left;
+}
+
 // G92: the place where the waiting moves end (where the axes are, when there are none) gets the workspace position given.
 // Not the present place while moves wait: those still to come are planned from where the last one ends, and an axis that
 // G92 did not name went wrong too. Every error comes before the first change
@@ -3991,10 +4014,8 @@ static void g92_apply(const bool has[4], const float value[4])
             stepper_error(msg);
         }
     }
-    uint32_t save = save_and_disable_interrupts(); // (the timer's interrupt could take the last waiting move in the middle of the test)
-    if (!stepper_system.motion_active && current_move.phase == MOVE_PHASE_IDLE && !stepper_dwell_active && gcode_buffer.count == 0)
+    if (stepper_all_done())
         planner_sync_to_physical();
-    restore_interrupts(save);
     for (int k = 0; k < 4; k++)
     {
         if (!has[k])
@@ -4428,8 +4449,7 @@ void cmd_stepper(void)
             stepper_error("Stepper not initialized");
 
         // Refuse while anything is in flight or queued.
-        if (stepper_system.motion_active || current_move.phase != MOVE_PHASE_IDLE ||
-            stepper_dwell_active || gcode_buffer.count > 0)
+        if (!stepper_all_done())
             stepper_error("Cannot tune while motion active or G-code queued");
 
         if (argc < 1)
@@ -5058,6 +5078,8 @@ void cmd_stepper(void)
             skipspace((char *)t);
             if (*t)
                 stepper_error("Syntax");
+            if (stepper_moves_left())
+                stepper_error("Cannot set the position while moves are running or waiting");
 
             stepper_system.x.current_pos = 0;
             stepper_system.x.target_pos = 0;
@@ -5093,6 +5115,9 @@ void cmd_stepper(void)
             stepper_error("Axis must be X, Y, Z, or A");
 
         float pos_mm = getnumber(argv[2]);
+        // The moves waiting are planned from where the one before them ends, and that place would be lost
+        if (stepper_moves_left())
+            stepper_error("Cannot set the position while moves are running or waiting");
         axis->current_pos = (int32_t)(pos_mm * axis->steps_per_mm);
         axis->target_pos = axis->current_pos;
         stepper_system.position_known = true; // Machine position now known
@@ -5132,7 +5157,9 @@ void cmd_stepper(void)
         int primary_g = -1;           // 0/1/2/3/4/28/92
         bool primary_is_home = false; // G28
         bool primary_is_g92 = false;  // G92
-        bool mode_set = false;        // G90/G91/G61/G64
+        bool mode_set = false;        // G90/G91/G61/G64: kept here until the line is known to be right
+        bool absolute_mode = gcode_buffer.absolute_mode;
+        bool exact_stop_mode = gcode_buffer.exact_stop_mode;
         int spindle_m = -1;           // 3/5
 
         bool word_x = false, word_y = false, word_z = false, word_a = false;
@@ -5207,22 +5234,22 @@ void cmd_stepper(void)
                 }
                 else if (code == 90)
                 {
-                    gcode_buffer.absolute_mode = true;
+                    absolute_mode = true;
                     mode_set = true;
                 }
                 else if (code == 91)
                 {
-                    gcode_buffer.absolute_mode = false;
+                    absolute_mode = false;
                     mode_set = true;
                 }
                 else if (code == 61)
                 {
-                    gcode_buffer.exact_stop_mode = true;
+                    exact_stop_mode = true;
                     mode_set = true;
                 }
                 else if (code == 64)
                 {
-                    gcode_buffer.exact_stop_mode = false;
+                    exact_stop_mode = false;
                     mode_set = true;
                 }
                 else
@@ -5339,17 +5366,20 @@ void cmd_stepper(void)
 
             if (gcode_buffer_is_full(&gcode_buffer))
                 stepper_error("G-code buffer full");
+            gcode_buffer.absolute_mode = absolute_mode;
+            gcode_buffer.exact_stop_mode = exact_stop_mode;
             if (!gcode_buffer_add(&gcode_buffer, &sblock))
                 stepper_error("Failed to add to buffer");
             return;
         }
 
-        if (primary_g < 0)
-        {
-            if (mode_set && !(word_x || word_y || word_z || word_a || word_f || word_i || word_j || word_k || word_r || word_p))
-                return; // a line that only sets a mode, as G90 (it was set, and then this was "Syntax")
+        // Without G0 to G4, G28 or G92 a line may only set a mode, as G90. G90 X10 is an error, and leaves the mode as it was
+        if (primary_g < 0 && (!mode_set || word_x || word_y || word_z || word_a || word_f || word_i || word_j || word_k || word_r || word_p))
             stepper_error("Syntax");
-        }
+        gcode_buffer.absolute_mode = absolute_mode;
+        gcode_buffer.exact_stop_mode = exact_stop_mode;
+        if (primary_g < 0)
+            return;
 
         if (primary_g == 4)
         {
@@ -6486,11 +6516,14 @@ void cmd_stepper(void)
         if (!stepper_initialized)
             stepper_error("Stepper not initialized");
 
-        // Don't allow clearing while executing motion
-        if (stepper_system.motion_active)
+        // Don't allow clearing while executing motion (and none can start between the test and the clearing)
+        uint32_t save = save_and_disable_interrupts();
+        bool moving = stepper_system.motion_active;
+        if (!moving)
+            gcode_buffer_init(&gcode_buffer);
+        restore_interrupts(save);
+        if (moving)
             stepper_error("Cannot clear buffer while motion active");
-
-        gcode_buffer_init(&gcode_buffer);
         return;
     }
 
@@ -6536,6 +6569,7 @@ void cmd_stepper(void)
 
         // Explicit RUN means "arm and execute": re-enable configured drivers (active-low)
         uint32_t save = save_and_disable_interrupts();
+        stepper_system.homing_active = false; // (a G28 that failed under ON ERROR SKIP left it set: the limit switches did not stop a move)
         stepper_auto_disable_on_idle = auto_disable_on_idle;
         if (stepper_system.x.enable_pin != 0xFF)
             gpio_put(stepper_system.x.enable_pin, 0);

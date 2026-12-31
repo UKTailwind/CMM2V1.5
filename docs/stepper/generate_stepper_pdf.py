@@ -205,6 +205,8 @@ pdf.multi_cell(0, 5,
     "Supported words: X, Y, Z, A, F, I, J, K, R, P.\n"
     "M3/M5 and G4 are buffered and executed in-order with motion blocks.\n"
     "G28 homes specified X/Y/Z axes (A axis is not homed). The A word is ignored on G2/G3 arcs.\n"
+    "G90, G91, G61 and G64 can be alone on a line or come before a move, as in G91 G1 X10. G92 while moves "
+    "are running or waiting sets the position where the last of them ends.\n"
     "Feedrate semantics: combined XYZ+A moves use mm/min over the XYZ Euclidean distance with A as a slave axis. "
     "A-only moves (no XYZ change) treat F as deg/min over |dA|.\n"
     "Example: STEPPER GC G1 X10 Y5 F500\n"
@@ -283,12 +285,12 @@ pdf.set_font('Helvetica', 'B', 11)
 pdf.cell(0, 10, '3.5 Manual Positioning', 0, 1)
 pdf.code_block("STEPPER POSITION HOME")
 pdf.set_font('Helvetica', '', 11)
-pdf.multi_cell(0, 5, "Sets all axes to position 0 and clears G92 offsets.")
+pdf.multi_cell(0, 5, "Sets all axes to position 0 and clears G92 offsets. An error while moves run or wait, as below.")
 pdf.ln(2)
 
 pdf.code_block("STEPPER POSITION axis, position")
 pdf.set_font('Helvetica', '', 11)
-pdf.multi_cell(0, 5, "Sets the current position of an axis (X/Y/Z in mm; A in degrees) to the specified value.")
+pdf.multi_cell(0, 5, "Sets the current position of an axis (mm; degrees for A). An error while moves run or wait: use G92 then.")
 pdf.ln(5)
 
 # 4. Advanced Features
@@ -348,7 +350,7 @@ pdf.ln(2)
 
 pdf.code_block("STEPPER CLEAR")
 pdf.set_font('Helvetica', '', 11)
-pdf.multi_cell(0, 5, "Clears the G-code buffer (only when motion is idle).")
+pdf.multi_cell(0, 5, "Clears the G-code buffer (only when motion is idle), sets G90 and G64, and forgets the feedrate.")
 pdf.ln(2)
 
 pdf.code_block("STEPPER STATUS")

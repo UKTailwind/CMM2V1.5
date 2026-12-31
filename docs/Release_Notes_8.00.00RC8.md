@@ -244,7 +244,10 @@ A list was kept of every fault that was known but not yet corrected, those found
 - **WS2812 with one LED, GAMEPAD COLOUR, and COLOUR MAP with a map of its own** refused what RGB() gives, such as RGB(red).
 - **STEPPER GCODE G92** set its offset the wrong way round: at 10mm, G92 with X at 5 made the position 15.
 - **STEPPER GCODE G92 while moves were waiting or running** forgot where they would end, so the next moves went to the wrong place, on the axes that G92 did not name too. After G1 X10, G92 X0 and G1 X5, the axis ended at 15 and not at 5.
-- **STEPPER GC G90, G91, G61 or G64 alone on its line** set the mode and then stopped with "Syntax".
+- **STEPPER GC G90, G91, G61 or G64 alone on its line** set the mode and then stopped with "Syntax". G90 X10, which is an error, no longer changes the mode.
+- **STEPPER CLEAR** forgot where the axes were: at 10mm, CLEAR and then G1 X20 went to 30, and the soft limits did not stop it.
+- **STEPPER POSITION while moves were waiting or running** sent the next move to the wrong place. It is now an error.
+- **A STEPPER G28 that failed under ON ERROR SKIP** left the next move to start from the wrong place, and after it the limit switches no longer stopped a move. The position is now unknown after it, as after a limit switch: give it with STEPPER POSITION, or use G28 again.
 
 **The network and threads**
 
@@ -267,7 +270,7 @@ A list was kept of every fault that was known but not yet corrected, those found
 - **Dates that do not exist** give "Invalid date" in DAY$ and EPOCH.
 - **Circles drawn from arrays** are one pixel larger in radius, which is now the radius given.
 - **PLAY** works out all of its arguments before it says "Sound output in use".
-- **STEPPER GCODE G92** now sets the position to the number given. If a program made up for the old sign, take that out.
+- **STEPPER GCODE G92** now sets the position to the number given. If a program made up for the old sign, take that out. **STEPPER POSITION** is an error while moves are waiting or running: wait until PEEK(STEPPER ACTIVE) is 0, or use G92.
 - **A telnet client that connects while another is there** closes the older one.
 - **ERASE and REDIM are errors inside a FUNCTION,** and in a SUB that a FUNCTION calls: "Invalid in a function". The statement that called the FUNCTION may still be using the array. With a(1) = Grow(), where Grow used REDIM on a(), the value went into memory that had been given back, and could spoil something else. In any other SUB they work as before, except on an array, or an element of one, that a SUB still running was given as an argument: "A is in use by a subroutine". An interrupt's SUB counts too: if it comes while a FUNCTION is running, its ERASE or REDIM is an error. If a FUNCTION of yours does this, move the ERASE or REDIM into a SUB and call that first. In an interrupt, set a flag and do it in the main program.
 - **SAVE CONTEXT CLEAR and LOAD CONTEXT follow the same rule,** as they delete variables too: "Invalid in a function" in a FUNCTION, and in a SUB an error if they would delete a variable that a SUB still running was given as an argument. SAVE CONTEXT without CLEAR can be used anywhere.
