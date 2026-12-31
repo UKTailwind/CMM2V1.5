@@ -1,6 +1,6 @@
 # Colour Maximite 2: MMBasic 8.00.00RC8 (release candidate) release notes
 
-*30 December 2026. DRAFT: 8.00.00RC8 is not released yet. Compared with 8.00.00RC7, the last version released, and its programs zip as last replaced on 27 December.*
+*31 December 2026. Compared with 8.00.00RC7, the last version released, and its programs zip as last replaced on 27 December.*
 
 This is the eighth release candidate of MMBasic 8.00 for the Colour Maximite 2. Please report problems on the Back Shed forum, or as an issue at https://github.com/UKTailwind/CMM2V1.5/issues.
 
@@ -344,15 +344,21 @@ It plays .gb, .gbc and .sgb files, or a .zip with one of them in it, at the Game
 
 ## Tested
 
-The last corrections to go in were those for arguments worked out with a function (see Faults put right). The tests below that say "with this firmware" were run again after them, on a Generation 1, a Generation 2 and a Generation 3.
+The last corrections to go in were those of the list of known faults (see Faults put right). The tests below that say "with this firmware" were run again after them, on a Generation 1, a Generation 2 and a Generation 3. GAMEPAD COLOUR was only read, as no PS4 controller was at hand.
+
+**The list of known faults:** the corrections that could be tried on this bench were, with 146 small programs run on a Generation 3 with OPTION COMPILE OFF and ON, and with tests of the network on a Generation 1. All of them were also read by a second reader, who had not written them. The HDMI sound was read from the values sent to the display, not listened to.
 
 **The arguments' corrections** were each run on at least one of the three, but for three that were only read: an I2C command with a FUNCTION that uses I2C itself, STAR, which needs a GPS receiver, and SAVE CONTEXT CLEAR with no SD card. For arguments worked out more than once, about 290 forms of statements and functions were run on a Generation 1, a Generation 2 and a Generation 3 in 1,399 variations, with a FUNCTION that counts its calls in each argument in turn. None was called more than once. (140 of the variations were not valid statements, and gave an error with or without the FUNCTION.) For strings, 659 statements with a FUNCTION that changes a string they use were run on all three, and each gave the same as with a copy of that string. A FUNCTION can still call itself as many levels deep as before, and calls are as fast.
+
+**STEPPER** was tried on all three, with 46 small programs run with OPTION COMPILE OFF and ON, and the positions read back. No motors were connected. For homing, one of the processor's timers stood in for the limit switch.
+
+**Short waits:** 12,000 PAUSEs of 0.2 to 1.4ms were timed on each of the three, and none was too short.
 
 **The USB Wi-Fi adapter's firmware 0.8** was tried on a Generation 2 with a Pico W and with a Pico 2 W: answers of 6,000 to 40,000 bytes from a web server, to quick and slow clients, were all whole, and the server could be reached after each of 4 restarts that came straight after a page.
 
 **Joining a lost WiFi network again** was tried with a home's WiFi switched off for some minutes, on a Generation 3 with its own module and on a Generation 2 with a Pico W as its USB Wi-Fi adapter. Both joined by themselves when it came back, with the same address and their web server's program still running. The way back after the network has refused a join was tried on the Generation 3, by putting its WiFi into that state.
 
-**The conformance suite** (https://github.com/UKTailwind/mmbasic-conformance) has been run with this firmware on a Generation 1 (400MHz), a Generation 2 (480MHz) and a Generation 3 (480MHz), all with WiFi. The result was the same on each: 97 modules, 2,522 checks passed and none failed, 5 skipped. Seven of the modules are new, args, drawargs, errfun, heldstr, once, oncedraw and structarg, for the corrections above. The modules for the language and the hardware were run again with OPTION COMPILE ON, also with the same result on each: 50 modules, 1,339 passed and none failed, 4 skipped. The network's modules (GIT, TFTP and the WEB client among them) were included. Four of the skipped checks need wires that this bench does not have, and one is the neural network module, whose pictures were not on the SD card. The suite has no test of OPEN "LPT1:", which was tried by itself, below.
+**The conformance suite** (https://github.com/UKTailwind/mmbasic-conformance) has been run with this firmware on a Generation 1 (400MHz), a Generation 2 (480MHz) and a Generation 3 (480MHz), all with WiFi. It ran 105 modules, and no check failed on any of them. On the Generation 2 and the Generation 3, 2,610 checks passed and 5 were skipped. On the Generation 1 it was 2,608 and 7, as it has too little memory for two checks that need a block of 2MB. Fifteen of the modules are new, among them ones for arguments, CIRCLE and BOX, strings and threads, for the corrections above. The modules for the language and the hardware were run again with OPTION COMPILE ON, with the same result on each: 55 modules, 1,420 passed and none failed, 4 skipped. The network's modules (GIT, TFTP and the WEB client among them) were included. Four of the other skipped checks need wires that this bench does not have, and one is the neural network module, whose pictures were not on the SD card. The suite has no test of OPEN "LPT1:", which was tried by itself, below.
 
 **TFTP to a waiting prompt:** 600 transfers in a row, files sent and fetched in turn, on a Generation 1, a Generation 2 and a Generation 3 with this firmware. Every one was right, and no memory was lost.
 
@@ -423,7 +429,8 @@ As in 8.00.00RC7:
 - **The App User Guide:** five new chapters: The Game Boy Emulator, The Sinclair ZX81 and ZX80 Emulator, Printing, TrueType Fonts, which says how to add fonts from your PC for your own use, and SQL Databases, with the program sql.app. Their licences are in Appendix A.
 - **printer.app** also has a guide of its own, printer_guide.md, in its folder in the programs zip.
 - **Colour Maximite 2 Loadable Programs and Colour Maximite 2 C Compiler:** the new version and the programs zip's new name only.
-- **The MMBasic Threads User Manual, the 386 PC Emulator guide, the Stepper reference and The Maximite Orchestra's manual** are unchanged.
+- **The Stepper reference** has what changed in STEPPER AXIS, POSITION, CLEAR and RESET, and in G90, G92 and G28.
+- **The MMBasic Threads User Manual, the 386 PC Emulator guide and The Maximite Orchestra's manual** are unchanged.
 
 ## Licences
 

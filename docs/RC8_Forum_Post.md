@@ -1,7 +1,5 @@
 # Colour Maximite 2: MMBasic 8.00.00RC8, the eighth release candidate of version 8
 
-*DRAFT: not released yet, not to be posted.*
-
 **https://github.com/UKTailwind/CMM2V1.5/releases/tag/v8.00.00RC8**
 
 The eighth release candidate of version 8 of MMBasic for the Colour Maximite 2 is on GitHub. It is the latest release, and takes over from 8.00.00RC7. One firmware file runs on the Generation 1, the Generation 2 and the Generation 3.
@@ -119,6 +117,6 @@ A file saved under RC7 loads into RC8 as it is, and the flash library comes back
 
 ## Tested
 
-The conformance suite passed on a Generation 1, a Generation 2 and a Generation 3, with no failures: 2,522 checks passed on each. Printing from BASIC, the TrueType fonts and the editor's corrections were tried on all three as well. The cure for the slipping picture was measured on a Generation 3. The ZX81 has been run on a Generation 3 and, briefly, on the other two. The Game Boy ran at full speed on all three. Both were worked from the serial console, so I would like to hear how they do with a USB keyboard or a gamepad.
+The conformance suite passed on a Generation 1, a Generation 2 and a Generation 3, with no failures: over 2,600 checks passed on each. Printing from BASIC, the TrueType fonts and the editor's corrections were tried on all three as well. The cure for the slipping picture was measured on a Generation 3. The ZX81 has been run on a Generation 3 and, briefly, on the other two. The Game Boy ran at full speed on all three. Both were worked from the serial console, so I would like to hear how they do with a USB keyboard or a gamepad.
 
 The full release notes are in the next post and on GitHub, with how each change was tested and the known problems. Please report problems here, or as an issue at https://github.com/UKTailwind/CMM2V1.5/issues.
