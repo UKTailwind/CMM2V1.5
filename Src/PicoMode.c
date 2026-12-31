@@ -176,6 +176,7 @@ void PicoModeSet(int n) {
     ModeReqW = w;                                                   // the display the PicoMite's size, its pixels 'scale'
     ModeReqH = h;                                                   // square: setmode takes these
     ModeReqHs = ModeReqVs = scale;
+    ModeReqMerge = depth >= 8;                                      // (MODES 4 and 5: the PicoMite's framebuffers, Rgb121.c)
     ModeReqFont = font;
     setmode(mode, depth, 0, 1);                                     // (forced: the PicoMite's MODE always clears)
     PicoModeNow = n;

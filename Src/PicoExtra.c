@@ -199,3 +199,38 @@ void PicoSave(void) {
     if(!CurrentLinePtr) FileLoadProgram(to, 0);
 }
 
+
+/* BLIT MEMORY332 address, x, y [, blank], the PicoMite's (its graphics/Blit.c, docompressed332): a picture of 8-bit pixels
+   for MODE 5. Its width and height, two bytes each, then runs of a count (1 to 255) and a pixel, which go on from row to
+   row. A pixel of blank (0 to 255) is left alone, and what is outside the page is not drawn. */
+void PicoBlit332(char *p) {
+    int blank = -1, w, h, x, y;
+    getargs(&p, 7, ",");
+    if(argc < 5) error("Syntax");
+    if(!DisplayMerged || VideoColour != 8) error("Only available with an RGB332 display");
+    const uint8_t *s = (const uint8_t *)GetPeekAddr(argv[0]);
+    x = (int)getinteger(argv[2]);
+    y = (int)getinteger(argv[4]);
+    if(argc == 7) blank = getint(argv[6], 0, 255);
+    w = ((const uint16_t *)s)[0] & 0x7FFF;
+    h = ((const uint16_t *)s)[1] & 0x7FFF;
+    int maxW = PageTable[WritePage].xmax, maxH = PageTable[WritePage].ymax;
+    if(w > maxW || h > maxH) error("Invalid dimensions, w=%, h=%", w, h);
+    uint8_t *page = PageTable[WritePage].address;
+    s += 4;
+    for(int left = w * h, col = 0, row = 0; left > 0; s += 2) {
+        int n = s[0];                                               // (a count of 0 is none)
+        if(n > left) n = left;
+        left -= n;
+        if(n == 0 && s[1] == 0) break;                              // (the end of what was filled in: not a picture)
+        while(n > 0) {
+            int k = w - col < n ? w - col : n, a = x + col, b = a + k;
+            if(a < 0) a = 0;
+            if(b > maxW) b = maxW;
+            if(s[1] != blank && y + row >= 0 && y + row < maxH && b > a) memset(page + (y + row) * maxW + a, s[1], b - a);
+            n -= k;
+            col += k;
+            if(col == w) { col = 0; row++; }
+        }
+    }
+}

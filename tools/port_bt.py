@@ -87,6 +87,21 @@ static void fw_close(void)
     free(fw_file);
 }
 '''
+# the serial device's number as the program knows it: COM8, or COM7 with OPTION PICOMITE (ComShown, Src/Serial.c)
+COM_SHOWN = [
+    ('bt_notice("Bluetooth serial device connected (COM8)\\r\\n> ");',
+     'bt_notice(ComShown(BT_COM) == 8 ? "Bluetooth serial device connected (COM8)\\r\\n> " : "Bluetooth serial device connected (COM7)\\r\\n> ");'),
+    ('bt_notice("Bluetooth serial device disconnected (COM8)\\r\\n> ");',
+     'bt_notice(ComShown(BT_COM) == 8 ? "Bluetooth serial device disconnected (COM8)\\r\\n> " : "Bluetooth serial device disconnected (COM7)\\r\\n> ");'),
+    ('snprintf(buf, sizeof(buf), " (RFCOMM channel %u) as COM8", (unsigned)sp_channel);',
+     'snprintf(buf, sizeof(buf), " (RFCOMM channel %u) as COM%d", (unsigned)sp_channel, ComShown(BT_COM));'),
+    ('MMPrintString(") as COM8");',
+     'MMPrintString(ComShown(BT_COM) == 8 ? ") as COM8" : ") as COM7");'),
+    ('snprintf(buf, len, "%s, connected (%s, COM8 %s), %lu bytes received, %lu sent",',
+     'snprintf(buf, len, "%s, connected (%s, COM%d %s), %lu bytes received, %lu sent",'),
+    ('bd_addr_to_str(sp_addr), how, com7 ? "open" : "closed",',
+     'bd_addr_to_str(sp_addr), how, ComShown(BT_COM), com7 ? "open" : "closed",'),
+]
 commit = subprocess.run(['git', '-C', pico, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
 for f in FILES:
     t = rd(os.path.join(pico, 'bluetooth', f))
@@ -98,6 +113,10 @@ for f in FILES:
     t, ys = net_yield.add_yields(t, f, net_yield.BT)
     if ys:
         n.append('NetYield x%d' % len(ys))
+    if f == 'BTSerial.c':
+        for a, b in COM_SHOWN:
+            assert t.count(a) == 1, f + ': ' + a
+            t = t.replace(a, b)
     if f.endswith('USBBluetooth.c'):
         i, j = t.index('static int fw_fnbr;'), t.index('/* ---- */')
         nl = '\r\n' if '\r\n' in t else '\n'

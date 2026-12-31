@@ -500,7 +500,7 @@ void loadcursor(char *p){
 
 void hidecursor(int override){
 	if(cursoron==0)return;
-	if(VideoColour<8){                                              // a 4 or 1-bit mode: drawn over the merge's display (Rgb121.c)
+	if(DisplayMerged){                                              // a mode with a merge: drawn over its display (Rgb121.c)
 		cursoron=0;
 		CursorOverlaySet(0);
 		return;
@@ -523,7 +523,7 @@ void closecursor(void){                                            // (its shape
 }
 void showcursor(int override, int x, int y){
 	if(cursorenable==0)return;
-	if(VideoColour<8){                                              // a 4 or 1-bit mode: drawn over the merge's display, not in a
+	if(DisplayMerged){                                              // a mode with a merge: drawn over its display, not in a
 		xcursor=x;                                                  // page, which the PicoMite's programs copy over it (FRAMEBUFFER
 		ycursor=y;                                                  // COPY F, N: MMbg), whatever page is written (Rgb121.c)
 		cursoron=1;
@@ -597,7 +597,11 @@ static void CursorColour(void){
 		cursorcolour32=0xFFFEFEFE;
 		cursorcolour16=0xFFFF;
 		cursorcolour8=0xFF;
-		if(VideoColour<8)CursorOverlayColour(0xFFFFFF);
+		if(DisplayMerged)CursorOverlayColour(0xFFFFFF);
+		return;
+	}
+	if(DisplayMerged){
+		CursorOverlayColour(c);
 		return;
 	}
 	if(VideoColour==32){
@@ -615,8 +619,6 @@ static void CursorColour(void){
         blue=BIT_4[((c & 0xFF)>>4)];
         trans=((c & 0xF000000)>>12);
         cursorcolour16=red|green|blue|trans;
-    } else if(VideoColour<8){
-    	CursorOverlayColour(c);
     } else {
     	cursorcolour8 = ((c & 0b111000000000000000000000)>>16) | ((c & 0b1110000000000000)>>11) | ((c & 0b11000000)>>6);
     }
@@ -1026,7 +1028,7 @@ void FramebufferClose(void){
 
 void cmd_framebuffer(void){
 	char *p;
-	if(VideoColour<8){                                             // a 4 or 1-bit mode: the PicoMite's FRAMEBUFFER (Rgb121.c)
+	if(DisplayMerged){                                             // a mode with a merge: the PicoMite's FRAMEBUFFER (Rgb121.c)
 		Rgb121Framebuffer();
 		return;
 	}

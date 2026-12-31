@@ -824,7 +824,7 @@ void BlitFlash(char *p) {
     getcsvaluesbut(&p, 17, ARG_WORD(1));                            // (a FUNCTION in one can load or erase the slot)
     if(!(argc == 15 || argc == 17)) error("Syntax");
     s = ImageSlotPixels(getint(argv[0], 1, MAXIMAGESLOTS), &sw, &sh, "Invalid Image");
-    if(VideoColour < 8 && checkstring(argv[2], "2") && !(Rgb121Buffers & (1 << RGB121_2))) error("Frame buffer 2 not created");
+    if(DisplayMerged && checkstring(argv[2], "2") && !(Rgb121Buffers & (1 << RGB121_2))) error("Frame buffer 2 not created");
     if((page = Rgb121Letter(argv[2])) < 0) page = getint(argv[2], 0, LastPage);
     x1 = getinteger(argv[4]);
     y1 = getinteger(argv[6]);

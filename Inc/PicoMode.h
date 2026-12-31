@@ -13,6 +13,7 @@ extern int PicoResNow;                          // the PicoMite resolution the m
 
 extern int ModeReqW, ModeReqH, ModeReqFont;     // a display size (and font) for the next setmode (ltdc.c)
 extern int ModeReqHs, ModeReqVs;                // and the pixel clock's divider and the rows' repeat for it
+extern int ModeReqMerge;                        // and (8 and 16-bit) the PicoMite's pages, each row once, shown by the merge
 extern int ModeHs, ModeVs, DisplayMerged;       // the current ones; the LTDC shows the merge's display
 int ModeRowScale(int mode);                     // how many times the display shows each row
 int ModeXres(int mode);                         // the display's size: the mode's, or OPTION PICOMITE's (ltdc.c)
@@ -29,6 +30,7 @@ int PicoCommand(char *p);                       // its commands that are none he
 void PicoLoad(void);                            // LOAD and SAVE of a program (cmdline)
 void PicoSave(void);
 unsigned int FileDataOdd(int fnbr, char *address, unsigned int size, int wr);   // LOAD DATA and SAVE DATA at an odd address
+void PicoBlit332(char *p);                      // BLIT MEMORY332
 int PicoMaxGP(void);                            // and its MM.INFO(MAX GP)
 void PicoModeSet(int mode);
 void PicoModeEnd(void);

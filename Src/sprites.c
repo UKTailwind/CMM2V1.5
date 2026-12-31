@@ -1224,6 +1224,10 @@ int blitother(void){
         Rgb121BlitResize(p);
         return 1;
     }
+    if (PicoFlavour() != PICO_NONE && (p = checkstring(cmdline, "MEMORY332"))) {   // the PicoMite's, for its MODE 5 (PicoExtra.c)
+        PicoBlit332(p);
+        return 1;
+    }
     int compressed = 0;                                             // BLIT COMPRESSED: BLIT MEMORY's code with bit 15 taken as
     if ((p = checkstring(cmdline, "COMPRESSED"))) compressed = 1; // set, so the data is always compressed (the PicoMite's,
     else p = checkstring(cmdline, "MEMORY");                       // whose width and height have no flag)

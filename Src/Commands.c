@@ -1328,9 +1328,9 @@ void MIPS16 OPTSIZE cmd_list(void) {
     } else if((tp = checkstring(cmdline,"PAGES"))){
     	OutputRedirect(tp);
     	PO("MODE ",3);PInt(VideoMode);putConsole(',');PInt(VideoColour);MMPrintString(" has ");PInt(LastPage+1);MMPrintString(" pages\r\n");
-    	if(VideoColour==4){                                         // the display the merge writes (Rgb121.c)
+    	if(DisplayMerged && VideoColour!=1){                        // the display the merge writes (Rgb121.c)
     		MMPrintString("Display at &H");PIntH((uint32_t)Rgb121Display);
-    		MMPrintString(", 8-bit: N (page 0) with L (1) and T (4) over it\r\n");
+    		MMPrintString(VideoColour==16 ? ", 16-bit: N (page 0) with L (1) over it\r\n" : ", 8-bit: N (page 0) with L (1) and T (4) over it\r\n");
     	}
     	if(VideoColour==1){                                         // (Mono.c)
     		MMPrintString("Display at &H");PIntH((uint32_t)Rgb121Display);
