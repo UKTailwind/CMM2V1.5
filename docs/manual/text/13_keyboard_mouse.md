@@ -117,6 +117,8 @@ MMBasic can also communicate with USB serial devices. This includes USB to seria
 
 Up to four USB serial devices can be connected (via a hub) and they are allocated to the serial ports COM4, COM5, COM6 and COM7 in the order that they are plugged in. These are in addition to the three hardware serial ports COM1, COM2 and COM3. When a device is connected a message is shown on the console, eg, "USB serial device (CH34x) Connected as COM4".
 
+With OPTION PICOMITE they are COM3, COM4, COM5 and COM6, as on the PicoMite, in OPEN and in the messages, and the hardware serial port COM3 cannot be opened. The loadable programs (.app) use the Colour Maximite 2's numbers whatever the option says.
+
 The port is opened and used exactly like the hardware serial ports, eg:
 
 ```

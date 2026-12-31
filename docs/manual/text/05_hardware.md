@@ -24,7 +24,7 @@ This is the Type A USB connector on the front panel. It accepts a standard USB k
 
 - a USB mouse, which is mouse channel 2 (see Mouse Support below);
 - up to two USB gamepads, which are game controller channels 3 and 4 (see the chapter Keyboard, Mouse and Gamepad);
-- USB serial devices, such as USB to serial adapters and GPS receivers, which appear as the serial ports COM4 to COM7;
+- USB serial devices, such as USB to serial adapters and GPS receivers, which appear as the serial ports COM4 to COM7 (COM3 to COM6 with OPTION PICOMITE);
 - a USB flash drive, which appears as drive C:.
 
 The processor's USB controller cannot work with a low-speed USB device through a hub. Many inexpensive keyboards and mice are low-speed devices. Such a device works when it is plugged straight into the socket; through a hub MMBasic refuses it with the message "USB low-speed device behind a hub is not supported: plug it in directly". Full-speed keyboards and mice work through a hub.

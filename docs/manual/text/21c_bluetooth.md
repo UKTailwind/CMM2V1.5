@@ -172,7 +172,7 @@ BLUETOOTH FORGET deletes the stored pairings of every device, and BLUETOOTH FORG
 
 ## Differences from the PicoMite
 
-- The Bluetooth serial device is COM8, not COM7.
+- The Bluetooth serial device is COM8, not COM7. With OPTION PICOMITE it is COM7.
 - OPTION RADIO is the PicoMitePC3's, with NONE the default where the module is an option (WEB on a Generation 3 with it on the board), and OPTION WIFI turns the WiFi's half on.
 - OPTION AUDIO DAC, not OPTION AUDIO DISABLE, ends the sound to Bluetooth, and the Colour Maximite 2's audio output plays the sound as well.
 - A Bluetooth LE game controller is channel 3 only while no USB game controller has it.

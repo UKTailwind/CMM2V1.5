@@ -11,9 +11,26 @@ The language of MMBasic version 7 is the same on the PicoMite and the Colour Max
 - **Drives.** On the PicoMite A: is its internal flash filesystem and B: its SD card. On the Colour Maximite 2 both A: and B: are the SD card, and a USB flash drive is C: on both. A program that uses B: works unchanged; one that uses A: uses the SD card.
 - **I/O pins.** The PicoMite's pin names (GP0, GP1 and so on) stand for the pins of the rear connector with the same functions, in every mode, and the PicoMite's SETPIN commands that give COM ports, I2C, SPI, PWM and IR their pins are accepted (see PicoMite Pin Names in the chapter Using the I/O Pins). A pin number is the Colour Maximite 2's (see the chapter Hardware Features). With OPTION PICOMITE, PWM and SERVO take the PicoMite's arguments, on PWM channels 1 and 2.
 - **WiFi and Bluetooth** need the WiFi module: on the board of a Generation 3, on the rear I/O connector of a Generation 1 or 2. On a board without the module a USB Wi-Fi adapter can give the WiFi instead, and on any a USB Bluetooth dongle can give Bluetooth. With them, the WEB and BLUETOOTH commands are the PicoMite's, and a WebMite program runs apart from the few things listed in Differences from the WebMite in the chapter WiFi and Internet Functions (and, for Bluetooth, Differences from the PicoMite in the chapter Bluetooth).
-- **Hardware the Colour Maximite 2 does not have:** PIO, LCD display panels and touch, cameras, the RTC and keypad commands, the PicoMite's flash slots and filesystem. Programs that use these cannot run without changes.
+- **Hardware the Colour Maximite 2 does not have:** PIO, LCD display panels and touch, cameras, the LCD and KEYPAD commands and the PicoMite's flash filesystem. Programs that use these cannot run without changes. (With OPTION PICOMITE the RTC command works: see below.)
 - **CSUBs.** A CSUB built for the PicoMite runs unaltered if it uses only MMBasic's call table and none of the PicoMite's hardware (the Colour Maximite 2 provides the PicoMite's call table as well as its own). A CSUB can also be built for the Colour Maximite 2 with mmb2csub using --target cmm2.
 - **MM.DEVICE$** returns "Colour Maximite 2", "Colour Maximite 2 G2" or "Colour Maximite 2 G3" so a program can tell which computer it is running on. With OPTION PICOMITE it returns the name of the PicoMite that the option gives, so that a program that configures itself by it does so as on that PicoMite.
+
+### What OPTION PICOMITE Changes
+
+Besides the display, OPTION PICOMITE makes these commands and functions behave as they do on the PicoMite. Without it they are the Colour Maximite 2's.
+
+- **Colours.** RGB() gives a 24-bit number, so PIXEL(x, y) = RGB(RED) can be true, and RGB(BROWN), RGB(GRAY) and RGB(LIGHTGRAY) are the PicoMite's colours. PIXEL() in MODES 4 and 5 gives the PicoMite's values. MAP MAXIMITE sets the PicoMite's 16 colours in MODES 2, 3 and 5, and OPTION LEGACY ON works in any mode and takes the colours 0 to 15.
+- **Drawing.** PIXEL x, y, -1 sets the position that the next PRINT writes at, and LINE x1, y1 and LINE x1, y1, x2 are accepted. BLIT READ, WRITE, CLOSE, LOAD and LOADBMP have buffers of their own, separate from SPRITE's. BLIT MEMORY332 draws a picture of 8-bit pixels in MODE 5. SAVE IMAGE and SAVE PNG save the picture with the layer over it.
+- **Programs.** LOAD file$ [, R] [, C] and SAVE file$ load and save the program in memory, and AUTOSAVE, XMODEM SEND and XMODEM RECEIVE need no file name. If the program has no name, SAVE, AUTOSAVE and XMODEM use the file A:/untitled.bas. In RUN file$, text$ the text is a string expression, whose value is MM.CMDLINE$. Words that are not a string expression (RUN "zip.app", -r a.zip b) are taken as they stand. EDIT FILE file$ edits a file and leaves the program in memory alone.
+- **Files.** FILES and NEW can be used in a program. MM.INFO(EXISTS FILE f$) is -1 for a folder, and MM.INFO(FILESIZE f$) is 0 for a folder and for a file that does not exist. LOAD DATA and SAVE DATA use the file name and the address exactly as they are given. After DRIVE "B:", MM.INFO(DRIVE) is B:, though A: and B: are the same SD card.
+- **Serial ports.** The USB serial devices are COM3 to COM6 and the Bluetooth serial device is COM7.
+- **Clock.** DATE$ can be set with the year first (DATE$ = "2026-12-31"). RTC GETTIME and RTC SETTIME read and set the Colour Maximite 2's clock.
+- **Threads.** THREAD SIZE and THREAD START ... SIZE accept 6 to 512.
+- **MM.INFO.** The PicoMite's items that the Colour Maximite 2 does not have are accepted, with the value that it can give for each.
+- **Options.** The OPTION commands that describe a PicoMite's hardware (OPTION SYSTEM I2C, SDCARD, AUDIO I2S and the like) are accepted and do nothing.
+- **I/O.** PIN(TEMP) and PIN(BOOTSEL) are accepted without quotes, and the frequency of PWM can have a fraction.
+- **MEMORY COPY** accepts steps for the source and the destination.
+- **Messages.** "Syntax" is "Invalid syntax", and a few other messages have the PicoMite's words, for a program that tests MM.ERRMSG$.
 
 ## Porting from the Original Colour Maximite
 
