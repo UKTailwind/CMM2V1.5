@@ -354,7 +354,17 @@ SECTIONS
     _enetbss = .;
   } >RAM_D2
   _sinetdata = LOADADDR(.radio);
-  ASSERT(_enetbss <= 0x30040000, "the radio's data and bss overflow their 32 KB of D2 RAM into FUNBASE (Memory.h)")
+  /* .d2bss: what is seldom used, out of DTCM for the stack, in the rest of those 32 KB (31 Dec 2026: OPTION PICOMITE's
+     tables and the command history).  Zeroed by main() with the radio's, but not again by WebGiveBack. */
+  .d2bss (NOLOAD) :
+  {
+    . = ALIGN(8);
+    _sd2bss = .;
+    *(.d2bss)
+    . = ALIGN(4);
+    _ed2bss = .;
+  } >RAM_D2
+  ASSERT(_ed2bss <= 0x30040000, "the radio's data and bss, with .d2bss, overflow their 32 KB of D2 RAM into FUNBASE (Memory.h)")
 
   /* used by the startup to initialize data */
   _sidata = LOADADDR(.data);

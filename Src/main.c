@@ -269,7 +269,7 @@ char FunKey[NBRPROGKEYS][MAXKEYLEN + 1]= {		// data storage for the function key
 		{""},
 		{""}
 };
-char lastcmd[STRINGSIZE*4];                                           // used to store the last command in case it is needed by the EDIT command
+char __attribute__((section(".d2bss"))) lastcmd[STRINGSIZE*4];                                           // used to store the last command in case it is needed by the EDIT command
 uint8_t OptionConsole=3;
 SDRAM_HandleTypeDef      hsdram;
 FMC_SDRAM_TimingTypeDef  SDRAM_Timing;
@@ -560,12 +560,13 @@ if(_excep_code == RESTART_BOOT0){
       // (the linker script's .radio): set up before LoadOptions, which reads BTKeyboard.c's bt_tlv_dirty
       // (the D2 RAM's clocks on first: they are off after a reset, which loses the writes this early in a start, and
       // the startup code leaves them so, system_stm32h7xx.c's DATA_IN_D2_SRAM not being set)
-      extern char _sinetdata[], _snetdata[], _enetdata[], _snetbss[], _enetbss[];
+      extern char _sinetdata[], _snetdata[], _enetdata[], _snetbss[], _enetbss[], _sd2bss[], _ed2bss[];
       RCC->AHB2ENR |= RCC_AHB2ENR_D2SRAM1EN | RCC_AHB2ENR_D2SRAM2EN | RCC_AHB2ENR_D2SRAM3EN;
       (void)RCC->AHB2ENR;
       __DSB();
       memcpy(_snetdata, _sinetdata, _enetdata - _snetdata);
       memset(_snetbss, 0, _enetbss - _snetbss);
+      memset(_sd2bss, 0, _ed2bss - _sd2bss);                      // (and what is after it, out of DTCM: the linker script)
   }
   /* Configure the system clock */
   LoadOptions();

@@ -276,7 +276,8 @@ void SpritesForget(void){
 }
 /* BLIT's own buffers with OPTION PICOMITE, 1 to 64: the PicoMite's BLIT READ, WRITE, CLOSE, LOAD and LOADBMP have buffers
    of their own, so BLIT READ 1 and SPRITE READ 1 do not meet. An image as a sprite's: a colour word a pixel. */
-static struct { uint32_t *img; short w, h; } __attribute__((section(".d2free"))) BlitOwn[MAXBLITBUF];
+static struct { uint32_t *img; short w, h; } BlitOwn[MAXBLITBUF] __attribute__((section(".d2bss")));   // (zeroed by main:
+                                                                    // the first closeallsprites frees what it holds)
 static int SpriteCommand(void);
 static int BlitOwnBuffers(void) { return PicoFlavour() != PICO_NONE && !SpriteCommand(); }
 static void BlitOwnClose(int i) {
@@ -1471,7 +1472,7 @@ void cmd_blit(void) {
     int new=0;
     int maxW=PageTable[WritePage].xmax;
 	int maxH=PageTable[WritePage].ymax;
-    char *p, *q;
+    char *p;
     if(BlitOwnBuffers() && BlitOwnCommand(cmdline)) return;         // (OPTION PICOMITE: BLIT's buffers are not SPRITE's)
     if((p = checkstring(cmdline, "WRITE"))) {
         blitwrite(p);
@@ -1494,7 +1495,6 @@ void cmd_blit(void) {
 			x1 = InLimits(x,-blitbuff[bnbr].w+1,maxW-1);
 			y1 = InLimits(y,-blitbuff[bnbr].h+1,maxH-1);
 			blitbuff[bnbr].rotation = rotation;
-			q=blitbuff[bnbr].blitbuffptr;
 			w=blitbuff[bnbr].w;
 			h=blitbuff[bnbr].h;
 		    int cursorhidden=0;
@@ -1547,7 +1547,6 @@ void cmd_blit(void) {
 			x1 = InLimits(x,-blitbuff[bnbr].w+1,maxW-1);
 			y1 = InLimits(y,-blitbuff[bnbr].h+1,maxH-1);
 			blitbuff[bnbr].rotation = rotation;
-			q=blitbuff[bnbr].blitbuffptr;
 			w=blitbuff[bnbr].w;
 			h=blitbuff[bnbr].h;
 			if(blitbuff[bnbr].active){

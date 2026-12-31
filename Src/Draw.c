@@ -4065,6 +4065,7 @@ void polygon(char *p, int close){
                 	if(CMM1){
                 		cc[i] = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
                 		LegacyCheck(cc[i]);
+                		cc[i] = LegacyColour(cc[i]);                // (it was drawn with the number itself)
                 	} else {
                 		cc[i] = (cfptr == NULL ? cptr[i] : (int)cfptr[i]);
                 		if(cc[i] < 0 || cc[i] > 0xFFFFFFF) error("% is invalid (valid is % to %)", (int)cc[i], 0, 0xFFFFFFF);
@@ -4083,6 +4084,7 @@ void polygon(char *p, int close){
                 	if(CMM1){
                 		ff[i] = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
                 		LegacyCheck(ff[i]);
+                		ff[i] = LegacyColour(ff[i]);
                 	} else {
                 		ff[i] = (ffptr == NULL ? fptr[i] : (int)ffptr[i]);
                 		if(ff[i] < 0 || ff[i] > 0xFFFFFFF) error("% is invalid (valid is % to %)", (int)ff[i], 0, 0xFFFFFFF);

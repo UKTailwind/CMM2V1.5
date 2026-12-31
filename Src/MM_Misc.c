@@ -4008,9 +4008,12 @@ void MIPS16 cmd_autosave(void) {
            ShowCursor(true);
            // if(p == buf && c == '\n') continue;                         // throw away an initial line feed which can follow the command
 
-            if((p - buf) >= EDIT_BUFFER_SIZE) error("Not enough memory");
+            if((p - buf) >= EDIT_BUFFER_SIZE - 3) error("Not enough memory");   // (an LF, this one, an LF at the end and the 0)
             if(IsPrint(c) || c == '\r' || c == '\n' || c == TAB) {
                 if(c == TAB) c = ' ';
+                if(prevc == '\r' && c != '\n') *p++ = '\n';         // a CR alone ends a line too: a terminal's fast paste (MMInkey
+                                                                    // adds the LF only after 2 ms with nothing more), which was
+                                                                    // saved as one line
                // if(!(c == '\r')){
                     *p++ = c;
                //     if(count++ > 240)error("Line length > 240");
@@ -4047,6 +4050,7 @@ void MIPS16 cmd_autosave(void) {
         if(VideoMode!=changemode)setmode(changemode,DEFCOLOUR,0,0);
         if(gui_font!=changefont)SetFont(changefont);
         ShowCursor(false);
+        if(prevc == '\r') *p++ = '\n';
         *p = 0;                                                         // terminate the string in RAM
         while(getConsole() != -1);                                      // clear any rubbish in the input
 

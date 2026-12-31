@@ -148,7 +148,7 @@ unsigned int FileDataOdd(int fnbr, char *address, unsigned int size, int wr) {
    last one that was run or edited, so LOAD makes the file that one, as RUN does, without starting it. With R it is
    RUN file$, at the prompt or in a program. C (leave the comments out) changes nothing. */
 void PicoLoad(void) {
-    static char name[STRINGSIZE + 2];
+    static char __attribute__((section(".d2bss"))) name[STRINGSIZE + 2];
     extern int executerun;
     int run = 0;
     char *f;

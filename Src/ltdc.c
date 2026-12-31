@@ -318,15 +318,16 @@ void OPTSIZE setmode(int mode, int colour, int bc, int force){
 	static int DisplayH=0, DisplayV=0;                                       // the physical characteristics of the display
 	int oldmode=VideoMode;
 	RCC_PLL3InitTypeDef pll;
-	int reqfont = ModeReqFont;                                       // (taken first, so that an error below leaves no font
-	ModeReqFont = 0;                                                 // asked for to the next MODE)
+	int reqfont = ModeReqFont;                                       // (taken first, so that an error below leaves no font, and
+	int w = ModeReqW, h = ModeReqH, hs = ModeReqHs, vs = ModeReqVs, m = ModeReqMerge;   // no size, asked for to the next MODE:
+	ModeReqFont = 0;                                                 // MODE 1,8 after a refused PicoMite's MODE 1 was 640x480)
+	ModeReqW = ModeReqH = ModeReqHs = ModeReqVs = ModeReqMerge = 0;
 	gui_fcolour = PromptFC = Option.DefaultFC;                     // (the defaults: OPTION DEFAULT COLOURS, white on black
 	gui_bcolour = PromptBC = Option.DefaultBC;                     // unless it is set; they were set back to those here)
    // turtle_init_not_done=1;
 	if(VideoColour!=colour && PageTable[WPN].address!=NULL)error("Colour mismatch with framebuffer ");
 	{                                                                // the display's size asked for (OPTION PICOMITE), or the
-		int w = ModeReqW, h = ModeReqH, hs = ModeReqHs, vs = ModeReqVs, m = ModeReqMerge;   // mode's: a new one is not
-		ModeReqW = ModeReqH = ModeReqHs = ModeReqVs = ModeReqMerge = 0;                      // the same mode
+		                                                             // mode's: a new one is not the same mode
 		if((w != ModeW || h != ModeH || hs != ModeHs || vs != ModeVs || m != ModeMerge) && force <= 0) force = 1;
 		ModeMerge = m;
 		ModeW = w;
