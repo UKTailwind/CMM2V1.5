@@ -33,7 +33,8 @@ extern int ExistsFile(char *p);                                     // (Src/net/
 int LptFnbr;                                                        // LPT1:'s file number, or 0: ForceFileClose clears it
 static char lptoptions[128];                                        // OPEN's words for printer.app
 static char __attribute__((section(".d2bss"))) lptlisted[61];       // the name of what LIST ALL listed on it first, or ""
-static int __attribute__((section(".d2bss"))) lptcol, lptmore;      // LptPut's: the column, and the bytes to come of a UTF-8 character
+static int __attribute__((section(".d2bss"))) lptcol, lptmore, lptextra;    // LptPut's: the column, and the bytes still to come, and in all
+                                                                    // after the first, of a UTF-8 character
 
 // OPEN "LPT1:..." FOR OUTPUT AS #n: name the string, ffnbr the last argument
 void LptOpen(char *name, char *mode, char *ffnbr) {
@@ -56,7 +57,8 @@ void LptOpen(char *name, char *mode, char *ffnbr) {
 
 // What is written to LPT1:'s file number (FilePutStr and FilePutChar). A tab, as PRINT's comma is, goes in as the spaces that
 // the screen shows for it, up to OPTION TAB's next column: printer.app takes a tab to the next fourth column, whatever the
-// option is (a user's report, 1 Jan 2027). A UTF-8 character is one column, as it is on the paper
+// option is (a user's report, 1 Jan 2027). A UTF-8 character is one column, as it is on the paper, once it is whole: until then
+// its bytes are counted, as Latin-1 letters can begin like one (CHR$(233) and CHR$(160))
 void LptPut(char *s, int n) {
     int i, k = 0;                                                   // (s[k] on is still to be written)
     for(i = 0; i < n; i++) {
@@ -68,9 +70,11 @@ void LptPut(char *s, int n) {
             lptcol += t;
             lptmore = 0;
             k = i + 1;
-        } else if(lptmore && (c & 0xC0) == 0x80) lptmore--;
-        else {
-            lptmore = c < 0xC2 || c > 0xF4 ? 0 : c < 0xE0 ? 1 : c < 0xF0 ? 2 : 3;
+        } else if(lptmore && (c & 0xC0) == 0x80) {
+            lptcol++;
+            if(--lptmore == 0) lptcol -= lptextra;
+        } else {
+            lptmore = lptextra = c < 0xC2 || c > 0xF4 ? 0 : c < 0xE0 ? 1 : c < 0xF0 ? 2 : 3;
             if(c == '\r' || c == '\n' || c == '\f') lptcol = 0;
             else if(c >= ' ' && c != 127) lptcol++;                 // (printer.app leaves out the other control characters)
         }
