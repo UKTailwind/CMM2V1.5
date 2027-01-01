@@ -2542,7 +2542,7 @@ void TM_EXTI_Handler_4(void) {
 
 void TM_EXTI_Handler_5(void){
     int ElapsedMicroSec;
-    static unsigned int LastIrBits;
+    static unsigned int LastIrBits, LastIrMs;                       // NEC: the last whole message, and when it or a repeat of it came
         ElapsedMicroSec = readusclock();
         switch(IrState) {
             case IR_WAIT_START:
@@ -2575,30 +2575,39 @@ void TM_EXTI_Handler_5(void){
                 IrState = SONY_WAIT_BIT_START;                       // go back and wait for the next data bit
                 break;
             case NEC_WAIT_FIRST_BIT_START:
-            	if(ElapsedMicroSec > 2000 && ElapsedMicroSec < 2500) {
+            	if(ElapsedMicroSec > 1900 && ElapsedMicroSec < 2500) {      // (2250 is sent, and a stretched mark shortens it)
+                    // not if the message that it repeats was not read: a remote repeats every 108 ms, so what is older is another
+                    // button's, or from before IR was opened
+                    if(!LastIrBits || (unsigned int)mSecTimer - LastIrMs > 150) { IrReset(); break; }
+                    LastIrMs = mSecTimer;
                     IrBits = LastIrBits;                            // key is held down so just repeat the last code
                     IrCount = 32;                                   // and signal that we are finished
-                    IrState = NEC_WAIT_BIT_END;
+                    writeusclock(0);                                // (or the next edge was refused and the repeat lost with it,
+                    IrState = NEC_WAIT_BIT_END;                     // unless the timer interrupt came before that edge)
                     break;
                 }
-                else if(ElapsedMicroSec > 4000 && ElapsedMicroSec < 5000)
+                else if(ElapsedMicroSec > 4000 && ElapsedMicroSec < 5000) {
+                    LastIrBits = 0;                                 // a new message: nothing to repeat until all of it is read
                     IrState = NEC_WAIT_BIT_END;                     // wait for the end of this data bit
-                else {
+                } else {
                     IrReset();                                      // the start bit was not valid
                     break;
                 }
                 writeusclock(0);                                           // reset the timer
                 break;
             case NEC_WAIT_BIT_START:
-                if(ElapsedMicroSec < 400 || ElapsedMicroSec > 1800) { IrReset(); break; }
+                if(ElapsedMicroSec < 250 || ElapsedMicroSec > 1900) { IrReset(); break; }
                 IrBits |= (ElapsedMicroSec > 840) << (31 - IrCount);// get the data bit
-                LastIrBits = IrBits;
                 IrCount++;                                          // and increment our count
+                if(IrCount == 32) {                                 // (only a whole one: half of a spoilt one was repeated)
+                    LastIrBits = IrBits;
+                    LastIrMs = mSecTimer;
+                }
                 writeusclock(0);                                           // reset the timer
                 IrState = NEC_WAIT_BIT_END;                         // wait for the end of this data bit
                 break;
             case NEC_WAIT_BIT_END:
-                if(ElapsedMicroSec < 400 || ElapsedMicroSec > 700) { IrReset(); break; }
+                if(ElapsedMicroSec < 300 || ElapsedMicroSec > 900) { IrReset(); break; }   // (560 is sent: receivers stretch it)
                 if(IrCount == 32) break;
                 writeusclock(0);                                           // reset the timer
                 IrState = NEC_WAIT_BIT_START;                       // go back and wait for the next data bit
