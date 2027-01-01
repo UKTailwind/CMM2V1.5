@@ -2754,6 +2754,7 @@ void OPTSIZE cmd_option(void) {
 		if(checkstring(tp, "3"))		{ Option.Tab = 3; SaveOptions(1); return; }
 		if(checkstring(tp, "4"))		{ Option.Tab = 4; SaveOptions(1); return; }
 		if(checkstring(tp, "8"))		{ Option.Tab = 8; SaveOptions(1); return; }
+		if(checkstring(tp, "10"))		{ Option.Tab = 10; SaveOptions(1); return; }
 	}
     tp = checkstring(cmdline, "BAUDRATE");
 	if(tp) {

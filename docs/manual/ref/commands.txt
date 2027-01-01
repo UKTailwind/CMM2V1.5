@@ -2224,7 +2224,7 @@ For example: OPEN ".\\dir1\\dir2\\filename.txt" FOR INPUT AS #1
 INPUT will open the file for reading and throw an error if the file does not exist.  OUTPUT will open the file for writing and will automatically overwrite any existing file with the same name.  
 APPEND will also open the file for writing but it will not overwrite an existing file; instead any writes will be appended to the end of the file.  If there is no existing file the APPEND mode will act the same as the OUTPUT mode (i.e. the file is created then opened for writing).
 RANDOM will open the file for both read and write and will allow random access using the SEEK command.  When opened the read/write pointer is positioned at the end of the file.  If the file does not exist , it will be created.
-‘fnbr’ is the file number (1 to 10).  The # is optional.  Up to 10 files can be open simultaneously and can be on either or both the A: and B: drives.  The INPUT, LINE INPUT, PRINT, WRITE and CLOSE commands as well as the EOF() and INPUT$() functions all use ‘fnbr’ to identify the file being operated on.
+‘fnbr’ is the file number (1 to 10).  The # is optional.  Up to 10 files can be open simultaneously and can be on either or both the A: and B: drives.  The INPUT, LINE INPUT, PRINT and CLOSE commands as well as the EOF() and INPUT$() functions all use ‘fnbr’ to identify the file being operated on.
 See also ON ERROR and MM.ERRNO for error handling.
 
 =+= OPEN "LPT1:[options]" FOR OUTPUT AS [#]fnbr
@@ -2605,7 +2605,7 @@ Set a number of I/O pins simultaneously (i.e. with one command).
 === PRINT expression \n[[,; ]expression] … etc
 ---
 Outputs text to the console (the screen and the serial console, as set by OPTION CONSOLE) followed by a carriage return/newline pair. Multiple expressions can be used and must be separated by either a:
-{n=1 v=0 t=x1152,n432 b=0 l=430 h=181}Comma (,) which will output the tab character
+{n=1 v=0 t=x1152,n432 b=0 l=430 h=181}Comma (,) which will output spaces up to the next tab stop.  OPTION TAB sets the number of columns between the stops, on the screen, the serial console and a printer (OPEN "LPT1:")
 {n=1 v=0 t=x1152,n432 b=0 l=430 h=181}Semicolon (;) which will not output anything (it is just used to separate expressions).
 {n=1 v=0 t=x1152,n432 b=0 l=430 h=181}Nothing or a space which will act the same as a semicolon.
 A semicolon (;) or a comma (,) at the end of the expression list will suppress the output of the carriage return/newline pair at the end of a print statement.

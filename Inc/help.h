@@ -857,7 +857,7 @@ static const char help_data[] =
  "\010\014" "LEEP n\0"
  "\010\015" "TATUS ON | OFF\0"
  "\010\022" "YMBOLS OFF\0"
- "\007\012" "TAB 2 | 3 | 4 | 8\0"
+ "\007\012" "TAB 2 | 3 | 4 | 8 | 10\0"
  "\010\026" "CP SERVER PORT n [, timeout]\0"
  "\010\025" "ELNET CONSOLE ON | ONLY | OFF\0"
  "\010\013" "FTP OFF | ON\0"

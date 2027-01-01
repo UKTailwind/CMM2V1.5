@@ -401,9 +401,10 @@ This command can only be run from the command line.
 This command is accepted, for programs written for the PicoMite, and changes nothing.  On the PicoMite it makes a program run without the symbol tables that MMBasic normally builds, to save the memory they use.
 As on the PicoMite, it must be the first command in the program (only blank lines and comments can come before it) and it cannot be used at the command prompt; elsewhere it gives an error.
 
-=== OPTION TAB 2 | 3 | 4 | 8
+=== OPTION TAB 2 | 3 | 4 | 8 | 10
 --- P keep roomy
-Set the spacing for the tab key in the editor.  The default is 2.
+Set the number of columns between tab stops.  They are where the Tab key goes to in the editor and at the command prompt, and where a comma in PRINT (or CHR$(9)) goes to on the screen, the serial console, Telnet and a printer opened with OPEN "LPT1:".  The default is 2.
+A file or a COM port is sent the tab character itself, and a TrueType font has stops of its own, eight widths of "0" apart.
 
 === OPTION TCP SERVER PORT n [, timeout]
 --- P keep roomy

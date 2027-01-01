@@ -591,7 +591,7 @@ static int OldOptionsFound(void) {
     const uint32_t *w;
     for(w = (const uint32_t *)FLASH_SAVED_OPTION_ADDR; w < (const uint32_t *)(FLASH_SAVED_OPTION_ADDR + SAVED_OPTIONS_SIZE); w++)
         if(*w != 0xFFFFFFFF) return 0;
-    if(!(o->Tab == 2 || o->Tab == 3 || o->Tab == 4 || o->Tab == 8) || !(o->USBKeyboard >= 0 && o->USBKeyboard <= MAXKEYBOARDS)) return 0;
+    if(!(o->Tab == 2 || o->Tab == 3 || o->Tab == 4 || o->Tab == 8 || o->Tab == 10) || !(o->USBKeyboard >= 0 && o->USBKeyboard <= MAXKEYBOARDS)) return 0;
     for(w = (const uint32_t *)((const char *)o + ((sizeof(struct option_s) + 31) & ~31)); w < (const uint32_t *)(ADDR_FLASH_SECTOR_7_BANK2 + 0x20000); w++)
         if(*w != 0xFFFFFFFF) return 0;                              // (a library or a program there, not the options)
     return 1;

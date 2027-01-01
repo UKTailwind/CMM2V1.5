@@ -1,6 +1,7 @@
-' printpos.bas - PRINT's column (PicoMite issues 37 and 38): a comma counts to the next 8-column stop, as a terminal
-' and a file show its tab; a file or COM port keeps its own column, so TAB() in a file line counts from that line and
-' a PRINT to a file leaves the console's column alone.
+' printpos.bas - PRINT's column (PicoMite issues 37 and 38): a comma counts to the next stop of the console, which OPTION TAB
+' sets for the screen and the serial port alike (1 Jan 2027; 2 is its default and is taken here), and in a file, which has
+' the tab itself, to the next 8-column stop; a file or COM port keeps its own column, so TAB() in a file line counts from that
+' line and a PRINT to a file leaves the console's column alone.
 Dim integer p1, p2
 Dim string a$
 Print 1, 2; Tab(30); "e"

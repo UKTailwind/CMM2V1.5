@@ -110,6 +110,7 @@ CLOSE #1
 
 - Options go after the colon: OPEN "LPT1:-d" FOR OUTPUT AS #1 prints on both sides of the paper.
 - The heading of each page has the program's name, or MMBasic if this is done at the prompt. In firmware later than 8.00.00RC8 a job with LIST ALL in it is headed with the name of the file listed, or of the program in memory if no file is given (the first, if there are several). For another heading give it after -t: OPEN "LPT1:-t My results" FOR OUTPUT AS #1. All the words up to the next option are the title, and its first 38 characters are printed. CHR$(12) starts a new page.
+- In firmware later than 8.00.00RC8 the comma in PRINT #1, a, b goes to the next column of OPTION TAB, as it does on the screen. The serial console does the same. Before that every tab went to a fourth column on the paper, whatever the option was.
 - CLOSE waits until the printer has everything, and stops any sound that is playing. The program then goes on.
 - If it cannot be printed the reason is shown, CLOSE gives an error, and the text stays in A:/printer/printout.txt.
 - Nothing is printed if the program ends without CLOSE.
@@ -142,7 +143,7 @@ Some Epsons turn the paper over only for ESC/P2, the language that Epson's own W
 
 - Each page has a heading: the file's name, the date and time (if the clock is set), and the page number.
 - A line longer than 80 characters goes on to the next line. It is broken at a space where there is one in its second half.
-- Tabs go to every fourth column. A form feed (character 12) starts a new page. Blank pages at the end are left out.
+- Tabs in a file go to every fourth column (on LPT1: it is OPTION TAB that says: see above). A form feed (character 12) starts a new page. Blank pages at the end are left out.
 - Accented letters are printed from files in Latin-1 or UTF-8. A character the font does not have is printed as a question mark.
 - A file that is neither text nor a picture it knows is refused before anything is printed.
 

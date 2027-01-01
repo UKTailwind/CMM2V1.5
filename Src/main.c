@@ -81,6 +81,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 /* USER CODE BEGIN Includes */
 #include "MMBasic_Includes.h"
 #include "Hardware_Includes.h"
+#include "TTF.h"
 #include "Memory.h"
 #include "FileManager.h"
 #include "UiMouse.h"
@@ -587,7 +588,7 @@ if(_excep_code == RESTART_BOOT0){
   HAL_FLASH_Unlock();
 
 
-  if(!(Option.Tab==2 || Option.Tab==3  || Option.Tab==4  || Option.Tab==8 ) || //check for valid options
+  if(!(Option.Tab==2 || Option.Tab==3  || Option.Tab==4  || Option.Tab==8  || Option.Tab==10 ) || //check for valid options
 //		  !(Option.RTC_Calibrate>=-511 && Option.RTC_Calibrate<=512) ||
 //		  !(Option.MaxCtrls>=-0 && Option.MaxCtrls<=2000) ||
 //		  !(Option.ConsolePort>=1 && Option.ConsolePort<=3) ||
@@ -3553,15 +3554,25 @@ void SerialConsolePutC(int c) {
 	    ConsoleRedirectDepth = ExecDepth;
 	    return p;
 	}
+	// A tab on the console: the serial port and Telnet are sent as many spaces as the screen shows, up to OPTION TAB's next
+	// column, and not a tab, which a terminal takes to an eighth column whatever the option is (Peter, 1 Jan 2027)
+	int ConsoleTabs(void) {                                         // the columns from one stop to the next
+	    return TTFONT(gui_font >> 4) ? 8 : Option.Tab;              // (a TrueType font's are its own: TTFPut)
+	}
+	int ConsoleTab(void) {                                          // the spaces for a tab where the console is now
+	    int tabs = ConsoleTabs(), col = MMCharPos - 1;
+	    if(BasicRunning && (OptionConsole & 2) && !TTFONT(gui_font >> 4)) col = CurrentX / gui_font_width;   // (as DisplayPutC)
+	    return tabs - (col < 0 ? 0 : col) % tabs;
+	}
 	void putConsole(int c) {
 	    if(ConsoleRedirect && ExecDepth <= ConsoleRedirectDepth) {      // (not what a FUNCTION in LIST ALL #n's file name prints)
 	        MMfputc((char)c, ConsoleRedirect);
 	        return;
 	    }
+	    int n = c == '\t' ? ConsoleTab() : 0;                       // (before the screen's position moves)
 	    DisplayPutC(c);
-	    if(Option.Telnet != -1) SerialConsolePutC(c);                   // (OPTION TELNET CONSOLE ONLY: not the serial port,
-	                                                                    // as the PicoMite's leaves out its USB console)
-	    if(WIFIconnected && Option.Telnet && !LoaderActive) WebConsolePutC(c);   // the telnet console (Src/net)
+	    if(c != '\t') SerUSBPutC(c);
+	    while(n--) SerUSBPutC(' ');
 	}
 
 	PUTCHAR_PROTOTYPE
@@ -3622,7 +3633,8 @@ void SerialConsolePutC(int c) {
 	}
 	// print a char on the Serial and USB consoles only (used in the EDIT command and dp() macro)
 	void SerUSBPutC(char c) {
-	    if(Option.Telnet != -1) SerialConsolePutC(c);                   // (OPTION TELNET CONSOLE ONLY, as putConsole)
+	    if(Option.Telnet != -1) SerialConsolePutC(c);                   // (OPTION TELNET CONSOLE ONLY: not the serial port,
+	                                                                    // as the PicoMite's leaves out its USB console)
 	    if(WIFIconnected && Option.Telnet && !LoaderActive) WebConsolePutC(c);   // the telnet console (Src/net)
 	}
 	// print a string on the Serial and USB consoles only (used in the EDIT command and dp() macro)
@@ -3912,10 +3924,11 @@ void SerialConsolePutC(int c) {
 		}
 		// put a character out to the serial console
 		char MMputchar(char c) {
+		    int n = c == '\t' ? ConsoleTab() : IsPrint(c) ? 1 : 0;  // (the columns it takes)
 		    putConsole(c);
 		    if(ConsoleRedirect) return c;                               // sent to #n: the console's column stays, and a listing
 		                                                                // is not wrapped (the PicoMite's)
-		    if(IsPrint(c)) MMCharPos++;
+		    MMCharPos += n;
 		    if(c == '\r') {
 		        MMCharPos = 1;
 		    }
@@ -4855,17 +4868,8 @@ void OPTSIZE EditInputLine(void) {
             continue;                                                                  // and FM (Peter, 19 and 25 Oct)
         }
         if(c == TAB) {
-            strcpy(buf, "        ");
-            switch (Option.Tab) {
-              case 2:
-                buf[2 - (CharIndex % 2)] = 0; break;
-              case 3:
-                buf[3 - (CharIndex % 3)] = 0; break;
-              case 4:
-                buf[4 - (CharIndex % 4)] = 0; break;
-              case 8:
-                buf[8 - (CharIndex % 8)] = 0; break;
-            }
+            strcpy(buf, "          ");                                                  // (OPTION TAB's most, 10)
+            buf[Option.Tab - (CharIndex % Option.Tab)] = 0;
         } else {
             buf[0] = c;
             buf[1] = 0;

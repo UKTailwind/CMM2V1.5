@@ -1,6 +1,6 @@
- 1	 2                   e
-pos after comma: 1	 25
-a	bcdefghi	x 26
+ 1   2                       e
+pos after comma: 1   21
+a bcdefghi  x 14
 abc      x
 abc 4
 abcdefghij[data]

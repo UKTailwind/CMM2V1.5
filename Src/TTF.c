@@ -508,7 +508,10 @@ int TTFPrint(const char *s, int n) {
         i = k;
     }
     for(i = 0; i < n; i++) {
-        SerUSBPutC(s[i]);                                           // (the consoles that are not the screen, as putConsole's)
+        int tab = s[i] == '\t' ? ConsoleTab() : 0;                 // (the consoles that are not the screen, as putConsole's)
+        MMCharPos += tab;
+        if(!tab) SerUSBPutC(s[i]);
+        while(tab--) SerUSBPutC(' ');
         if(IsPrint(s[i])) MMCharPos++;
         if(s[i] == '\r') MMCharPos = 1;
     }

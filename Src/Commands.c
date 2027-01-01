@@ -588,6 +588,8 @@ void command_print(char *cmd) {
 	// A file or COM port has its own column (FileCharPos), so neither it nor the console moves the other's
 	char *outbuf = GetTempMemory(STRINGSIZE);
 	int filecol = (fnbr >= 1 && fnbr <= MAXOPENFILES);
+	int tabs = !filecol ? ConsoleTabs() : fnbr == LptFnbr ? Option.Tab : 8;   // where a tab goes to: in a file it is a tab, and
+																			// whatever shows that decides
 	struct s_printat at = {0}, outer = PrintAt;                     // an @()'s place and mode; and a PRINT's that this one is
 	PrintAt.set = false;                                            // in an argument of (or an error's leftover)
 	int bufsize = STRINGSIZE, used = 0, charpos = filecol ? FileCharPos[fnbr] : MMCharPos, conpos = MMCharPos, len = 0;
@@ -606,7 +608,7 @@ void command_print(char *cmd) {
 			char pc_ = ps_[pk_];                                                \
 			outbuf[used++] = pc_;                                               \
 			if(pc_ == '\r' || pc_ == '\n') charpos = 1;                         \
-			else if(pc_ == '\t') charpos = (((charpos - 1) / 8) + 1) * 8 + 1;   \
+			else if(pc_ == '\t') charpos = (((charpos - 1) / tabs) + 1) * tabs + 1;   \
 			else charpos++;                                                     \
 		}                                                                       \
 	} while(0)
@@ -651,6 +653,7 @@ void command_print(char *cmd) {
 		PrintAtCursor();
 	}
 	PrintAt = outer;
+	if(!filecol) MMCharPos = conpos;                                // (where the output starts: ConsoleTab)
 	if(!(fnbr == 0 && TTFONT(gui_font >> 4) && TTFPrint(outbuf, used))) {   // out in pieces of up to 255 characters
 		char *mm = GetTempStrMemory();
 		for(int off = 0; off < used; ) {

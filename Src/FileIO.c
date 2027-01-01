@@ -2744,6 +2744,7 @@ char FileGetChar(int fnbr) {
 
 void FilePutStr(int count, char *c, int fnbr){
     unsigned int bw;
+    if(fnbr && fnbr == LptFnbr) { LptPut(c, count); return; }       // (LPT1:'s: its tabs are OPTION TAB's)
     InitSDCard();
     FSerror = f_write(FileTable[fnbr].fptr, c, count, &bw);
     ErrorCheck(fnbr);
@@ -2754,6 +2755,7 @@ char FilePutChar(char c, int fnbr) {
     static char t;
     unsigned int bw;
     t = c;
+    if(fnbr && fnbr == LptFnbr) { LptPut(&c, 1); return c; }        // (LPT1:'s, as FilePutStr)
     if(!InitSDCard()) return 0;
     FSerror = f_write(FileTable[fnbr].fptr, &t, 1, &bw);
     ErrorCheck(fnbr);

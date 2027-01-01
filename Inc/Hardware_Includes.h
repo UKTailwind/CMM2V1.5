@@ -94,6 +94,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 //    extern void TM_USART_INT_InsertToBuffer(TM_USART_t* u, uint8_t c);
     int kbhitConsole(void);
     void putConsole(int c);
+    int ConsoleTabs(void);                                          // the columns between a tab's stops on the console,
+    int ConsoleTab(void);                                           // and the spaces that a tab is there now (main.c)
     void SoftReset(void);
     extern void MM_Delay(int n);
     extern void SerUSBPutS(char *s);
