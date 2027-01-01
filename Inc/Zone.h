@@ -35,7 +35,9 @@
 #define DstEnd()   ((unsigned)(Option.DST[2] | Option.DST[3] << 8))
 // 1 if a rule is held and the build uses it
 #ifdef CLOCK_DST
-#define ZoneHasRule() (DstStart() && DstEnd())
+// (a half that OPTION TIMEZONE takes, its month 1 to 12, week 1 to 5 and day 0 to 6: damaged options could have any)
+#define DSTR_OK(r) (((r) & 15) - 1 < 12 && (((r) >> 4) & 7) - 1 < 5 && (((r) >> 7) & 7) < 7)
+#define ZoneHasRule() (DSTR_OK(DstStart()) && DSTR_OK(DstEnd()))
 #else
 #define ZoneHasRule() 0
 #endif

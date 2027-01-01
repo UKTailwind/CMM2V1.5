@@ -1095,10 +1095,11 @@ int cmd_tcpserver(void)
                         memset(ptr1, 0, size);
                         return 1;
                 }
-                if (size - 8 < state->recv_len[pcb])
-                        error("array too small");
-                memcpy(q, state->buffer_recv[pcb], state->recv_len[pcb]);
-                dest[0] = state->recv_len[pcb];
+                /* As much of it as the array holds (the manual; Peter, 1 January 2027): it was the error "array too small",
+                   with which any client could end a server's program */
+                int len = state->recv_len[pcb] < size - 8 ? state->recv_len[pcb] : size - 8;
+                memcpy(q, state->buffer_recv[pcb], len);
+                dest[0] = len;
                 state->inttrig[pcb] = 0;
                 send_left &= ~(1u << pcb);
                 return 1;
@@ -1115,7 +1116,9 @@ int cmd_tcpserver(void)
                 if (argc != 3)
                         StandardError(2);
                 int pcb = getint(argv[0], 1, MaxPcb) - 1;
-                parseintegerarray(argv[2], &dest, 2, 1, NULL, false, NULL);
+                int card = parseintegerarray(argv[2], &dest, 2, 1, NULL, false, NULL);
+                if (dest[0] < 0 || dest[0] > (card - 1) * 8LL) // (what is in memory after the array was sent)
+                        error("Invalid long string length");
                 extern const volatile void *WebHeld; // (WiFi.c)
                 WebHeld = dest;
                 tcp_answer(state, pcb);

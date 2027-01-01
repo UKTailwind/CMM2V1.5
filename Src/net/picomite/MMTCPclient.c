@@ -816,7 +816,9 @@ int cmd_tcpclient(void)
         if (argc < 1)
             SyntaxError();
         ;
-        parseintegerarray(argv[0], &src, 1, 1, NULL, true, NULL);
+        int card = parseintegerarray(argv[0], &src, 1, 1, NULL, true, NULL);
+        if (src[0] < 0 || src[0] > (card - 1) * 8LL) // (what is in memory after the array was sent)
+            error("Invalid long string length");
         if (argc == 3)
             timeout = getint(argv[2], 1, 100000);
         WebHeld = src;
