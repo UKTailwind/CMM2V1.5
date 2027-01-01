@@ -244,6 +244,7 @@ typedef enum
 extern void *IrDev, *IrCmd;
 extern volatile char IrVarType, IrState, IrGotMsg;
 extern int IrBits, IrCount;
+extern volatile unsigned int LastIrMs;
 extern char *IrInterrupt;
 void IrClose(void);
 void SerialTX(char *tp);                       // DEVICE SERIALTX and SERIALRX (External.c)

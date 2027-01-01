@@ -1380,9 +1380,8 @@ static void bta_scan(unsigned char *tp)
                      12);
         if (found[i].name[0])
         {
-            char name[BTA_NAME_LEN];
-            MMputchar('"', 1);
-            MMPrintString(PlainText(name, found[i].name, BTA_NAME_LEN - 1));
+            MMputchar('"', 1); /* (the name itself is made plain: CONNECT finds it as it is shown) */
+            MMPrintString(PlainText(found[i].name, found[i].name, BTA_NAME_LEN - 1));
             MMputchar('"', 1);
         }
         PRet();

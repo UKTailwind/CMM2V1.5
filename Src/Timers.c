@@ -405,6 +405,7 @@ void Timer1msHandler(void) {                            /* ----- SysTick_Handler
 				NextIrTick += 250;
 			}
 			IrTimeout = IrTick + 150;
+			LastIrMs = mSecTimer;                                   // (a repeat counts within 150 ms of it: External.c)
 			IrReset();
 		}
 		IrTick++;

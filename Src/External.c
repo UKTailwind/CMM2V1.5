@@ -2451,6 +2451,8 @@ void *IrDev, *IrCmd;
 volatile char IrVarType;
 volatile char IrState, IrGotMsg;
 int IrBits, IrCount;
+volatile unsigned int LastIrMs;                                     // when the last whole NEC message came, or a repeat was taken (the
+                                                                    // tick, Timers.c: one with its end spoilt counts as lost)
 char *IrInterrupt;
 
 
@@ -2542,7 +2544,7 @@ void TM_EXTI_Handler_4(void) {
 
 void TM_EXTI_Handler_5(void){
     int ElapsedMicroSec;
-    static unsigned int LastIrBits, LastIrMs;                       // NEC: the last whole message, and when it or a repeat of it came
+    static unsigned int LastIrBits;                                 // NEC: the last whole message
         ElapsedMicroSec = readusclock();
         switch(IrState) {
             case IR_WAIT_START:
@@ -2579,7 +2581,6 @@ void TM_EXTI_Handler_5(void){
                     // not if the message that it repeats was not read: a remote repeats every 108 ms, so what is older is another
                     // button's, or from before IR was opened
                     if(!LastIrBits || (unsigned int)mSecTimer - LastIrMs > 150) { IrReset(); break; }
-                    LastIrMs = mSecTimer;
                     IrBits = LastIrBits;                            // key is held down so just repeat the last code
                     IrCount = 32;                                   // and signal that we are finished
                     writeusclock(0);                                // (or the next edge was refused and the repeat lost with it,
