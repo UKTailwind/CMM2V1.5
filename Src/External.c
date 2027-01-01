@@ -1463,9 +1463,10 @@ static int BitstreamPin(int pin, int mode, int num, const char *odd) {
 		error("Pin is not an output");
 	if(mode) {                                                      // open-collector: open-drain, pulled up, released
 		if(num & 1) error((char *)odd);
+		PinDef[pin].sfr->BSRR = PinDef[pin].bitnbr;                 // (first, or a pin not set up would go low for a moment)
 		if(ExtCurrentConfig[pin] != EXT_OC_OUT) ExtCfg(pin, EXT_OC_OUT, 0);
-		PinSetBit(pin, CNPUSET);
-		PinDef[pin].sfr->BSRR = PinDef[pin].bitnbr;
+		int b = 2 * __builtin_ctz(PinDef[pin].bitnbr);              // the pull-up alone: PinSetBit's CNPUSET makes the pin an input,
+		MODIFY_REG(PinDef[pin].sfr->PUPDR, 3u << b, GPIO_PULLUP << b);   // and nothing came out
 	} else if(ExtCurrentConfig[pin] == EXT_NOT_CONFIG) ExtCfg(pin, EXT_DIG_OUT, 0);
 	return pin;
 }
