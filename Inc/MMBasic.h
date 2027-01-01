@@ -628,6 +628,7 @@ extern int LiveCalls, LiveLocals;
 int FindVarSlot(char *p);                           // the variable named at p: its slot, or -1
 void MIPS16 PrepareProgram(int);
 void MMPrintString(char* s);
+char *PlainText(char *to, const char *from, int n);               // text from outside, without its control characters
 extern volatile int ConsoleRedirect;                // LIST ALL #n, OPTION LIST #n ...: the console's output to #n (main.c)
 char *OutputRedirect(char *p);                      // reads a first argument #n and sets ConsoleRedirect (main.c)
 void MMfputs(char *p, int filenbr);

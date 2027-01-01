@@ -6200,6 +6200,18 @@ A couple of I/O routines that do not belong anywhere else
 
 
 // print a string to the console interfaces
+// Text from outside (a network's name, a TFTP client's) as it may go to the console: at most n characters of it, up to a zero,
+// with a full stop for each control character, as an escape sequence could do anything to a terminal. to has n + 1 bytes
+char *PlainText(char *to, const char *from, int n) {
+    char *p = to;
+    while(n-- > 0 && *from) {
+        unsigned char c = *from++;
+        *p++ = c < ' ' || c == 127 ? '.' : c;
+    }
+    *p = 0;
+    return to;
+}
+
 void MMPrintString(char* s) {
 	if(!CurrentLinePtr)ShortScroll=Option.showstatus;
 	if(TTFONT(gui_font >> 4) && TTFPrint(s, strlen(s))) return;     // (a TrueType font's text goes a line at a time: TTF.c)
