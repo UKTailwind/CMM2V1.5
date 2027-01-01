@@ -81,7 +81,7 @@ static void mouse_capture_field(mouse_field_t *f, uint16_t off, uint8_t bits, bo
 static int mouse_field_value(const uint8_t *p, const mouse_field_t *f) {
     uint32_t v = 0;
     if(!f->present) return 0;
-    for(uint8_t i = 0; i < f->bit_size; i++) {
+    for(uint8_t i = 0; i < f->bit_size && i < 32; i++) {             // (a descriptor may have a longer field)
         uint16_t b = f->bit_offset + i;
         if(p[b >> 3] & (1u << (b & 7))) v |= 1u << i;
     }
