@@ -1824,7 +1824,7 @@ void FullScreenEditor(int xx, int yy, char *fname, int edit_buff_size)
         if (c == TAB)
         {
             strcpy((char *)buf, "          ");          // (OPTION TAB's most, 10)
-            buf[Option.Tab - ((edx + curx) % Option.Tab)] = 0;
+            buf[TabStop() - ((edx + curx) % TabStop())] = 0;
         }
         else
         {
@@ -2003,9 +2003,9 @@ void FullScreenEditor(int xx, int yy, char *fname, int edit_buff_size)
                     // we have have the number of continuous spaces between the cursor and the start of the line
                     // now figure out the number of backspaces to the nearest tab stop
 
-                    i = (i % Option.Tab);
+                    i = (i % TabStop());
                     if (i == 0)
-                        i = Option.Tab;
+                        i = TabStop();
                     // load the corresponding number of deletes in the type ahead buffer
                     buf[i + 1] = 0;
                     while (i--)
@@ -2093,7 +2093,7 @@ void FullScreenEditor(int xx, int yy, char *fname, int edit_buff_size)
                 break;
 
             case SHIFT_TAB:                             // CMM2 (kilo's): up to a tab stop's worth of the spaces at the
-                for (i = 0; i < Option.Tab && txtp[i] == ' '; i++)  // cursor deleted (at a line's start, it
+                for (i = 0; i < TabStop() && txtp[i] == ' '; i++)  // cursor deleted (at a line's start, it
                     buf[i + 1] = DEL;                   // takes the indent back a stop)
                 buf[i + 1] = 0;
                 break;

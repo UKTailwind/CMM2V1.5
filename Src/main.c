@@ -3557,12 +3557,18 @@ void SerialConsolePutC(int c) {
 	// A tab on the console: the serial port and Telnet are sent as many spaces as the screen shows, up to OPTION TAB's next
 	// column, and not a tab, which a terminal takes to an eighth column whatever the option is (Peter, 1 Jan 2027)
 	int ConsoleTabs(void) {                                         // the columns from one stop to the next
-	    return TTFONT(gui_font >> 4) ? 8 : Option.Tab;              // (a TrueType font's are its own: TTFPut)
+	    if(!(BasicRunning && (OptionConsole & 2))) return TabStop();   // (not on the screen: as DisplayPutC)
+	    return TTFONT(gui_font >> 4) ? 8 : ScreenTabs();            // (a TrueType font's are its own: TTFPut)
 	}
 	int ConsoleTab(void) {                                          // the spaces for a tab where the console is now
 	    int tabs = ConsoleTabs(), col = MMCharPos - 1;
-	    if(BasicRunning && (OptionConsole & 2) && !TTFONT(gui_font >> 4)) col = CurrentX / gui_font_width;   // (as DisplayPutC)
+	    if(BasicRunning && (OptionConsole & 2) && !TTFONT(gui_font >> 4)) return ScreenTab();
 	    return tabs - (col < 0 ? 0 : col) % tabs;
+	}
+	// OPTION TAB. 10 is saved as 8, with TabTen to say so: firmware up to 8.00.00RC8 knows 2, 3, 4 and 8 only, and takes the
+	// options for damaged with any other, so it reset them all and cleared the saved variables. (A plain 10 is a test build's)
+	int TabStop(void) {
+	    return Option.Tab == 8 && Option.TabTen == 10 ? 10 : Option.Tab;
 	}
 	void putConsole(int c) {
 	    if(ConsoleRedirect && ExecDepth <= ConsoleRedirectDepth) {      // (not what a FUNCTION in LIST ALL #n's file name prints)
@@ -4869,7 +4875,7 @@ void OPTSIZE EditInputLine(void) {
         }
         if(c == TAB) {
             strcpy(buf, "          ");                                                  // (OPTION TAB's most, 10)
-            buf[Option.Tab - (CharIndex % Option.Tab)] = 0;
+            buf[TabStop() - (CharIndex % TabStop())] = 0;
         } else {
             buf[0] = c;
             buf[1] = 0;

@@ -64,7 +64,7 @@ void LptPut(char *s, int n) {
     for(i = 0; i < n; i++) {
         unsigned char c = s[i];
         if(c == '\t') {
-            int t = Option.Tab - lptcol % Option.Tab;
+            int t = TabStop() - lptcol % TabStop();
             if(i > k) FilePutData(s + k, LptFnbr, i - k);
             FilePutData("          ", LptFnbr, t);                  // (OPTION TAB's most, 10)
             lptcol += t;

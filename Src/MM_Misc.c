@@ -2750,11 +2750,13 @@ void OPTSIZE cmd_option(void) {
 
     tp = checkstring(cmdline, "TAB");
 	if(tp) {
-		if(checkstring(tp, "2"))		{ Option.Tab = 2; SaveOptions(1); return; }
-		if(checkstring(tp, "3"))		{ Option.Tab = 3; SaveOptions(1); return; }
-		if(checkstring(tp, "4"))		{ Option.Tab = 4; SaveOptions(1); return; }
-		if(checkstring(tp, "8"))		{ Option.Tab = 8; SaveOptions(1); return; }
-		if(checkstring(tp, "10"))		{ Option.Tab = 10; SaveOptions(1); return; }
+		int tabs = checkstring(tp, "2") ? 2 : checkstring(tp, "3") ? 3 : checkstring(tp, "4") ? 4 : checkstring(tp, "8") ? 8 : checkstring(tp, "10") ? 10 : 0;
+		if(tabs) {
+			Option.Tab = tabs == 10 ? 8 : tabs;                     // (10 is 8 and TabTen: TabStop, main.c)
+			Option.TabTen = tabs == 10 ? 10 : 0;
+			SaveOptions(1);
+			return;
+		}
 	}
     tp = checkstring(cmdline, "BAUDRATE");
 	if(tp) {

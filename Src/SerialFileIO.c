@@ -345,7 +345,7 @@ void MMgetline(int filenbr, char *p) {
 				if(++nbrchars > MAXSTRLEN) error("Line is too long");
 				*p++ = ' ';
 				if(filenbr == 0 && EchoOption) putConsole(' ');
-			} while(nbrchars % Option.Tab);
+			} while(nbrchars % TabStop());
 			continue;
 		}
 

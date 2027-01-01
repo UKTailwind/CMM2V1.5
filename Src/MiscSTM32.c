@@ -276,9 +276,9 @@ void __attribute__((section(".bank2"), noinline)) printoptions(void){   // (bank
     if(!Option.colourmode) PO2Str("COLOURCODE", "OFF",1);
     if(Option.colourmode==-1) PO2Str("COLOURCODE", "REVERSE",1);
     if(Option.Listcase != CONFIG_TITLE) PO2Str("CASE", CaseList[(int)Option.Listcase],1);
-    if(Option.Tab != 2){
+    if(TabStop() != 2){
     	char buff[20]={0};
-    	sprintf(buff,"OPTION TAB %d\r\n",Option.Tab);
+    	sprintf(buff,"OPTION TAB %d\r\n",TabStop());
     	MMPrintString(buff);
     }
     if(Option.sleep){

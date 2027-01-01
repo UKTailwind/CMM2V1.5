@@ -96,6 +96,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     void putConsole(int c);
     int ConsoleTabs(void);                                          // the columns between a tab's stops on the console,
     int ConsoleTab(void);                                           // and the spaces that a tab is there now (main.c)
+    int TabStop(void);                                              // OPTION TAB: 2, 3, 4, 8 or 10 (main.c)
+    int ScreenTabs(void);                                           // the columns between the screen's stops, and the
+    int ScreenTab(void);                                            // spaces for a tab at its print position (SPI-LCD.c)
     void SoftReset(void);
     extern void MM_Delay(int n);
     extern void SerUSBPutS(char *s);

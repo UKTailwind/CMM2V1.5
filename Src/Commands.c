@@ -588,7 +588,7 @@ void command_print(char *cmd) {
 	// A file or COM port has its own column (FileCharPos), so neither it nor the console moves the other's
 	char *outbuf = GetTempMemory(STRINGSIZE);
 	int filecol = (fnbr >= 1 && fnbr <= MAXOPENFILES);
-	int tabs = !filecol ? ConsoleTabs() : fnbr == LptFnbr ? Option.Tab : 8;   // where a tab goes to: in a file it is a tab, and
+	int tabs = !filecol ? ConsoleTabs() : fnbr == LptFnbr ? TabStop() : 8;   // where a tab goes to: in a file it is a tab, and
 																			// whatever shows that decides
 	struct s_printat at = {0}, outer = PrintAt;                     // an @()'s place and mode; and a PRINT's that this one is
 	PrintAt.set = false;                                            // in an argument of (or an error's leftover)

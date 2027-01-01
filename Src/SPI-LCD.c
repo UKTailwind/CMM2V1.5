@@ -121,6 +121,24 @@ void ShowCursor(int show) {
 }
 
 
+// The columns from one of the screen's tab stops to the next: OPTION TAB's, or the line's if the font is so big that it has
+// fewer. There was no stop then, and a comma in PRINT never ended (the PicoMite's session, 1 Jan 2027)
+int ScreenTabs(void) {
+    int cols = PageTable[WritePage].xmax / gui_font_width, tabs = TabStop();
+    return tabs <= cols ? tabs : cols < 1 ? 1 : cols;
+}
+
+// The spaces for a tab at the screen's print position. The edge of the line may come before the stop, which is then on the
+// next line, as DisplayPutC takes it there (not with a font that has no space, as font 6: it wraps at a character that it has)
+int ScreenTab(void) {
+    int x = CurrentX, n = 0, tabs = ScreenTabs(), wrap = FontTable[gui_font >> 4][2] <= ' ';
+    do {
+        if(wrap && x + gui_font_width > PageTable[WritePage].xmax) x = 0;
+        x += gui_font_width;
+        n++;
+    } while((x / gui_font_width) % tabs);
+    return n;
+}
 
 /******************************************************************************************
  Print a char on the LCD display (SSD1963 and in landscape only).  It handles control chars
@@ -165,9 +183,7 @@ void DisplayPutC(char c) {
                     	DrawRectangle(0, 0, maxW - 1, gui_font_height, gui_bcolour); // erase the line to be scrolled off
                     }
                     return;
-        case '\t':  do {
-                        DisplayPutC(' ');
-                    } while((CurrentX/gui_font_width) % Option.Tab);
+        case '\t':  for(int n = ScreenTab(); n > 0; n--) DisplayPutC(' ');
                     return;
     }
     GUIPrintChar(gui_font, gui_fcolour, gui_bcolour, c, ORIENT_NORMAL);            // print it

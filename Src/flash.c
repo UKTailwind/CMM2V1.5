@@ -663,7 +663,7 @@ void ResetAllOptions(void) {
     Option.Tab = 2;
     Option.Invert = false;
     Option.Console = 3;
-    Option.fulltime = 0;
+    Option.TabTen = 0;
     Option.mode=1;
     Option.DefaultFC = WHITE;
     Option.DefaultBC = BLACK;
